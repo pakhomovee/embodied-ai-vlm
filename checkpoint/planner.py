@@ -32,6 +32,8 @@ class Planner:
 
         self.torch = torch
         self.processor = AutoProcessor.from_pretrained(MODEL, revision=MODEL_REVISION)
+        # Use the pinned model processor unchanged, matching the recorded features.
+        self._frame = self._prompt_text = self._prefix_inputs = None
         self.net = (
             AutoModelForVision2Seq.from_pretrained(
                 MODEL, revision=MODEL_REVISION, torch_dtype=torch.float16
@@ -99,7 +101,9 @@ class Planner:
 
     def forward(self, inputs, ids):
         args = dict(inputs)
-        extra = self.torch.tensor([ids], device="cuda", dtype=self.torch.long)
+        extra = self.torch.tensor(
+            [ids], device=args["input_ids"].device, dtype=self.torch.long
+        )
         args["input_ids"] = self.torch.cat([args["input_ids"], extra], dim=1)
         args["attention_mask"] = self.torch.cat(
             [args["attention_mask"], self.torch.ones_like(extra)], dim=1
@@ -108,15 +112,21 @@ class Planner:
             return self.net(**args, output_hidden_states=True, use_cache=False)
 
     def prefix(self, frame, task, plan, ids):
-        inputs = self.prompt(
-            frame,
+        text = (
             GOALS[task]
             + " Planned subgoals: "
             + plan
-            + ". Begin the current instruction.",
+            + ". Begin the current instruction."
         )
-        result = self.forward(inputs, ids)
-        start = inputs.input_ids.shape[1] - 1
+        if frame is not self._frame or text != self._prompt_text:
+            inputs = dict(self.prompt(frame, text))
+            with self.torch.inference_mode():
+                inputs["image_hidden_states"] = self.net.get_image_features(
+                    inputs.pop("pixel_values"), inputs.pop("pixel_attention_mask", None)
+                )
+            self._frame, self._prompt_text, self._prefix_inputs = frame, text, inputs
+        result = self.forward(self._prefix_inputs, ids)
+        start = self._prefix_inputs["input_ids"].shape[1] - 1
         vectors = result.hidden_states[-1][0, start:].float().cpu().numpy()
         return vectors, int(result.logits[0, -1].argmax())
 
@@ -260,7 +270,8 @@ def play(args):
     env = make_craftax_env_from_name("Craftax-Classic-Pixels-v1", auto_reset=False)
     runs = []
     movies = []
-    for seed in SPLITS["dev"] if args.command != "trace" else [args.seed]:
+    seeds = [args.seed] if args.command == "trace" else SPLITS["dev"][: args.maps]
+    for seed in seeds:
         for task, paired, schedule in (
             [(t, p, None) for t, p in [(0, False), (1, False), (0, True)]]
             if completed
@@ -347,9 +358,11 @@ def play(args):
                     jnp.zeros((1, 128)),
                 )
                 logits = np.asarray(logits[0])
+                without_plan = int(logits.argmax())
                 if hidden is not None:
                     logits = logits + hidden @ w
                 prev = int(logits.argmax())
+                preceding = s
                 dispatch = time.perf_counter() - start
                 key, sk = jax.random.split(key)
                 obs, s, _, done, _ = env.step(sk, s, prev, env.default_params)
@@ -363,6 +376,9 @@ def play(args):
                             [flag.value for flag in FLAGS]
                         ].tolist(),
                         action=Action(prev).name,
+                        action_without_prefix=Action(without_plan).name
+                        if hidden is not None
+                        else None,
                         begin=before,
                         frame_sha256=digest,
                         text=planner.tokenizer.decode(ids),
@@ -371,6 +387,15 @@ def play(args):
                         subgoal=subgoal if completed else None,
                     )
                 )
+                if args.command == "trace":
+                    turns[-1]["diagnostic_stage_before"] = STAGES[
+                        decide(preceding, task)[0]
+                    ]
+                    turns[-1]["diagnostic_stage_after"] = (
+                        "goal achieved"
+                        if bool(s.achievements[FLAGS[4 if task else 2].value])
+                        else STAGES[decide(s, task)[0]]
+                    )
                 frame_id += 1
                 observed = time.perf_counter() - start
                 if args.command == "trace":
@@ -439,6 +464,7 @@ if __name__ == "__main__":
         ],
     )
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--maps", type=int, choices=range(1, 21), default=20)
     p.add_argument("--examples", type=int, default=512)
     p.add_argument("--expert", type=Path, default=ROOT / "jobs/cnn")
     p.add_argument("--seed", type=int, default=3000, choices=SPLITS["dev"])

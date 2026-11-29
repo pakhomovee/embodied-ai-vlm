@@ -1,0 +1,914 @@
+[
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3000,
+  "tick": 0,
+  "file": "000.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -20.72896385192871,
+   -16.67329978942871
+  ],
+  "prediction": "no",
+  "correct": true
+ },
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3001,
+  "tick": 0,
+  "file": "001.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -20.936397552490234,
+   -16.951045989990234
+  ],
+  "prediction": "no",
+  "correct": true
+ },
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3002,
+  "tick": 0,
+  "file": "002.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -19.712059020996094,
+   -17.254783630371094
+  ],
+  "prediction": "no",
+  "correct": true
+ },
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3003,
+  "tick": 0,
+  "file": "003.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -21.044937133789062,
+   -17.208023071289062
+  ],
+  "prediction": "no",
+  "correct": true
+ },
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3004,
+  "tick": 0,
+  "file": "004.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -19.710660934448242,
+   -17.277067184448242
+  ],
+  "prediction": "no",
+  "correct": true
+ },
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3005,
+  "tick": 0,
+  "file": "005.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -19.163381576538086,
+   -17.012380599975586
+  ],
+  "prediction": "no",
+  "correct": true
+ },
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3006,
+  "tick": 0,
+  "file": "006.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -19.86574935913086,
+   -16.69192123413086
+  ],
+  "prediction": "no",
+  "correct": true
+ },
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3007,
+  "tick": 0,
+  "file": "007.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -19.849708557128906,
+   -16.437110900878906
+  ],
+  "prediction": "no",
+  "correct": true
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3000,
+  "tick": 17,
+  "file": "008.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -21.669031143188477,
+   -17.418054580688477
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3001,
+  "tick": 12,
+  "file": "009.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -18.943218231201172,
+   -16.408672332763672
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3002,
+  "tick": 12,
+  "file": "010.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -20.25507926940918,
+   -17.14472770690918
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3003,
+  "tick": 11,
+  "file": "011.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -21.769371032714844,
+   -17.173667907714844
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3004,
+  "tick": 12,
+  "file": "012.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -20.98703384399414,
+   -17.40597915649414
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3005,
+  "tick": 11,
+  "file": "013.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -21.16573143005371,
+   -16.90596580505371
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3006,
+  "tick": 10,
+  "file": "014.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -19.60314178466797,
+   -17.15819549560547
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3007,
+  "tick": 13,
+  "file": "015.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -20.36219024658203,
+   -16.83582305908203
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3000,
+  "tick": 16,
+  "file": "016.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -15.907174110412598,
+   -17.934518814086914
+  ],
+  "prediction": "yes",
+  "correct": false
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3001,
+  "tick": 14,
+  "file": "017.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -18.317636489868164,
+   -16.229745864868164
+  ],
+  "prediction": "no",
+  "correct": true
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3002,
+  "tick": 11,
+  "file": "018.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -16.304723739624023,
+   -19.119176864624023
+  ],
+  "prediction": "yes",
+  "correct": false
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3005,
+  "tick": 10,
+  "file": "019.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -16.29163360595703,
+   -16.07288360595703
+  ],
+  "prediction": "no",
+  "correct": true
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3009,
+  "tick": 3,
+  "file": "020.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -19.185611724853516,
+   -16.128971099853516
+  ],
+  "prediction": "no",
+  "correct": true
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3011,
+  "tick": 13,
+  "file": "021.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -18.53876495361328,
+   -17.29853057861328
+  ],
+  "prediction": "no",
+  "correct": true
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3013,
+  "tick": 17,
+  "file": "022.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -20.569311141967773,
+   -16.811498641967773
+  ],
+  "prediction": "no",
+  "correct": true
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3016,
+  "tick": 19,
+  "file": "023.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -17.161243438720703,
+   -17.096790313720703
+  ],
+  "prediction": "no",
+  "correct": true
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3000,
+  "tick": 0,
+  "file": "024.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -20.75058937072754,
+   -16.43418312072754
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3001,
+  "tick": 0,
+  "file": "025.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -19.315702438354492,
+   -17.120389938354492
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3002,
+  "tick": 0,
+  "file": "026.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -20.254365921020508,
+   -17.059053421020508
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3003,
+  "tick": 0,
+  "file": "027.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -15.76382827758789,
+   -14.59976577758789
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3004,
+  "tick": 0,
+  "file": "028.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -20.329830169677734,
+   -17.358150482177734
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3005,
+  "tick": 0,
+  "file": "029.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -17.52309799194336,
+   -16.26528549194336
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3006,
+  "tick": 0,
+  "file": "030.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -19.840620040893555,
+   -16.729291915893555
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3007,
+  "tick": 0,
+  "file": "031.png",
+  "choices": [
+   "yes",
+   "no"
+  ],
+  "log_scores": [
+   -19.62599754333496,
+   -16.91115379333496
+  ],
+  "prediction": "no",
+  "correct": false
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3000,
+  "tick": 0,
+  "file": "032.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -10.1270170211792,
+   -13.0723295211792,
+   -12.9824857711792,
+   -15.5156888961792,
+   -16.851625442504883
+  ],
+  "prediction": "0",
+  "correct": true
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3001,
+  "tick": 0,
+  "file": "033.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -13.140769004821777,
+   -13.648581504821777,
+   -12.961081504821777,
+   -15.750144004821777,
+   -17.28529930114746
+  ],
+  "prediction": "2",
+  "correct": false
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3002,
+  "tick": 0,
+  "file": "034.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -11.071001052856445,
+   -12.988969802856445,
+   -12.828813552856445,
+   -15.531938552856445,
+   -16.463579177856445
+  ],
+  "prediction": "0",
+  "correct": true
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3003,
+  "tick": 0,
+  "file": "035.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -10.719139099121094,
+   -12.828514099121094,
+   -13.148826599121094,
+   -15.582420349121094,
+   -16.648826599121094
+  ],
+  "prediction": "0",
+  "correct": true
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3004,
+  "tick": 0,
+  "file": "036.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -10.118741989135742,
+   -12.399991989135742,
+   -12.095304489135742,
+   -16.526945114135742,
+   -16.411710739135742
+  ],
+  "prediction": "0",
+  "correct": true
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3005,
+  "tick": 0,
+  "file": "037.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -12.07855224609375,
+   -14.24261474609375,
+   -14.16058349609375,
+   -16.81292724609375,
+   -17.63323974609375
+  ],
+  "prediction": "0",
+  "correct": true
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3006,
+  "tick": 0,
+  "file": "038.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -10.526617050170898,
+   -13.276617050170898,
+   -12.862554550170898,
+   -14.960210800170898,
+   -16.1379451751709
+  ],
+  "prediction": "0",
+  "correct": true
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3007,
+  "tick": 0,
+  "file": "039.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -11.078507423400879,
+   -13.234757423400879,
+   -13.547257423400879,
+   -16.019914627075195,
+   -17.465227127075195
+  ],
+  "prediction": "0",
+  "correct": true
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3000,
+  "tick": 0,
+  "file": "040.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -10.29781723022461,
+   -12.95406723022461,
+   -13.61812973022461,
+   -15.40719223022461,
+   -16.65133285522461
+  ],
+  "prediction": "0",
+  "correct": false
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3001,
+  "tick": 0,
+  "file": "041.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -13.062613487243652,
+   -13.414175987243652,
+   -13.734488487243652,
+   -15.824332237243652,
+   -17.144643783569336
+  ],
+  "prediction": "0",
+  "correct": false
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3002,
+  "tick": 0,
+  "file": "042.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -11.429948806762695,
+   -13.062761306762695,
+   -13.574480056762695,
+   -15.461198806762695,
+   -16.410417556762695
+  ],
+  "prediction": "0",
+  "correct": false
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3003,
+  "tick": 0,
+  "file": "043.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -10.65665054321289,
+   -13.06290054321289,
+   -13.42227554321289,
+   -15.61758804321289,
+   -16.79922866821289
+  ],
+  "prediction": "0",
+  "correct": false
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3004,
+  "tick": 0,
+  "file": "044.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -11.234713554382324,
+   -12.297213554382324,
+   -12.828463554382324,
+   -16.35971450805664,
+   -16.45346450805664
+  ],
+  "prediction": "0",
+  "correct": false
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3005,
+  "tick": 0,
+  "file": "045.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -11.586433410644531,
+   -13.988777160644531,
+   -14.293464660644531,
+   -16.38135528564453,
+   -17.17237091064453
+  ],
+  "prediction": "0",
+  "correct": false
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3006,
+  "tick": 0,
+  "file": "046.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -10.35410213470459,
+   -13.35019588470459,
+   -13.29941463470459,
+   -15.53574275970459,
+   -16.785743713378906
+  ],
+  "prediction": "0",
+  "correct": false
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3007,
+  "tick": 0,
+  "file": "047.png",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "log_scores": [
+   -10.90683364868164,
+   -13.38730239868164,
+   -14.09042739868164,
+   -16.00839614868164,
+   -17.30527114868164
+  ],
+  "prediction": "0",
+  "correct": false
+ }
+]

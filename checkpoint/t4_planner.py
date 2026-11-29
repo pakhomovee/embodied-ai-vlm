@@ -4,6 +4,7 @@ import importlib.metadata
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -11,7 +12,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def main():
+def main(phase="all"):
     output = Path(os.environ["CRAFTAX_OUTPUT_DIR"]).resolve()
     output.mkdir(parents=True, exist_ok=True)
     gpu = subprocess.check_output(
@@ -59,6 +60,21 @@ def main():
         ),
         ("episodes", [*common, "episodes", "--out", str(prefix), "--expert", str(cnn)]),
     ]
+    if phase in ("schedules", "completed"):
+        prefix.mkdir(parents=True, exist_ok=True)
+        if phase == "schedules":
+            shutil.copyfile(
+                ROOT / "checkpoint/metrics/partial-plan/projection.npy",
+                prefix / "projection.npy",
+            )
+            stages = [
+                stage
+                for stage in stages
+                if stage[0] in ("setup", "schedules", "episodes")
+            ]
+            stages[-1][1].extend(["--maps", "5"])
+        else:
+            stages = [stage for stage in stages if stage[0] in ("setup", "completed")]
     try:
         for name, cmd in stages:
             print("Starting", name, flush=True)
