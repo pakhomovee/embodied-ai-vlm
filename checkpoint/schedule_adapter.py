@@ -396,7 +396,11 @@ def rollouts(model, cnn, w, templates, out, arm):
     obs, warm = env.reset(rk, env.default_params)
     scores(cnn, image_of(obs), 0)
     jax.block_until_ready(env.step(key, warm, 0, env.default_params))
-    schedules = [PRIMARY] if arm == "adapted91" else [PRIMARY, "TATA", "TAA", "TTAA"]
+    schedules = (
+        [PRIMARY]
+        if arm in ("adapted91", "frozen91")
+        else [PRIMARY, "TATA", "TAA", "TTAA"]
+    )
     with ThreadPoolExecutor(max_workers=1) as worker:
         for seed in range(CONFIRM.start, CONFIRM.start + 4):
             key, rk = jax.random.split(jax.random.key(seed))
