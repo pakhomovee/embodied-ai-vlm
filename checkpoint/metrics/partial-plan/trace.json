@@ -1,0 +1,374 @@
+[
+ {
+  "teacher_lead_in": [
+   "LEFT",
+   "LEFT",
+   "UP",
+   "DO",
+   "LEFT",
+   "DOWN",
+   "DO",
+   "LEFT",
+   "UP",
+   "DO"
+  ],
+  "initial_plan_s": 7.66925832000004,
+  "seed": 3000,
+  "task": 0,
+  "paired": false,
+  "schedule": "TATATATA",
+  "plan": " 1. 2. 3. 4. 5. 6. 7",
+  "source": "HuggingFaceTB/SmolVLM-256M-Instruct",
+  "model_revision": "d039ab0d4b9311b617e8ffec1d06c8464364aeb3",
+  "success": true,
+  "turns": [
+   {
+    "op": "T",
+    "frame": 0,
+    "tokens": [
+     216
+    ],
+    "frame_sha256": "dc863314b0d1dcbcee0f8a6eba6a2c7de07127203a14003fb2b5e8cf7e785c4b",
+    "text": " ",
+    "token_available": 0.7909327319999875,
+    "vector_available": 0.8263748050000004,
+    "begin": 1.3359999684325885e-06,
+    "observation_time": 0.0
+   },
+   {
+    "op": "A",
+    "frame": 0,
+    "tokens": [
+     216
+    ],
+    "flags_after": [
+     true,
+     true,
+     false,
+     false,
+     false
+    ],
+    "action": "PLACE_TABLE",
+    "action_without_prefix": "PLACE_TABLE",
+    "begin": 0.8263790510000035,
+    "frame_sha256": "dc863314b0d1dcbcee0f8a6eba6a2c7de07127203a14003fb2b5e8cf7e785c4b",
+    "text": " ",
+    "dispatch": 0.9570154670000193,
+    "observation_time": 0.0,
+    "subgoal": null,
+    "diagnostic_stage_before": "place table",
+    "diagnostic_stage_after": "craft wood pickaxe"
+   },
+   {
+    "op": "T",
+    "frame": 1,
+    "tokens": [
+     216,
+     33
+    ],
+    "frame_sha256": "2786c049fc68a068e11bb812f5560b386064ed6c07e2a2b2af9dd0bc66c07e89",
+    "text": " 1",
+    "token_available": 1.740931843999988,
+    "vector_available": 1.7752546529999904,
+    "begin": 0.9609084809999899,
+    "observation_time": 0.960677526999973
+   },
+   {
+    "op": "A",
+    "frame": 1,
+    "tokens": [
+     216,
+     33
+    ],
+    "flags_after": [
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "action": "MAKE_WOOD_PICKAXE",
+    "action_without_prefix": "MAKE_WOOD_PICKAXE",
+    "begin": 1.7752583079999908,
+    "frame_sha256": "2786c049fc68a068e11bb812f5560b386064ed6c07e2a2b2af9dd0bc66c07e89",
+    "text": " 1",
+    "dispatch": 1.7971348269999794,
+    "observation_time": 0.960677526999973,
+    "subgoal": null,
+    "diagnostic_stage_before": "craft wood pickaxe",
+    "diagnostic_stage_after": "goal achieved"
+   },
+   {
+    "op": "T",
+    "frame": 2,
+    "tokens": [
+     216,
+     33,
+     49279
+    ],
+    "frame_sha256": "b708e25b88518c0ce829766705274dfb114403e69c0b3d2e243669b6023522a9",
+    "text": " 1<end_of_utterance>",
+    "token_available": 2.6054926539999883,
+    "vector_available": 2.6431399080000233,
+    "begin": 1.8008163740000214,
+    "observation_time": 1.8005557010000075
+   },
+   {
+    "op": "A",
+    "frame": 2,
+    "tokens": [
+     216,
+     33,
+     49279
+    ],
+    "flags_after": [
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "action": "LEFT",
+    "action_without_prefix": "LEFT",
+    "begin": 2.643143656999996,
+    "frame_sha256": "b708e25b88518c0ce829766705274dfb114403e69c0b3d2e243669b6023522a9",
+    "text": " 1<end_of_utterance>",
+    "dispatch": 2.664480778999973,
+    "observation_time": 1.8005557010000075,
+    "subgoal": null,
+    "diagnostic_stage_before": "mine stone",
+    "diagnostic_stage_after": "goal achieved"
+   },
+   {
+    "op": "T",
+    "frame": 3,
+    "tokens": [
+     216,
+     33,
+     49279,
+     2
+    ],
+    "frame_sha256": "1f7c50017927ad44d7756a6adfa40b472aae9769246b84d7a63a5186e496fd65",
+    "text": " 1<end_of_utterance><|im_end|>",
+    "token_available": 3.4544544980000182,
+    "vector_available": 3.4890337719999707,
+    "begin": 2.6682482429999936,
+    "observation_time": 2.6680656510000063
+   },
+   {
+    "op": "A",
+    "frame": 3,
+    "tokens": [
+     216,
+     33,
+     49279,
+     2
+    ],
+    "flags_after": [
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "action": "DOWN",
+    "action_without_prefix": "LEFT",
+    "begin": 3.4890375009999843,
+    "frame_sha256": "1f7c50017927ad44d7756a6adfa40b472aae9769246b84d7a63a5186e496fd65",
+    "text": " 1<end_of_utterance><|im_end|>",
+    "dispatch": 3.509684648000018,
+    "observation_time": 2.6680656510000063,
+    "subgoal": null,
+    "diagnostic_stage_before": "mine stone",
+    "diagnostic_stage_after": "goal achieved"
+   }
+  ]
+ },
+ {
+  "teacher_lead_in": [
+   "LEFT",
+   "LEFT",
+   "UP",
+   "DO",
+   "LEFT",
+   "DOWN",
+   "DO",
+   "LEFT",
+   "UP",
+   "DO"
+  ],
+  "initial_plan_s": 1.4064851420000082,
+  "seed": 3000,
+  "task": 0,
+  "paired": false,
+  "schedule": "TTAATTAA",
+  "plan": " 1. 2. 3. 4. 5. 6. 7",
+  "source": "HuggingFaceTB/SmolVLM-256M-Instruct",
+  "model_revision": "d039ab0d4b9311b617e8ffec1d06c8464364aeb3",
+  "success": false,
+  "turns": [
+   {
+    "op": "T",
+    "frame": 0,
+    "tokens": [
+     216
+    ],
+    "frame_sha256": "dc863314b0d1dcbcee0f8a6eba6a2c7de07127203a14003fb2b5e8cf7e785c4b",
+    "text": " ",
+    "token_available": 0.7785577660000058,
+    "vector_available": 0.812710949999996,
+    "begin": 1.4980000173636654e-06,
+    "observation_time": 0.0
+   },
+   {
+    "op": "T",
+    "frame": 0,
+    "tokens": [
+     216,
+     33
+    ],
+    "frame_sha256": "dc863314b0d1dcbcee0f8a6eba6a2c7de07127203a14003fb2b5e8cf7e785c4b",
+    "text": " 1",
+    "token_available": 0.8489213270000278,
+    "vector_available": 0.883090100000004,
+    "begin": 0.8127142380000123,
+    "observation_time": 0.0
+   },
+   {
+    "op": "A",
+    "frame": 0,
+    "tokens": [
+     216,
+     33
+    ],
+    "flags_after": [
+     true,
+     false,
+     false,
+     false,
+     false
+    ],
+    "action": "RIGHT",
+    "action_without_prefix": "PLACE_TABLE",
+    "begin": 0.8830935710000176,
+    "frame_sha256": "dc863314b0d1dcbcee0f8a6eba6a2c7de07127203a14003fb2b5e8cf7e785c4b",
+    "text": " 1",
+    "dispatch": 0.9039719959999957,
+    "observation_time": 0.0,
+    "subgoal": null,
+    "diagnostic_stage_before": "place table",
+    "diagnostic_stage_after": "place table"
+   },
+   {
+    "op": "A",
+    "frame": 1,
+    "tokens": [
+     216,
+     33
+    ],
+    "flags_after": [
+     true,
+     false,
+     false,
+     false,
+     false
+    ],
+    "action": "RIGHT",
+    "action_without_prefix": "RIGHT",
+    "begin": 0.9079264989999842,
+    "frame_sha256": "fbd30ccb782e13494caf89521e52e7ce2ea66258dfbe68b118ed48d8aba4afd5",
+    "text": " 1",
+    "dispatch": 0.9269306279999796,
+    "observation_time": 0.9077250480000316,
+    "subgoal": null,
+    "diagnostic_stage_before": "place table",
+    "diagnostic_stage_after": "place table"
+   },
+   {
+    "op": "T",
+    "frame": 2,
+    "tokens": [
+     216,
+     33,
+     30
+    ],
+    "frame_sha256": "8e2be6acc99a52cafaf4b4a5fea69a0074a99c38bd0af7c7c41add594c274bec",
+    "text": " 1.",
+    "token_available": 1.8535848760000135,
+    "vector_available": 1.896390820000022,
+    "begin": 0.930297214999996,
+    "observation_time": 0.9301211730000318
+   },
+   {
+    "op": "T",
+    "frame": 2,
+    "tokens": [
+     216,
+     33,
+     30,
+     216
+    ],
+    "frame_sha256": "8e2be6acc99a52cafaf4b4a5fea69a0074a99c38bd0af7c7c41add594c274bec",
+    "text": " 1. ",
+    "token_available": 1.9388245630000256,
+    "vector_available": 1.9798140600000238,
+    "begin": 1.8963953869999841,
+    "observation_time": 0.9301211730000318
+   },
+   {
+    "op": "A",
+    "frame": 2,
+    "tokens": [
+     216,
+     33,
+     30,
+     216
+    ],
+    "flags_after": [
+     true,
+     false,
+     false,
+     false,
+     false
+    ],
+    "action": "RIGHT",
+    "action_without_prefix": "RIGHT",
+    "begin": 1.9798182540000084,
+    "frame_sha256": "8e2be6acc99a52cafaf4b4a5fea69a0074a99c38bd0af7c7c41add594c274bec",
+    "text": " 1. ",
+    "dispatch": 2.008794678000015,
+    "observation_time": 0.9301211730000318,
+    "subgoal": null,
+    "diagnostic_stage_before": "place table",
+    "diagnostic_stage_after": "place table"
+   },
+   {
+    "op": "A",
+    "frame": 3,
+    "tokens": [
+     216,
+     33,
+     30,
+     216
+    ],
+    "flags_after": [
+     true,
+     false,
+     false,
+     false,
+     false
+    ],
+    "action": "RIGHT",
+    "action_without_prefix": "UP",
+    "begin": 2.0138658490000125,
+    "frame_sha256": "2e273b28d33fa0ac18de2ba7837906c2dedcdf2471bdcea0144525c8da5f4d11",
+    "text": " 1. ",
+    "dispatch": 2.039510887000006,
+    "observation_time": 2.0136328920000324,
+    "subgoal": null,
+    "diagnostic_stage_before": "place table",
+    "diagnostic_stage_after": "place table"
+   }
+  ]
+ }
+]

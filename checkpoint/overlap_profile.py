@@ -12,13 +12,66 @@ from PIL import Image
 from .bc import ROOT
 from .decision_audit import OUT, W, controller, digest, scores
 from .planner import Planner
-from .token_audit import LIST_PROMPT
+from .tasks import Action
+from .token_audit import LIST_PROMPT, stop
 from .wood_inputs import read_count
+
+
+def replay_prefixes(model, cnn, projection, out):
+    folder = ROOT / "metrics/partial-plan"
+    runs = json.loads((folder / "trace.json").read_text())
+    with (out / "placement-replay.jsonl").open("x", buffering=1) as log:
+        for run in runs:
+            previous = Action[run["teacher_lead_in"][-1]].value
+            for event in run["turns"]:
+                frame = Image.open(
+                    folder / f"{run['schedule']}-frame-{event['frame']}.png"
+                ).convert("RGB")
+                assert digest(frame.tobytes()) == event["frame_sha256"]
+                if event["op"] == "T":
+                    ids = event["tokens"]
+                    _, token = model.prefix(frame, 0, run["plan"], ids[:-1])
+                    assert token == ids[-1]
+                    vectors, _ = model.prefix(frame, 0, run["plan"], ids)
+                    latest = vectors[-1] @ projection
+                    continue
+                base = scores(cnn, frame, previous)
+                combined = base + latest
+                assert Action(int(base.argmax())).name == event["action_without_prefix"]
+                assert Action(int(combined.argmax())).name == event["action"]
+                ids = []
+                fresh = []
+                for length in range(3):
+                    vectors, token = model.prefix(frame, 0, run["plan"], ids)
+                    values = base + vectors[-1] @ projection
+                    fresh.append(
+                        {
+                            "ids": ids.copy(),
+                            "scores": values.tolist(),
+                            "action": Action(int(values.argmax())).name,
+                        }
+                    )
+                    if stop(model, token):
+                        break
+                    ids.append(token)
+                row = {
+                    "schedule": run["schedule"],
+                    "frame": event["frame"],
+                    "rgb": event["frame_sha256"],
+                    "base": base.tolist(),
+                    "applied": combined.tolist(),
+                    "actual": event["action"],
+                    "cnn": event["action_without_prefix"],
+                    "fresh_prefix": fresh,
+                }
+                print(json.dumps(row), file=log)
+                previous = Action[event["action"]].value
 
 
 def main(out):
     model = Planner()
     cnn, projection = controller(), np.load(W)
+    replay_prefixes(model, cnn, projection, out)
     templates = np.load(ROOT / "metrics/wood-templates.npy").astype(np.float32)
 
     def base_scores(frame, start):
