@@ -60,6 +60,8 @@ def main(phase="all"):
         ),
         ("episodes", [*common, "episodes", "--out", str(prefix), "--expert", str(cnn)]),
     ]
+    if phase == "plan-pairs":
+        stages = [stages[0], ("plan-pairs", [sys.executable, "-m", "checkpoint.plan_comparison", str(output)])]
     if phase == "model-audit":
         stages = [
             stages[0],
