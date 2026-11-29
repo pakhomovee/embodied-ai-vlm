@@ -1,7 +1,7 @@
 {
  "archive": "continuation-models.tar",
- "bytes": 26511360,
- "sha256": "430c7d985d37f8fa3e905d8998ce05ac79498ebfd2b459307366d89a16dda864",
+ "bytes": 35266560,
+ "sha256": "765bef779cd542428b0a5390cf5ac6a4f233d3a53f4bf426e65243d4f81a00e9",
  "members": {
   "checkpoint/jobs/cnn-balanced/train.json": "7f9e3c1261c6d091a7f6c09c5891501f832c14ae975c5854df6d7eea1dabde2b",
   "checkpoint/jobs/cnn-balanced/state.msgpack": "77a4f7b38d3a2997e3ac2a711f885a64359ea896965cf3b9c66965a2ab2570e1",
@@ -19,6 +19,8 @@
   "checkpoint/jobs/t4-3/results/prefix/prefix-000256.npz": "becdaf7d733d857940cdb6b80c5ba70f147394da73e8a059f83af50f10dd7c1d",
   "checkpoint/jobs/t4-3/results/prefix/prefix-000384.npz": "bb4c43193e01f8b65efb4250ec1600ff60c792a908d6db0ca1f8f74467ff3272",
   "checkpoint/jobs/t4-3/results/prefix/prefix-000512.npz": "a883df1b8f231a624bc6eac1475e8a6829f7736bb31051dc89ee1e7222732d4c",
-  "checkpoint/metrics/partial-plan/projection.npy": "d1ec4870e2f6c7b20bd2b3e4e231cd4eb0584169f8559a37a35856ab11b28004"
+  "checkpoint/metrics/partial-plan/projection.npy": "d1ec4870e2f6c7b20bd2b3e4e231cd4eb0584169f8559a37a35856ab11b28004",
+  "checkpoint/jobs/ppo-cpu-16k-goal/runner.msgpack": "30b64cd019fdc08c115c3ba2f808d46d843b3eeab7f8156dbe1c041e60f2ee3c",
+  "checkpoint/jobs/ppo-cpu-16k-stages/runner.msgpack": "ecc0745afc839d17c34d1d4943a8741c0ce14d880bd4d25fd066aad7b1b084d6"
  }
 }
