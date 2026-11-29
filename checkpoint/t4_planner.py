@@ -60,10 +60,17 @@ def main(phase="all"):
         ),
         ("episodes", [*common, "episodes", "--out", str(prefix), "--expert", str(cnn)]),
     ]
-    if phase == "decision-study":
-        stages = [stages[0], ("decision-study", [sys.executable, "-m", "checkpoint.decision_study", str(output)])]
-    if phase == "paired-diagnostic":
-        stages = [stages[0], ("paired-diagnostic", [sys.executable, "-m", "checkpoint.paired_smol", str(output)])]
+    if phase == "model-audit":
+        stages = [
+            stages[0],
+            *[
+                (
+                    name,
+                    [sys.executable, "-m", "checkpoint.token_audit", str(output), name],
+                )
+                for name in ("tokens", "moving", "images")
+            ],
+        ]
     if phase in ("schedules", "completed"):
         prefix.mkdir(parents=True, exist_ok=True)
         if phase == "schedules":
@@ -83,7 +90,9 @@ def main(phase="all"):
         for name, cmd in stages:
             print("Starting", name, flush=True)
             before = time.monotonic()
-            ret = subprocess.run(cmd, cwd=ROOT, env=env)
+            ret = subprocess.run(
+                cmd, cwd=ROOT, env=env, timeout=8 * 3600 if name == "images" else None
+            )
             with (output / "stages.jsonl").open("a") as f:
                 f.write(
                     json.dumps(

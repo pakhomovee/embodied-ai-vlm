@@ -13,12 +13,27 @@ from .paired_decision import fit_planner, select, with_wood
 from .tasks import Action, FLAGS, decide, image_of
 
 
-def features(rgb, prev):
-    # Tile colors retain spatial layout. Keep all HUD pixels for digit detail.
+def count_features(huds, templates):
+    tiles = huds.reshape(-1, 14, 63, 3)[:, :7, 35:42]
+    # A small training bank avoids state access at inference.
+    distances = np.stack(
+        [np.square(tiles - template).mean(axis=(1, 2, 3)) for template in templates],
+        axis=1,
+    )
+    return np.eye(10, dtype=np.float32)[distances.argmin(axis=1)]
+
+
+def features(rgb, prev, templates=None):
+    # Tile colors retain spatial layout. Sample HUD pixels for digit detail.
     rgb = rgb.reshape(-1, 63, 63, 3).astype(np.float32) / 255
     tiles = rgb.reshape(-1, 9, 7, 9, 7, 3).mean(axis=(2, 4))
     return np.column_stack(
         [
+            *(
+                [count_features(rgb[:, 49:], templates)]
+                if templates is not None
+                else []
+            ),
             tiles.reshape(len(rgb), -1),
             rgb[:, 49::2, ::2].reshape(len(rgb), -1),
             np.eye(17, dtype=np.float32)[np.atleast_1d(prev)] * 4,
@@ -27,12 +42,12 @@ def features(rgb, prev):
     )
 
 
-def train():
+def train(templates):
     xs, ys = [], []
     for data in shards("train"):
         # The decisions in this experiment all use the wooden-tool goal.
         mask = data["task"] == 0
-        xs.append(features(data["rgb"][mask], data["previous"][mask]))
+        xs.append(features(data["rgb"][mask], data["previous"][mask], templates))
         ys.extend(data["label_stage"][mask])
     x = np.concatenate(xs)
     y = np.eye(6, dtype=np.float32)[ys]
@@ -66,9 +81,17 @@ def scenes(env, reset, key):
     raise RuntimeError("Teacher failed to place")
 
 
-def main():
+def main(reader=False, matched_previous=False):
     inventory = fit_planner()
-    weights = train()
+    templates = (
+        np.load(ROOT / "metrics/wood-templates.npy").astype(np.float32) / 255
+        if reader
+        else None
+    )
+    if reader:
+        bank, votes = inventory
+        bank = np.column_stack([bank, count_features(bank[:, :-1], templates)])
+    weights = train(templates)
     env = make_craftax_env_from_name("Craftax-Classic-Pixels-v1", auto_reset=False)
     render = jax.jit(env.get_obs)
     expert = serialization.from_bytes(
@@ -93,16 +116,45 @@ def main():
         key, rk = jax.random.split(jax.random.key(seed))
         _, reset = env.reset(rk, env.default_params)
         for start, previous in scenes(env, reset, key):
+            if matched_previous:
+                # Give both scenes the same real previous action.
+                probe_key = jax.random.fold_in(key, 1)
+                expected = decide(start, 0)[0]
+                _, start, _, done, _ = env.step(
+                    probe_key, start, Action.NOOP.value, env.default_params
+                )
+                assert (
+                    not done
+                    and int(start.inventory.wood) == 1
+                    and decide(start, 0)[0] == expected
+                )
+                previous = Action.NOOP.value
             for name in ["inventory", "scene"]:
                 state, rng, prev = start, key, previous
                 turns = []
                 for _ in range(32):
                     rgb = np.asarray(image_of(render(state)))
-                    stage = (
-                        select(inventory, rgb)
-                        if name == "inventory"
-                        else int((features(rgb, prev) @ weights).argmax())
-                    )
+                    if reader and name == "inventory":
+                        from .paired_decision import hud
+
+                        pixels = hud(rgb)
+                        query = np.concatenate(
+                            [
+                                pixels.ravel(),
+                                [0],
+                                count_features(pixels, templates).ravel(),
+                            ]
+                        ).astype(np.float32)
+                        distances = ((bank - query) ** 2).sum(1)
+                        stage = int(votes[distances == distances.min()].sum(0).argmax())
+                    else:
+                        stage = (
+                            select(inventory, rgb)
+                            if name == "inventory"
+                            else int(
+                                (features(rgb, prev, templates) @ weights).argmax()
+                            )
+                        )
                     action = int(act(rgb, prev, stage))
                     turns.append(
                         dict(
@@ -129,8 +181,15 @@ def main():
                         success=bool(state.achievements[FLAGS[2].value]),
                     )
                 )
-    (ROOT / "metrics/scene-pairs.json").write_text(json.dumps(results))
+    suffix = ("-reader" if reader else "") + ("-noop" if matched_previous else "")
+    (ROOT / "metrics" / f"scene-pairs{suffix}.json").write_text(json.dumps(results))
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--reader", action="store_true")
+    parser.add_argument("--matched-previous", action="store_true")
+    args = parser.parse_args()
+    main(args.reader, args.matched_previous)
