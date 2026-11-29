@@ -1,0 +1,89 @@
+"""Run the frozen VLM experiment on the single coordinator-allocated T4."""
+
+import importlib.metadata
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main():
+    output = Path(os.environ["CRAFTAX_OUTPUT_DIR"]).resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    gpu = subprocess.check_output(
+        ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
+        text=True,
+    ).strip()
+    if "T4" not in gpu:
+        raise RuntimeError(f"Expected T4, got {gpu}")
+    env = dict(
+        os.environ,
+        JAX_PLATFORMS="cpu",
+        OPENBLAS_NUM_THREADS="1",
+        OMP_NUM_THREADS="1",
+        TOKENIZERS_PARALLELISM="false",
+        PYTHONUNBUFFERED="1",
+    )
+    start = time.monotonic()
+    prefix = output / "prefix"
+    cnn = ROOT / "checkpoint/jobs/cnn"
+    expert = ROOT / "checkpoint/jobs/expert"
+    common = [sys.executable, "-m", "checkpoint.planner"]
+    stages = [
+        (
+            "setup",
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "install",
+                "craftax==1.7.0",
+                "transformers==4.57.6",
+                "flax",
+                "optax",
+                "accelerate",
+            ],
+        ),
+        ("perception", [*common, "recognize", "--out", str(output)]),
+        ("cache", [*common, "cache", "--out", str(prefix), "--examples", "512"]),
+        ("fit", [*common, "fit", "--out", str(prefix), "--expert", str(cnn)]),
+        ("schedules", [*common, "trace", "--out", str(prefix), "--expert", str(cnn)]),
+        (
+            "completed",
+            [*common, "completed", "--out", str(prefix), "--expert", str(expert)],
+        ),
+        ("episodes", [*common, "episodes", "--out", str(prefix), "--expert", str(cnn)]),
+    ]
+    try:
+        for name, cmd in stages:
+            print("Starting", name, flush=True)
+            before = time.monotonic()
+            ret = subprocess.run(cmd, cwd=ROOT, env=env)
+            with (output / "stages.jsonl").open("a") as f:
+                f.write(
+                    json.dumps(
+                        dict(
+                            stage=name,
+                            seconds=time.monotonic() - before,
+                            exit_code=ret.returncode,
+                        )
+                    )
+                    + "\n"
+                )
+            ret.check_returncode()
+    finally:
+        ledger = dict(
+            gpu=gpu,
+            t4_process_hours=(time.monotonic() - start) / 3600,
+            rtx5090_hours=0,
+            packages={pkg: importlib.metadata.version(pkg) for pkg in ["torch", "jax"]},
+        )
+        (output / "ledger.json").write_text(json.dumps(ledger, indent=1))
+
+
+if __name__ == "__main__":
+    main()

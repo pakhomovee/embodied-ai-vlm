@@ -21,6 +21,7 @@ from .collect import SPLITS
 from craftax.craftax_env import make_craftax_env_from_name
 
 MODEL = "HuggingFaceTB/SmolVLM-256M-Instruct"
+MODEL_REVISION = "d039ab0d4b9311b617e8ffec1d06c8464364aeb3"
 GOALS = ["Make a wooden pickaxe.", "Make a stone pickaxe."]
 
 
@@ -30,9 +31,11 @@ class Planner:
         from transformers import AutoProcessor, AutoModelForVision2Seq
 
         self.torch = torch
-        self.processor = AutoProcessor.from_pretrained(MODEL)
+        self.processor = AutoProcessor.from_pretrained(MODEL, revision=MODEL_REVISION)
         self.net = (
-            AutoModelForVision2Seq.from_pretrained(MODEL, torch_dtype=torch.float16)
+            AutoModelForVision2Seq.from_pretrained(
+                MODEL, revision=MODEL_REVISION, torch_dtype=torch.float16
+            )
             .to("cuda")
             .eval()
         )
@@ -69,14 +72,27 @@ class Planner:
             frame,
             GOALS[task] + " Select the next subgoal. Choices: " + ", ".join(STAGES),
         )
+        return int(np.argmax(self._choice_scores(inputs, STAGES)))
+
+    def choice_scores(self, frame, prompt, choices):
+        return self._choice_scores(self.prompt(frame, prompt), choices)
+
+    def _choice_scores(self, inputs, choices):
+        # The first forward pass encodes the image once. Every candidate sees
+        # the identical observation, without six independent vision passes.
         scores = []
-        for s in STAGES:
-            ids = self.tokens(s)
-            out = self.forward(inputs, ids)
-            start = inputs.input_ids.shape[1] - 1
+        base = dict(inputs)
+        with self.torch.inference_mode():
+            base["image_hidden_states"] = self.net.get_image_features(
+                base.pop("pixel_values"), base.pop("pixel_attention_mask", None)
+            )
+        for choice in choices:
+            ids = self.tokens(choice)
+            out = self.forward(base, ids)
+            start = base["input_ids"].shape[1] - 1
             lp = out.logits[0, start : start + len(ids)].float().log_softmax(-1)
             scores.append(float(lp[range(len(ids)), ids].mean()))
-        return int(np.argmax(scores))
+        return scores
 
     def tokens(self, text):
         return self.tokenizer.encode(text, add_special_tokens=False)
@@ -112,6 +128,7 @@ def cached(args):
     cache = []
     rng = np.random.default_rng(881)
     count = 0
+    checks = []
     for episode in sequences("train"):
         task = int(episode["task"][0])
         plan = planner.generate(
@@ -130,6 +147,18 @@ def cached(args):
                     task,
                     plan,
                     ids[:length] + planner.tokens(" different ending"),
+                )
+                checks.append(
+                    dict(
+                        seed=int(episode["seed"][i]),
+                        tick=i,
+                        prefix=length,
+                        max_abs_delta=float(
+                            np.max(
+                                np.abs(features[: length + 1] - alternate[: length + 1])
+                            )
+                        ),
+                    )
                 )
                 np.testing.assert_allclose(
                     features[: length + 1],
@@ -171,6 +200,7 @@ def cached(args):
                 )
                 cache.clear()
             if count == args.examples:
+                (out / "suffix-checks.json").write_text(json.dumps(checks, indent=1))
                 return
     if cache:
         raise ValueError("Choose a feature budget within the available dataset")
@@ -329,6 +359,9 @@ def play(args):
                         op=op,
                         frame=frame_id,
                         tokens=ids.copy(),
+                        flags_after=np.asarray(s.achievements)[
+                            [flag.value for flag in FLAGS]
+                        ].tolist(),
                         action=Action(prev).name,
                         begin=before,
                         frame_sha256=digest,
@@ -359,10 +392,13 @@ def play(args):
                     schedule=schedule,
                     plan=plan,
                     source=MODEL,
+                    model_revision=MODEL_REVISION,
                     success=bool(s.achievements[FLAGS[4 if task else 2].value]),
                     turns=turns,
                 )
             )
+            with (args.out / f"{args.command}-progress.jsonl").open("a") as log:
+                log.write(json.dumps(runs[-1]) + "\n")
             if args.command == "trace":
                 movies.append(images)
     (args.out / f"{args.command}.json").write_text(json.dumps(runs, indent=1))
@@ -391,14 +427,27 @@ def play(args):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument(
-        "command", choices=["cache", "fit", "trace", "episodes", "completed", "probe"]
+        "command",
+        choices=[
+            "cache",
+            "fit",
+            "trace",
+            "episodes",
+            "completed",
+            "probe",
+            "recognize",
+        ],
     )
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--examples", type=int, default=512)
     p.add_argument("--expert", type=Path, default=ROOT / "jobs/cnn")
     p.add_argument("--seed", type=int, default=3000, choices=SPLITS["dev"])
     args = p.parse_args()
-    if args.command == "probe":
+    if args.command == "recognize":
+        from .perception import score
+
+        score(Planner(), ROOT / "metrics/perception-inputs", args.out)
+    elif args.command == "probe":
         planner = Planner()
         args.out.mkdir(parents=True, exist_ok=True)
         rows = []

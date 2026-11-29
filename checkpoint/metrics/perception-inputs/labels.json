@@ -1,0 +1,338 @@
+[
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3000,
+  "tick": 0,
+  "file": "000.png"
+ },
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3001,
+  "tick": 0,
+  "file": "001.png"
+ },
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3002,
+  "tick": 0,
+  "file": "002.png"
+ },
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3003,
+  "tick": 0,
+  "file": "003.png"
+ },
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3004,
+  "tick": 0,
+  "file": "004.png"
+ },
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3005,
+  "tick": 0,
+  "file": "005.png"
+ },
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3006,
+  "tick": 0,
+  "file": "006.png"
+ },
+ {
+  "probe": "table",
+  "answer": "no",
+  "seed": 3007,
+  "tick": 0,
+  "file": "007.png"
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3000,
+  "tick": 17,
+  "file": "008.png"
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3001,
+  "tick": 12,
+  "file": "009.png"
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3002,
+  "tick": 12,
+  "file": "010.png"
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3003,
+  "tick": 11,
+  "file": "011.png"
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3004,
+  "tick": 12,
+  "file": "012.png"
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3005,
+  "tick": 11,
+  "file": "013.png"
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3006,
+  "tick": 10,
+  "file": "014.png"
+ },
+ {
+  "probe": "table",
+  "answer": "yes",
+  "seed": 3007,
+  "tick": 13,
+  "file": "015.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3000,
+  "tick": 16,
+  "file": "016.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3001,
+  "tick": 14,
+  "file": "017.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3002,
+  "tick": 11,
+  "file": "018.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3005,
+  "tick": 10,
+  "file": "019.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3009,
+  "tick": 3,
+  "file": "020.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3011,
+  "tick": 13,
+  "file": "021.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3013,
+  "tick": 17,
+  "file": "022.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "no",
+  "seed": 3016,
+  "tick": 19,
+  "file": "023.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3000,
+  "tick": 0,
+  "file": "024.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3001,
+  "tick": 0,
+  "file": "025.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3002,
+  "tick": 0,
+  "file": "026.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3003,
+  "tick": 0,
+  "file": "027.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3004,
+  "tick": 0,
+  "file": "028.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3005,
+  "tick": 0,
+  "file": "029.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3006,
+  "tick": 0,
+  "file": "030.png"
+ },
+ {
+  "probe": "tree",
+  "answer": "yes",
+  "seed": 3007,
+  "tick": 0,
+  "file": "031.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3000,
+  "tick": 0,
+  "file": "032.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3001,
+  "tick": 0,
+  "file": "033.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3002,
+  "tick": 0,
+  "file": "034.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3003,
+  "tick": 0,
+  "file": "035.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3004,
+  "tick": 0,
+  "file": "036.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3005,
+  "tick": 0,
+  "file": "037.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3006,
+  "tick": 0,
+  "file": "038.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "0",
+  "seed": 3007,
+  "tick": 0,
+  "file": "039.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3000,
+  "tick": 0,
+  "file": "040.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3001,
+  "tick": 0,
+  "file": "041.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3002,
+  "tick": 0,
+  "file": "042.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3003,
+  "tick": 0,
+  "file": "043.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3004,
+  "tick": 0,
+  "file": "044.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3005,
+  "tick": 0,
+  "file": "045.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3006,
+  "tick": 0,
+  "file": "046.png"
+ },
+ {
+  "probe": "wood",
+  "answer": "3",
+  "seed": 3007,
+  "tick": 0,
+  "file": "047.png"
+ }
+]

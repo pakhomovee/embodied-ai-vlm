@@ -66,6 +66,22 @@ def shards(split):
             yield {k: data[k] for k in data.files}
 
 
+def training_shards(period):
+    """Hold each subgoal for the same number of actions as at deployment."""
+    last = None
+    for shard in shards("train"):
+        if period > 1:
+            supplied = shard["label_stage"].copy()
+            for i, tick in enumerate(shard["tick"]):
+                if tick % period == 0:
+                    last = supplied[i]
+                if last is None:
+                    raise ValueError("Missing episode prefix for held instruction")
+                supplied[i] = last
+            shard["label_stage"] = supplied
+        yield shard
+
+
 def sequences(split):
     # Reassemble the single episode that can straddle adjacent on-disk shards.
     carry = None
@@ -156,7 +172,7 @@ def fit(args):
             if episodes:
                 state = train_group(state, episodes)
         else:
-            for d in shards("train"):
+            for d in training_shards(args.subgoal_period):
                 n = len(d["tick"])
                 if args.overfit:
                     n = 64
@@ -183,13 +199,14 @@ def fit(args):
         tmp.replace(ckpt)
         print(epoch, float(np.mean(losses[-20:])), flush=True)
     restored = serialization.from_bytes(initial(args.kind, 7), ckpt.read_bytes())
-    d = next(shards("train"))
+    d = next(training_shards(args.subgoal_period))
     inputs = [d[k][:64] for k in KEYS[:4]] + [jnp.zeros((64, 128))]
     logits = state.apply_fn(state.params, *inputs)[0]
     assert np.array_equal(logits, state.apply_fn(restored.params, *inputs)[0])
     metrics = dict(
         kind=args.kind,
         balanced=args.balanced,
+        subgoal_period=args.subgoal_period,
         epochs=args.epochs,
         updates=int(state.step),
         seconds=time.monotonic() - started,
@@ -206,6 +223,7 @@ if __name__ == "__main__":
     p.add_argument("--kind", choices=["cnn", "gru", "expert"], default="cnn")
     p.add_argument("--epochs", type=int, default=5)
     p.add_argument("--out", required=True)
+    p.add_argument("--subgoal-period", choices=[1, 4], default=1, type=int)
     p.add_argument("--overfit", action="store_true")
     p.add_argument("--balanced", action="store_true")
     p.add_argument("--resume", action="store_true")
