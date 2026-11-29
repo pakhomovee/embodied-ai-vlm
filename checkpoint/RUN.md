@@ -24,7 +24,7 @@ Set `CRAFTAX_DATA_ROOT` to the parent of a staged `data/` directory if using ano
 
 ## Colab
 
-The first Python entry is `t4_smoke.py` at repository root. It checks for a T4, installs Craftax and matching CUDA 12 JAX dependencies in the Colab interpreter, then runs a fresh single Python training process. It requires a Colab CUDA 12 compatible driver and a preinstalled JAX version with a CUDA 12 extra. Run from a checkout of the supplied commit. Allow one active GPU job. Select a durable mounted output directory for work spanning runtime restarts or copy the output directory off the runtime before teardown.
+The first Python entry is `t4_smoke.py` at repository root. It checks for a T4, installs Craftax and Flax 0.12.12 while retaining the Colab JAX version and its CUDA plugin in the Colab interpreter, then runs a fresh single Python training process. The observed runtime provides JAX 0.11.1. An additional CUDA plugin conflicts with its preinstalled backend. Run from a checkout of the supplied commit. Allow one active GPU job. Select a durable mounted output directory for work spanning runtime restarts or copy the output directory off the runtime before teardown.
 
 ```bash
 python t4_smoke.py --out ppo-smoke
@@ -56,3 +56,20 @@ A paired trace starts at a teacher-reached native Task A decision with enough wo
 On this VM, `.git` for the shared checkout is read-only. The source bundle contains the complete Git history for a clean launcher checkout. From the shared repository root, clone the release bundle to a fresh directory and invoke the host helper with the release SHA from the handoff. The helper verifies HEAD, reads the host worker’s own help, and prints the command before dispatch. Its `--print-only` flag displays the invocation. No chat or subscription API is involved.
 
 For later offline fits, extract `checkpoint/crafting-shards.tar` at the new checkout root. For model reload or the planner trial, extract `checkpoint/model-checkpoints.tar` there as well. These archives are separate deliverables. The smoke entry does not read either archive. [Artifact checksums](metrics/artifacts.json)
+
+
+## Shared GPU queue
+
+The live queue accepts full Git bundles via an atomic rename. Its host worker runs one root-level `gpu_job.py` at a time and supplies `CRAFTAX_OUTPUT_DIR`. The status file shows queued or running work. After return, inspect both the application log and output archive, including on failed jobs. A missing success-marker download can mask the Python exception in the log. The saved experiment inputs include local uint8 shards, the original CNN and subgoal expert, and the projection fitted on the CPU from four returned planner-feature shards.
+
+```bash
+q=/root/workspaces/embodied-ai/gpu-queue
+sha=$(git rev-parse HEAD)
+stage=$(mktemp -d "$q/.submit.XXXXXXXX")
+git bundle create "$stage/source.bundle" HEAD
+mv "$stage/source.bundle" "$q/$sha.bundle"
+rmdir "$stage"
+cat "$q/status.json"
+```
+
+The completed-instruction job uses all 20 development maps in A, B and supplied-wood C. The partial-plan prototype scores full A and B episodes on the first five development seeds. Its matched scheduling traces use seed 3000. The FP16 model uses its pinned processor defaults, including the image tiling that also produced the cached training states. Cached image features may be reused for consecutive thought tokens on an identical frame. A new frame triggers a new image encoding.

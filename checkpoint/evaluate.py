@@ -62,6 +62,8 @@ def evaluate(kind, directory, mode):
                 if kind == "expert" and t % 4 == 0:
                     if mode == "oracle":
                         supplied = stage
+                    elif mode == "constant":
+                        supplied = 5 if task else 2
                     else:
                         recipe = [0, 0, 1, 2, 3, 4, 5] if task else [0, 0, 1, 2]
                         supplied = recipe[min(t // 4, len(recipe) - 1)]
@@ -128,7 +130,7 @@ if __name__ == "__main__":
     p.add_argument("--kind", default="cnn", choices=["cnn", "gru", "expert"])
     p.add_argument("--out", type=Path, required=True)
     p.add_argument(
-        "--mode", default="ordinary", choices=["ordinary", "oracle", "recipe"]
+        "--mode", default="ordinary", choices=["ordinary", "oracle", "recipe", "constant"]
     )
     args = p.parse_args()
     evaluate(args.kind, args.out, args.mode)

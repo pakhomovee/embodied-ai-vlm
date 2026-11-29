@@ -11,7 +11,7 @@ from t4_smoke import prepare
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(out, env, envs, updates, resume=False):
+def run(out, env, envs, updates, resume=False, reward="goal"):
     out.mkdir(parents=True, exist_ok=True)
     cmd = [
         sys.executable,
@@ -23,6 +23,8 @@ def run(out, env, envs, updates, resume=False):
         str(envs),
         "--updates",
         str(updates),
+        "--reward",
+        reward,
     ]
     if resume:
         cmd.append("--resume")
@@ -126,3 +128,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

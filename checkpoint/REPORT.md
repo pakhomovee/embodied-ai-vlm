@@ -1,4 +1,6 @@
-# Two-week checkpoint · development maps
+# Initial CPU checkpoint · development maps
+
+The subsequent CPU and T4 experiments are recorded in the [continued checkpoint](CONTINUATION.md). GPU accounting below is historical to this CPU-only run.
 
 ## Native crafting
 

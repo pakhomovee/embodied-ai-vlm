@@ -1,0 +1,63 @@
+{
+ "measure": "Instrumented process duration; provisioning, worker teardown and time before entry are excluded",
+ "jobs": [
+  {
+   "job": 1,
+   "revision": "b0da00e191df605178f9cec86f8ab72f74f65cec",
+   "coordinator_status": "failed",
+   "measured_t4_process_hours": null,
+   "rtx5090_hours": 0
+  },
+  {
+   "job": 2,
+   "revision": "580494909edd93aeccd3a7b01bbfe7892f6a8f62",
+   "coordinator_status": "failed",
+   "measured_t4_process_hours": 0.022083835188055557,
+   "rtx5090_hours": 0
+  },
+  {
+   "job": 3,
+   "revision": "f0da8dcf4a50d3caecbf4ffeb148be3b2d2aa748",
+   "coordinator_status": "failed",
+   "measured_t4_process_hours": 0.17566479811472224,
+   "rtx5090_hours": 0
+  },
+  {
+   "job": 4,
+   "revision": "b094188539b7ea53a00826d745f89ecc817d2709",
+   "coordinator_status": "failed",
+   "measured_t4_process_hours": 0.03831205800361112,
+   "rtx5090_hours": 0
+  },
+  {
+   "job": 5,
+   "revision": "488987518cb091e78cffc7dcdb008a523619c81f",
+   "coordinator_status": "passed",
+   "measured_t4_process_hours": 0.19885079646888887,
+   "rtx5090_hours": 0
+  },
+  {
+   "job": 6,
+   "revision": "faba17e3b7ffaa46dc3c4bac78b702cb466a8b9b",
+   "coordinator_status": "failed",
+   "measured_t4_process_hours": null,
+   "rtx5090_hours": 0
+  },
+  {
+   "job": 7,
+   "revision": "b5d835df2d728b2989c2a80643c6d8684538328e",
+   "coordinator_status": "verified",
+   "measured_t4_process_hours": null,
+   "rtx5090_hours": 0
+  },
+  {
+   "job": 8,
+   "revision": "8ff6d621f65d4916f5279ea1217a8d1da8d563d8",
+   "coordinator_status": "verified",
+   "measured_t4_process_hours": null,
+   "rtx5090_hours": 0
+  }
+ ],
+ "measured_t4_process_hours": 0.43491148777527777,
+ "rtx5090_hours": 0
+}

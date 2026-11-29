@@ -25,7 +25,7 @@ FLAGS = [
 ]
 
 
-def decide(s, task):
+def decide(s, task, *, defer_finishing_wood=False):
     grid = np.asarray(s.map)
     occupied = np.asarray(s.mob_map)
     start = tuple(map(int, s.player_position))
@@ -36,6 +36,8 @@ def decide(s, task):
     wood = int(s.inventory.wood)
     tool = bool(s.inventory.wood_pickaxe)
     need = int(not tool) + int(task == 1) + 2 * int(not placed and not near)
+    if defer_finishing_wood and task == 1 and not int(s.inventory.stone):
+        need -= 1
     if wood < need:
         stage, target = 0, BlockType.TREE.value
     elif not placed and not near:

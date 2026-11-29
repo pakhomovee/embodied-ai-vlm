@@ -1,0 +1,59 @@
+{
+ "counts": {
+  "frames": 1844,
+  "action_reproduced": 1844,
+  "all_six_agree": 1352,
+  "wrong_instruction": 1825,
+  "oracle_changes_action": 383,
+  "planner_action_matches_teacher": 453,
+  "oracle_action_matches_teacher": 681
+ },
+ "by_stage": [
+  {
+   "frames": 1082,
+   "action_reproduced": 1082,
+   "all_six_agree": 829,
+   "wrong_instruction": 1082,
+   "oracle_changes_action": 186,
+   "planner_action_matches_teacher": 311,
+   "oracle_action_matches_teacher": 425
+  },
+  {
+   "frames": 90,
+   "action_reproduced": 90,
+   "all_six_agree": 75,
+   "wrong_instruction": 90,
+   "oracle_changes_action": 11,
+   "planner_action_matches_teacher": 42,
+   "oracle_action_matches_teacher": 43
+  },
+  {
+   "frames": 60,
+   "action_reproduced": 60,
+   "all_six_agree": 56,
+   "wrong_instruction": 41,
+   "oracle_changes_action": 0,
+   "planner_action_matches_teacher": 42,
+   "oracle_action_matches_teacher": 42
+  },
+  {
+   "frames": 337,
+   "action_reproduced": 337,
+   "all_six_agree": 301,
+   "wrong_instruction": 337,
+   "oracle_changes_action": 15,
+   "planner_action_matches_teacher": 58,
+   "oracle_action_matches_teacher": 65
+  },
+  {
+   "frames": 275,
+   "action_reproduced": 275,
+   "all_six_agree": 91,
+   "wrong_instruction": 275,
+   "oracle_changes_action": 171,
+   "planner_action_matches_teacher": 0,
+   "oracle_action_matches_teacher": 106
+  },
+  {}
+ ]
+}
