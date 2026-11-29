@@ -1,0 +1,15 @@
+{
+  "policy": "random",
+  "requested_model": null,
+  "seed_start": 1000,
+  "episodes": 20,
+  "limit": 48,
+  "successes": 1,
+  "wood_first": 11,
+  "valid_turns": 931,
+  "valid_turn_ms": {
+    "p50": 0.892,
+    "p95": 1.452
+  },
+  "valid_api_ms": {}
+}

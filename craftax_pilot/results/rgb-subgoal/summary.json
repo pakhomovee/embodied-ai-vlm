@@ -1,0 +1,15 @@
+{
+  "policy": "rgb-subgoal",
+  "requested_model": null,
+  "seed_start": 1000,
+  "episodes": 20,
+  "limit": 48,
+  "successes": 0,
+  "wood_first": 5,
+  "valid_turns": 960,
+  "valid_turn_ms": {
+    "p50": 0.952,
+    "p95": 1.117
+  },
+  "valid_api_ms": {}
+}

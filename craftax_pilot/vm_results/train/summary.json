@@ -1,0 +1,15 @@
+{
+  "policy": "train",
+  "requested_model": null,
+  "seed_start": 0,
+  "episodes": 100,
+  "limit": 48,
+  "successes": 100,
+  "wood_first": 100,
+  "valid_turns": 1100,
+  "valid_turn_ms": {
+    "p50": 2.116,
+    "p95": 3.461
+  },
+  "valid_api_ms": {}
+}

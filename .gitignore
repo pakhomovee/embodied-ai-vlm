@@ -1,0 +1,10 @@
+.credentials
+.venv*/
+.runtime/
+.cache/
+__pycache__/
+craftax_pilot/runs/
+checkpoint/data/
+checkpoint/jobs/
+checkpoint/*.tar
+checkpoint/*.bundle

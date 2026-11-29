@@ -1,0 +1,22 @@
+{
+  "seed": 1000,
+  "actions": [
+    "DOWN",
+    "DO"
+  ],
+  "scores": [
+    {
+      "COLLECT_WOOD": false,
+      "COLLECT_DRINK": false
+    },
+    {
+      "COLLECT_WOOD": false,
+      "COLLECT_DRINK": false
+    },
+    {
+      "COLLECT_WOOD": true,
+      "COLLECT_DRINK": false
+    }
+  ],
+  "backend": "cpu"
+}
