@@ -1,0 +1,294 @@
+[
+ {
+  "teacher_lead_in": [
+   "LEFT",
+   "LEFT",
+   "UP",
+   "DO",
+   "LEFT",
+   "DOWN",
+   "DO",
+   "LEFT",
+   "UP",
+   "DO"
+  ],
+  "initial_plan_s": 4.336994607001543e-06,
+  "seed": 3000,
+  "task": 0,
+  "paired": false,
+  "schedule": "TATATATA",
+  "plan": "Fixture",
+  "source": "deterministic prefix fixture",
+  "success": true,
+  "turns": [
+   {
+    "op": "T",
+    "frame": 0,
+    "tokens": [
+     1
+    ],
+    "frame_sha256": "dc863314b0d1dcbcee0f8a6eba6a2c7de07127203a14003fb2b5e8cf7e785c4b",
+    "text": "1",
+    "token_available": 0.0047466770047321916,
+    "vector_available": 0.004759530012961477,
+    "begin": 1.333013642579317e-06,
+    "observation_time": 0.0
+   },
+   {
+    "op": "A",
+    "frame": 0,
+    "tokens": [
+     1
+    ],
+    "action": "PLACE_TABLE",
+    "begin": 0.004762185999425128,
+    "frame_sha256": "dc863314b0d1dcbcee0f8a6eba6a2c7de07127203a14003fb2b5e8cf7e785c4b",
+    "text": "1",
+    "dispatch": 0.13519001001259312,
+    "observation_time": 0.0,
+    "subgoal": null
+   },
+   {
+    "op": "T",
+    "frame": 1,
+    "tokens": [
+     1,
+     2
+    ],
+    "frame_sha256": "2786c049fc68a068e11bb812f5560b386064ed6c07e2a2b2af9dd0bc66c07e89",
+    "text": "1 2",
+    "token_available": 0.13897195100435056,
+    "vector_available": 0.13898395400610752,
+    "begin": 0.13770561999990605,
+    "observation_time": 0.13739931301097386
+   },
+   {
+    "op": "A",
+    "frame": 1,
+    "tokens": [
+     1,
+     2
+    ],
+    "action": "MAKE_WOOD_PICKAXE",
+    "begin": 0.13898587800213136,
+    "frame_sha256": "2786c049fc68a068e11bb812f5560b386064ed6c07e2a2b2af9dd0bc66c07e89",
+    "text": "1 2",
+    "dispatch": 0.16362871701130643,
+    "observation_time": 0.13739931301097386,
+    "subgoal": null
+   },
+   {
+    "op": "T",
+    "frame": 2,
+    "tokens": [
+     1,
+     2,
+     3
+    ],
+    "frame_sha256": "b708e25b88518c0ce829766705274dfb114403e69c0b3d2e243669b6023522a9",
+    "text": "1 2 3",
+    "token_available": 0.16739751401473768,
+    "vector_available": 0.16740844401647337,
+    "begin": 0.16630785600864328,
+    "observation_time": 0.16594410201651044
+   },
+   {
+    "op": "A",
+    "frame": 2,
+    "tokens": [
+     1,
+     2,
+     3
+    ],
+    "action": "LEFT",
+    "begin": 0.16741076900507323,
+    "frame_sha256": "b708e25b88518c0ce829766705274dfb114403e69c0b3d2e243669b6023522a9",
+    "text": "1 2 3",
+    "dispatch": 0.1857102310168557,
+    "observation_time": 0.16594410201651044,
+    "subgoal": null
+   },
+   {
+    "op": "T",
+    "frame": 3,
+    "tokens": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "frame_sha256": "1f7c50017927ad44d7756a6adfa40b472aae9769246b84d7a63a5186e496fd65",
+    "text": "1 2 3 4",
+    "token_available": 0.1887171049893368,
+    "vector_available": 0.18873414699919522,
+    "begin": 0.18789016001392156,
+    "observation_time": 0.18758029700256884
+   },
+   {
+    "op": "A",
+    "frame": 3,
+    "tokens": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "action": "LEFT",
+    "begin": 0.18873585999244824,
+    "frame_sha256": "1f7c50017927ad44d7756a6adfa40b472aae9769246b84d7a63a5186e496fd65",
+    "text": "1 2 3 4",
+    "dispatch": 0.20815779198892415,
+    "observation_time": 0.18758029700256884,
+    "subgoal": null
+   }
+  ],
+  "action_projection": "zero weights for CPU wiring test"
+ },
+ {
+  "teacher_lead_in": [
+   "LEFT",
+   "LEFT",
+   "UP",
+   "DO",
+   "LEFT",
+   "DOWN",
+   "DO",
+   "LEFT",
+   "UP",
+   "DO"
+  ],
+  "initial_plan_s": 4.4679909478873014e-06,
+  "seed": 3000,
+  "task": 0,
+  "paired": false,
+  "schedule": "TTAATTAA",
+  "plan": "Fixture",
+  "source": "deterministic prefix fixture",
+  "success": true,
+  "turns": [
+   {
+    "op": "T",
+    "frame": 0,
+    "tokens": [
+     1
+    ],
+    "frame_sha256": "dc863314b0d1dcbcee0f8a6eba6a2c7de07127203a14003fb2b5e8cf7e785c4b",
+    "text": "1",
+    "token_available": 0.0007963069947436452,
+    "vector_available": 0.0008047419833019376,
+    "begin": 1.0420044418424368e-06,
+    "observation_time": 0.0
+   },
+   {
+    "op": "T",
+    "frame": 0,
+    "tokens": [
+     1,
+     2
+    ],
+    "frame_sha256": "dc863314b0d1dcbcee0f8a6eba6a2c7de07127203a14003fb2b5e8cf7e785c4b",
+    "text": "1 2",
+    "token_available": 0.0013437259767670184,
+    "vector_available": 0.0013511400029528886,
+    "begin": 0.0008068169991020113,
+    "observation_time": 0.0
+   },
+   {
+    "op": "A",
+    "frame": 0,
+    "tokens": [
+     1,
+     2
+    ],
+    "action": "PLACE_TABLE",
+    "begin": 0.0013524520036298782,
+    "frame_sha256": "dc863314b0d1dcbcee0f8a6eba6a2c7de07127203a14003fb2b5e8cf7e785c4b",
+    "text": "1 2",
+    "dispatch": 0.04027276000124402,
+    "observation_time": 0.0,
+    "subgoal": null
+   },
+   {
+    "op": "A",
+    "frame": 1,
+    "tokens": [
+     1,
+     2
+    ],
+    "action": "MAKE_WOOD_PICKAXE",
+    "begin": 0.04252950398949906,
+    "frame_sha256": "2786c049fc68a068e11bb812f5560b386064ed6c07e2a2b2af9dd0bc66c07e89",
+    "text": "1 2",
+    "dispatch": 0.07835198598331772,
+    "observation_time": 0.04222555199521594,
+    "subgoal": null
+   },
+   {
+    "op": "T",
+    "frame": 2,
+    "tokens": [
+     1,
+     2,
+     3
+    ],
+    "frame_sha256": "b708e25b88518c0ce829766705274dfb114403e69c0b3d2e243669b6023522a9",
+    "text": "1 2 3",
+    "token_available": 0.0811521119903773,
+    "vector_available": 0.08116310299374163,
+    "begin": 0.08039377597742714,
+    "observation_time": 0.08014035999076441
+   },
+   {
+    "op": "T",
+    "frame": 2,
+    "tokens": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "frame_sha256": "b708e25b88518c0ce829766705274dfb114403e69c0b3d2e243669b6023522a9",
+    "text": "1 2 3 4",
+    "token_available": 0.08168118700268678,
+    "vector_available": 0.08168728899909183,
+    "begin": 0.08116518700262532,
+    "observation_time": 0.08014035999076441
+   },
+   {
+    "op": "A",
+    "frame": 2,
+    "tokens": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "action": "LEFT",
+    "begin": 0.0816882909857668,
+    "frame_sha256": "b708e25b88518c0ce829766705274dfb114403e69c0b3d2e243669b6023522a9",
+    "text": "1 2 3 4",
+    "dispatch": 0.12486657599220052,
+    "observation_time": 0.08014035999076441,
+    "subgoal": null
+   },
+   {
+    "op": "A",
+    "frame": 3,
+    "tokens": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "action": "LEFT",
+    "begin": 0.12972328800242394,
+    "frame_sha256": "1f7c50017927ad44d7756a6adfa40b472aae9769246b84d7a63a5186e496fd65",
+    "text": "1 2 3 4",
+    "dispatch": 0.1541463739995379,
+    "observation_time": 0.1293357590038795,
+    "subgoal": null
+   }
+  ],
+  "action_projection": "zero weights for CPU wiring test"
+ }
+]

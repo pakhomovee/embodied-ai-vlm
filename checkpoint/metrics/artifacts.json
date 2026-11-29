@@ -1,0 +1,23 @@
+{
+ "checkpoint/jobs/cnn/state.msgpack": "bb78fd03e4da9dfd7a172dd4fbe0992d85373743e1ae33ea10bf7b46e2bd183c",
+ "checkpoint/jobs/cnn/train.json": "279f4a6daee0ed74e65c320b95865904cb4af763f0f21acc28d865348b0259b4",
+ "checkpoint/jobs/gru/state.msgpack": "e341cc443156b33412e20288d60d1c62cd79282b6f785f604baa2fef7adca279",
+ "checkpoint/jobs/gru/train.json": "f40ac4edf6e6b6d8fc7939ab417ec653114f4309ee60abb91ea5238d8c99ded3",
+ "checkpoint/jobs/expert/state.msgpack": "292e0dae83d646d106d6095e1c98e851ac4a6866eeea92b498b769865da80895",
+ "checkpoint/jobs/expert/train.json": "75ad17d2d7ebb7fef63ddb5d4f89ab19dadcdb65692e9644c444a42117190cb5",
+ "checkpoint/jobs/control/state.msgpack": "ab2de1325cb4ef3bcf6319409fa6ad52b2dc1dffafda3af75ed6814a6e7899cc",
+ "checkpoint/jobs/control/train.json": "e10ea921e855110dd590211f161b6f48235e2ac58edd29fdf8396ee2ee8eb322",
+ "checkpoint/jobs/recovery/state.msgpack": "bee23162e3d0b6a776876e053c1518b0ab35308533be2c28d1808f540c903b74",
+ "checkpoint/jobs/recovery/train.json": "7e9facdb00a1e0b00385638dba0107f8f983b4ba1bb8ef8b2862f95af961359c",
+ "checkpoint/jobs/ppo-cpu/runner.msgpack": "f5701964be9af1f99d65a64c57ef7da2c14d863dc89d4e59e737296aced2de17",
+ "checkpoint/jobs/overfit/state.msgpack": "31342df042a874a0332184acace18463c703cc243aa250f8fbf95c0bba26ace7",
+ "checkpoint/jobs/overfit/train.json": "1f158637d818fea0031520c9cc9873dc235b6ea1294b0ec0dfb6c535e989e2dd",
+ "checkpoint/model-checkpoints.tar": {
+  "bytes": 31170560,
+  "sha256": "e781a946b6c6d8b5c12af1ccb9dd96f59e6e68b088a21e4b3b99ad435b22fdae"
+ },
+ "checkpoint/crafting-shards.tar": {
+  "bytes": 5632000,
+  "sha256": "d3099843dc0e0207028afd1c51aad59be26a5d5f7532db23e88d6218c4b3f70f"
+ }
+}

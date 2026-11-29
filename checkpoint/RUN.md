@@ -48,3 +48,11 @@ python -m checkpoint.planner completed --out checkpoint/jobs/prefix --expert che
 ```
 
 The optional CPU hosted experiment uses `python -m checkpoint.api openai --out openai.jsonl` or `deepseek` with a fresh output file. It allows ten matched screens and up to twelve live calls, uses all 17 actions and stops on provider errors. The subscription-sharing error concerns unsupported API input items. The local PPO, cloning and planner entry points call no hosted chat API.
+
+A paired trace starts at a teacher-reached native Task A decision with enough wood to place a table. The trace logs the initialization actions separately. Each scheduled thought and action comes from the model. Frame IDs, hashes, PNGs, token IDs, decoded prefixes and dispatch timestamps accompany the side-by-side GIF. Run `python -m checkpoint.planner episodes --out checkpoint/jobs/prefix --expert checkpoint/jobs/cnn` for ordinary-start whole episodes using alternating thought/action steps. Interleaving gives no evidence of overlapping hardware execution.
+
+## Host handoff
+
+On this VM, `.git` for the shared checkout is read-only. The source bundle contains the complete Git history for a clean launcher checkout. From the shared repository root, clone the release bundle to a fresh directory and invoke the host helper with the release SHA from the handoff. The helper verifies HEAD, reads the host worker’s own help, and prints the command before dispatch. Its `--print-only` flag displays the invocation. No chat or subscription API is involved.
+
+For later offline fits, extract `checkpoint/crafting-shards.tar` at the new checkout root. For model reload or the planner trial, extract `checkpoint/model-checkpoints.tar` there as well. These archives are separate deliverables. The smoke entry does not read either archive. [Artifact checksums](metrics/artifacts.json)

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="260" viewBox="0 0 700 260">
+<rect width="700" height="260" fill="white"/><g font-family="sans-serif" fill="#15232c"><text x="30" y="25" font-size="17">CPU pixel PPO · native wooden-pickaxe success per rollout</text>
+<path d="M75 50V190H625" stroke="#18232d" fill="none"/><text x="25" y="56">100%</text><text x="38" y="194">0%</text>
+<text x="70" y="214">0</text><text x="586" y="214">2304</text><text x="240" y="243">Training environment transitions</text>
+<polyline points="135.0,190.0 195.0,190.0 255.0,190.0 315.0,190.0 375.0,190.0 435.0,190.0 495.0,190.0 555.0,190.0 615.0,190.0" fill="none" stroke="#147a83" stroke-width="3"/><circle cx="135.0" cy="190.0" r="4" fill="#147a83"/><circle cx="195.0" cy="190.0" r="4" fill="#147a83"/><circle cx="255.0" cy="190.0" r="4" fill="#147a83"/><circle cx="315.0" cy="190.0" r="4" fill="#147a83"/><circle cx="375.0" cy="190.0" r="4" fill="#147a83"/><circle cx="435.0" cy="190.0" r="4" fill="#147a83"/><circle cx="495.0" cy="190.0" r="4" fill="#147a83"/><circle cx="555.0" cy="190.0" r="4" fill="#147a83"/><circle cx="615.0" cy="190.0" r="4" fill="#147a83"/></g></svg>

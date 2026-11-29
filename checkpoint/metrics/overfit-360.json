@@ -1,0 +1,1 @@
+{"kind": "cnn", "balanced": false, "epochs": 180, "updates": 360, "seconds": 148.96464269599528, "reload_equal": true, "first64_accuracy": 1.0}

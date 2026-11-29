@@ -1,0 +1,52 @@
+{
+ "cnn": {
+  "kind": "cnn",
+  "balanced": false,
+  "epochs": 6,
+  "updates": 714,
+  "seconds": 212.5761712899839,
+  "reload_equal": true,
+  "first64_accuracy": 0.828125
+ },
+ "gru": {
+  "kind": "gru",
+  "balanced": false,
+  "epochs": 6,
+  "updates": 444,
+  "seconds": 581.1309134490148,
+  "reload_equal": true,
+  "first64_accuracy": 0.453125
+ },
+ "expert": {
+  "kind": "expert",
+  "balanced": false,
+  "epochs": 6,
+  "updates": 714,
+  "seconds": 281.93874762998894,
+  "reload_equal": true,
+  "first64_accuracy": 0.890625
+ },
+ "control": {
+  "examples": 1024,
+  "extra_updates": 64,
+  "epochs": 4,
+  "seconds": 34.5449941320112,
+  "final_minibatch_loss": 0.17144635319709778
+ },
+ "recovery": {
+  "examples": 1024,
+  "extra_updates": 64,
+  "epochs": 4,
+  "seconds": 34.419447798019974,
+  "final_minibatch_loss": 0.4269905686378479
+ },
+ "overfit": {
+  "kind": "cnn",
+  "balanced": false,
+  "epochs": 180,
+  "updates": 360,
+  "seconds": 148.96464269599528,
+  "reload_equal": true,
+  "first64_accuracy": 1.0
+ }
+}
