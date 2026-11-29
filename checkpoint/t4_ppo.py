@@ -59,7 +59,8 @@ def run(out, env, envs, updates, resume=False):
     report = json.loads((out / "metrics.jsonl").read_text().splitlines()[-1])
     assert (
         report["platform"] == "gpu"
-        and report["reload_equal"]
+        and report["reload_snapshot_equal"]
+        and report["reload_actions_equal"]
         and report["params_and_pixels_verified"]
     )
     return report

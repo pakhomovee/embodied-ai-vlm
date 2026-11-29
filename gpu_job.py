@@ -1,5 +1,5 @@
-"""Frozen completed-instruction planner versus the previously scored oracle expert."""
-from checkpoint.t4_planner import main
+"""Benchmark and train pixel PPO after the device-consistent checkpoint reload check."""
+from checkpoint.t4_ppo import main
 
 if __name__ == "__main__":
-    main("completed")
+    main()

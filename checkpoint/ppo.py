@@ -38,6 +38,7 @@ def main():
     parser.add_argument("--cpu", action="store_true", help="Explicit CPU validation")
     parser.add_argument("--out", default="ppo-smoke")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--reward", choices=["goal", "stages"], default="goal")
     args = parser.parse_args()
     device = jax.devices()[0]
     if not args.cpu and (device.platform != "gpu" or "T4" not in device.device_kind):
@@ -65,6 +66,9 @@ def main():
     )
     runner = trainer, rgb(obs), states, key
     if args.resume:
+        latest = json.loads((out / "metrics.jsonl").read_text().splitlines()[-1])
+        if latest.get("reward", "goal") != args.reward:
+            raise ValueError("Resume requires the same training objective")
         runner = jax.tree.map(
             jnp.asarray, serialization.from_bytes(runner, file.read_bytes())
         )
@@ -88,6 +92,13 @@ def main():
             actual, following, _, dead, _ = step(jax.random.split(sk, n), states, a)
             success = following.achievements[:, Achievement.MAKE_WOOD_PICKAXE.value]
             done = dead | success
+            previous_flags = states.achievements
+            earned = following.achievements & ~previous_flags
+            wood = earned[:, Achievement.COLLECT_WOOD.value]
+            table = earned[:, Achievement.PLACE_TABLE.value]
+            reward = success.astype(jnp.float32)
+            if args.reward == "stages":
+                reward = reward + 0.1 * wood + 0.25 * table
 
             def fresh(_):
                 resets, starts = reset(jax.random.split(rk, n))
@@ -107,12 +118,17 @@ def main():
                 val,
                 success,
                 done,
+                reward,
+                wood,
+                table,
             )
 
         (obs, states, key), rollout_data = jax.lax.scan(
             rollout, (obs, states, key), None, length=64
         )
-        frames, actions, old_log, values, rewards, done = rollout_data
+        frames, actions, old_log, values, success, done, rewards, wood, table = (
+            rollout_data
+        )
 
         def gae(carry, data):
             adv, next_v = carry
@@ -155,7 +171,13 @@ def main():
             jax.random.split(shuffle, 3)
         )
         trainer, losses = jax.lax.scan(optimize, trainer, idx.reshape((-1, 128)))
-        return (trainer, obs, states, key), (rewards.sum(), done.sum(), losses.mean())
+        return (trainer, obs, states, key), (
+            success.sum(),
+            done.sum(),
+            losses.mean(),
+            wood.sum(),
+            table.sum(),
+        )
 
     start = time.perf_counter()
     compiled = jax.jit(update).lower(runner).compile()
@@ -175,11 +197,32 @@ def main():
     tmp = file.with_suffix(".tmp")
     tmp.write_bytes(serialization.to_bytes(runner))
     tmp.replace(file)
-    restored = serialization.from_bytes(runner, file.read_bytes())
-    assert np.array_equal(
-        net.apply(restored[0].params, restored[1])[0],
-        net.apply(runner[0].params, runner[1])[0],
+    restored = jax.device_put(
+        serialization.from_bytes(runner, file.read_bytes()), device
     )
+    # Deserialization produces NumPy leaves. Place both runners on the same
+    # device so uint8 normalization and convolutions take the identical path.
+    snapshot_equal = all(
+        np.array_equal(a, b)
+        for a, b in zip(jax.tree.leaves(runner), jax.tree.leaves(restored))
+    )
+    predict = jax.jit(lambda p, x: net.apply(p, x)[0])
+    expected = np.asarray(predict(runner[0].params, runner[1]))
+    actual = np.asarray(predict(restored[0].params, restored[1]))
+    delta = float(np.max(np.abs(expected - actual)))
+    exact_logits = np.array_equal(expected, actual)
+    same_actions = np.array_equal(expected.argmax(-1), actual.argmax(-1))
+    print(
+        "Reload check",
+        dict(
+            snapshot_equal=snapshot_equal,
+            max_abs_delta=delta,
+            actions_equal=same_actions,
+        ),
+        flush=True,
+    )
+    assert snapshot_equal and same_actions and np.isfinite(actual).all()
+    np.testing.assert_allclose(actual, expected, rtol=1e-6, atol=1e-6)
     report = dict(
         envs=n,
         device=device.device_kind,
@@ -190,13 +233,23 @@ def main():
         timed_s=seconds,
         transitions_per_s=n * 64 * args.updates / seconds,
         timed_updates=rows,
-        columns=["native_wood_pickaxe", "completed_episodes", "ppo_loss"],
+        reward=args.reward,
+        columns=[
+            "native_wood_pickaxe",
+            "completed_episodes",
+            "ppo_loss",
+            "new_wood",
+            "new_tables",
+        ],
         host_ram_bytes=psutil.virtual_memory().total,
         host_peak_kib=resource.getrusage(0).ru_maxrss,
         allocator=device.memory_stats(),
         cumulative_optimizer_steps=int(runner[0].step),
         params_and_pixels_verified=True,
-        reload_equal=True,
+        reload_equal=bool(exact_logits),
+        reload_actions_equal=bool(same_actions),
+        reload_snapshot_equal=bool(snapshot_equal),
+        reload_max_abs_delta=delta,
     )
     if device.platform == "gpu":
         report["nvidia_smi"] = subprocess.check_output(
