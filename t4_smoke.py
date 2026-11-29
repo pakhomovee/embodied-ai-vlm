@@ -9,20 +9,15 @@ import time
 import json
 
 
-def main():
-    if "--help" in sys.argv:
-        print("t4_smoke.py [--out DIRECTORY] [--resume] [--envs 4|8|16] [--updates N]")
-        return
+def prepare():
     gpu = subprocess.check_output(
         ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], text=True
     )
     if "T4" not in gpu:
         raise SystemExit(f"Expected an NVIDIA T4, found {gpu.strip()}")
-    # Keep Colab's compatible CUDA-enabled JAX if present. Craftax and Flax can
-    # otherwise upgrade it to a CPU-only or mismatched driver/plugin combination.
-    started = time.monotonic()
+    # Colab provides the matching CUDA plugin. A second plugin collides at registration.
     jax_version = metadata.version("jax")
-    deps = [f"jax[cuda12]=={jax_version}", "craftax==1.7.0", "flax", "optax", "psutil"]
+    deps = [f"jax=={jax_version}", "craftax==1.7.0", "flax==0.12.12", "optax", "psutil"]
     subprocess.run([sys.executable, "-m", "pip", "install", *deps], check=True)
     env = dict(
         os.environ,
@@ -30,6 +25,15 @@ def main():
         OPENBLAS_NUM_THREADS="1",
         XLA_PYTHON_CLIENT_PREALLOCATE="false",
     )
+    return gpu, env
+
+
+def main():
+    if "--help" in sys.argv:
+        print("t4_smoke.py [--out DIRECTORY] [--resume] [--envs 4|8|16] [--updates N]")
+        return
+    started = time.monotonic()
+    gpu, env = prepare()
     root = Path(__file__).resolve().parent
     options = sys.argv[1:]
     if "--out" not in options and os.environ.get("CRAFTAX_OUTPUT_DIR"):
