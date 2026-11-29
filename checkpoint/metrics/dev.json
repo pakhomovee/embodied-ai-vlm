@@ -1,0 +1,854 @@
+{
+ "episodes": [
+  {
+   "seed": 3000,
+   "task": 0,
+   "paired": false,
+   "steps": 12,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3000,
+   "task": 1,
+   "paired": false,
+   "steps": 30,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3000,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3001,
+   "task": 0,
+   "paired": false,
+   "steps": 9,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3001,
+   "task": 1,
+   "paired": false,
+   "steps": 17,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3001,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3002,
+   "task": 0,
+   "paired": false,
+   "steps": 11,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3002,
+   "task": 1,
+   "paired": false,
+   "steps": 29,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3002,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3003,
+   "task": 0,
+   "paired": false,
+   "steps": 10,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3003,
+   "task": 1,
+   "paired": false,
+   "steps": 23,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3003,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3004,
+   "task": 0,
+   "paired": false,
+   "steps": 10,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3004,
+   "task": 1,
+   "paired": false,
+   "steps": 27,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3004,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3005,
+   "task": 0,
+   "paired": false,
+   "steps": 10,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3005,
+   "task": 1,
+   "paired": false,
+   "steps": 15,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3005,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3006,
+   "task": 0,
+   "paired": false,
+   "steps": 8,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3006,
+   "task": 1,
+   "paired": false,
+   "steps": 16,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3006,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3007,
+   "task": 0,
+   "paired": false,
+   "steps": 11,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3007,
+   "task": 1,
+   "paired": false,
+   "steps": 19,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3007,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3008,
+   "task": 0,
+   "paired": false,
+   "steps": 9,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3008,
+   "task": 1,
+   "paired": false,
+   "steps": 27,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3008,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3009,
+   "task": 0,
+   "paired": false,
+   "steps": 15,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3009,
+   "task": 1,
+   "paired": false,
+   "steps": 23,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3009,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3010,
+   "task": 0,
+   "paired": false,
+   "steps": 9,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3010,
+   "task": 1,
+   "paired": false,
+   "steps": 17,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3010,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3011,
+   "task": 0,
+   "paired": false,
+   "steps": 10,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3011,
+   "task": 1,
+   "paired": false,
+   "steps": 15,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3011,
+   "task": 0,
+   "paired": true,
+   "steps": 3,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3012,
+   "task": 0,
+   "paired": false,
+   "steps": 11,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3012,
+   "task": 1,
+   "paired": false,
+   "steps": 22,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3012,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3013,
+   "task": 0,
+   "paired": false,
+   "steps": 11,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3013,
+   "task": 1,
+   "paired": false,
+   "steps": 28,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3013,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3014,
+   "task": 0,
+   "paired": false,
+   "steps": 8,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3014,
+   "task": 1,
+   "paired": false,
+   "steps": 20,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3014,
+   "task": 0,
+   "paired": true,
+   "steps": 4,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3015,
+   "task": 0,
+   "paired": false,
+   "steps": 14,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3015,
+   "task": 1,
+   "paired": false,
+   "steps": 34,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3015,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3016,
+   "task": 0,
+   "paired": false,
+   "steps": 13,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3016,
+   "task": 1,
+   "paired": false,
+   "steps": 26,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3016,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3017,
+   "task": 0,
+   "paired": false,
+   "steps": 15,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3017,
+   "task": 1,
+   "paired": false,
+   "steps": 27,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3017,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3018,
+   "task": 0,
+   "paired": false,
+   "steps": 11,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3018,
+   "task": 1,
+   "paired": false,
+   "steps": 15,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3018,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3019,
+   "task": 0,
+   "paired": false,
+   "steps": 15,
+   "flags": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  },
+  {
+   "seed": 3019,
+   "task": 1,
+   "paired": false,
+   "steps": 24,
+   "flags": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "success": true
+  },
+  {
+   "seed": 3019,
+   "task": 0,
+   "paired": true,
+   "steps": 2,
+   "flags": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "success": true
+  }
+ ],
+ "shards": [
+  {
+   "path": "data/dev/000.npz",
+   "bytes": 499521,
+   "sha256": "7a90e3c4a8e6fbdd1983007362c68840da960221e3c35cada95f8ec0d1c9e856",
+   "transitions": 719
+  }
+ ],
+ "peak_rss_kib": 874304,
+ "free_bytes": 54043938816
+}
