@@ -60,6 +60,8 @@ def main(phase="all"):
         ),
         ("episodes", [*common, "episodes", "--out", str(prefix), "--expert", str(cnn)]),
     ]
+    if phase == "decision-study":
+        stages = [stages[0], ("decision-study", [sys.executable, "-m", "checkpoint.decision_study", str(output)])]
     if phase == "paired-diagnostic":
         stages = [stages[0], ("paired-diagnostic", [sys.executable, "-m", "checkpoint.paired_smol", str(output)])]
     if phase in ("schedules", "completed"):

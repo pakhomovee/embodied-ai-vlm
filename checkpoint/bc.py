@@ -34,12 +34,17 @@ class Policy(nn.Module):
             [Encoder()(rgb), jax.nn.one_hot(previous, 17), jax.nn.one_hot(task, 2)],
             axis=-1,
         )
-        if self.kind == "expert":
+        if self.kind in ("expert", "gated-expert"):
             x = jnp.concatenate([x, jax.nn.one_hot(stage, 6)], axis=-1)
         if self.kind == "gru":
             cell = nn.GRUCell(features=128)
             hidden, x = cell(hidden, x)
-        return nn.Dense(17)(x), hidden
+        logits = nn.Dense(17)(x)
+        if self.kind == "gated-expert":
+            residual = nn.Dense(6 * 17, kernel_init=nn.initializers.zeros)(x)
+            gated = residual.reshape((*stage.shape, 6, 17))
+            logits += jnp.sum(gated * jax.nn.one_hot(stage, 6)[..., None], axis=-2)
+        return logits, hidden
 
 
 def initial(kind, seed):
