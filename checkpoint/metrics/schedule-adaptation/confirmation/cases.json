@@ -1,0 +1,1467 @@
+[
+  {
+    "group": "reset0",
+    "seed": 7200,
+    "tick": 0,
+    "wood": 0,
+    "rgb": "7200-reset0.png",
+    "rgb_sha256": "d9495d1296c54b810226e4c3afd77afc06cfe67400e6b1407ac9dc65c8525316",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 2,
+    "acceptable": [
+      2,
+      3
+    ],
+    "cnn_top3": [
+      [
+        "RIGHT",
+        7.325436592102051
+      ],
+      [
+        "LEFT",
+        5.568563938140869
+      ],
+      [
+        "UP",
+        4.0366058349609375
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "reset3",
+    "seed": 7200,
+    "tick": 0,
+    "wood": 3,
+    "rgb": "7200-reset3.png",
+    "rgb_sha256": "f689e2dbe872e7ec89c1a725ab536390702616af0fda754db63a72b3a6818835",
+    "previous": 0,
+    "stage": 1,
+    "stage_text": "place table",
+    "teacher": 8,
+    "acceptable": [
+      8
+    ],
+    "cnn_top3": [
+      [
+        "RIGHT",
+        6.705885887145996
+      ],
+      [
+        "PLACE_TABLE",
+        6.249250888824463
+      ],
+      [
+        "LEFT",
+        4.88433313369751
+      ]
+    ],
+    "cnn_correct": false
+  },
+  {
+    "group": "before",
+    "seed": 7200,
+    "tick": 0,
+    "wood": 1,
+    "rgb": "7200-before.png",
+    "rgb_sha256": "903a704354720e847a9865c9b33e86e7c854d22875392a1ad6e626db8967bad5",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 2,
+    "acceptable": [
+      2,
+      3
+    ],
+    "cnn_top3": [
+      [
+        "RIGHT",
+        6.969345569610596
+      ],
+      [
+        "LEFT",
+        5.327971458435059
+      ],
+      [
+        "UP",
+        5.039053440093994
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "post",
+    "seed": 7200,
+    "tick": 1,
+    "wood": 1,
+    "rgb": "7200-post.png",
+    "rgb_sha256": "61802926aa87899506fe5ce764e7be05f01e486657382a42af252678fabffd28",
+    "previous": 8,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        8.539424896240234
+      ],
+      [
+        "LEFT",
+        3.7527730464935303
+      ],
+      [
+        "RIGHT",
+        3.6654438972473145
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "post-noop",
+    "seed": 7200,
+    "tick": 2,
+    "wood": 1,
+    "rgb": "7200-post-noop.png",
+    "rgb_sha256": "501d8ea3e435d6b468adf2d083c0d3eaac95272807ebece5143c10a4dacd1979",
+    "previous": 0,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        7.848948955535889
+      ],
+      [
+        "LEFT",
+        4.3302202224731445
+      ],
+      [
+        "RIGHT",
+        4.1385297775268555
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "ordinary-cnn-tick4",
+    "seed": 7200,
+    "tick": 4,
+    "wood": 1,
+    "rgb": "7200-ordinary-cnn-tick4.png",
+    "rgb_sha256": "ed6b90003c84d47e0d253228ea71c20f21485d7ea25a80aa64569e5173c5b8ef",
+    "previous": 3,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 5,
+    "acceptable": [
+      5
+    ],
+    "cnn_top3": [
+      [
+        "DO",
+        10.909465789794922
+      ],
+      [
+        "UP",
+        7.410192489624023
+      ],
+      [
+        "MAKE_WOOD_PICKAXE",
+        5.847720623016357
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "reset0",
+    "seed": 7201,
+    "tick": 0,
+    "wood": 0,
+    "rgb": "7201-reset0.png",
+    "rgb_sha256": "a7a3209f586d080c12bda5e8d49eb54fc8cb429765e8ed446789b05efb81a04f",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 1,
+    "acceptable": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        8.031578063964844
+      ],
+      [
+        "RIGHT",
+        5.175671100616455
+      ],
+      [
+        "PLACE_TABLE",
+        3.053055763244629
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "reset3",
+    "seed": 7201,
+    "tick": 0,
+    "wood": 3,
+    "rgb": "7201-reset3.png",
+    "rgb_sha256": "812fa7077a7eca96b4f7270fcbc276701bbcbfdea076685ce4ffc87b45a93eeb",
+    "previous": 0,
+    "stage": 1,
+    "stage_text": "place table",
+    "teacher": 8,
+    "acceptable": [
+      8
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        7.419212818145752
+      ],
+      [
+        "PLACE_TABLE",
+        6.161627292633057
+      ],
+      [
+        "RIGHT",
+        4.679360389709473
+      ]
+    ],
+    "cnn_correct": false
+  },
+  {
+    "group": "before",
+    "seed": 7201,
+    "tick": 0,
+    "wood": 1,
+    "rgb": "7201-before.png",
+    "rgb_sha256": "6ac9f1271c838250a13f07529c14fb44f375bf7a2ddbe0995db5819200039d3e",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 1,
+    "acceptable": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        7.426682949066162
+      ],
+      [
+        "RIGHT",
+        5.234370231628418
+      ],
+      [
+        "UP",
+        3.43742299079895
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "post",
+    "seed": 7201,
+    "tick": 1,
+    "wood": 1,
+    "rgb": "7201-post.png",
+    "rgb_sha256": "1de17f0cc1cfe2b584075eaf1f88932b7419b73981f9ed6b380cd24bf5997e63",
+    "previous": 8,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        9.004426956176758
+      ],
+      [
+        "LEFT",
+        5.38541316986084
+      ],
+      [
+        "RIGHT",
+        3.179647922515869
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "post-noop",
+    "seed": 7201,
+    "tick": 2,
+    "wood": 1,
+    "rgb": "7201-post-noop.png",
+    "rgb_sha256": "d54e45067b403ea9550d77e11788961a0bce0687d894a6af4a786f5fd5be09f7",
+    "previous": 0,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        8.326397895812988
+      ],
+      [
+        "LEFT",
+        5.950022220611572
+      ],
+      [
+        "RIGHT",
+        3.6416544914245605
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "ordinary-cnn-tick4",
+    "seed": 7201,
+    "tick": 4,
+    "wood": 1,
+    "rgb": "7201-ordinary-cnn-tick4.png",
+    "rgb_sha256": "356778a933ea147f24985f099a0e259453144bd57d47679331615430d70e0a32",
+    "previous": 5,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 1,
+    "acceptable": [
+      1
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        4.950194835662842
+      ],
+      [
+        "RIGHT",
+        4.470687389373779
+      ],
+      [
+        "DOWN",
+        3.5453357696533203
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "reset0",
+    "seed": 7202,
+    "tick": 0,
+    "wood": 0,
+    "rgb": "7202-reset0.png",
+    "rgb_sha256": "1b02053d8807d3ddd71bfd0b27e5124175183e15ec34c2b2f1c60d4336fae8ae",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 1,
+    "acceptable": [
+      1,
+      3
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        6.683430194854736
+      ],
+      [
+        "RIGHT",
+        6.513241291046143
+      ],
+      [
+        "PLACE_TABLE",
+        3.345456600189209
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "reset3",
+    "seed": 7202,
+    "tick": 0,
+    "wood": 3,
+    "rgb": "7202-reset3.png",
+    "rgb_sha256": "c2b53eaac0098b22e134f8a29f2d9509820379d9a68617f1a25c9170c5efe46b",
+    "previous": 0,
+    "stage": 1,
+    "stage_text": "place table",
+    "teacher": 8,
+    "acceptable": [
+      8
+    ],
+    "cnn_top3": [
+      [
+        "PLACE_TABLE",
+        6.863805770874023
+      ],
+      [
+        "LEFT",
+        5.975792407989502
+      ],
+      [
+        "RIGHT",
+        5.882150650024414
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "before",
+    "seed": 7202,
+    "tick": 0,
+    "wood": 1,
+    "rgb": "7202-before.png",
+    "rgb_sha256": "322f0327220c804b447a8f2e6b700ffbc37323f4a78080cf96fcb87e58f1b173",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 1,
+    "acceptable": [
+      1,
+      3
+    ],
+    "cnn_top3": [
+      [
+        "RIGHT",
+        6.36376428604126
+      ],
+      [
+        "LEFT",
+        6.173839569091797
+      ],
+      [
+        "UP",
+        3.730393648147583
+      ]
+    ],
+    "cnn_correct": false
+  },
+  {
+    "group": "post",
+    "seed": 7202,
+    "tick": 1,
+    "wood": 1,
+    "rgb": "7202-post.png",
+    "rgb_sha256": "af1d61c16cfb561c72a1334f0ccad842de8b45115f0e32aaa68fa7fb5e2d31f9",
+    "previous": 8,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        9.414158821105957
+      ],
+      [
+        "LEFT",
+        4.6737260818481445
+      ],
+      [
+        "RIGHT",
+        3.8323631286621094
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "post-noop",
+    "seed": 7202,
+    "tick": 2,
+    "wood": 1,
+    "rgb": "7202-post-noop.png",
+    "rgb_sha256": "9bf1a78706e71e3d6bdd2dc5b0c1e6477bfec957089c2e059bd461bcfe71544c",
+    "previous": 0,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        8.735747337341309
+      ],
+      [
+        "LEFT",
+        5.251842975616455
+      ],
+      [
+        "RIGHT",
+        4.294313430786133
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "ordinary-cnn-tick4",
+    "seed": 7202,
+    "tick": 4,
+    "wood": 0,
+    "rgb": "7202-ordinary-cnn-tick4.png",
+    "rgb_sha256": "76881747d862353dc8ed2bdf9cabfba965d24c63dda2959a63f9eff889dfcdf3",
+    "previous": 1,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 1,
+    "acceptable": [
+      1,
+      3
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        5.672963619232178
+      ],
+      [
+        "RIGHT",
+        3.851475715637207
+      ],
+      [
+        "DOWN",
+        3.591676712036133
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "reset0",
+    "seed": 7203,
+    "tick": 0,
+    "wood": 0,
+    "rgb": "7203-reset0.png",
+    "rgb_sha256": "ff579a28e35d3803dfb66df481729da5fabdebcf92bbc61a62dd780a8ba5148b",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 2,
+    "acceptable": [
+      2,
+      4
+    ],
+    "cnn_top3": [
+      [
+        "RIGHT",
+        6.749380111694336
+      ],
+      [
+        "LEFT",
+        6.069409370422363
+      ],
+      [
+        "DOWN",
+        4.373526573181152
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "reset3",
+    "seed": 7203,
+    "tick": 0,
+    "wood": 3,
+    "rgb": "7203-reset3.png",
+    "rgb_sha256": "d07f22aa790e5594980079d080de4b842bde8d89e2556afc957f6ea60d3c4d9e",
+    "previous": 0,
+    "stage": 1,
+    "stage_text": "place table",
+    "teacher": 8,
+    "acceptable": [
+      8
+    ],
+    "cnn_top3": [
+      [
+        "PLACE_TABLE",
+        6.661839485168457
+      ],
+      [
+        "RIGHT",
+        6.324147701263428
+      ],
+      [
+        "LEFT",
+        5.598275661468506
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "before",
+    "seed": 7203,
+    "tick": 0,
+    "wood": 1,
+    "rgb": "7203-before.png",
+    "rgb_sha256": "f7e2e6dddb7bd1b8f6c8a23dd8605d2cbd67c9cde946bd8edb723a0f37c4dd6e",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 2,
+    "acceptable": [
+      2,
+      4
+    ],
+    "cnn_top3": [
+      [
+        "RIGHT",
+        6.713056564331055
+      ],
+      [
+        "LEFT",
+        5.790592193603516
+      ],
+      [
+        "DOWN",
+        4.328874111175537
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "post",
+    "seed": 7203,
+    "tick": 1,
+    "wood": 1,
+    "rgb": "7203-post.png",
+    "rgb_sha256": "cdabd9bbb6b13a01932acc557645edbc7c404a5fadec0373738b32c4c6a2d3b1",
+    "previous": 8,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        8.780950546264648
+      ],
+      [
+        "LEFT",
+        4.181456565856934
+      ],
+      [
+        "RIGHT",
+        3.8468899726867676
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "post-noop",
+    "seed": 7203,
+    "tick": 2,
+    "wood": 1,
+    "rgb": "7203-post-noop.png",
+    "rgb_sha256": "5c49efab66173a9fd558e70e7f04599e5f4b92260a4f9a773d588a71277baac2",
+    "previous": 0,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        8.096848487854004
+      ],
+      [
+        "LEFT",
+        4.75177526473999
+      ],
+      [
+        "RIGHT",
+        4.311610698699951
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "ordinary-cnn-tick4",
+    "seed": 7203,
+    "tick": 4,
+    "wood": 1,
+    "rgb": "7203-ordinary-cnn-tick4.png",
+    "rgb_sha256": "7f5e06f896198bec4dc0aed745801383b7c8567151f5579aa5629f02810f54a2",
+    "previous": 1,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 2,
+    "acceptable": [
+      2,
+      1,
+      3,
+      4
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        5.956506729125977
+      ],
+      [
+        "DOWN",
+        5.947344779968262
+      ],
+      [
+        "UP",
+        4.129341125488281
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "reset0",
+    "seed": 7204,
+    "tick": 0,
+    "wood": 0,
+    "rgb": "7204-reset0.png",
+    "rgb_sha256": "c7d6d105c7e1e5f696d1a58b08f7babe9e15a2b608bc8285d8dd0a07c8b89b6e",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 1,
+    "acceptable": [
+      1
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        8.350496292114258
+      ],
+      [
+        "RIGHT",
+        4.367005348205566
+      ],
+      [
+        "PLACE_TABLE",
+        2.8624134063720703
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "reset3",
+    "seed": 7204,
+    "tick": 0,
+    "wood": 3,
+    "rgb": "7204-reset3.png",
+    "rgb_sha256": "0e48936f40bd0bf5b9abfd9649f49a0885cdbcda658b29c1c4517b299c4bbce3",
+    "previous": 0,
+    "stage": 1,
+    "stage_text": "place table",
+    "teacher": 8,
+    "acceptable": [
+      8
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        7.432161808013916
+      ],
+      [
+        "PLACE_TABLE",
+        6.176241874694824
+      ],
+      [
+        "RIGHT",
+        3.9942870140075684
+      ]
+    ],
+    "cnn_correct": false
+  },
+  {
+    "group": "before",
+    "seed": 7204,
+    "tick": 0,
+    "wood": 1,
+    "rgb": "7204-before.png",
+    "rgb_sha256": "68d8d0b3b6cb6d2ab65664300c02358ecc0dc4440b970188370d1b7b5aa8c576",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 1,
+    "acceptable": [
+      1
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        7.919405460357666
+      ],
+      [
+        "RIGHT",
+        4.27524995803833
+      ],
+      [
+        "DOWN",
+        3.001727342605591
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "post",
+    "seed": 7204,
+    "tick": 1,
+    "wood": 1,
+    "rgb": "7204-post.png",
+    "rgb_sha256": "5bbb6134213de1bb7eb583d52c8f8b699eb6d2d616f33c54c433411038b7f71c",
+    "previous": 8,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        9.192869186401367
+      ],
+      [
+        "LEFT",
+        5.628931999206543
+      ],
+      [
+        "RIGHT",
+        2.473906993865967
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "post-noop",
+    "seed": 7204,
+    "tick": 2,
+    "wood": 1,
+    "rgb": "7204-post-noop.png",
+    "rgb_sha256": "1e3c77293011098dae2828cdb5784424dfdf489307ae850108ba3d6cf37e8887",
+    "previous": 0,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        8.45132827758789
+      ],
+      [
+        "LEFT",
+        6.167091369628906
+      ],
+      [
+        "RIGHT",
+        2.848053455352783
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "ordinary-cnn-tick4",
+    "seed": 7204,
+    "tick": 4,
+    "wood": 1,
+    "rgb": "7204-ordinary-cnn-tick4.png",
+    "rgb_sha256": "539e7ec61b087d5d20fc75fc03607eb820b3cc30cf5b87bdb8d464355b81e92d",
+    "previous": 1,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 2,
+    "acceptable": [
+      2,
+      4
+    ],
+    "cnn_top3": [
+      [
+        "UP",
+        4.508265972137451
+      ],
+      [
+        "RIGHT",
+        4.002464771270752
+      ],
+      [
+        "DOWN",
+        3.820216417312622
+      ]
+    ],
+    "cnn_correct": false
+  },
+  {
+    "group": "reset0",
+    "seed": 7205,
+    "tick": 0,
+    "wood": 0,
+    "rgb": "7205-reset0.png",
+    "rgb_sha256": "3c8ad5e9eb593eb6596c19846ffcb53e97bd054af5a30d43719de4307ef05192",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 1,
+    "acceptable": [
+      1,
+      2,
+      4
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        7.552497386932373
+      ],
+      [
+        "DOWN",
+        5.3667497634887695
+      ],
+      [
+        "RIGHT",
+        4.9397196769714355
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "reset3",
+    "seed": 7205,
+    "tick": 0,
+    "wood": 3,
+    "rgb": "7205-reset3.png",
+    "rgb_sha256": "b487f9954b05930baaa24a069381b93361ddbece57ff45fc0d5b529c22ea050c",
+    "previous": 0,
+    "stage": 1,
+    "stage_text": "place table",
+    "teacher": 8,
+    "acceptable": [
+      8
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        7.124095916748047
+      ],
+      [
+        "PLACE_TABLE",
+        6.326623439788818
+      ],
+      [
+        "DOWN",
+        4.769749164581299
+      ]
+    ],
+    "cnn_correct": false
+  },
+  {
+    "group": "before",
+    "seed": 7205,
+    "tick": 0,
+    "wood": 1,
+    "rgb": "7205-before.png",
+    "rgb_sha256": "8b3c1ae6778d97b58446c6f6d1227f68abf511a202595de5963978f16756004f",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 1,
+    "acceptable": [
+      1,
+      2,
+      4
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        7.076418399810791
+      ],
+      [
+        "DOWN",
+        5.55096435546875
+      ],
+      [
+        "RIGHT",
+        4.922863483428955
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "post",
+    "seed": 7205,
+    "tick": 1,
+    "wood": 1,
+    "rgb": "7205-post.png",
+    "rgb_sha256": "6f5f1a3f6a18f9511cbd8c87f3639ccbe5b1f989d1263c116940ff5f579b5f4e",
+    "previous": 8,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        8.603282928466797
+      ],
+      [
+        "LEFT",
+        4.948389053344727
+      ],
+      [
+        "DOWN",
+        3.828193426132202
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "post-noop",
+    "seed": 7205,
+    "tick": 2,
+    "wood": 1,
+    "rgb": "7205-post-noop.png",
+    "rgb_sha256": "ef0830ae2eff0d1e27031c1280de9018ea052a1d602e482cbc2017dbae0d3c61",
+    "previous": 0,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        7.914602756500244
+      ],
+      [
+        "LEFT",
+        5.532885551452637
+      ],
+      [
+        "DOWN",
+        3.9789586067199707
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "ordinary-cnn-tick4",
+    "seed": 7205,
+    "tick": 4,
+    "wood": 1,
+    "rgb": "7205-ordinary-cnn-tick4.png",
+    "rgb_sha256": "3724af745bc4ccc03b5a803b996093de22a207a93b2bb7aabdf1f8beac5814ea",
+    "previous": 1,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 1,
+    "acceptable": [
+      1,
+      4
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        6.799366474151611
+      ],
+      [
+        "DOWN",
+        5.559686183929443
+      ],
+      [
+        "UP",
+        3.0945069789886475
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "reset0",
+    "seed": 7206,
+    "tick": 0,
+    "wood": 0,
+    "rgb": "7206-reset0.png",
+    "rgb_sha256": "4f93bd9af4cb2b8d79fcd8a33d9edcc60871457e5435d299f50be1a166c28fb4",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 2,
+    "acceptable": [
+      2
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        6.018680095672607
+      ],
+      [
+        "RIGHT",
+        5.661282062530518
+      ],
+      [
+        "UP",
+        4.31777286529541
+      ]
+    ],
+    "cnn_correct": false
+  },
+  {
+    "group": "reset3",
+    "seed": 7206,
+    "tick": 0,
+    "wood": 3,
+    "rgb": "7206-reset3.png",
+    "rgb_sha256": "5a6ac3e0e8ca6de34c445eca3056deb083c95d634adf704a5731f7ad23aee204",
+    "previous": 0,
+    "stage": 1,
+    "stage_text": "place table",
+    "teacher": 8,
+    "acceptable": [
+      8
+    ],
+    "cnn_top3": [
+      [
+        "PLACE_TABLE",
+        6.053418159484863
+      ],
+      [
+        "LEFT",
+        5.137847900390625
+      ],
+      [
+        "RIGHT",
+        4.972443580627441
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "before",
+    "seed": 7206,
+    "tick": 0,
+    "wood": 1,
+    "rgb": "7206-before.png",
+    "rgb_sha256": "1bde2f23d18559f5b52860e08fd8f4d74c2057a44a52892e254fb38e303c9f3f",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 2,
+    "acceptable": [
+      2
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        5.526375770568848
+      ],
+      [
+        "RIGHT",
+        5.472685813903809
+      ],
+      [
+        "UP",
+        5.085987091064453
+      ]
+    ],
+    "cnn_correct": false
+  },
+  {
+    "group": "post",
+    "seed": 7206,
+    "tick": 1,
+    "wood": 1,
+    "rgb": "7206-post.png",
+    "rgb_sha256": "8e362ed0785c84d89f57612b7ee5113c9e470eeac043c920a8172c29a0b3a752",
+    "previous": 8,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        8.742727279663086
+      ],
+      [
+        "LEFT",
+        4.571808815002441
+      ],
+      [
+        "DO",
+        3.3134584426879883
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "post-noop",
+    "seed": 7206,
+    "tick": 2,
+    "wood": 1,
+    "rgb": "7206-post-noop.png",
+    "rgb_sha256": "218944c6be59e00adf9ef56070ff4473e2e65a55f2bdfaa7a3121076c547a572",
+    "previous": 0,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        8.05930233001709
+      ],
+      [
+        "LEFT",
+        5.140390396118164
+      ],
+      [
+        "RIGHT",
+        3.730804204940796
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "ordinary-cnn-tick4",
+    "seed": 7206,
+    "tick": 4,
+    "wood": 1,
+    "rgb": "7206-ordinary-cnn-tick4.png",
+    "rgb_sha256": "d6ecb4db7b874f0c8e738f5e9a0eca287b5a83d30f20862d3cf781913e75109e",
+    "previous": 2,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 2,
+    "acceptable": [
+      2,
+      3
+    ],
+    "cnn_top3": [
+      [
+        "RIGHT",
+        8.251063346862793
+      ],
+      [
+        "UP",
+        4.685617923736572
+      ],
+      [
+        "LEFT",
+        4.281772136688232
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "reset0",
+    "seed": 7207,
+    "tick": 0,
+    "wood": 0,
+    "rgb": "7207-reset0.png",
+    "rgb_sha256": "268ab9e46987a06307c8522fb9dc3d3e09f0ca24512854a3af4ce010d4e61d41",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 5,
+    "acceptable": [
+      5
+    ],
+    "cnn_top3": [
+      [
+        "DO",
+        8.90044116973877
+      ],
+      [
+        "LEFT",
+        4.409813404083252
+      ],
+      [
+        "UP",
+        3.9521143436431885
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "reset3",
+    "seed": 7207,
+    "tick": 0,
+    "wood": 3,
+    "rgb": "7207-reset3.png",
+    "rgb_sha256": "d58b4e587130c34f745a68e2acc499c7b403a802439f80ec470cafe8570e89d4",
+    "previous": 0,
+    "stage": 1,
+    "stage_text": "place table",
+    "teacher": 1,
+    "acceptable": [
+      1,
+      4,
+      5
+    ],
+    "cnn_top3": [
+      [
+        "DO",
+        7.840226173400879
+      ],
+      [
+        "UP",
+        4.168060779571533
+      ],
+      [
+        "LEFT",
+        3.352658271789551
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "before",
+    "seed": 7207,
+    "tick": 0,
+    "wood": 1,
+    "rgb": "7207-before.png",
+    "rgb_sha256": "55e8030cb6512c2d555fa95c8a83462e9bdc658730d8b1d78b11bb53f1b89efc",
+    "previous": 0,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 5,
+    "acceptable": [
+      5
+    ],
+    "cnn_top3": [
+      [
+        "DO",
+        8.289098739624023
+      ],
+      [
+        "MAKE_WOOD_PICKAXE",
+        5.541675090789795
+      ],
+      [
+        "UP",
+        5.149733543395996
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "post",
+    "seed": 7207,
+    "tick": 2,
+    "wood": 1,
+    "rgb": "7207-post.png",
+    "rgb_sha256": "37be47e37743f380e5e89e16ccfa89597cd5ab0c00ee8764d9f8ed353945b02c",
+    "previous": 8,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "MAKE_WOOD_PICKAXE",
+        4.515293121337891
+      ],
+      [
+        "LEFT",
+        3.781644582748413
+      ],
+      [
+        "DO",
+        3.1435706615448
+      ]
+    ],
+    "cnn_correct": true
+  },
+  {
+    "group": "post-noop",
+    "seed": 7207,
+    "tick": 3,
+    "wood": 1,
+    "rgb": "7207-post-noop.png",
+    "rgb_sha256": "c08f0537aa0ea3f3feb58998500e70fb6196409f3e046597bb1c235b34ed889f",
+    "previous": 0,
+    "stage": 2,
+    "stage_text": "craft wood pickaxe",
+    "teacher": 11,
+    "acceptable": [
+      11
+    ],
+    "cnn_top3": [
+      [
+        "LEFT",
+        4.342772006988525
+      ],
+      [
+        "MAKE_WOOD_PICKAXE",
+        3.859565019607544
+      ],
+      [
+        "RIGHT",
+        3.460127353668213
+      ]
+    ],
+    "cnn_correct": false
+  },
+  {
+    "group": "ordinary-cnn-tick4",
+    "seed": 7207,
+    "tick": 4,
+    "wood": 1,
+    "rgb": "7207-ordinary-cnn-tick4.png",
+    "rgb_sha256": "8adbb9ef8ae30a6a7db350ac700f3ac1be8a496f7b2cc777b54c89b83b42e92e",
+    "previous": 4,
+    "stage": 0,
+    "stage_text": "collect wood",
+    "teacher": 5,
+    "acceptable": [
+      5
+    ],
+    "cnn_top3": [
+      [
+        "DO",
+        9.875386238098145
+      ],
+      [
+        "MAKE_WOOD_PICKAXE",
+        4.433295726776123
+      ],
+      [
+        "DOWN",
+        3.4720494747161865
+      ]
+    ],
+    "cnn_correct": true
+  }
+]

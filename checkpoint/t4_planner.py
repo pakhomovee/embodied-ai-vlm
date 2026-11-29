@@ -67,6 +67,8 @@ def main(phase="all"):
             else "checkpoint.overlap_profile"
         )
         stages = [stages[0], (phase, [sys.executable, "-m", module, str(output)])]
+    if phase in ("generation_probe", "schedule_adapter"):
+        stages = [stages[0], (phase, [sys.executable, "-m", f"checkpoint.{phase}", str(output)])]
     if phase == "model-audit":
         stages = [
             stages[0],
