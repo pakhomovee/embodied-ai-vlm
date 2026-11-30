@@ -14,7 +14,6 @@ os.environ.setdefault("JAX_PLATFORMS", "cpu")
 import jax
 import numpy as np
 import requests
-from deepseek_relay import DeepSeekRun
 from PIL import Image
 from craftax.craftax_env import make_craftax_env_from_name
 from craftax.craftax_classic.constants import Achievement, Action, BlockType, DIRECTIONS
@@ -61,6 +60,8 @@ def features(img, prev):
 
 def provider_session(provider, purpose, calls):
     if provider == "deepseek":
+        from deepseek_relay import DeepSeekRun
+
         return DeepSeekRun(purpose, calls)
     return requests.Session()
 
