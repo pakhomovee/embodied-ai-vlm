@@ -45,6 +45,11 @@ class Language:
             v.requires_grad_(False)
             v.copy_(p[k])
         self.current=adapter
+    def synchronize(self):
+        begin=perf_counter()
+        self.torch.cuda.synchronize()
+        self.sync_s+=perf_counter()-begin
+
     def see(self,frame,sha):
         self.input_s=0.
         if sha in self.vis:
@@ -52,7 +57,7 @@ class Language:
             return self.vis[sha].cuda(),True
         begin=perf_counter()
         inputs=self.model.prompt(frame, "Make a wooden pickaxe.")
-        self.torch.cuda.synchronize()
+        self.synchronize()
         self.input_s=perf_counter()-begin
         vis=self.model.net.get_image_features(inputs.pixel_values,inputs.pixel_attention_mask)
         if self.cache_size:
@@ -103,6 +108,7 @@ def episode(c,initial,env,sym,policy,public,language,method,adapter,sample,overl
         h0_move=None;zero=None;cache=False;generated=0
         if language:
             # See and consume real tokens on T, holding the vector between adjacent As.
+            language.sync_s=0.
             slots=SCHEDULES[method][t%len(SCHEDULES[method])]
             def cpu():
                 begin=perf_counter()
@@ -112,7 +118,7 @@ def episode(c,initial,env,sym,policy,public,language,method,adapter,sample,overl
             if slots>=0:
                 begin=perf_counter()
                 vis,cache=language.see(frame,sha)
-                language.torch.cuda.synchronize()
+                language.synchronize()
                 times["vision"]=perf_counter()-begin-language.input_s
                 times["image_preprocess"]=language.input_s
                 if t==0:
@@ -136,6 +142,8 @@ def episode(c,initial,env,sym,policy,public,language,method,adapter,sample,overl
                 times["decode"]=perf_counter()-begin
                 generated=len(ids)
                 lastsha=sha
+            times["sync"]=language.sync_s
+            times["explicit_sync_measured"]=True
             lp,times["cpu"]=future.result() if future else cpu()
             action=int((lp+h@language.w).argmax())
             zero=int(lp.argmax())
