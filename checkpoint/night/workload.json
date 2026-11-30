@@ -1,0 +1,33 @@
+{
+  "pilot_actual_t4_hours": 0.14856069508000003,
+  "pilot_by_family": {
+    "S0": {
+      "episodes": 2,
+      "seconds": 36.27199487899975,
+      "actions": 53
+    },
+    "S3": {
+      "episodes": 4,
+      "seconds": 237.26562542700003,
+      "actions": 512
+    },
+    "S1": {
+      "episodes": 8,
+      "seconds": 33.67577401000017,
+      "actions": 46
+    },
+    "S2": {
+      "episodes": 4,
+      "seconds": 121.98947882599987,
+      "actions": 266
+    }
+  },
+  "locked_base_maps_per_family": {
+    "S0": 50,
+    "S1": 20,
+    "S2": 20,
+    "S3": 20
+  },
+  "forecast_total_t4_hours_including_revision": 9.826435983928535,
+  "development18_estimate": 1.726356314906041
+}

@@ -11,7 +11,7 @@ from transformers import AutoProcessor
 
 from .bc import ROOT, initial, serialization, shards
 from .planner import GOALS, MODEL, MODEL_REVISION
-from .tasks import Action, STAGES
+from .tasks import STAGES, Action
 
 OUT = ROOT / "metrics/decision-audit"
 CNN = ROOT / "jobs/cnn/state.msgpack"
@@ -91,67 +91,67 @@ def main():
     pixels = proc.image_processor(img, return_tensors="np")["pixel_values"]
     save(
         OUT / "cached-decision.json",
-        dict(
-            command=".venv/bin/python -m checkpoint.decision_audit",
-            seed=seed,
-            tick=tick,
-            task=task,
-            goal=GOALS[task],
-            previous=Action(prev).name,
-            teacher=Action(action).name,
-            cache=str(cache.relative_to(ROOT)),
-            cache_sha256=digest(cache.read_bytes()),
-            index=i,
-            rgb_file="cached.png",
-            rgb_sha256=digest(rgb.tobytes()),
-            image_tensor_shape=list(pixels.shape),
-            model=MODEL,
-            revision=MODEL_REVISION,
-            processor=proc.__class__.__name__,
-            processor_revision=MODEL_REVISION,
-            initial_list_prompt=GOALS[task] + " Give a short list of subgoals.",
-            prefix_prompt_template=GOALS[task]
+        {
+            "command": ".venv/bin/python -m checkpoint.decision_audit",
+            "seed": seed,
+            "tick": tick,
+            "task": task,
+            "goal": GOALS[task],
+            "previous": Action(prev).name,
+            "teacher": Action(action).name,
+            "cache": str(cache.relative_to(ROOT)),
+            "cache_sha256": digest(cache.read_bytes()),
+            "index": i,
+            "rgb_file": "cached.png",
+            "rgb_sha256": digest(rgb.tobytes()),
+            "image_tensor_shape": list(pixels.shape),
+            "model": MODEL,
+            "revision": MODEL_REVISION,
+            "processor": proc.__class__.__name__,
+            "processor_revision": MODEL_REVISION,
+            "initial_list_prompt": GOALS[task] + " Give a short list of subgoals.",
+            "prefix_prompt_template": GOALS[task]
             + " Planned subgoals: {generated_list}. Begin the current instruction.",
-            generated_list=None,
-            teacher_stage=stage,
-            prefix_origin="teacher",
-            ids=ids,
-            pieces=[proc.tokenizer.decode([v]) for v in ids],
-            last_consumed_id=ids[-1],
-            layer="hidden_states[-1]",
-            prefix_index=n,
-            hidden_shape=list(h.shape),
-            hidden_sha256=digest(d["hidden"][i].tobytes()),
-            projection_shape=list(w.shape),
-            correction_shape=list(delta.shape),
-            cnn_sha256=digest(CNN.read_bytes()),
-            projection_sha256=digest(W.read_bytes()),
-            base=base.tolist(),
-            correction=delta.tolist(),
-            combined=(base + delta).tolist(),
-            base_top3=top(base),
-            combined_top3=top(base + delta),
-            dispatch=top(base + delta)[0][0],
-            zeroed=zero.tolist(),
-            reload_max_abs=float(np.abs(reload - base).max()),
-            zero_max_abs=float(np.abs(zero - base).max()),
-        ),
+            "generated_list": None,
+            "teacher_stage": stage,
+            "prefix_origin": "teacher",
+            "ids": ids,
+            "pieces": [proc.tokenizer.decode([v]) for v in ids],
+            "last_consumed_id": ids[-1],
+            "layer": "hidden_states[-1]",
+            "prefix_index": n,
+            "hidden_shape": list(h.shape),
+            "hidden_sha256": digest(d["hidden"][i].tobytes()),
+            "projection_shape": list(w.shape),
+            "correction_shape": list(delta.shape),
+            "cnn_sha256": digest(CNN.read_bytes()),
+            "projection_sha256": digest(W.read_bytes()),
+            "base": base.tolist(),
+            "correction": delta.tolist(),
+            "combined": (base + delta).tolist(),
+            "base_top3": top(base),
+            "combined_top3": top(base + delta),
+            "dispatch": top(base + delta)[0][0],
+            "zeroed": zero.tolist(),
+            "reload_max_abs": float(np.abs(reload - base).max()),
+            "zero_max_abs": float(np.abs(zero - base).max()),
+        },
     )
     meta = Path(".runtime/smol")
     save(
         OUT / "processor.json",
-        dict(
-            id=MODEL,
-            revision=MODEL_REVISION,
-            config=json.loads((meta / "config.json").read_text()),
-            processor=proc.__class__.__name__,
-            image_processor=proc.image_processor.__class__.__name__,
-            files={
+        {
+            "id": MODEL,
+            "revision": MODEL_REVISION,
+            "config": json.loads((meta / "config.json").read_text()),
+            "processor": proc.__class__.__name__,
+            "image_processor": proc.image_processor.__class__.__name__,
+            "files": {
                 p.name: digest(p.read_bytes())
                 for p in meta.iterdir()
                 if p.suffix in (".json", ".txt")
             },
-        ),
+        },
     )
     print(seed, tick, stage, ids, top(base), top(base + delta))
 

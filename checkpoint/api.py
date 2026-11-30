@@ -6,9 +6,8 @@ import os
 import time
 from pathlib import Path
 import numpy as np
-import requests
 from .tasks import Action, FLAGS, image_of
-from pilot import API, api_move
+from pilot import API, api_move, provider_session
 from .bc import sequences
 import jax
 from PIL import Image
@@ -21,12 +20,11 @@ def main():
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
     _, key_name, model = API[args.provider]
-    if not os.getenv(key_name):
+    if args.provider == "openai" and not os.getenv(key_name):
         raise SystemExit(f"{key_name} unavailable")
     goal = "Make a wooden pickaxe."
     actions = list(Action)
-    session = requests.Session()
-    with args.out.open("x") as fp:
+    with provider_session(args.provider, "Craftax crafting matched frames and live episode", 22) as session, args.out.open("x") as fp:
 
         def call(im, prev, **metadata):
             start = time.monotonic()

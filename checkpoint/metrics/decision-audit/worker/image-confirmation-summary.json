@@ -1,0 +1,21 @@
+{
+  "native": {
+    "count": {
+      "zero": 8,
+      "three": 0,
+      "pairs": 0,
+      "wrong": {
+        "0": 8
+      }
+    },
+    "stage": {
+      "zero": 0,
+      "three": 0,
+      "pairs": 0,
+      "wrong": {
+        "craft wood pickaxe": 10,
+        "craft stone pickaxe": 6
+      }
+    }
+  }
+}

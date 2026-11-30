@@ -7,7 +7,7 @@ import numpy as np
 from craftax.craftax_env import make_craftax_env_from_name
 
 from .bc import ROOT, sequences
-from .decision_audit import controller, scores
+from .decision_audit import controller, digest, scores
 from .decision_cases import cases
 from .paired_decision import with_wood
 from .scene_pairs import scenes
@@ -107,5 +107,47 @@ def build():
     print("train segments", len(labels), "confirmation maps", len(CONFIRM))
 
 
+def cnn_rollouts():
+    env = make_craftax_env_from_name("Craftax-Classic-Pixels-v1", auto_reset=False)
+    cnn = controller()
+    rows = []
+    for seed in range(CONFIRM.start, CONFIRM.start + 4):
+        rng, rk = jax.random.split(jax.random.key(seed))
+        _, reset = env.reset(rk, env.default_params)
+        for wood in (0, 3):
+            state, key, previous = with_wood(reset, wood), rng, 0
+            image = image_of(env.get_obs(state))
+            events = []
+            for tick in range(32):
+                action = int(scores(cnn, image, previous).argmax())
+                key, sk = jax.random.split(key)
+                obs, state, _, done, _ = env.step(sk, state, action, env.default_params)
+                after = image_of(obs)
+                events.append(
+                    {
+                        "tick": tick,
+                        "rgb": digest(image.tobytes()),
+                        "previous": previous,
+                        "action": action,
+                        "after": digest(after.tobytes()),
+                    }
+                )
+                success = bool(state.achievements[FLAGS[2].value])
+                if success or done:
+                    break
+                previous, image = action, after
+            rows.append(
+                {"seed": seed, "wood": wood, "success": success, "events": events}
+            )
+    (DATA / "cnn-episodes.json").write_text(json.dumps(rows, indent=1))
+
+
 if __name__ == "__main__":
-    build()
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cnn-only", action="store_true")
+    if parser.parse_args().cnn_only:
+        cnn_rollouts()
+    else:
+        build()

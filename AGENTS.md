@@ -1,0 +1,3 @@
+## DeepSeek runs on the CPU VM
+
+Use the host relay for DeepSeek chat completions. See the usage example in [DEEPSEEK.md](DEEPSEEK.md). Each program invocation requests its own Telegram approval with its purpose and maximum call count. Open one DeepSeekRun around the entire sequential benchmark, and use it for every decision. Separate invocations, retries after failure, and resumed programs require fresh approval. Budget at most ¥15 total per run. Respect any smaller experiment call ceiling; the crafting checkpoint allows ten matched frames and up to twelve live actions. Stop on rejection, budget exhaustion, timeout, or provider error. Keep the key on the host. Report returned model names, actual calls, and timing for live results.

@@ -1,0 +1,140 @@
+{
+  "before": {
+    "maps": 20,
+    "eligible": 20,
+    "correct_by_available_prefix": [
+      16,
+      16,
+      16,
+      16
+    ],
+    "available": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "corrected": 0,
+    "spoiled": 0,
+    "same_action": 20,
+    "paired_delta_95": [
+      0.0,
+      0.0
+    ]
+  },
+  "ordinary-cnn-tick4": {
+    "maps": 20,
+    "eligible": 20,
+    "correct_by_available_prefix": [
+      19,
+      19,
+      18,
+      18
+    ],
+    "available": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "corrected": 0,
+    "spoiled": 0,
+    "same_action": 19,
+    "paired_delta_95": [
+      0.0,
+      0.0
+    ]
+  },
+  "post": {
+    "maps": 20,
+    "eligible": 20,
+    "correct_by_available_prefix": [
+      19,
+      18,
+      18,
+      15
+    ],
+    "available": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "corrected": 0,
+    "spoiled": 3,
+    "same_action": 17,
+    "paired_delta_95": [
+      -0.3,
+      0.0
+    ]
+  },
+  "post-noop": {
+    "maps": 20,
+    "eligible": 20,
+    "correct_by_available_prefix": [
+      16,
+      14,
+      15,
+      14
+    ],
+    "available": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "corrected": 0,
+    "spoiled": 1,
+    "same_action": 18,
+    "paired_delta_95": [
+      -0.15,
+      0.0
+    ]
+  },
+  "reset0": {
+    "maps": 20,
+    "eligible": 20,
+    "correct_by_available_prefix": [
+      17,
+      17,
+      17,
+      17
+    ],
+    "available": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "corrected": 1,
+    "spoiled": 1,
+    "same_action": 18,
+    "paired_delta_95": [
+      -0.15,
+      0.15
+    ]
+  },
+  "reset3": {
+    "maps": 20,
+    "eligible": 20,
+    "correct_by_available_prefix": [
+      5,
+      5,
+      11,
+      3
+    ],
+    "available": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "corrected": 0,
+    "spoiled": 8,
+    "same_action": 11,
+    "paired_delta_95": [
+      -0.6,
+      -0.2
+    ]
+  }
+}

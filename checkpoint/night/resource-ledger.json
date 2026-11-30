@@ -1,0 +1,303 @@
+[
+  {
+    "id": 17,
+    "sha": "a5fe3d4f5ee822197708a9071d41a3517debad5c",
+    "status": "passed",
+    "error": null,
+    "measured_worker_hours": 0.14856069508000003
+  },
+  {
+    "id": 18,
+    "sha": "32d06afa24badc71de38d86b8308f415c436ec4c",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'download', '-s', 'embodied-queue-18', 'content/outputs.tar.gz', '/root/.local/share/embodied-ai/gpu-state/result-18/outputs.tar.gz']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 19,
+    "sha": "763bffd9db5cbe48715187d67f89ccee3e8402e3",
+    "status": "passed",
+    "error": null,
+    "measured_worker_hours": 0.13157832770805555
+  },
+  {
+    "id": 20,
+    "sha": "922041c8863beab51b3edd2002e986653c1da035",
+    "status": "passed",
+    "error": null,
+    "measured_worker_hours": 0.12091123282444445
+  },
+  {
+    "id": 21,
+    "sha": "594a8b37eb797ce4be227fab99b88d83a1c63442",
+    "status": "passed",
+    "error": null,
+    "measured_worker_hours": 0.18636344916555553
+  },
+  {
+    "id": 22,
+    "sha": "30ac9d673907de6614417a9934c388555335a986",
+    "status": "passed",
+    "error": null,
+    "measured_worker_hours": 0.12045253408833333
+  },
+  {
+    "id": 23,
+    "sha": "3db35888e459b8889b4afc0eb198a4c5067cbb3e",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-23', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 24,
+    "sha": "2d01b639bba74d45629d9abe3cb7098d7e250c97",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-24', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 25,
+    "sha": "ed7355b3518569f2432772836382a89418c01db4",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-25', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 26,
+    "sha": "f655f693157e4922c7a64c5ca2debb4b2b662c53",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-26', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 27,
+    "sha": "3c5959a3aa530c0800168cfbbf81f73457a6741e",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-27', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 28,
+    "sha": "8e4d48e62af45853d28f9758bad2d8901cb1e02a",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-28', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 29,
+    "sha": "4a2b7055c7cb21fb6d024f9d21e5e69964ea1381",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-29', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 30,
+    "sha": "51e313596cbf3cd296a08a1a79cbae87777758cc",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-30', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 31,
+    "sha": "2010c46e5d2930b93028c6edce9831bcaaf918c6",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-31', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 32,
+    "sha": "f52eeef8c2743a1d2656b673e02611d07401838e",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-32', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 33,
+    "sha": "6400cc683ccc0bbfab37fb8919d9fdc07bff70cf",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-33', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 34,
+    "sha": "cbaa6c39cb9aa43629961a57b7e7b8586decebb8",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-34', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 35,
+    "sha": "8d652906425e077f9ba81bb1678e2ea53bcb370e",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-35', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 36,
+    "sha": "6b200cc3c13172845858b7ef6567c9f41f706ab6",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-36', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 37,
+    "sha": "6412c884df34c261a7d6af8ad4d550edca95930e",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-37', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 38,
+    "sha": "d96d88d685efa42074c9750ff3d247d7cd223f24",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-38', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 39,
+    "sha": "9554c5be1d7a8dc0b876c29b85eb1a7dee2aede5",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-39', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 40,
+    "sha": "24a98acba9704248ba5e863e1c0eb9b3d6bba6f6",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-40', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 41,
+    "sha": "335931870a619e69f7a07e95c82bc072602aa320",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-41', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 42,
+    "sha": "c9b4534c1e7ce62ac5c3a6987c5f87fec6ab8ad5",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-42', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 43,
+    "sha": "1f458fd268f5753eb759df6f9dabee0870b47d8d",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-43', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 44,
+    "sha": "6afacf1e99f7327020ed1d6255ba544cddaba276",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-44', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 45,
+    "sha": "807626f9d6dcccd0ca23e97bbc065e6e2c1f4307",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-45', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 46,
+    "sha": "fc550b48714b7f9e37e679c5c95d89d5c7c42cac",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-46', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 47,
+    "sha": "a171e0e1a12c770717713b5511729f49f0115ff6",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-47', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 48,
+    "sha": "0fc9029b67468965e068d4c591bc9b83a04cd349",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-48', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 49,
+    "sha": "2f2a8ab444b9e65ae3784070c383937688f357b0",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-49', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 50,
+    "sha": "cec78234041a09401cbcce6908c257c681f00c1e",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-50', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 51,
+    "sha": "aa8b7c1093aca433d74ee9028cd8385b117005c8",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-51', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 52,
+    "sha": "b432f3ee8b9973c59687da34a27d71136f779879",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-52', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 53,
+    "sha": "fdeb1091ef3e1b607017c48640d0ebc810b23552",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-53', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 54,
+    "sha": "3810ca941cf11dfb1c3703f245cfa0803d4cfdd3",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-54', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 55,
+    "sha": "58fd0b994f4ab3ddcf91363825eabfa169a9d67e",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-55', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 56,
+    "sha": "e07f978229f46a0c6e726a89628b556fdcf4a06c",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-56', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 57,
+    "sha": "12ca722a7f6709d81129d2a9bf88cfc02c49d7b4",
+    "status": "failed",
+    "error": "Command '['/root/.local/share/cifar-t4-demo/env/bin/colab', '--auth', 'adc', 'new', '-s', 'embodied-queue-57', '--gpu', 'T4']' returned non-zero exit status 1.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 58,
+    "sha": "e0901cb621e982031bab8e8224115a940592c46b",
+    "status": "failed",
+    "error": "Cancelled before dispatch at user request after repeated Colab T4 allocation failures.",
+    "measured_worker_hours": null
+  },
+  {
+    "id": 59,
+    "sha": "dc7f139730572fe601bb7c50b6465b5a398740b9",
+    "status": "failed",
+    "error": "Cancelled before dispatch at user request after repeated Colab T4 allocation failures.",
+    "measured_worker_hours": null
+  }
+]

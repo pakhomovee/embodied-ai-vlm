@@ -4,15 +4,15 @@ import json
 
 import jax
 import numpy as np
-from craftax.craftax_env import make_craftax_env_from_name
 from craftax.craftax_classic.renderer import make_craftax_pixel_renderer
+from craftax.craftax_env import make_craftax_env_from_name
 from PIL import Image
 
 from .bc import ROOT, serialization
 from .decision_audit import OUT, controller, digest, save, scores, top
 from .paired_decision import with_wood
-from .scene_pairs import scenes, features, train
-from .tasks import Action, FLAGS, STAGES, decide, image_of
+from .scene_pairs import features, scenes, train
+from .tasks import FLAGS, STAGES, Action, decide, image_of
 
 
 def acceptable(env, state, key):
@@ -67,7 +67,7 @@ def cases(out, seeds, historical=False):
         key, rk = jax.random.split(jax.random.key(seed))
         _, reset = env.reset(rk, env.default_params)
 
-        def add(group, state, prev, rng):
+        def add(group, state, prev, rng, seed=seed):
             stage, teacher = decide(state, 0)
             img = image_of(render(state))
             file = f"{seed}-{group}.png"
@@ -75,21 +75,21 @@ def cases(out, seeds, historical=False):
             allowed = acceptable(env, state, rng)
             base = scores(model, img, prev)
             rows.append(
-                dict(
-                    group=group,
-                    seed=seed,
-                    tick=int(state.timestep),
-                    wood=int(state.inventory.wood),
-                    rgb=file,
-                    rgb_sha256=digest(img.tobytes()),
-                    previous=prev,
-                    stage=stage,
-                    stage_text=STAGES[stage],
-                    teacher=teacher.value,
-                    acceptable=allowed,
-                    cnn_top3=top(base),
-                    cnn_correct=int(base.argmax()) in allowed,
-                )
+                {
+                    "group": group,
+                    "seed": seed,
+                    "tick": int(state.timestep),
+                    "wood": int(state.inventory.wood),
+                    "rgb": file,
+                    "rgb_sha256": digest(img.tobytes()),
+                    "previous": prev,
+                    "stage": stage,
+                    "stage_text": STAGES[stage],
+                    "teacher": teacher.value,
+                    "acceptable": allowed,
+                    "cnn_top3": top(base),
+                    "cnn_correct": int(base.argmax()) in allowed,
+                }
             )
             return img
 
@@ -129,12 +129,12 @@ def cases(out, seeds, historical=False):
                 if historical:
                     rgb = np.asarray(img)
                     swaps.append(
-                        dict(
-                            seed=seed,
-                            rgb_sha256=digest(rgb.tobytes()),
-                            place=(features(rgb, prev) @ weights)[0].tolist(),
-                            noop=(features(rgb, 0) @ weights)[0].tolist(),
-                        )
+                        {
+                            "seed": seed,
+                            "rgb_sha256": digest(rgb.tobytes()),
+                            "place": (features(rgb, prev) @ weights)[0].tolist(),
+                            "noop": (features(rgb, 0) @ weights)[0].tolist(),
+                        }
                     )
                 _, later, _, done, _ = env.step(
                     jax.random.fold_in(key, 1), state, 0, env.default_params

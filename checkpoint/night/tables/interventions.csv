@@ -1,0 +1,4 @@
+id,method,t,teacher,action,h0,zero,text,plan
+S0-410100-ordinary,M37,0,LEFT,1,1,1,collect wood,collect wood; place table; craft wooden pickaxe
+S0-410100-ordinary,M37,1,DOWN,4,4,4,collect wood,collect wood; place table; craft wooden pickaxe
+S0-410100-ordinary,M37,2,DO,5,5,5,collect,collect wood; place table; craft wooden pickaxe

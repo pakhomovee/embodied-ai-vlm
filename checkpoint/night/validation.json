@@ -1,0 +1,22 @@
+{
+  "states": 530,
+  "base_maps": 280,
+  "exclusions": 0,
+  "historical_json_checked": 229,
+  "historical_named_seed_ids": 294,
+  "matches": [],
+  "symbolic_shape": [
+    1345
+  ],
+  "symbolic_dtype": "float32",
+  "reset_view_pairs": {
+    "S2": {
+      "pairs": 50,
+      "identical_reset_views": 0
+    },
+    "S3": {
+      "pairs": 50,
+      "identical_reset_views": 50
+    }
+  }
+}

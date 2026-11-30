@@ -14,6 +14,7 @@ os.environ.setdefault("JAX_PLATFORMS", "cpu")
 import jax
 import numpy as np
 import requests
+from deepseek_relay import DeepSeekRun
 from PIL import Image
 from craftax.craftax_env import make_craftax_env_from_name
 from craftax.craftax_classic.constants import Achievement, Action, BlockType, DIRECTIONS
@@ -58,6 +59,11 @@ def features(img, prev):
     rgb = np.asarray(img.resize((18, 18), Image.Resampling.BOX)).astype(np.float32).ravel() / 255
     return np.r_[rgb, np.eye(len(ACTIONS), dtype=np.float32)[prev.value], np.float32(1)]
 
+def provider_session(provider, purpose, calls):
+    if provider == "deepseek":
+        return DeepSeekRun(purpose, calls)
+    return requests.Session()
+
 def api_move(session, provider, model, img, previous, *, goal=GOAL, actions=ACTIONS):
     endpoint, key, _ = API[provider]
     buf = io.BytesIO()
@@ -74,15 +80,23 @@ def api_move(session, provider, model, img, previous, *, goal=GOAL, actions=ACTI
     response_ms = None
     begin = time.perf_counter()
     try:
-        response = session.post(endpoint, headers={"Authorization": "Bearer " + os.environ[key]},
-                                json=payload, timeout=(10, 45), allow_redirects=False)
-        response_ms = elapsed(begin)
-        response.raise_for_status()
-        data = response.json()
+        if provider == "deepseek":
+            if model != "deepseek-flash":
+                raise ValueError("The relay supports deepseek-flash")
+            data = session.complete(payload["messages"], max_tokens=16)
+            response_ms = data["relay_api_ms"]
+        else:
+            response = session.post(endpoint, headers={"Authorization": "Bearer " + os.environ[key]},
+                                    json=payload, timeout=(10, 45), allow_redirects=False)
+            response_ms = elapsed(begin)
+            response.raise_for_status()
+            data = response.json()
         answer = (data["choices"][0]["message"]["content"] or "").strip().upper()
         action = next((a for a in actions if a.name == answer), None)
         return action, ("ok" if action else "invalid_action"), response_ms, data.get("model"), data.get("usage")
-    except (requests.RequestException, KeyError, IndexError, ValueError, TypeError, AttributeError) as exc:
+    except RuntimeError as exc:
+        return None, f"relay: {exc}", elapsed(begin), None, None
+    except (OSError, requests.RequestException, KeyError, IndexError, ValueError, TypeError, AttributeError) as exc:
         code = getattr(getattr(exc, "response", None), "status_code", None)
         return None, f"{type(exc).__name__}:{code or ''}", response_ms if response_ms is not None else elapsed(begin), None, None
 
@@ -92,7 +106,7 @@ def elapsed(start):
 def run(args):
     remote = args.policy in API
     train = args.policy == "train"
-    if remote and not os.environ.get(API[args.policy][1]):
+    if args.policy == "openai" and not os.environ.get(API[args.policy][1]):
         raise SystemExit(f"Set {API[args.policy][1]} on the machine running the pilot.")
     if remote and (args.seed != 1000 or args.episodes != 1 or args.steps > min(12, args.max_requests)):
         raise SystemExit("Live checkpoint requires one episode on seed 1000, at most 12 steps and within --max-requests.")
@@ -105,8 +119,7 @@ def run(args):
     jax.block_until_ready(env.step(jax.random.key(999999), state, 0, params))
     train_x, train_y, episodes, timings, api_times = [], [], [], [], []
     examples, phases, demo_seeds, demo_ticks = [], [], [], []
-    http = requests.Session()
-    with (args.out / "turns.jsonl").open("w") as log:
+    with provider_session(args.policy, "Craftax live wood and water episode", args.steps) as http, (args.out / "turns.jsonl").open("w") as log:
         for seed in range(args.seed, args.seed + args.episodes):
             key = jax.random.key(seed)
             key, reset_key = jax.random.split(key)
@@ -179,7 +192,6 @@ def run(args):
             episodes.append(dict(seed=seed, outcome=outcome, turns=tick, wood_first=int(has_wood)))
             if remote and outcome not in {"success","water_first","terminal","timeout","invalid_action"}:
                 break
-    http.close()
     if args.frames:
         replay(args.out)
     if train:

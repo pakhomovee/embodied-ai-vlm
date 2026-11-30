@@ -1,0 +1,46 @@
+ACTIVATION:
+  value: tanh
+ANNEAL_LR:
+  value: true
+CLIP_EPS:
+  value: 0.2
+DEBUG:
+  value: true
+ENT_COEF:
+  value: 0.01
+ENV_NAME:
+  value: Craftax-Classic-Symbolic-v1
+GAE_LAMBDA:
+  value: 0.8
+GAMMA:
+  value: 0.99
+JIT:
+  value: true
+LAYER_SIZE:
+  value: 512
+LR:
+  value: 0.0002
+MAX_GRAD_NORM:
+  value: 1
+NUM_ENVS:
+  value: 4096
+NUM_MINIBATCHES:
+  value: 8
+NUM_REPEATS:
+  value: 1
+NUM_STEPS:
+  value: 128
+OPTIMISTIC_RESET_RATIO:
+  value: 16
+SAVE_POLICY:
+  value: true
+SEED:
+  value: 1052302743
+TOTAL_TIMESTEPS:
+  value: 1e+09
+UPDATE_EPOCHS:
+  value: 4
+USE_OPTIMISTIC_RESETS:
+  value: true
+VF_COEF:
+  value: 0.5

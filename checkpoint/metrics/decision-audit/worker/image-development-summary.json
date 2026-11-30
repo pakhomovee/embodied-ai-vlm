@@ -1,0 +1,101 @@
+{
+  "native": {
+    "count": {
+      "zero": 12,
+      "three": 0,
+      "pairs": 0,
+      "wrong": {
+        "0": 12
+      }
+    },
+    "stage": {
+      "zero": 0,
+      "three": 0,
+      "pairs": 0,
+      "wrong": {
+        "craft wood pickaxe": 16,
+        "craft stone pickaxe": 8
+      }
+    }
+  },
+  "enlarged": {
+    "count": {
+      "zero": 12,
+      "three": 0,
+      "pairs": 0,
+      "wrong": {
+        "0": 12
+      }
+    },
+    "stage": {
+      "zero": 0,
+      "three": 0,
+      "pairs": 0,
+      "wrong": {
+        "craft wood pickaxe": 23,
+        "craft stone pickaxe": 1
+      }
+    }
+  },
+  "full_with_hud": {
+    "stage": {
+      "zero": 0,
+      "three": 0,
+      "pairs": 0,
+      "wrong": {
+        "craft wood pickaxe": 23,
+        "craft stone pickaxe": 1
+      }
+    }
+  },
+  "native16": {
+    "count": {
+      "zero": 12,
+      "three": 0,
+      "pairs": 0,
+      "wrong": {
+        "0": 12
+      }
+    },
+    "stage": {
+      "zero": 0,
+      "three": 0,
+      "pairs": 0,
+      "wrong": {
+        "craft wood pickaxe": 24
+      }
+    }
+  },
+  "hud": {
+    "count": {
+      "zero": 12,
+      "three": 0,
+      "pairs": 0,
+      "wrong": {
+        "0": 12
+      }
+    }
+  },
+  "given": {
+    "stage": {
+      "zero": 0,
+      "three": 0,
+      "pairs": 0,
+      "wrong": {
+        "craft wood pickaxe": 19,
+        "craft stone pickaxe": 5
+      }
+    }
+  },
+  "rule": {
+    "stage": {
+      "zero": 0,
+      "three": 0,
+      "pairs": 0,
+      "wrong": {
+        "craft wood pickaxe": 22,
+        "craft stone pickaxe": 2
+      }
+    }
+  }
+}

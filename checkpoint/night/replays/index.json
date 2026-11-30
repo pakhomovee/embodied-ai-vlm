@@ -1,0 +1,20 @@
+[
+  {
+    "replay": "ordinary",
+    "source": "checkpoint/jobs/t4-19/results/episodes/S0-410100-ordinary-M_37-30.json.gz",
+    "verified_pre_action_frames": 13,
+    "success": true
+  },
+  {
+    "replay": "dead-end-attempt",
+    "source": "checkpoint/night/results/S3-440103-dead-end-B2-30.json.gz",
+    "verified_pre_action_frames": 128,
+    "success": false
+  },
+  {
+    "replay": "barrier-failure",
+    "source": "checkpoint/night/results/S2-430100-barrier-B2-30.json.gz",
+    "verified_pre_action_frames": 128,
+    "success": false
+  }
+]

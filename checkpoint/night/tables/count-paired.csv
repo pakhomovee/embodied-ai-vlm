@@ -1,0 +1,9 @@
+setting,comparison,base_maps,difference,low,high
+S0,B3 minus B1,50,0.08,0.02,0.16
+S0,B2-count minus B2,50,-0.02,-0.14,0.1
+S1,B3 minus B1,20,0.0,-0.05,0.05
+S1,B2-count minus B2,20,-0.0625,-0.15,0.025
+S2,B3 minus B1,20,0.475,0.425,0.5
+S2,B2-count minus B2,20,0.0,0.0,0.0
+S3,B3 minus B1,20,0.0,0.0,0.0
+S3,B2-count minus B2,20,0.0,0.0,0.0

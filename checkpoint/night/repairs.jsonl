@@ -1,0 +1,1 @@
+{"job": 23, "prior_sha": "3db35888e459b8889b4afc0eb198a4c5067cbb3e", "sha": "dc7f139730572fe601bb7c50b6465b5a398740b9", "config": [["--split", "locked", "--families", "S0", "--methods", "B4:37", "M:37", "--limit", "10", "--cache-size", "192", "--offset", "40"]]}

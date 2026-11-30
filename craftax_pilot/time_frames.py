@@ -6,9 +6,8 @@ from statistics import median
 from pathlib import Path
 
 import numpy as np
-import requests
 from PIL import Image
-from pilot import ACTIONS, API, Action, api_move
+from pilot import ACTIONS, API, Action, api_move, provider_session
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("provider", choices=API)
@@ -18,7 +17,7 @@ p.add_argument("--seed", type=int, default=42)
 p.add_argument("--data", type=Path, default=Path("results/demo_train/demos.npz"))
 p.add_argument("--out", type=Path, required=True)
 args = p.parse_args()
-if not os.getenv(API[args.provider][1]):
+if args.provider == "openai" and not os.getenv(API[args.provider][1]):
     p.error(f"Set {API[args.provider][1]} in the VM environment.")
 with np.load(args.data) as data:
     labels, ticks, seeds, frames = (data[k] for k in ("action", "turn", "seed", "rgb"))
@@ -29,7 +28,7 @@ mdl = args.model or API[args.provider][2]
 args.out.parent.mkdir(parents=True, exist_ok=True)
 valid = 0
 completed = []
-with args.out.open("x", newline="") as out, requests.Session() as http:
+with args.out.open("x", newline="") as out, provider_session(args.provider, "Craftax matched-frame timing", args.frames) as http:
     wr = csv.writer(out)
     wr.writerow(["call","provider","frame_id","previous_action","demo_seed","turn","requested_model","served_model","status","api_ms","returned_action","teacher_action"])
     for call, i in enumerate(indices, 1):

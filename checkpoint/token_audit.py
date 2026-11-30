@@ -6,17 +6,17 @@ from time import perf_counter
 
 import jax
 import numpy as np
-from PIL import Image
-from craftax.craftax_env import make_craftax_env_from_name
-
-from .decision_audit import OUT, W, controller, scores, top, save, digest
-from .decision_cases import cases
-from .paired_decision import with_wood
 from craftax.craftax_classic.renderer import make_craftax_pixel_renderer
+from craftax.craftax_env import make_craftax_env_from_name
+from PIL import Image
+
 from .bc import ROOT
+from .decision_audit import OUT, W, controller, digest, save, scores, top
+from .decision_cases import cases
 from .image_formats import PIXEL, trials
-from .planner import Planner, GOALS, MODEL, MODEL_REVISION
-from .tasks import Action, FLAGS, decide, image_of
+from .paired_decision import with_wood
+from .planner import GOALS, MODEL, MODEL_REVISION, Planner
+from .tasks import FLAGS, Action, decide, image_of
 
 LIST_PROMPT = GOALS[0] + " Give a short list of subgoals."
 
@@ -35,11 +35,11 @@ def stop(model, token):
 
 
 def prediction(values, allowed):
-    return dict(
-        top=top(values),
-        correct=int(values.argmax()) in allowed,
-        action=int(values.argmax()),
-    )
+    return {
+        "top": top(values),
+        "correct": int(values.argmax()) in allowed,
+        "action": int(values.argmax()),
+    }
 
 
 def evaluate(model, cnn, w, folder, out, split):
@@ -79,15 +79,18 @@ def evaluate(model, cnn, w, folder, out, split):
                 hidden.append(h.copy())
                 correction = h @ w
                 action_scores, dispatch_s = measured(
-                    model, lambda: scores(cnn, img, row["previous"]) + h @ w
+                    model,
+                    lambda img=img, prev=row["previous"], h=h: (
+                        scores(cnn, img, prev) + h @ w
+                    ),
                 )
                 pred.append(prediction(action_scores, allowed))
                 vectors_read.append(
-                    dict(
-                        delta=correction.tolist(),
-                        raw=action_scores.tolist(),
-                        expert_s=dispatch_s,
-                    )
+                    {
+                        "delta": correction.tolist(),
+                        "raw": action_scores.tolist(),
+                        "expert_s": dispatch_s,
+                    }
                 )
                 latency.append(seconds)
                 processing.append(model.prompt_seconds)
@@ -102,7 +105,7 @@ def evaluate(model, cnn, w, folder, out, split):
                     for a, b in zip(hidden, again, strict=True)
                 ]
                 np.testing.assert_allclose(hidden, again, atol=0.04, rtol=0.02)
-                replay = dict(seconds=seconds, max_abs_by_prefix=diffs)
+                replay = {"seconds": seconds, "max_abs_by_prefix": diffs}
             detail = dict(
                 **row,
                 model=MODEL,
@@ -145,23 +148,23 @@ def evaluate(model, cnn, w, folder, out, split):
         delta = np.array(
             [int(p[3]["correct"]) - int(p[2]["correct"]) for p in complete]
         )
-        report[group] = dict(
-            maps=len(group_rows),
-            eligible=len(complete),
-            correct_by_available_prefix=totals,
-            available=[
+        report[group] = {
+            "maps": len(group_rows),
+            "eligible": len(complete),
+            "correct_by_available_prefix": totals,
+            "available": [
                 sum(len(r["predictions"]) > k for r in group_rows) for k in range(4)
             ],
-            corrected=int((delta > 0).sum()),
-            spoiled=int((delta < 0).sum()),
-            same_action=sum(p[2]["action"] == p[3]["action"] for p in complete),
-            paired_delta_95=np.percentile(
+            "corrected": int((delta > 0).sum()),
+            "spoiled": int((delta < 0).sum()),
+            "same_action": sum(p[2]["action"] == p[3]["action"] for p in complete),
+            "paired_delta_95": np.percentile(
                 np.random.default_rng(29).choice(delta, (4000, len(delta))).mean(1),
                 [2.5, 97.5],
             ).tolist()
             if len(delta)
             else None,
-        )
+        }
     save(out / f"tokens-{split}-summary.json", report)
 
 
@@ -195,16 +198,16 @@ def moving(model, cnn, w, out):
                         )
                         h = vectors[-1]
                         events.append(
-                            dict(
-                                op=op,
-                                tick=actions,
-                                rgb=sha,
-                                refresh=last_t != actions,
-                                ids=ids.copy(),
-                                text=model.tokenizer.decode(ids),
-                                choose_s=choose_s,
-                                consume_s=consume_s,
-                            )
+                            {
+                                "op": op,
+                                "tick": actions,
+                                "rgb": sha,
+                                "refresh": last_t != actions,
+                                "ids": ids.copy(),
+                                "text": model.tokenizer.decode(ids),
+                                "choose_s": choose_s,
+                                "consume_s": consume_s,
+                            }
                         )
                         last_t = actions
                         if stop(model, token):
@@ -222,34 +225,34 @@ def moving(model, cnn, w, out):
                         if goal and first_success is None:
                             first_success = actions
                         events.append(
-                            dict(
-                                op=op,
-                                tick=actions - 1,
-                                thought_frame=last_t,
-                                rgb=sha,
-                                after=digest(frame.tobytes()),
-                                action=Action(prev).name,
-                                stage=stage,
-                                teacher=teacher.name,
-                                success=goal,
-                                wood=int(state.inventory.wood),
-                            )
+                            {
+                                "op": op,
+                                "tick": actions - 1,
+                                "thought_frame": last_t,
+                                "rgb": sha,
+                                "after": digest(frame.tobytes()),
+                                "action": Action(prev).name,
+                                "stage": stage,
+                                "teacher": teacher.name,
+                                "success": goal,
+                                "wood": int(state.inventory.wood),
+                            }
                         )
                         if done:
                             break
                 print(
                     json.dumps(
-                        dict(
-                            seed=seed,
-                            plan=plan,
-                            schedule=schedule,
-                            first_success=first_success,
-                            actions=actions,
-                            tokens=token_count,
-                            budget_complete=actions == 32
+                        {
+                            "seed": seed,
+                            "plan": plan,
+                            "schedule": schedule,
+                            "first_success": first_success,
+                            "actions": actions,
+                            "tokens": token_count,
+                            "budget_complete": actions == 32
                             and len(events) == len(schedule) * 16,
-                            events=events,
-                        )
+                            "events": events,
+                        }
                     ),
                     file=log,
                 )
@@ -259,15 +262,15 @@ def main(out, phase):
     model = Planner()
     save(
         out / f"loaded-{phase}.json",
-        dict(
-            backbone=model.net.config.name_or_path,
-            revision=getattr(model.net.config, "_commit_hash", None),
-            architecture=type(model.net).__name__,
-            processor=type(model.processor).__name__,
-            image_processor=model.processor.image_processor.to_dict(),
-            model_config=model.net.config.to_dict(),
-            generation=model.net.generation_config.to_dict(),
-        ),
+        {
+            "backbone": model.net.config.name_or_path,
+            "revision": getattr(model.net.config, "_commit_hash", None),
+            "architecture": type(model.net).__name__,
+            "processor": type(model.processor).__name__,
+            "image_processor": model.processor.image_processor.to_dict(),
+            "model_config": model.net.config.to_dict(),
+            "generation": model.net.generation_config.to_dict(),
+        },
     )
     original_prompt = model.prompt
 
@@ -284,7 +287,7 @@ def main(out, phase):
             model, out, OUT / "dev", range(3008, 3020), all_views, "development"
         )
         best = max(PIXEL, key=lambda name: results[name]["stage"]["pairs"])
-        save(out / "format-choice.json", dict(format=best, token_primary="native"))
+        save(out / "format-choice.json", {"format": best, "token_primary": "native"})
         fmt = out / "format-confirmation"
         fmt.mkdir()
         env = make_craftax_env_from_name("Craftax-Classic-Pixels-v1", auto_reset=False)
@@ -322,12 +325,12 @@ def main(out, phase):
         archived = shard["hidden"][old["index"]].astype(np.float32)
         save(
             out / "cache-replay.json",
-            dict(
-                regenerated_list=regenerated,
-                max_abs=float(np.max(np.abs(vectors[-1] - archived))),
-                original_list_logged=False,
-                combined_top3=top(np.array(old["base"]) + vectors[-1] @ w),
-            ),
+            {
+                "regenerated_list": regenerated,
+                "max_abs": float(np.max(np.abs(vectors[-1] - archived))),
+                "original_list_logged": False,
+                "combined_top3": top(np.array(old["base"]) + vectors[-1] @ w),
+            },
         )
     evaluate(model, cnn, w, OUT / "dev", out, "dev")
     held = out / "token-confirmation"

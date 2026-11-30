@@ -1,0 +1,792 @@
+[
+ {
+  "seed": 3000,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "LEFT",
+     "UP",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "LEFT",
+     "UP",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3001,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "DOWN",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3002,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "LEFT",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "LEFT",
+     "DO"
+    ]
+   },
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "LEFT",
+     "DO"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3003,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3004,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "DOWN",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3005,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DO"
+    ]
+   },
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DO"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3006,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "RIGHT",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "UP",
+     "DO"
+    ]
+   },
+   {
+    "first": 0,
+    "actions": [
+     "UP",
+     "DO"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3007,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "DOWN",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "DOWN",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3008,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "DOWN",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "DOWN",
+     "DO"
+    ]
+   },
+   {
+    "first": 0,
+    "actions": [
+     "DOWN",
+     "DO"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3009,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "RIGHT",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "RIGHT",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3010,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "RIGHT",
+     "RIGHT",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "RIGHT",
+     "RIGHT",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3011,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "LEFT",
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "DO"
+    ]
+   },
+   {
+    "first": 0,
+    "actions": [
+     "DO"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3012,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DOWN",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DOWN",
+     "DO"
+    ]
+   },
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DOWN",
+     "DO"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3013,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "LEFT",
+     "UP",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DOWN",
+     "DO"
+    ]
+   },
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DOWN",
+     "DO"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3014,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "LEFT",
+     "RIGHT",
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "DO"
+    ]
+   },
+   {
+    "first": 0,
+    "actions": [
+     "DO"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3015,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "LEFT",
+     "UP",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "LEFT",
+     "UP",
+     "DO"
+    ]
+   },
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "LEFT",
+     "UP",
+     "DO"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3016,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DOWN",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3017,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "RIGHT",
+     "UP",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "RIGHT",
+     "UP",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3018,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DO"
+    ]
+   },
+   {
+    "first": 0,
+    "actions": [
+     "LEFT",
+     "DO"
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 3019,
+  "planner": [
+   0,
+   1
+  ],
+  "eligible": true,
+  "teachers": [
+   {
+    "first": 0,
+    "actions": [
+     "RIGHT",
+     "DO"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ],
+  "expert": [
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   },
+   {
+    "first": 1,
+    "actions": [
+     "PLACE_TABLE"
+    ]
+   }
+  ]
+ }
+]

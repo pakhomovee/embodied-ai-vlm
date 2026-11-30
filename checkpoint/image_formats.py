@@ -2,10 +2,10 @@
 
 import json
 from collections import Counter
-from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
 from .decision_audit import OUT, digest, save
 from .decision_study import COUNT, QUESTION
 from .tasks import STAGES
@@ -21,15 +21,15 @@ def views(folder, seed, wood):
     combined = Image.new("RGB", (504, 364))
     combined.paste(img.resize((252, 252), nearest), (126, 0))
     combined.paste(crop, (0, 252))
-    return dict(
-        native=img,
-        enlarged=img.resize((504, 504), nearest),
-        hud=crop,
-        full_with_hud=combined,
-        native16=Image.open(folder / f"{seed}-reset{wood}-16px.png"),
-        given=img,
-        rule=img,
-    )
+    return {
+        "native": img,
+        "enlarged": img.resize((504, 504), nearest),
+        "hud": crop,
+        "full_with_hud": combined,
+        "native16": Image.open(folder / f"{seed}-reset{wood}-16px.png"),
+        "given": img,
+        "rule": img,
+    }
 
 
 def inspect():
@@ -57,16 +57,16 @@ def inspect():
                 (z.min(), y.min(), z.max() + 1, y.max() + 1)
             ).save(out / f"{wood}-{name}-processed.png")
             rows.append(
-                dict(
-                    wood=wood,
-                    name=name,
-                    source=img.size,
-                    shape=x.shape,
-                    sha=digest(x.tobytes()),
-                    mean_abs_diff_native=float(np.abs(x - base).mean())
+                {
+                    "wood": wood,
+                    "name": name,
+                    "source": img.size,
+                    "shape": x.shape,
+                    "sha": digest(x.tobytes()),
+                    "mean_abs_diff_native": float(np.abs(x - base).mean())
                     if x.shape == base.shape
                     else None,
-                )
+                }
             )
     save(out / "tensors.json", rows)
 
@@ -97,18 +97,18 @@ def trials(model, out, folder, seeds, names, split):
                         values = model.choice_scores(img, prompt, choices)
                         pred = choices[int(np.argmax(values))]
                         target = str(wood) if q == "count" else STAGES[int(wood == 3)]
-                        row = dict(
-                            seed=seed,
-                            wood=wood,
-                            view=name,
-                            query=q,
-                            prompt=prompt,
-                            choices=choices,
-                            scores=values,
-                            prediction=pred,
-                            target=target,
-                            correct=pred == target,
-                        )
+                        row = {
+                            "seed": seed,
+                            "wood": wood,
+                            "view": name,
+                            "query": q,
+                            "prompt": prompt,
+                            "choices": choices,
+                            "scores": values,
+                            "prediction": pred,
+                            "target": target,
+                            "correct": pred == target,
+                        }
                         print(json.dumps(row), file=log)
                         data.append(row)
     summary = {}
@@ -118,12 +118,12 @@ def trials(model, out, folder, seeds, names, split):
             rows = [r for r in data if r["view"] == name and r["query"] == q]
             if rows:
                 good = Counter(r["seed"] for r in rows if r["correct"])
-                stats[q] = dict(
-                    zero=sum(r["correct"] for r in rows if r["wood"] == 0),
-                    three=sum(r["correct"] for r in rows if r["wood"] == 3),
-                    pairs=sum(v == 2 for v in good.values()),
-                    wrong=Counter(r["prediction"] for r in rows if not r["correct"]),
-                )
+                stats[q] = {
+                    "zero": sum(r["correct"] for r in rows if r["wood"] == 0),
+                    "three": sum(r["correct"] for r in rows if r["wood"] == 3),
+                    "pairs": sum(v == 2 for v in good.values()),
+                    "wrong": Counter(r["prediction"] for r in rows if not r["correct"]),
+                }
         summary[name] = stats
     save(out / f"image-{split}-summary.json", summary)
     return summary

@@ -5,21 +5,31 @@ import sys
 from pathlib import Path
 from time import perf_counter
 
-def main():
+def main(config=None, *, install=True):
     out=Path(os.environ["CRAFTAX_OUTPUT_DIR"]).resolve()
     out.mkdir(parents=True,exist_ok=True)
-    cfg=json.loads(Path("checkpoint/night/worker-job.json").read_text())
+    cfg=config if config is not None else json.loads(Path("checkpoint/night/worker-job.json").read_text())
+    ledger=out/"night-ledger.json"
+    previous_hours=0
+    if config is not None and ledger.exists():
+        previous=json.loads(ledger.read_text())
+        if previous["config"] != cfg:
+            raise ValueError("Output directory contains another configuration")
+        previous_hours=previous["hours"]
     begin=perf_counter()
     gpu=subprocess.check_output(["nvidia-smi","--query-gpu=name","--format=csv,noheader"],text=True).strip()
     assert "T4" in gpu
     env=dict(os.environ,JAX_PLATFORMS="cpu",OMP_NUM_THREADS="1",OPENBLAS_NUM_THREADS="1",TOKENIZERS_PARALLELISM="false")
     try:
-        subprocess.run([sys.executable,"-m","pip","install","craftax==1.7.0","transformers==4.57.6","flax==0.12.12","accelerate"],check=True,env=env)
+        if install:
+            subprocess.run([sys.executable,"-m","pip","install","craftax==1.7.0","transformers==4.57.6","flax==0.12.12","accelerate"],check=True,env=env)
         for args in cfg:
             if args[0]=="fit-revision":
                 subprocess.run([sys.executable,"-m","checkpoint.night.revision","--family",args[1]],env=env,check=True)
                 continue
             subprocess.run([sys.executable,"-m","checkpoint.night.runner","--out",str(out/("profile" if "--profile" in args else "episodes")),*args],env=env,check=True)
     finally:
-        (out/"night-ledger.json").write_text(json.dumps(dict(gpu=gpu,hours=(perf_counter()-begin)/3600,config=cfg)))
+        temp=ledger.with_suffix(".tmp")
+        temp.write_text(json.dumps(dict(gpu=gpu,hours=previous_hours+(perf_counter()-begin)/3600,config=cfg)))
+        temp.replace(ledger)
 

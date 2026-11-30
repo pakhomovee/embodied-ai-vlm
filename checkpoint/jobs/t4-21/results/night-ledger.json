@@ -1,0 +1,1 @@
+{"gpu": "Tesla T4", "hours": 0.18636344916555553, "config": [["--split", "locked", "--families", "S0", "--methods", "B4:37", "M:37", "--limit", "10", "--cache-size", "192", "--offset", "20"]]}

@@ -1,0 +1,50 @@
+[
+  {
+    "label": "old-warmup",
+    "t": 0,
+    "weak": true,
+    "type": "ArrayImpl",
+    "compile_entries": 1,
+    "seconds": 6.366274337982759
+  },
+  {
+    "label": "old-warmup",
+    "t": 1,
+    "weak": true,
+    "type": "ArrayImpl",
+    "compile_entries": 0,
+    "seconds": 0.0018159649916924536
+  },
+  {
+    "label": "ordinary-with-wood-0",
+    "t": 0,
+    "weak": false,
+    "type": "int32",
+    "compile_entries": 1,
+    "seconds": 7.176167739031371
+  },
+  {
+    "label": "ordinary-with-wood-0",
+    "t": 1,
+    "weak": false,
+    "type": "ArrayImpl",
+    "compile_entries": 1,
+    "seconds": 0.003914962988346815
+  },
+  {
+    "label": "same-signature-again",
+    "t": 0,
+    "weak": false,
+    "type": "int32",
+    "compile_entries": 0,
+    "seconds": 0.0017722630291245878
+  },
+  {
+    "label": "same-signature-again",
+    "t": 1,
+    "weak": false,
+    "type": "ArrayImpl",
+    "compile_entries": 0,
+    "seconds": 0.002644392952788621
+  }
+]

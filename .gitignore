@@ -8,3 +8,10 @@ checkpoint/data/
 checkpoint/jobs/
 checkpoint/*.tar
 checkpoint/*.bundle
+
+.deepseek-runs/
+
+/gpu-queue/
+/manual-t4-results.tar.gz
+/.ruff_cache/
+/torchinductor_root/
