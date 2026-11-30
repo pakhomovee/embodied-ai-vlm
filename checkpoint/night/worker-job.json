@@ -1,1 +1,1 @@
-[["--split", "dev", "--methods", "TATA:37", "TAA:37", "TTAA:37", "--families", "S1", "--limit", "2", "--cache-size", "192"]]
+[["--split", "dev", "--methods", "TATA:37", "TAA:37", "TTAA:37", "--families", "S2", "--limit", "2", "--cache-size", "192"]]
