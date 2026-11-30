@@ -1,4 +1,4 @@
-"""Run the outstanding frozen T4 shards and gated revision on an allocated GPU."""
+"""Run the outstanding frozen GPU shards and gated revision on an allocated GPU."""
 import argparse
 import hashlib
 import json

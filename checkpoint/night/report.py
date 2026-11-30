@@ -44,7 +44,7 @@ def main():
     body=["# Craftax Classic on unused maps",f"Returned primary and repeated-sampling trajectories: {dict(stats)}. Counts below use one sampling key per map. Each denominator is the number of returned eligible starts for that cell.",
           "## Ordinary wooden pickaxe",table(["Policy","Inputs and training","32 actions","64 actions","128 actions","Mean episode s"],s0),
           "Giving the original CNN the wood readout raised ordinary completion from 40/50 to 44/50. The paired 95% map-bootstrap interval for the eight-percentage-point gain is +2 to +16 points. The corresponding GRU change was −2 points (−14 to +10). The stronger effect was on the clear S2 route, where B3 reached 19/20 and B1 reached 0/20. Both scored 0/20 at the barrier. [Inventory-control comparisons](tables/count-paired.csv)",
-          "Elapsed times include evaluator work and startup. The T4 rollout cache can favor the second policy on the same map. Use the uncached serial/overlap subset for deployment timing. The game advances on each executed action.",
+          "Elapsed times include evaluator work and startup. The rollout cache can favor the second policy on the same map. Use the uncached serial/overlap subset for deployment timing. The game advances on each executed action.",
           "## Controlled wooden tasks",table(["Policy","Zero","Three","One, empty","One, table","Clear","Barrier","Open","Dead end"],custom),
           "All 530 attempted starts were retained. Each custom pair shares a native map, nuisance state, previous NOOP and transition random stream. S1 edits a 5×5 grass patch with three trees. S2 begins with two wood and an enclosed visible tree. Its L-shaped water barrier increases the teacher route from five to eight actions. S3 has a second passage and a mirrored or rotated layout. The teacher takes eight actions on the open route and twelve around the dead end. Entry, visibility of the obstructing tile, retreat, subsequent collection and final crafting are recorded separately. CPU policies B1 and B3 have one previous action of history. B2 carries GRU state. The language arms refresh the current image and carry the initial plan and previous move.",
           "On the 20 locked S3 dead ends, the GRU saw the obstructing location on 14 maps, entered the direct corridor on nine and returned to the mouth after exposure on four. It acquired wood after retreat on zero. The original CNN saw the obstruction and entered the corridor on 15 maps and returned on zero. This identifies where recovery broke down; the remaining starts provide no evidence that the agent ignored a visible dead end.",
@@ -88,7 +88,7 @@ def main():
         pairs=[(r,lookup[(job,uid,"True")]) for (job,uid,b),r in lookup.items() if b=="False" and (job,uid,"True") in lookup]
         if pairs:
             s,o=zip(*pairs)
-            body.append(f"Uncached matched timing on {len(s)} starts: total serial {sum(float(r['seconds']) for r in s):.2f} s, overlapped CPU/T4 {sum(float(r['seconds']) for r in o):.2f} s. Median paired episode saving {np.median([float(x['seconds'])-float(y['seconds']) for x,y in pairs]):.3f} s. Longest dispatch interval {max(float(r['max_ms']) for r in s):.1f} ms serial and {max(float(r['max_ms']) for r in o):.1f} ms overlapped, including startup.")
+            body.append(f"Uncached matched timing on {len(s)} starts: total serial {sum(float(r['seconds']) for r in s):.2f} s, overlapped CPU/GPU {sum(float(r['seconds']) for r in o):.2f} s. Median paired episode saving {np.median([float(x['seconds'])-float(y['seconds']) for x,y in pairs]):.3f} s. Longest dispatch interval {max(float(r['max_ms']) for r in s):.1f} ms serial and {max(float(r['max_ms']) for r in o):.1f} ms overlapped, including startup.")
     measures=[]
     for m in methods:
         rs=[r for r in episodes if r["split"]=="locked" and r["family"]=="S0" and r["method"]==m]
@@ -107,8 +107,12 @@ def main():
                 if rs:diag.append([fam,m,*(sum(int(r[k]) for r in rs) for k in ("thought_calls","corrected_h0","spoiled_h0","corrected_cnn","spoiled_cnn"))])
         body+=["Exact teacher move agreement on visited frames. These counterfactual actions were scored at dispatch. Multiple moves can reach the same milestone.",
                table(["Family","Adapter","Thought dispatches","Gained vs h0","Lost vs h0","Gained vs CNN","Lost vs CNN"],diag)]
-    hours=sum(json.loads(p.read_text())["hours"] for p in ROOT.parent.glob("jobs/t4-*/results/night-ledger.json"))
-    body+=[f"Returned T4 worker ledgers sum to {hours:.3f} device-hours including setup. Job 18 failed returning its archive and ledger, so its exact additional GPU time is unknown. Its development maps and profiling commands were resubmitted in shards. No RTX 5090 use. The initial pilot-based forecast including shard overhead was 10.30 T4-hours. VM episode-wall time sums to {sum(float(r['seconds']) for r in episodes if r['method'] in ('B1','B2','B3','B2-count','stone-CNN','PPO'))/3600:.3f} hours, exclusive of warm-up, data generation and fitting.",
+    device_hours=Counter()
+    for path in ROOT.parent.glob("jobs/t4-*/results/night-ledger.json"):
+        entry=json.loads(path.read_text())
+        device_hours[entry["gpu"]]+=entry["hours"]
+    measured=", ".join(f"{name} {hours:.3f} h" for name,hours in sorted(device_hours.items()))
+    body+=[f"Measured worker hours by GPU model: {measured}. Job 18 failed returning its archive and ledger, so its exact additional GPU time is unknown. Its development maps and profiling commands were resubmitted in shards. No RTX 5090 use. The initial pilot-based forecast including shard overhead was 10.30 T4-hours. VM episode-wall time sums to {sum(float(r['seconds']) for r in episodes if r['method'] in ('B1','B2','B3','B2-count','stone-CNN','PPO'))/3600:.3f} hours, exclusive of warm-up, data generation and fitting.",
            "## Public reference",
            "The released 512-wide PPO-RNN has a broad survival objective and one billion environment frames of training. It reads local symbolic state with explicit inventory. The pinned release reports 18.78 first-life reward over 256 environments. The matched tool-completion denominator is independent of that metric."]
     if (ROOT.parents[1]/"gpu-queue/status.json").exists():

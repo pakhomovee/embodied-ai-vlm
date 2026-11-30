@@ -56,9 +56,9 @@ If the queue has drained after repeated T4 allocation failures, resume on a rest
 .venv/bin/python -m checkpoint.night.resume
 ```
 
-## Manual T4 handoff
+## Manual GPU handoff
 
-Copy the VM's `/root/workspaces/embodied-ai/.runtime/embodied-ai-manual.bundle` to a machine with an allocated NVIDIA T4, CUDA-enabled PyTorch and torchvision, and access to PyPI and Hugging Face. The five successful T4 returns, CPU results, frozen states, adapters and original job configurations travel in the bundle. Use a persistent directory so an interrupted session can resume. Run the following in a terminal, or in a Colab Bash cell with persistent storage as the working directory.
+Copy the VM's `/root/workspaces/embodied-ai/.runtime/embodied-ai-manual.bundle` to a machine with an NVIDIA RTX 4090 or T4, CUDA-enabled PyTorch and torchvision, and access to PyPI and Hugging Face. The five successful T4 returns, CPU results, frozen states, adapters and original job configurations travel in the bundle. Use a persistent directory so an interrupted session can resume. Run the following in a terminal, or in a Colab Bash cell with persistent storage as the working directory.
 
 ```bash
 git clone embodied-ai-manual.bundle craftax-manual

@@ -17,8 +17,18 @@ def main(config=None, *, install=True):
             raise ValueError("Output directory contains another configuration")
         previous_hours=previous["hours"]
     begin=perf_counter()
-    gpu=subprocess.check_output(["nvidia-smi","--query-gpu=name","--format=csv,noheader"],text=True).strip()
-    assert "T4" in gpu
+    if config is None:
+        gpu=subprocess.check_output(["nvidia-smi","--query-gpu=name","--format=csv,noheader"],text=True).strip()
+        assert "T4" in gpu
+    else:
+        import torch
+        if not torch.cuda.is_available():
+            raise RuntimeError("Manual evaluation requires CUDA-enabled PyTorch")
+        gpu=torch.cuda.get_device_name(torch.cuda.current_device())
+        if "T4" not in gpu and "RTX 4090" not in gpu:
+            raise RuntimeError(f"Select a T4 or RTX 4090 for manual evaluation, found {gpu}")
+        if ledger.exists() and previous["gpu"] != gpu:
+            raise RuntimeError(f"Partial shard used {previous['gpu']}, current GPU is {gpu}")
     env=dict(os.environ,JAX_PLATFORMS="cpu",OMP_NUM_THREADS="1",OPENBLAS_NUM_THREADS="1",TOKENIZERS_PARALLELISM="false")
     try:
         if install:
