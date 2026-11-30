@@ -16,7 +16,7 @@ def main():
     try:
         subprocess.run([sys.executable,"-m","pip","install","craftax==1.7.0","transformers==4.57.6","flax==0.12.12","accelerate"],check=True,env=env)
         for args in cfg:
-            subprocess.run([sys.executable,"-m","checkpoint.night.runner","--out",str(out/"episodes"),*args],env=env,check=True)
+            subprocess.run([sys.executable,"-m","checkpoint.night.runner","--out",str(out/("profile" if "--profile" in args else "episodes")),*args],env=env,check=True)
     finally:
         (out/"night-ledger.json").write_text(json.dumps(dict(gpu=gpu,hours=(perf_counter()-begin)/3600,config=cfg)))
 

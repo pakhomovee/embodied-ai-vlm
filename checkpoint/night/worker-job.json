@@ -1,1 +1,1 @@
-[["--split", "dev", "--methods", "B4:37", "M:37", "--families", "S0", "S1", "S2", "S3", "--limit", "1", "--cache-size", "192"]]
+[["--split", "dev", "--methods", "B4:37", "M:37", "--families", "S0", "S1", "S2", "S3", "--offset", "1", "--limit", "9", "--cache-size", "192"], ["--split", "dev", "--methods", "TATA:37", "TAA:37", "TTAA:37", "--families", "S0", "S1", "S2", "--limit", "2", "--cache-size", "192"], ["--split", "dev", "--methods", "M:37", "--families", "S0", "S1", "--limit", "2", "--profile"]]
