@@ -31,7 +31,7 @@ def decide(s, task, *, defer_finishing_wood=False):
     start = tuple(map(int, s.player_position))
     y, x = start
     table = BlockType.CRAFTING_TABLE.value
-    near = table in grid[y - 1 : y + 2, x - 1 : x + 2]
+    near = table in grid[max(0, y - 1) : y + 2, max(0, x - 1) : x + 2]
     placed = bool(s.achievements[Achievement.PLACE_TABLE.value])
     wood = int(s.inventory.wood)
     tool = bool(s.inventory.wood_pickaxe)
@@ -41,12 +41,16 @@ def decide(s, task, *, defer_finishing_wood=False):
     if wood < need:
         stage, target = 0, BlockType.TREE.value
     elif not placed and not near:
+        def passable(dy, dx):
+            ny, nx = y + dy, x + dx
+            return 0 <= ny < grid.shape[0] and 0 <= nx < grid.shape[1] and grid[ny, nx] in PASSABLE
+
         facing = int(s.player_direction)
         move, dy, dx = MOVES[facing - 1]
-        if grid[y + dy, x + dx] in PASSABLE:
+        if passable(dy, dx):
             return 1, Action.PLACE_TABLE
         for move, dy, dx in MOVES:
-            if grid[y + dy, x + dx] in PASSABLE:
+            if passable(dy, dx):
                 return 1, move
         return 1, Action.DO
     elif tool and not int(s.inventory.stone):
