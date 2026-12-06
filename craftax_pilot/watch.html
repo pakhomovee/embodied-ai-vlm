@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Craftax · Episode viewer</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 "DM Sans",system-ui,sans-serif;background:#101719;color:#e6eeed}
+*{box-sizing:border-box}body{max-width:1120px;margin:auto;padding:32px clamp(16px,4vw,48px)}
+header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid #334347;padding-bottom:18px}h1{font-size:clamp(22px,4vw,32px);letter-spacing:-.05em;margin:0}h1 span{font-weight:400;color:#9eafaf}
+main{display:grid;grid-template-columns:1.55fr 1fr;gap:24px;margin-top:24px;align-items:start}
+section,aside{border:1px solid #364649;border-radius:12px;overflow:hidden;background:#192326}
+.bar,aside{padding:18px 22px}.bar{flex-wrap:wrap}h2{font-size:18px;margin:0}.stage{display:grid;place-items:center;background:#101819;padding:18px}
+img{display:block;width:min(100%,520px);image-rendering:pixelated}img[hidden]{display:none}img:not([src]){visibility:hidden}
+label,dt,.meta,small{color:#adbfbe}.meta,dd,output{font-family:"IBM Plex Mono",monospace}.meta,small{font-size:14px}
+label[hidden]{display:none}label{display:block;margin:18px 0 6px}textarea,input,select,button{font:inherit;border:1px solid #536365;border-radius:6px;padding:9px 12px}
+textarea,input,select{width:100%;background:#10191b;color:inherit}textarea{resize:vertical;min-height:84px}
+button{cursor:pointer;background:#293739;color:#e6eeed;font-weight:600}button:disabled{opacity:.42;cursor:default}
+.primary{background:#a9e3ac;color:#17221a;border-color:#a9e3ac}.controls{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:16px 0 6px}dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.stats{border-top:1px solid #39494b;padding-top:18px;margin-top:20px}.status{border:1px solid #56766b;color:#b1e6bd;border-radius:20px;padding:4px 12px;font-size:14px}
+details{margin-top:12px}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}#history,#wins{font-size:14px;overflow-wrap:anywhere}.foot{padding:14px 22px}.foot p{margin:3px 0 10px}.err{color:#ffbc9b;white-space:pre-wrap}a{color:inherit}
+@media(max-width:800px){main{grid-template-columns:1fr}.stage{padding:10px}body{padding-top:16px}}
+</style>
+<header><h1>Craftax <span>/ Episode viewer</span></h1><span class="status" id="status" role="status">Connecting</span></header>
+<main><section><div class="bar"><h2>Player view</h2><span class="meta" id="step">Step —</span></div>
+<div class="stage"><img id="frame" alt="Current Craftax Classic observation, including the player's inventory"></div>
+<div class="foot"><small>Model’s long-term goal</small><p id="goal">—</p><small>Remaining plan</small><ol id="plan"></ol><small>Recent actions</small><p id="history">—</p><small>Achievements</small><p id="wins">—</p><small id="seed"></small><details><summary>Last observation sent to model</summary><img id="last-image" style="width:min(100%,300px)" hidden alt="Screenshot sent for the last decision"><pre id="last-input"></pre></details>
+<h2 class="stats">Decision trajectory</h2>
+<label for="episodes">Saved episode</label><select id="episodes"><option>No saved decisions</option></select>
+<label for="scrub">Decision <output id="turn">—</output></label><input id="scrub" type="range" min="1" max="1" value="1" disabled>
+<label><input id="follow" type="checkbox" checked style="width:auto"> Follow latest decision</label>
+<div id="record" hidden><small>Before action</small><img id="before" alt="World before the selected action"><pre id="decision"></pre>
+<small>After action</small><img id="after" alt="World after the selected action"><details><summary>Observation text</summary><pre id="observed"></pre></details></div>
+</div></section>
+<aside><h2>Episode controls</h2><div><label for="selected-model">Model</label><select id="selected-model" disabled><option value="OpenGVLab/InternVL3_5-8B-HF">InternVL3.5-8B · GPU · screenshot</option></select><label id="hint-setting" hidden><input type="checkbox" id="tile-hints" style="width:auto" checked> Include facing tile, neighbors and visible tree coordinates</label><label id="compression-setting" hidden><input type="checkbox" id="compress" checked style="width:auto"> Use quarter-step image positions (up to 11 frames)</label><label for="task">Task (optional)</label>
+<textarea id="task" placeholder="Leave blank for self-directed play" maxlength="2000">Collect wood and craft a wooden pickaxe.</textarea>
+<label for="limit">Maximum decision calls</label><input id="limit" type="number" min="1" step="1" required>
+<label><input id="manual" type="checkbox" checked style="width:auto"> Advance one frame at a time</label>
+<div class="controls"><button type="button" id="start" class="primary" disabled>Start episode</button><button type="button" id="advance" disabled>Next frame</button><button type="button" id="stop" disabled>Stop</button>
+<button type="button" id="reset" disabled>Restart environment</button></div></div>
+<small id="hint"></small><div class="err" role="alert" id="error"></div>
+<div class="stats"><h2>Run usage</h2><dl><dt>Estimated cost</dt><dd id="cost">—</dd><dt>Calls / replies</dt><dd id="calls">—</dd>
+<dt>Prior turns in last request</dt><dd id="context-turns">—</dd><dt>Provider time</dt><dd id="timing">—</dd><dt>Elapsed</dt><dd id="wall">—</dd><dt>Returned model</dt><dd id="model">—</dd></dl>
+<small>GPU rental is billed separately.</small></div></aside></main>
+<script>
+const el=id=>document.getElementById(id);
+let busy=false, state, pendingError='', generation=0;
+function draw(s){
+ const ready=s.status==='Ready', active=['Paused','Running','Stopping'].includes(s.status);
+ for(const id of ['selected-model','tile-hints','compress','task','limit','start','manual']) el(id).disabled=busy||!ready;
+ el('advance').disabled=busy||s.status!=='Paused';
+ if(!ready)el('manual').checked=!!s.manual;
+ el('stop').disabled=busy||!active||s.status==='Stopping';el('reset').disabled=busy||active;
+ if(!state||!ready){el('selected-model').value=s.selected_model;el('tile-hints').checked=s.tile_hints??true;el('compress').checked=s.compress??true;el('task').value=s.task;el('limit').value=s.limit}
+ el('hint-setting').hidden=el('selected-model').value!=='OpenGVLab/InternVL3_5-8B-HF';
+ el('compression-setting').hidden=el('hint-setting').hidden;
+ if(!state||state.seed!==s.seed)el('limit').max=s.limit;
+ el('status').textContent=s.status;el('step').textContent='Step '+s.step;
+ if(el('frame').getAttribute('src')!==s.frame)el('frame').src=s.frame;
+ el('last-image').hidden=!s.last_image;
+ if(s.last_image&&el('last-image').getAttribute('src')!==s.last_image)el('last-image').src=s.last_image;
+ el('last-input').textContent=s.last_input||'No decision requested yet.';
+ el('seed').textContent='World seed '+s.seed;el('history').textContent=s.actions.join(' · ')||'No actions yet';
+ el('goal').textContent=s.goal||'The model sets its goal on the first turn.';
+ if(!state||JSON.stringify(s.plan)!==JSON.stringify(state.plan)){
+  el('plan').replaceChildren(...(s.plan||[]).map(item=>{const li=document.createElement('li');li.textContent=item;return li}));
+ }
+ el('wins').textContent=s.achievements.join(', ')||'None yet';
+ el('cost').textContent=el('selected-model').value==='OpenGVLab/InternVL3_5-8B-HF'?'GPU rental':'¥'+s.cost.toFixed(5);el('calls').textContent=s.calls+' / '+s.replies;
+ el('context-turns').textContent=s.context_turns??0;
+ el('timing').textContent=(s.api_ms/1000).toFixed(2)+' s';el('wall').textContent=s.wall_s+' s';
+ el('model').textContent=s.model||'—';el('error').textContent=pendingError||s.detail;
+ el('hint').textContent=({Ready:'All models receive your task and the last 10 actions and outcomes.',
+ Paused:'Next frame requests one decision and advances the game by one action.',
+ Running:'The model is choosing the next action.',
+ Stopping:'Finishing the pending request. Its action will be discarded.'})[s.status]||'Restart to clear the episode and choose a new task.';
+ state=s;
+}
+async function refresh(){const gen=generation;const r=await fetch('./state',{cache:'no-store'});if(!r.ok)throw Error('Viewer unavailable');const value=await r.json();if(gen===generation)draw(value)}
+async function command(path,data={}){
+ if(busy)return;generation++;busy=true;pendingError='';if(state)draw(state);
+ el('status').textContent=({advance:'Requesting frame…',start:'Starting…',stop:'Stopping…',reset:'Restarting…'})[path];
+ try{const r=await fetch('./'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ if(!r.ok)throw Error((await r.json()).error||'Request failed');await refresh()}
+ catch(e){pendingError=e.message}finally{busy=false;if(state)draw(state)}
+}
+el('start').onclick=()=>{
+ const task=el('task').value.trim(), limit=el('limit');
+ if(!limit.validity.valid){
+  pendingError='Enter a whole number from 1 to '+limit.max+'.';
+  el('error').textContent=pendingError;
+  limit.focus();
+  return;
+ }
+ command('start',{task,limit:limit.valueAsNumber,model:el('selected-model').value,manual:el('manual').checked,compress:el('compress').checked,tile_hints:el('tile-hints').checked});
+};
+el('advance').onclick=()=>command('advance');
+let archiveVersion='', request=0;
+async function showRecord(){
+ const id=el('episodes').value, step=el('scrub').value, seq=++request;
+ if(!id)return;
+ try{
+  const response=await fetch('./episodes/'+id+'/'+step);
+  if(!response.ok)throw Error('Could not load the saved decision.');
+  const row=await response.json();if(seq!==request)return;
+  el('before').src=row.before;el('after').src=row.after;el('observed').textContent=row.observation;
+  el('turn').textContent=row.step+' / '+el('scrub').max;
+  el('decision').textContent=[row.action,row.rationale||'Model supplied no explanation.',row.outcome,'Goal: '+row.goal,'Plan: '+row.plan.join(' → ')].join('\n');
+  el('record').hidden=false;
+ }catch(e){if(seq===request)el('error').textContent=e.message}
+}
+function selectRecord(){
+ const opt=el('episodes').selectedOptions[0];if(!opt?.dataset.steps)return;
+ el('scrub').max=opt.dataset.steps;el('scrub').disabled=false;
+ if(el('follow').checked)el('scrub').value=opt.dataset.steps;
+ showRecord();
+}
+async function archive(){
+ const version=[state?.episode,state?.step].join('/');
+ if(archiveVersion===version)return;
+ const r=await fetch('./episodes');if(!r.ok)return;
+ const rows=await r.json();archiveVersion=version;if(!rows.length)return;
+ const previous=el('episodes').value;
+ el('episodes').replaceChildren(...rows.map(v=>{const o=new Option(v.id+' · '+v.model+' · '+(v.task||'Open play'),v.id);o.dataset.steps=v.steps;return o}));
+ if(el('follow').checked&&rows.some(v=>v.id===state?.episode))el('episodes').value=state.episode;
+ else if(rows.some(v=>v.id===previous))el('episodes').value=previous;
+ selectRecord();
+}
+el('episodes').onchange=()=>{el('follow').checked=false;el('scrub').value=1;selectRecord()};
+el('scrub').oninput=()=>{el('follow').checked=false;showRecord()};
+el('follow').onchange=()=>{archiveVersion='';};
+el('stop').onclick=()=>command('stop');el('reset').onclick=()=>command('reset');
+async function poll(){if(!busy){try{await refresh();await archive()}catch(e){el('status').textContent='Disconnected';el('error').textContent=e.message}
+}setTimeout(poll,500)}poll();
+</script></html>

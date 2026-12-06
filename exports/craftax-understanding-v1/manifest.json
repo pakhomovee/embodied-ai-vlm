@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "craftax": "1.7.0",
+  "jax": "0.12.1",
+  "scenes": {
+    "dev": 36,
+    "test": 72
+  },
+  "sha256": {
+    "dev.key.jsonl": "cba8df795b0c27e170cc04bb6b3c291bf6b9415104a3aa8b5e33f19cc7bea29b",
+    "dev.questions.jsonl": "1d89059545281b619815c2c689c2b1f65a6fa5477f9c6e219b8d90dff286a631",
+    "test.key.jsonl": "7279dfc201d8d2ad2277c2446c189e2a1b4927cc44275c7746e39e2ee128aec9",
+    "test.questions.jsonl": "6af149da85cb0acaf369c23370487d0dd3d37b186e9dea6819fbaf6def3fc495"
+  }
+}
