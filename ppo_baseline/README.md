@@ -171,3 +171,14 @@ python -m ppo_baseline.replay --out runs/ppo --seed 3000
 
 See [implementation validation](VALIDATION.md) for executed tests, data counts,
 CPU timing, and the limits of the current results.
+
+After explicit final evaluation, package measured results and selected models:
+
+```bash
+python -m ppo_baseline.report --run runs/plain-suite --out runs/plain-results \
+  --split final --include-models
+```
+
+The exporter writes Markdown, CSV, JSON, per-task evidence, model SHA-256 hashes,
+and a ZIP archive. Missing tasks are shown as pending; incomplete or duplicated
+final-map cohorts cause an error instead of being presented as complete results.
