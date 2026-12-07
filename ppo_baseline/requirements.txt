@@ -1,0 +1,5 @@
+# JAX backend is installed separately (CPU locally; preserve Colab's CUDA backend).
+craftax==1.7.0
+flax==0.12.8
+optax==0.2.9
+psutil==7.2.2

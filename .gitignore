@@ -15,3 +15,7 @@ checkpoint/*.bundle
 /manual-t4-results.tar.gz
 /.ruff_cache/
 /torchinductor_root/
+
+# Local PPO experiments and test artifacts
+/runs/
+/.pytest_cache/

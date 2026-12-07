@@ -47,3 +47,14 @@ Live `api_ms` measures request to full response. On an error the timer records t
 ## Two-week crafting experiments
 
 The wooden- and stone-pickaxe experiments use all 17 native actions and separate training, development and final map splits. See the [current checkpoint report](checkpoint/CONTINUATION.md), [initial CPU results](checkpoint/REPORT.md), [task and observation protocol](checkpoint/PROTOCOL.md), and [CPU and Colab commands](checkpoint/RUN.md). The first T4 entry point is `t4_smoke.py`.
+
+## PPO crafting baseline suite
+
+The [PPO baseline guide](ppo_baseline/README.md) and
+[Colab notebook](notebooks/ppo_baseline_colab.ipynb) train four independent pixel
+policies: wooden pickaxe, stone pickaxe, wooden sword, and stone sword. The suite
+supports plain PPO, an explicitly labeled assisted variant, periodic resumable
+checkpoints, per-task development selection, and reserved final-map evaluation.
+The existing crafting demonstrations are already under `checkpoint/data/train/`;
+plain PPO requires no offline dataset. Winning performance must be established by
+held-out native-achievement results, not by completion of a training run.
