@@ -20,6 +20,7 @@ from .agent import ModelClient, play_episode
 from .env import Craftax
 from .models import PROFILES
 from .records import wait_for_records
+from .scheduling import can_start_group
 
 
 async def engine_version(http, endpoint):
@@ -47,6 +48,7 @@ async def main(args):
     http = httpx.AsyncClient()
     version = {"v": await engine_version(http, endpoints[0]) or 0}
     active = set()
+    reserved_games = 0
 
     async def track_version():
         while True:
@@ -56,6 +58,7 @@ async def main(args):
             await asyncio.sleep(5)
 
     async def episode(gid, seed, i, v0):
+        nonlocal reserved_games
         e = min(range(len(endpoints)), key=lambda k: load[k])
         load[e] += 1
         directory = run_dir / f"g{gid:06d}-r{i}"
@@ -64,6 +67,7 @@ async def main(args):
                                       meta=dict(group=gid, version_start=v0, endpoint=endpoints[e]))
         finally:
             load[e] -= 1
+            reserved_games -= 1
 
     async def group(gid):
         seed = rng.randrange(2 ** 31)
@@ -99,10 +103,13 @@ async def main(args):
     while True:
         active = {t for t in active if not t.done()}
         waiting = len(list(ready_dir.glob("g*.json")))
-        if waiting < args.max_ready and (len(active) + 1) * args.group_size <= capacity:
+        if can_start_group(reserved_games, capacity, args.group_size, waiting, args.max_ready):
             gid = state["next_group"]
             state["next_group"] += 1
             state_file.write_text(json.dumps(state))
+            # Reserve synchronously before scheduling children; release each game
+            # as it finishes, even if its group is waiting for a straggler/record.
+            reserved_games += args.group_size
             active.add(asyncio.create_task(group(gid)))
             await asyncio.sleep(0.05)
             continue
