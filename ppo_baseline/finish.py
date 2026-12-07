@@ -1,7 +1,6 @@
 """Finish a fixed-budget plain/assisted experiment and package both measured results."""
 import argparse
 import json
-import math
 import os
 from pathlib import Path
 import subprocess
@@ -40,16 +39,13 @@ def main():
     plain = args.root / f'ppo-suite-seed{args.seed}'
     assisted = args.root / f'assisted-suite-seed{args.seed}'
     results = args.root / args.results_name
-    # This entry point must be queued after the active plain suite, not run alongside it.
-    for task in TASKS:
-        file = plain / task / 'metrics.jsonl'
-        rows = [json.loads(x) for x in file.read_text().splitlines() if x.strip()]
-        expected = math.ceil(args.steps / (args.envs * 64)) * (args.envs * 64)
-        if not rows or rows[-1]['steps'] < expected:
-            raise RuntimeError(f'Plain PPO is not finished on {task}; leave its training running.')
-    finish_one(plain, results / 'plain')
+    # Prioritize the variant with informative rewards, then finish the plain control.
+    # Both budgets are fixed before either final evaluation is inspected.
     run('ppo_baseline.suite', '--require-gpu', '--out', assisted, '--steps', args.steps,
         '--envs', args.envs, '--seed', args.seed, '--assisted', '--resume')
+    run('ppo_baseline.suite', '--require-gpu', '--out', plain, '--steps', args.steps,
+        '--envs', args.envs, '--seed', args.seed, '--resume')
+    finish_one(plain, results / 'plain')
     finish_one(assisted, results / 'assisted')
     comparisons = {name: json.loads((results / name / 'summary.json').read_text())
                    for name in ('plain', 'assisted')}

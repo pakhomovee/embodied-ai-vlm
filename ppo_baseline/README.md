@@ -189,8 +189,8 @@ recorded development curves and held-out final success with Wilson intervals;
 missing task results remain explicitly pending.
 
 `python -m ppo_baseline.finish --root /content/drive/MyDrive/craftax` is the
-fixed-budget completion workflow for the current day’s experiment. Queue it
-**after** the plain suite finishes. It verifies all four plain runs reached the
-budget, evaluates them, trains the assisted suite sequentially, evaluates it,
-saves development replays, and packages both methods. Its final maps must not
-be used for subsequent tuning. Existing saved assisted runs resume automatically.
+fixed-budget completion workflow for the current day’s experiment. Stop other
+training processes before running it. It trains/resumes the assisted suite first,
+then completes the plain suite, evaluates both, saves development replays, and
+packages both methods. Both budgets are fixed before final evaluation; final maps
+must not be used for subsequent tuning. Existing saved runs resume automatically.
