@@ -156,6 +156,12 @@ def worker(rank, world, args):
                         metas=info["metas"])]
         dist.broadcast_object_list(box, src=0)
         shares, info, metas = box[0]["shares"], box[0]["info"], box[0]["metas"]
+        # Every rank sees the same empty plan. AdamW on zero gradients would still
+        # decay weights and advance the version, despite having no learning signal.
+        if not any(shares):
+            if rank == 0:
+                print("all groups filtered or stale; no optimizer update", flush=True)
+            continue
         t0 = time.time()
         mine = shares[rank]
         recs = {w["path"]: torch.load(w["path"], weights_only=False) for w in mine}
@@ -168,12 +174,15 @@ def worker(rank, world, args):
         for w in mine:
             try:
                 st = trainer.episode(recs[w["path"]], w["adv"], norm, backward=True)
-            except torch.OutOfMemoryError:
-                print(f"rank {rank}: out of memory on {w['path']} "
-                      f"({len(recs[w['path']]['ids']):,} tokens); skipped", flush=True)
-                torch.cuda.empty_cache()
-                sums[6] += 1
-                continue
+            except torch.OutOfMemoryError as exc:
+                # episode() accumulates chunk gradients into the master weights.
+                # Skipping here would apply an unknown partial episode with the
+                # original normalization. Fail the distributed step instead.
+                raise RuntimeError(
+                    f"rank {rank}: OOM on {w['path']}; optimizer step aborted. "
+                    "Resume from the last checkpoint after reducing chunk size "
+                    "and recovering the claimed groups as documented in README.md."
+                ) from exc
             sums[:6] += torch.tensor([st["tokens"], st["sampled"], st["entropy"], st["logp_diff"], st["loss"],
                                       st["rounds"]], device=sums.device, dtype=torch.float64)
         del recs

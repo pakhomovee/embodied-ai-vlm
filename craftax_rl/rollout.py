@@ -19,6 +19,7 @@ import httpx
 from .agent import ModelClient, play_episode
 from .env import Craftax
 from .models import PROFILES
+from .records import wait_for_records
 
 
 async def engine_version(http, endpoint):
@@ -76,11 +77,14 @@ async def main(args):
             (run_dir / "groups" / "failed").mkdir(exist_ok=True)
             (run_dir / "groups" / "failed" / f"g{gid:06d}.json").write_text(json.dumps({"group": gid, "dirs": dirs}))
             return
-        for d in dirs:  # the engine writes rollout.pt right after the session closes
-            for _ in range(600):
-                if (Path(d) / "rollout.pt").exists():
-                    break
-                await asyncio.sleep(0.5)
+        missing = await wait_for_records(dirs)
+        if missing:
+            failed_dir = run_dir / "groups" / "failed"
+            failed_dir.mkdir(exist_ok=True)
+            (failed_dir / f"g{gid:06d}.json").write_text(json.dumps(
+                dict(group=gid, dirs=dirs, reason="missing_rollout_records", missing=missing)))
+            print(f"group {gid}: missing {len(missing)} engine records; not scheduled", flush=True)
+            return
         info = dict(group=gid, seed=seed, version_start=v0, finished=time.time(), dirs=dirs,
                     returns=[r["rl_return"] for r in results], env_returns=[r["episode_return"] for r in results],
                     steps=[r["steps"] for r in results])
