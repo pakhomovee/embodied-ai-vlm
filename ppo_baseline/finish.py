@@ -17,13 +17,20 @@ def run(*arguments):
 
 
 def finish_one(folder, destination):
-    run('ppo_baseline.suite', '--out', folder, '--require-gpu', '--evaluate', 'dev')
-    run('ppo_baseline.suite', '--out', folder, '--require-gpu', '--evaluate', 'final')
+    from .report import collect
+    for split in ('dev', 'final'):
+        rows = collect(folder, split)  # validates saved cohorts before reusing them
+        pending = [row['task'] for row in rows if row['status'] != 'evaluated']
+        if pending:
+            run('ppo_baseline.suite', '--out', folder, '--require-gpu',
+                '--evaluate', split, '--tasks', *pending)
     for task in TASKS:
         result = json.loads((folder / task / 'eval-dev-best.json').read_text())
         # Pick a successful DEVELOPMENT replay if available; never select on final maps.
         episode = next((e for e in result['episodes'] if e['success']), result['episodes'][0])
-        run('ppo_baseline.replay', '--out', folder / task, '--seed', episode['seed'])
+        replay = folder / task / f"replay-dev-{episode['seed']}.gif"
+        if not replay.exists():
+            run('ppo_baseline.replay', '--out', folder / task, '--seed', episode['seed'])
     run('ppo_baseline.plots', '--run', folder, '--out', destination)
     run('ppo_baseline.report', '--run', folder, '--out', destination, '--include-models')
 
@@ -35,16 +42,28 @@ def main():
     p.add_argument('--envs', type=int, default=8)
     p.add_argument('--seed', type=int, default=20)
     p.add_argument('--results-name', default='results-2026-12-07')
+    p.add_argument('--skip-training', action='store_true', help='Require complete checkpoints and finish evaluation/packaging only')
     args = p.parse_args()
     plain = args.root / f'ppo-suite-seed{args.seed}'
     assisted = args.root / f'assisted-suite-seed{args.seed}'
     results = args.root / args.results_name
     # Prioritize the variant with informative rewards, then finish the plain control.
     # Both budgets are fixed before either final evaluation is inspected.
-    run('ppo_baseline.suite', '--require-gpu', '--out', assisted, '--steps', args.steps,
-        '--envs', args.envs, '--seed', args.seed, '--assisted', '--resume')
-    run('ppo_baseline.suite', '--require-gpu', '--out', plain, '--steps', args.steps,
-        '--envs', args.envs, '--seed', args.seed, '--resume')
+    if args.skip_training:
+        from flax import serialization
+        for folder in (plain, assisted):
+            for task in TASKS:
+                config = json.loads((folder / task / 'config.json').read_text())
+                saved = serialization.msgpack_restore((folder / task / 'latest.msgpack').read_bytes())
+                if config['seed'] != args.seed or config['envs'] != args.envs:
+                    raise ValueError(f'Configuration mismatch: {folder / task}')
+                if int(saved['update']) * config['envs'] * config['rollout'] < args.steps:
+                    raise ValueError(f'Incomplete training: {folder / task}')
+    else:
+        run('ppo_baseline.suite', '--require-gpu', '--out', assisted, '--steps', args.steps,
+            '--envs', args.envs, '--seed', args.seed, '--assisted', '--resume')
+        run('ppo_baseline.suite', '--require-gpu', '--out', plain, '--steps', args.steps,
+            '--envs', args.envs, '--seed', args.seed, '--resume')
     finish_one(plain, results / 'plain')
     finish_one(assisted, results / 'assisted')
     comparisons = {name: json.loads((results / name / 'summary.json').read_text())
