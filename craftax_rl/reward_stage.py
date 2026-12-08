@@ -101,7 +101,9 @@ def score(info, run_dir, replayer, rows_cache):
         if value and meta["status"] == "running":
             raise NotReady  # The last block can be published just before the episode metadata.
         if r1 == meta.get("steps") and meta.get("end_reason") in {"scene_limit_20", "died", "time_limit"}:
-            terminal_penalty = value
+            # Row zero contains the HUD before the first fresh action, even when scoring a later block.
+            if value and rows[0]["stats"]["health"] >= 5:
+                terminal_penalty = value
     states = replayer.rounds(game_dir, meta["seed"], rows, r0, r1)
     thinking = info.get("parts", {}).get("thinking") if info.get("thinking_done") else None
     out_parts, rewards, versions, problems = [], [], [], []

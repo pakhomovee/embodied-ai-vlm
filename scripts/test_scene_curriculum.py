@@ -115,6 +115,14 @@ async def test(source):
                         want[-1] = -.25
                         parts["scene_failure"] = [0.0] * (len(want)-1) + [-.25]
                     assert scored["parts"] == parts and scored["rewards"] == want
+                    if info["last"] and len(records) > 4:
+                        # Keep the terminal transitions fixed and vary only the sampled starting HUD.
+                        for hp in (4, 5):
+                            first = dict(records[0], stats=dict(records[0]["stats"], health=hp))
+                            changed = SimpleNamespace(get=lambda _: [first, *records[1:]])
+                            checked = score(info, run, replay, changed)
+                            expected_last = 1 if reason == "scene_success" else (-.25 if hp >= 5 else 0)
+                            assert checked["rewards"][-1] == expected_last and not checked["error"]
                 else:
                     assert all(math.isclose(x,r["rl_reward"]-.05,abs_tol=1e-6) for x,r in zip(scored["rewards"],part))
                 immediate.extend(scored["rewards"])
