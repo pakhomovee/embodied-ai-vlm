@@ -67,7 +67,7 @@ def run(args):
     if status['sessions'] or status.get('waiting', 0) or status['version'] != 0:
         raise ValueError('requires a private fresh engine (version 0, no sessions)')
     root.mkdir(parents=True)
-    atomic_json(root / 'config.json', vars(args) | {'algorithm': 'block-a2c-gae', 'policy_context': 'one-turn'})
+    atomic_json(root / 'config.json', vars(args) | {'algorithm': 'block-a2c-gae', 'policy_context': 'bounded-text-history-current-image'})
     torch.manual_seed(args.seed)
     actor = Trainer(args.model, args.device, lr=args.actor_lr, chunk_tokens=args.chunk_tokens)
     critic = ImageValue().to(args.device)
@@ -81,7 +81,9 @@ def run(args):
     command = [args.harness_python, '-m', 'craftax_rl.block_rollout', '--directory', str(root),
                '--endpoint', args.endpoint, '--envs', str(args.envs), '--horizon', str(args.horizon),
                '--updates', str(args.updates), '--seed', str(args.seed),
-               '--reply-tokens', str(getattr(args, 'reply_tokens', 96))]
+               '--reply-tokens', str(getattr(args, 'reply_tokens', 96)),
+               '--history-turns', str(getattr(args, 'history_turns', 8)),
+               '--history-chars', str(getattr(args, 'history_chars', 16000))]
     process = subprocess.Popen(command, cwd=Path(__file__).resolve().parents[1])
     episodes_total = 0
     try:
@@ -177,6 +179,8 @@ def main():
     p.add_argument('--updates', type=int, default=100)
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--reply-tokens', type=int, default=96)
+    p.add_argument('--history-turns', type=int, default=8, help='recent reasoning/action/outcome turns per game; 0 disables')
+    p.add_argument('--history-chars', type=int, default=16000, help='maximum serialized history characters')
     p.add_argument('--init-checkpoint', help='restore actor/critic/optimizers into a NEW run with freshly reset games')
     p.add_argument('--gamma', type=float, default=.99)
     p.add_argument('--gae-lambda', type=float, default=.95)
@@ -190,6 +194,8 @@ def main():
         p.error('counts, timeout and learning rates must be positive')
     if not (0 <= args.gamma <= 1 and 0 <= args.gae_lambda <= 1):
         p.error('gamma and GAE lambda must be in [0, 1]')
+    if args.history_turns < 0 or args.history_chars < 512:
+        p.error('history turns must be nonnegative; history chars must be at least 512')
     run(args)
 
 

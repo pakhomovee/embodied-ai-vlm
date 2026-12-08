@@ -9,7 +9,7 @@ This is an alternative policy and training setup, not a drop-in continuation of 
 ## Explicit design choices
 
 - Eight persistent games × 16 turns = 128 transitions per update by default. Each turn may still generate up to 1,024 thinking tokens, so wall-clock speedup requires measurement.
-- Every action starts a fresh one-turn engine session with the rules, current image and previous-turn outcome feedback. This reactive policy has no long reasoning history. That makes each block truly use the newly published policy, without hidden states or KV caches computed with old weights.
+- Every action starts a fresh engine session with rules, the current image and bounded text history of recent reasoning, replies, actions and observed outcomes. Default: 8 turns, at most 16,000 serialized characters. Older images are not retained. That makes each block truly use the newly published policy, without hidden states or KV caches computed with old weights.
 - A small CNN critic sees only resized rendered observations (84×84 RGB); no privileged environment state, future observations or achievement labels are critic inputs.
 - GAE uses `delta[t] = reward[t] + gamma * continuation[t] * V(next) - V(current)`, then `A[t] = delta[t] + gamma * lambda * continuation[t] * A[t+1]`. The final nonterminal step bootstraps from the block-end observation. A true environment `done` masks both bootstrap and GAE recursion, including when the next state is a reset from another episode. The environment's finite-horizon time limit is treated as terminal, matching its `done` contract; there is no extra artificial episode time limit in this collector.
 - The policy loss sums sampled-token log probabilities and averages transitions; injected/prompt tokens remain excluded by the existing trainer. The critic minimizes half squared error to detached `A + V` targets.
@@ -54,3 +54,11 @@ The collector also writes `episode-<episode>-lane-<lane>/meta.json`, `steps.json
 Block collection defaults to `--reply-tokens 96` and asks for one legal action JSON object. Its engine request enables `stop_on_action`, stopping once the model has produced a complete legal action. This is an output stopping rule, not constrained logits or an expert action override. Other profiles keep their existing defaults. Invalid replies remain recorded and may still occur.
 
 For a fresh run using saved learned parameters, supply `--init-checkpoint /absolute/path/checkpoint.pt`; actor, critic and both optimizers are loaded, then published to a fresh private engine. Environment states and old games are not restored. To stop at a checkpoint boundary, create `<directory>/STOP`; the trainer stops after saving and publishing the current update. Replay data stays available.
+
+## Reasoning memory
+
+`--history-turns 8 --history-chars 16000` is the default for the block trainer and collector. Each game's recent reasoning, replies, actions, validity, actual outcomes, rewards and new achievements are included in the next user prompt. This state survives training-block boundaries; only a real episode termination clears it. Current feedback and image are always supplied. `--history-turns 0` disables memory for an ablation.
+
+History is re-tokenized and processed with the current weights on every action, so weight publication never leaves an old-weight KV/recurrent state in use. It is prompt context, not re-sampled output: history tokens receive no policy-gradient loss. The engine record contains the exact conditioning text, and the viewer exposes it in each user message. Oldest history entries are dropped when the character budget is reached; if the latest thought alone is too long, its omission is explicitly marked while preserving the last action/outcome.
+
+This restores bounded continuity, not unlimited episodic memory or a guarantee that past reasoning is correct. Prompt text tells the policy to check earlier reasoning against observed outcomes. Longer input can increase update time.

@@ -7,6 +7,7 @@ import tempfile
 import time
 from craftax_rl.block_replay import EpisodeReplay
 from craftax_rl.action_format import ACTION_INSTRUCTION
+from craftax_rl.history import TurnHistory
 import unittest
 
 from craftax_rl.block_credit import gae
@@ -65,18 +66,20 @@ class BlockCollectionTests(unittest.IsolatedAsyncioTestCase):
                 self.steps += 1
                 return key, State(state+1), 0., state+1 >= terminal_at
 
+        prompts = []
         class Client:
             def __init__(self, *args, **kwargs): pass
             async def chat(self, *args, **kwargs):
+                prompts.append(args[0][-1]['text'])
                 return dict(choices=[dict(message=dict(content='NOOP'))])
             async def end_session(self, session): pass
             async def close(self): pass
 
         async def records(*args): return []
         namespace = dict(Path=Path, json=json, asyncio=asyncio, time=time, ACTION_INSTRUCTION=ACTION_INSTRUCTION,
-                         replace=lambda p, **kw: SimpleNamespace(**(vars(p) | kw)), EpisodeReplay=EpisodeReplay, game=SimpleNamespace(Craftax=Env, stats=lambda s: {}, inventory=lambda s: {}, unlocked=lambda s: [], outcome=lambda *a: 'no visible effect'),
+                         replace=lambda p, **kw: SimpleNamespace(**(vars(p) | kw)), EpisodeReplay=EpisodeReplay, TurnHistory=TurnHistory, game=SimpleNamespace(Craftax=Env, stats=lambda s: {}, inventory=lambda s: {}, unlocked=lambda s: [], outcome=lambda *a: 'no visible effect'),
                          ModelClient=Client, parse_action=lambda a: a, split_reply=lambda a, b: ('', a, True),
-                         user_turn=lambda text, png: {}, first_turn=lambda x: '', feedback=lambda *a: 'previous feedback', RULES='', wait_for_records=records,
+                         user_turn=lambda text, png: {'text': text}, first_turn=lambda x: '', feedback=lambda *a: 'previous feedback', RULES='', wait_for_records=records,
                          PROFILES={'qwen3_5_engine': SimpleNamespace(tile_pixels=64, max_tokens=16, budget_penalty=-1, system_prefix='')})
         exec(compile(ast.Module(body=nodes, type_ignores=[]), str(source), 'exec'), namespace)
         with tempfile.TemporaryDirectory() as d:
@@ -103,6 +106,13 @@ class BlockCollectionTests(unittest.IsolatedAsyncioTestCase):
                 rows = second['lanes'][0]['transitions']
                 self.assertEqual(rows[0]['episode_step'], 3)
                 self.assertEqual(second['version'], 1)
+                self.assertNotIn('<recent_turns>', prompts[0])
+                self.assertIn('\"step\": 0', prompts[1])
+                self.assertIn('\"step\": 1', prompts[2])
+                if terminal_at == 3:
+                    self.assertNotIn('<recent_turns>', prompts[3])
+                else:
+                    self.assertIn('\"step\": 2', prompts[3])
                 self.assertEqual(env_instances[0].steps, 4)
                 replay = root / 'episode-000000-lane-000'
                 replay_rows = [json.loads(line) for line in (replay / 'steps.jsonl').read_text().splitlines()]

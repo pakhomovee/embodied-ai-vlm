@@ -1,8 +1,8 @@
 """Persistent Craftax games for block A2C; run by block_train, using the harness env.
 
 Games pause at each block barrier but are NOT reset there. Engine sessions are
-one turn long: this alternative uses a reactive image policy, with no old-weight
-KV/recurrent state carried across parameter updates.
+one turn long: recent reasoning/actions/outcomes are rebuilt as bounded text
+context, with no old-weight KV/recurrent state carried across parameter updates.
 """
 import argparse
 import asyncio
@@ -20,6 +20,7 @@ from .models import PROFILES
 from .prompts import RULES, first_turn, feedback
 from .records import wait_for_records
 from .block_replay import EpisodeReplay
+from .history import TurnHistory
 
 
 def atomic_json(path, value):
@@ -38,6 +39,8 @@ async def run(args):
     user_texts = [first_turn(False) for _ in range(args.envs)]
     system = (profile.system_prefix + '\n\n' + RULES + ACTION_INSTRUCTION).strip()
     episode_ids, lengths, returns = [0]*args.envs, [0]*args.envs, [0.]*args.envs
+    histories = [TurnHistory(getattr(args, 'history_turns', 8), getattr(args, 'history_chars', 16000))
+                 for _ in range(args.envs)]
     replays = [None] * args.envs
     completed_run = False
     client = ModelClient(args.endpoint, 'qwen3.5-0.8b-engine', profile, timeout=3600)
@@ -61,7 +64,12 @@ async def run(args):
                     if replays[i] is None:
                         replays[i] = EpisodeReplay(root, i, episode_ids[i],
                             args.seed + i + args.envs * episode_ids[i], system)
-                    sent_text = user_texts[i]
+                        replays[i].meta['profile'].update(keep_history_thinking=bool(histories[i].rows.maxlen),
+                            window_rounds=histories[i].rows.maxlen, history_mode='bounded_text')
+                        replays[i].meta.update(history_turns=histories[i].rows.maxlen,
+                                               history_chars=histories[i].max_chars)
+                        replays[i].save()
+                    sent_text, history_count = histories[i].context(user_texts[i])
                     started = time.monotonic()
                     live_started, last_live = time.time(), [0.]
                     replays[i].live(png, sent_text, game.stats(state), game.inventory(state), started=live_started)
@@ -73,7 +81,7 @@ async def run(args):
                     session = str(directory)
                     try:
                         reply = await client.chat([{'role': 'system', 'content': system},
-                                                   user_turn(user_texts[i], png)],
+                                                   user_turn(sent_text, png)],
                                                   profile.max_tokens, on_delta=on_delta, session=session)
                     finally:
                         await client.end_session(session)
@@ -95,6 +103,9 @@ async def run(args):
                                      reward=reward + penalty, env_reward=reward, terminated=done,
                                      action=action or 'NOOP', valid=valid, answer=answer, thinking=thinking,
                                      episode=episode_ids[i], episode_step=lengths[i]))
+                    histories[i].append(step=lengths[i]-1, thinking=thinking, answer=answer,
+                        action=action or 'NOOP', valid=valid, result=game.outcome(action or 'NOOP', before, state),
+                        reward=reward, new_achievements=new)
                     usage = reply.get('usage') or {}
                     replays[i].append(png, env.png(state), dict(
                         user_text=sent_text, thinking=thinking, answer=answer, context_reply=answer,
@@ -104,7 +115,7 @@ async def run(args):
                         budget_forced=bool(reply.get('budget_forced')), penalty=penalty,
                         stats=game.stats(before), inventory=game.inventory(before), timestep=int(before.timestep),
                         prompt_tokens=usage.get('prompt_tokens'), completion_tokens=usage.get('completion_tokens'),
-                        latency_s=round(time.monotonic()-started, 3), block=block, version=version),
+                        latency_s=round(time.monotonic()-started, 3), block=block, version=version, history_turns=history_count),
                         game.unlocked(state), game.stats(state), game.inventory(state))
                     if done:
                         replays[i].finish('died' if int(state.player_health) <= 0 else 'time_limit')
@@ -113,6 +124,7 @@ async def run(args):
                                               env_return=returns[i], achievements=game.unlocked(state)))
                         episode_ids[i] += 1
                         lengths[i], returns[i] = 0, 0.
+                        histories[i].clear()
                         key, state = env.reset(args.seed + i + args.envs * episode_ids[i])
                         user_texts[i] = first_turn(False)
                 states[i] = key, state
@@ -144,6 +156,8 @@ def main():
     p.add_argument('--updates', type=int, default=100)
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--reply-tokens', type=int, default=96)
+    p.add_argument('--history-turns', type=int, default=8)
+    p.add_argument('--history-chars', type=int, default=16000)
     args = p.parse_args()
     if min(args.envs, args.horizon, args.updates) < 1:
         p.error('envs, horizon and updates must be positive')

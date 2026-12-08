@@ -181,7 +181,7 @@ function assistantBlock(i){
 function fillAssistant(a,s,keepThinking){
   a.info.textContent=`step ${s.step} · ${s.completion_tokens??"?"} output tokens · ${s.latency_s}s`;
   if(s.budget_forced)a.info.appendChild(el("span","forced",` · thinking hit the cap, </think> inserted · penalty ${fmt(s.penalty)}`));
-  a.sum.textContent=`thinking · ${s.thinking_finished?"":"cut off at the token limit · "}${keepThinking?"kept in context":"not kept in later turns' context"}`;
+  a.sum.textContent=`thinking · ${s.thinking_finished?"":"cut off at the token limit · "}${ep.meta.profile?.history_mode==="bounded_text"?"included in bounded text history; see later user prompts":keepThinking?"kept in context":"not kept in later turns' context"}`;
   a.pre.textContent=s.thinking||"(no thinking text)";
   const reply=s.answer??s.context_reply;
   a.label.textContent="reply (after </think>)"+(s.valid?"":" · no valid action, NOOP was taken");
