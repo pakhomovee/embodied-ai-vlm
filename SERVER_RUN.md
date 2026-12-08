@@ -1,3 +1,5 @@
+> **Latest completed work, remaining work, results and server commands: [TEAM_HANDOFF.md](TEAM_HANDOFF.md).** Deployment statements below may be historical.
+
 # Replacement server: block A2C run (2026-12-08)
 
 ## Current run and GUI/output fixes

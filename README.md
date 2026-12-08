@@ -1,3 +1,5 @@
+> **Latest completed work, remaining work, results and server commands: [TEAM_HANDOFF.md](TEAM_HANDOFF.md).** Deployment statements below may be historical.
+
 # craftax-rl: GRPO training of Qwen3.5-0.8B on Craftax-Classic
 
 **Live deployment:** [replacement server, verified GPU smoke and replay access](SERVER_RUN.md).

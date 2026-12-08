@@ -1,3 +1,5 @@
+> **Latest completed work, remaining work, results and server commands: [TEAM_HANDOFF.md](TEAM_HANDOFF.md).** Deployment statements below may be historical.
+
 # GRPO handoff review
 
 Source: `craftax-rl` at `155c308`. Working branch: `codex/grpo-training`.

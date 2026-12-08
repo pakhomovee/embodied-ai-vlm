@@ -1,3 +1,5 @@
+> **Latest completed work, remaining work, results and server commands: [TEAM_HANDOFF.md](TEAM_HANDOFF.md).** Deployment statements below may be historical.
+
 # Team handoff: running the RL alternatives
 
 Updated 2026-12-08. Branch: **`codex/grpo-training`**. Implementation commit: `37f7711`; use the latest branch for this guide.
