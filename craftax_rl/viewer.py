@@ -9,6 +9,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from .curriculum import scene_failure_reward
 from .performance import performance
 
 PAGE = Path(__file__).with_name("viewer.html")
@@ -109,6 +110,13 @@ class Handler(BaseHTTPRequestHandler):
                         scene["origin_kind"] = "Recorded unlock"
                     elif any(row[:2] == [witness, target] for row in archive.get("near", [])):
                         scene["origin_kind"] = "Missed opportunity"
+            if (meta.get("scene_instruction") and meta.get("end_reason") in {"scene_limit_20", "died", "time_limit"}
+                    and scene_failure_reward(ep.parent, ep.name)):
+                meta["terminal_training_reward"] = None
+                scores = sorted((ep.parent / "blocks/scored").glob(ep.name + "-b*.json"))
+                terminal = read_meta(scores[-1]) if scores else None
+                if terminal and terminal.get("last"):
+                    meta["terminal_training_reward"] = terminal["rewards"][-1]
             steps_file = ep / "steps.jsonl"
             steps = [json.loads(line) for line in steps_file.read_text().splitlines() if line.strip()] if steps_file.exists() else []
             if (ep.parent / "thinking" / ep.name / "enrolled").is_file():

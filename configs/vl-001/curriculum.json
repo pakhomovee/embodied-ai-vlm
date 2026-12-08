@@ -9,5 +9,6 @@
   "region_size": 1,
   "target_weights": {
     "WAKE_UP": 0
-  }
+  },
+  "failure_penalty_from_game": 260
 }

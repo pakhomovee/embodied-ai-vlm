@@ -62,6 +62,8 @@ async def test(source):
     print("PASS all legal actions and achievement flags against scalar Craftax",flush=True)
     with tempfile.TemporaryDirectory() as tmp:
         run = Path(tmp)
+        cur.write_json(run / "curriculum.json", {"failure_penalty_from_game": 900000})
+        assert cur.scene_failure_reward(run, "g899999") == 0
         (run / source.name).symlink_to(source)
         shutil.copyfile(source.parent/"reward_rules.py", run/"reward_rules.py")
         for idx, (offset, actions, reason) in enumerate([
@@ -104,8 +106,15 @@ async def test(source):
                 scored = score(info,run,replay,cache)
                 assert scored["error"] is None
                 if scene:
-                    assert scored["parts"] == {"scene_goal": expected_rewards[j:j+4]}
-                    assert scored["rewards"] == expected_rewards[j:j+4]
+                    want = expected_rewards[j:j+4].copy()
+                    parts = {"scene_goal": want.copy()}
+                    if info["last"] and reason == "scene_limit_20":
+                        # A partial branch closed by a restart gets zero on the same recorded actions.
+                        interrupted = score(dict(info, last=False), run, replay, cache)
+                        assert interrupted["rewards"] == want
+                        want[-1] = -.25
+                        parts["scene_failure"] = [0.0] * (len(want)-1) + [-.25]
+                    assert scored["parts"] == parts and scored["rewards"] == want
                 else:
                     assert all(math.isclose(x,r["rl_reward"]-.05,abs_tol=1e-6) for x,r in zip(scored["rewards"],part))
                 immediate.extend(scored["rewards"])

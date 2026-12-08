@@ -117,6 +117,13 @@ def config_for(run):
     return cfg
 
 
+def scene_failure_reward(run, gid):
+    """Game-ID boundary keeps replays scored under their original training objective."""
+    config = config_for(run)
+    first = (config or {}).get("failure_penalty_from_game")
+    return -0.25 if first is not None and int(gid.removeprefix("g")) >= first else 0.0
+
+
 def choose(run, rng, cfg):
     if rng.random() < cfg["fresh"]:
         return None

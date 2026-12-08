@@ -95,6 +95,13 @@ def score(info, run_dir, replayer, rows_cache):
     r1 = r0 + info["rounds"]
     if len(rows) < r1:
         raise NotReady
+    terminal_penalty = 0.0
+    if meta.get("scene_instruction") and info.get("last"):
+        value = curriculum.scene_failure_reward(source_run, game_dir.name)
+        if value and meta["status"] == "running":
+            raise NotReady  # The last block can be published just before the episode metadata.
+        if r1 == meta.get("steps") and meta.get("end_reason") in {"scene_limit_20", "died", "time_limit"}:
+            terminal_penalty = value
     states = replayer.rounds(game_dir, meta["seed"], rows, r0, r1)
     thinking = info.get("parts", {}).get("thinking") if info.get("thinking_done") else None
     out_parts, rewards, versions, problems = [], [], [], []
@@ -111,8 +118,10 @@ def score(info, run_dir, replayer, rows_cache):
             if (target in new) != (target in row["new_achievements"]):
                 raise ValueError(f"{game_dir.name} round {r}: target unlock differs from replay")
             parts = reward_rules.scene_parts(target, new)
+            if terminal_penalty and r == r1 - 1 and target not in game.unlocked(after):
+                parts["scene_failure"] = terminal_penalty
             out_parts.append(parts)
-            rewards.append(parts["scene_goal"])
+            rewards.append(sum(parts.values()))
             versions.append(None)
             continue
         idle = row["valid"] and game.no_effect(row["action"], before, after)

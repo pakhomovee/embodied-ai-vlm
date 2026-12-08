@@ -133,6 +133,10 @@ async function loadEpisode(reset){
   $("sceneOrigin").hidden=!scene;
   if(scene){
     $("sceneTarget").textContent="Practice target · "+scene.target.replaceAll("_"," ").toLowerCase()+(ep.meta.scene_reward_mode==="target_only" ? ` · Goal reward ${fmt(ep.meta.rl_return)} / 1` : "");
+    if("terminal_training_reward" in ep.meta){
+      const value=ep.meta.terminal_training_reward;
+      $("sceneTarget").textContent+=value==null ? " · Terminal reward pending" : ` · Terminal training reward ${fmt(value)}`;
+    }
     const distance=scene.witness_steps;
     $("sceneWitness").textContent=[scene.origin_kind,distance && `Verified path of ${distance} action${distance===1?"":"s"}`].filter(Boolean).join(" · ");
     $("sceneSource").textContent=`Source game ${scene.source}, step ${scene.step}`;
@@ -328,7 +332,7 @@ const CHARTS=[
   ["Seconds per training step",["step_seconds"]],
   // Streaming runs (train_vl): per-round reward by part, rates, time and memory.
   ["RL reward per round, by part",["rl_reward_per_round","reward_per_round","shaping_per_round","penalty_per_round",
-    "invalid_penalty_per_round","no_effect_penalty_per_round","thinking_per_round","scene_goal_per_round"]],
+    "invalid_penalty_per_round","no_effect_penalty_per_round","thinking_per_round","scene_goal_per_round","scene_failure_per_round"]],
   ["DeepSeek thinking reward (annotated rounds only) and annotated blocks",["thinking_per_annotated_round",
     "annotated_blocks"]],
   ["Per-round rates",["invalid_rate","no_effect_rate","noop_rate","forced_rate","nonzero_rounds"]],
@@ -414,7 +418,7 @@ loadRuns().then(()=>{
     }else loadEpisode(true);
   }});
 setInterval(loadRuns,3000);
-setInterval(()=>{if(ep&&(ep.meta.status==="running"||(ep.meta.annotate&&ep.steps.some(s=>!s.deepseek))))loadEpisode(false)},1000);
+setInterval(()=>{if(ep&&(ep.meta.status==="running"||ep.meta.terminal_training_reward===null||(ep.meta.annotate&&ep.steps.some(s=>!s.deepseek))))loadEpisode(false)},1000);
 </script>
 </body>
 </html>
