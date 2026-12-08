@@ -1,5 +1,7 @@
 # Short-block actor–critic alternative
 
+See [the team handoff guide](HANDOFF_START_HERE.md) for complete startup commands and option scopes.
+
 `craftax_rl.block_train` implements synchronous A2C with a learned image-value critic and generalized advantage estimation (GAE). Unlike the episode-GRPO loop, it collects only **16 turns per game** by default, computes a value bootstrap for unfinished games, updates the actor and critic, publishes the new actor weights, and continues the same games. A block ending is not treated as death or a reset.
 
 This is an alternative policy and training setup, not a drop-in continuation of an existing GRPO checkpoint. It is **A2C, not PPO**: one policy-gradient update per freshly collected block, without repeated optimization epochs or PPO clipping. The actor retains the repository's Score Centering loss and model implementation.
