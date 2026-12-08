@@ -90,8 +90,10 @@ async def test(source):
             assert len(actions) == len(records)
             for record in records:
                 assert math.isclose(sum(record["parts"].values()), record["rl_reward"])
-            if reason == "scene_success":
-                assert records[-1]["parts"]["reward"] == 1 and records[-1]["parts"]["achievement_depth"] == 0
+            if scene:
+                expected_rewards = [float(goal in r["new_achievements"]) for r in records]
+                assert [r["parts"] for r in records] == [{"scene_goal": x} for x in expected_rewards]
+                assert sum(expected_rewards) == (reason == "scene_success")
             replay, cache = Replayer(), Rows()
             immediate = []
             for j in range(0,len(records),4):
@@ -101,7 +103,11 @@ async def test(source):
                             parts=dict(thinking=[-.05]*len(part)), thinking_done=True)
                 scored = score(info,run,replay,cache)
                 assert scored["error"] is None
-                assert all(math.isclose(x,r["rl_reward"]-.05,abs_tol=1e-6) for x,r in zip(scored["rewards"],part))
+                if scene:
+                    assert scored["parts"] == {"scene_goal": expected_rewards[j:j+4]}
+                    assert scored["rewards"] == expected_rewards[j:j+4]
+                else:
+                    assert all(math.isclose(x,r["rl_reward"]-.05,abs_tol=1e-6) for x,r in zip(scored["rewards"],part))
                 immediate.extend(scored["rewards"])
                 if scene:
                     path = run/"blocks"/"scene_immediate"/f"{gid}-b{k:05d}.json"

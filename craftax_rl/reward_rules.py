@@ -34,6 +34,11 @@ PARTS = ("reward", "penalty", "shaping", "invalid_penalty", "no_effect_penalty")
 _cache = {}   # run dir -> dict(stat, version, module, good, failed)
 
 
+def scene_parts(target, newly_unlocked):
+    """The only immediate RL reward for a prompted practice scene."""
+    return {"scene_goal": float(target in newly_unlocked)}
+
+
 def builtin_parts(profile, reward, before, after, forced, valid, idle):
     """The built-in parts of one round. `profile` is a models.Profile or its dict (meta.json "profile")."""
     from . import reward as shaping_mod

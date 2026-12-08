@@ -105,6 +105,16 @@ def score(info, run_dir, replayer, rows_cache):
                 or not math.isclose(reward, row["reward"], abs_tol=1e-6)):
             replayer.forget(game_dir)
             raise ValueError(f"replay of {game_dir.name} differs from the record at round {r}")
+        if meta.get("scene_instruction"):
+            target = meta["scene"]["target"]
+            new = set(game.unlocked(after)) - set(game.unlocked(before))
+            if (target in new) != (target in row["new_achievements"]):
+                raise ValueError(f"{game_dir.name} round {r}: target unlock differs from replay")
+            parts = reward_rules.scene_parts(target, new)
+            out_parts.append(parts)
+            rewards.append(parts["scene_goal"])
+            versions.append(None)
+            continue
         idle = row["valid"] and game.no_effect(row["action"], before, after)
         parts = reward_rules.builtin_parts(meta["profile"], reward, before, after, row["budget_forced"],
                                            row["valid"], idle)

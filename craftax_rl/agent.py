@@ -230,7 +230,7 @@ async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps
         if origin["seed"] != seed or origin.get("scene") or len(prefix) != scene["step"]:
             raise ValueError("invalid scene origin")
         system = origin["system"]
-        meta = dict(meta, prefix_actions=prefix)
+        meta = dict(meta, prefix_actions=prefix, scene_reward_mode="target_only")
     key, state = curriculum.restore(craftax, seed, prefix)
     initial_achievements = set(game.unlocked(state)) if scene else set()
     if scene:
@@ -326,14 +326,18 @@ async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps
             new = [a for a in game.unlocked(state) if a not in before_achievements]
             result = game.outcome(action, before, state)
             # Everything the RL loss sees for this round, by part. The run's reward_rules.py, if any, may change them.
-            round_parts = reward_rules.builtin_parts(p, reward, before, state, forced, valid, idle)
-            round_parts, rules_version, labels = reward_rules.apply(
-                Path(directory).parent, round_parts, step=step, action=action, valid=valid, result=result,
-                reward=reward, new_achievements=new, forced=forced, thinking=thinking, answer=answer,
-                completion_tokens=usage.get("completion_tokens"), stats_before=game.stats(before),
-                stats_after=game.stats(state), inventory_before=game.inventory(before),
-                inventory_after=game.inventory(state), achievements=game.unlocked(state), before=before,
-                after=state, game=game, scene_target=scene["target"] if scene else None)
+            if scene:
+                round_parts = reward_rules.scene_parts(scene["target"], new)
+                rules_version, labels = None, {"scene_goal": "scene goal"}
+            else:
+                round_parts = reward_rules.builtin_parts(p, reward, before, state, forced, valid, idle)
+                round_parts, rules_version, labels = reward_rules.apply(
+                    Path(directory).parent, round_parts, step=step, action=action, valid=valid, result=result,
+                    reward=reward, new_achievements=new, forced=forced, thinking=thinking, answer=answer,
+                    completion_tokens=usage.get("completion_tokens"), stats_before=game.stats(before),
+                    stats_after=game.stats(state), inventory_before=game.inventory(before),
+                    inventory_after=game.inventory(state), achievements=game.unlocked(state), before=before,
+                    after=state, game=game, scene_target=scene["target"] if scene else None)
             penalty, shaped = round_parts.get("penalty", 0.0), round_parts.get("shaping", 0.0)
             invalid_pen, idle_pen = round_parts.get("invalid_penalty", 0.0), round_parts.get("no_effect_penalty", 0.0)
             penalties += penalty
@@ -385,7 +389,7 @@ async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps
             if end is not None:
                 break
             parts = None
-            if p.shaping or p.invalid_penalty or p.no_effect_penalty or rules_version:
+            if scene or p.shaping or p.invalid_penalty or p.no_effect_penalty or rules_version:
                 parts = round_parts  # show the RL reward the model is trained on
             user_text = feedback(len(prefix)+step, action, valid, result, reward, new, len(game.unlocked(state)), p.image_stream,
                                  parts=parts, think_cap=p.max_tokens, labels=labels)

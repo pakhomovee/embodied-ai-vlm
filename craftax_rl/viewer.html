@@ -132,7 +132,7 @@ async function loadEpisode(reset){
   const scene=ep.meta.scene;
   $("sceneOrigin").hidden=!scene;
   if(scene){
-    $("sceneTarget").textContent="Practice target · "+scene.target.replaceAll("_"," ").toLowerCase();
+    $("sceneTarget").textContent="Practice target · "+scene.target.replaceAll("_"," ").toLowerCase()+(ep.meta.scene_reward_mode==="target_only" ? ` · Goal reward ${fmt(ep.meta.rl_return)} / 1` : "");
     const distance=scene.witness_steps;
     $("sceneWitness").textContent=[scene.origin_kind,distance && `Verified path of ${distance} action${distance===1?"":"s"}`].filter(Boolean).join(" · ");
     $("sceneSource").textContent=`Source game ${scene.source}, step ${scene.step}`;
@@ -267,7 +267,7 @@ function show(){
   const panel=$("deepseekScore");
   panel.hidden=ep.meta.annotate==null;
   if(ep.meta.annotate){
-    const prefix=selected ? `Step ${selected.step} · DeepSeek` : "DeepSeek";
+    const prefix=(selected ? `Step ${selected.step} · DeepSeek` : "DeepSeek")+(ep.meta.scene_reward_mode==="target_only" ? " (diagnostic only)" : "");
     const signed=v=>(v>0?"+":"")+fmt(v);
     panel.textContent=score
       ? `${prefix} bonus ${signed(score.bonus)} · penalty ${signed(score.penalty)} · net ${signed(score.thinking)}`
@@ -328,7 +328,7 @@ const CHARTS=[
   ["Seconds per training step",["step_seconds"]],
   // Streaming runs (train_vl): per-round reward by part, rates, time and memory.
   ["RL reward per round, by part",["rl_reward_per_round","reward_per_round","shaping_per_round","penalty_per_round",
-    "invalid_penalty_per_round","no_effect_penalty_per_round","thinking_per_round"]],
+    "invalid_penalty_per_round","no_effect_penalty_per_round","thinking_per_round","scene_goal_per_round"]],
   ["DeepSeek thinking reward (annotated rounds only) and annotated blocks",["thinking_per_annotated_round",
     "annotated_blocks"]],
   ["Per-round rates",["invalid_rate","no_effect_rate","noop_rate","forced_rate","nonzero_rounds"]],

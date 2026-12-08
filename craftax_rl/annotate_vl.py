@@ -98,8 +98,9 @@ def annotate(path, run_dir, max_tries):
             time.sleep(0.5)
         if successor.exists():
             mark_midgame(successor)
-    info["parts"]["thinking"] = thinking
-    info["rewards"] = [r + t for r, t in zip(info["rewards"], thinking)]
+    if not (info.get("scene") and json.loads((run_dir / gid / "meta.json").read_text()).get("scene_instruction")):
+        info["parts"]["thinking"] = thinking
+        info["rewards"] = [r + t for r, t in zip(info["rewards"], thinking)]
     info.update(thinking_done=True, thinking_error=error, thinking_seconds=round(time.time() - t0, 1))
     write(path, info)
     return (f"{gid} block {info['block']}: thinking {thinking} in {time.time() - t0:.0f} s"
