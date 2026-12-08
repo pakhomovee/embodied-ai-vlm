@@ -46,7 +46,7 @@ class Handler(BaseHTTPRequestHandler):
                     selected = run.name
                 episodes = []
                 if run.name == selected:
-                    dirs = sorted((d for d in run.iterdir() if d.is_dir()), key=lambda d: d.name, reverse=True)
+                    dirs = sorted((d for d in run.iterdir() if d.is_dir() and (d / "meta.json").is_file()), key=lambda d: d.name, reverse=True)
                     for ep in dirs[:EPISODE_LIMIT]:
                         meta = read_meta(ep / "meta.json")
                         if meta:

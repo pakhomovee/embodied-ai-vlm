@@ -7,6 +7,8 @@ KV/recurrent state carried across parameter updates.
 import argparse
 import asyncio
 import json
+import time
+import signal
 from pathlib import Path
 
 import httpx
@@ -15,6 +17,7 @@ from .agent import ModelClient, parse_action, split_reply, user_turn
 from .models import PROFILES
 from .prompts import RULES, first_turn, feedback
 from .records import wait_for_records
+from .block_replay import EpisodeReplay
 
 
 def atomic_json(path, value):
@@ -32,6 +35,8 @@ async def run(args):
     user_texts = [first_turn(False) for _ in range(args.envs)]
     system = (profile.system_prefix + '\n\n' + RULES).strip()
     episode_ids, lengths, returns = [0]*args.envs, [0]*args.envs, [0.]*args.envs
+    replays = [None] * args.envs
+    completed_run = False
     client = ModelClient(args.endpoint, 'qwen3.5-0.8b-engine', profile, timeout=3600)
     try:
         for block in range(args.updates):
@@ -50,6 +55,11 @@ async def run(args):
                     directory.mkdir()
                     png = env.png(state)
                     (directory / 'observation.png').write_bytes(png)
+                    if replays[i] is None:
+                        replays[i] = EpisodeReplay(root, i, episode_ids[i],
+                            args.seed + i + args.envs * episode_ids[i], system)
+                    sent_text = user_texts[i]
+                    started = time.monotonic()
                     session = str(directory)
                     try:
                         reply = await client.chat([{'role': 'system', 'content': system},
@@ -58,7 +68,7 @@ async def run(args):
                     finally:
                         await client.end_session(session)
                     message = reply['choices'][0]['message']
-                    thinking, answer, _ = split_reply(message.get('content'), message.get('reasoning_content'))
+                    thinking, answer, thinking_finished = split_reply(message.get('content'), message.get('reasoning_content'))
                     action = parse_action(answer)
                     valid = action is not None
                     before = state
@@ -75,7 +85,20 @@ async def run(args):
                                      reward=reward + penalty, env_reward=reward, terminated=done,
                                      action=action or 'NOOP', valid=valid, answer=answer, thinking=thinking,
                                      episode=episode_ids[i], episode_step=lengths[i]))
+                    usage = reply.get('usage') or {}
+                    replays[i].append(png, env.png(state), dict(
+                        user_text=sent_text, thinking=thinking, answer=answer, context_reply=answer,
+                        thinking_finished=thinking_finished, finish_reason=reply['choices'][0].get('finish_reason'),
+                        action=action or 'NOOP', valid=valid, result=game.outcome(action or 'NOOP', before, state),
+                        reward=reward, episode_return=returns[i], new_achievements=new,
+                        budget_forced=bool(reply.get('budget_forced')), penalty=penalty,
+                        stats=game.stats(before), inventory=game.inventory(before), timestep=int(before.timestep),
+                        prompt_tokens=usage.get('prompt_tokens'), completion_tokens=usage.get('completion_tokens'),
+                        latency_s=round(time.monotonic()-started, 3), block=block, version=version),
+                        game.unlocked(state), game.stats(state), game.inventory(state))
                     if done:
+                        replays[i].finish('died' if int(state.player_health) <= 0 else 'time_limit')
+                        replays[i] = None
                         completed.append(dict(lane=i, episode=episode_ids[i], length=lengths[i],
                                               env_return=returns[i], achievements=game.unlocked(state)))
                         episode_ids[i] += 1
@@ -94,7 +117,11 @@ async def run(args):
                 raise RuntimeError(f'engine did not publish {len(missing)} turn records')
             atomic_json(root / f'ready-{block:06d}.json', dict(version=version, lanes=lanes))
             print(f'collected block {block}: {args.envs * args.horizon} turns; games paused for update', flush=True)
+        completed_run = True
     finally:
+        for replay in replays:
+            if replay is not None:
+                replay.finish('training_complete' if completed_run else 'collector_interrupted')
         await client.close()
 
 
@@ -109,7 +136,11 @@ def main():
     args = p.parse_args()
     if min(args.envs, args.horizon, args.updates) < 1:
         p.error('envs, horizon and updates must be positive')
-    asyncio.run(run(args))
+    async def supervised():
+        task = asyncio.current_task()
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, task.cancel)
+        await run(args)
+    asyncio.run(supervised())
 
 
 if __name__ == '__main__':

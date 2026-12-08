@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 import tempfile
+import time
+from craftax_rl.block_replay import EpisodeReplay
 import unittest
 
 from craftax_rl.block_credit import gae
@@ -44,17 +46,23 @@ class BlockCollectionTests(unittest.IsolatedAsyncioTestCase):
                  and n.name in ('run', 'atomic_json')]
         env_instances = []
 
+        class State(int):
+            @property
+            def timestep(self): return int(self)
+            @property
+            def player_health(self): return 0 if self >= terminal_at else 9
+
         class Env:
             def __init__(self, *args):
                 self.resets = 0; self.steps = 0; env_instances.append(self)
             def warmup(self): pass
             def reset(self, seed):
                 self.resets += 1
-                return seed, 0
+                return seed, State(0)
             def png(self, state): return str(state).encode()
             def step(self, key, state, action):
                 self.steps += 1
-                return key, state+1, 0., state+1 >= terminal_at
+                return key, State(state+1), 0., state+1 >= terminal_at
 
         class Client:
             def __init__(self, *args, **kwargs): pass
@@ -64,7 +72,7 @@ class BlockCollectionTests(unittest.IsolatedAsyncioTestCase):
             async def close(self): pass
 
         async def records(*args): return []
-        namespace = dict(Path=Path, json=json, asyncio=asyncio, game=SimpleNamespace(Craftax=Env, unlocked=lambda s: [], outcome=lambda *a: 'no visible effect'),
+        namespace = dict(Path=Path, json=json, asyncio=asyncio, time=time, EpisodeReplay=EpisodeReplay, game=SimpleNamespace(Craftax=Env, stats=lambda s: {}, inventory=lambda s: {}, unlocked=lambda s: [], outcome=lambda *a: 'no visible effect'),
                          ModelClient=Client, parse_action=lambda a: a, split_reply=lambda a, b: ('', a, True),
                          user_turn=lambda text, png: {}, first_turn=lambda x: '', feedback=lambda *a: 'previous feedback', RULES='', wait_for_records=records,
                          PROFILES={'qwen3_5_engine': SimpleNamespace(tile_pixels=64, max_tokens=16, budget_penalty=-1, system_prefix='')})
@@ -94,6 +102,13 @@ class BlockCollectionTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(rows[0]['episode_step'], 3)
                 self.assertEqual(second['version'], 1)
                 self.assertEqual(env_instances[0].steps, 4)
+                replay = root / 'episode-000000-lane-000'
+                replay_rows = [json.loads(line) for line in (replay / 'steps.jsonl').read_text().splitlines()]
+                self.assertEqual([r['step'] for r in replay_rows], list(range(min(4, terminal_at))))
+                self.assertEqual([r['block'] for r in replay_rows[:3]], [0, 0, 1])
+                meta = json.loads((replay / 'meta.json').read_text())
+                self.assertEqual(meta['status'], 'finished')
+                self.assertTrue((replay / 'frames' / meta['final_frame']).exists())
                 if terminal_at == 3:
                     self.assertTrue(rows[0]['terminated'])
                     self.assertEqual(rows[1]['episode_step'], 1)

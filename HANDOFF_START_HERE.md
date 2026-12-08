@@ -116,10 +116,12 @@ The old `scripts/launch_rl.sh` forwards this via `ROLLOUT_ARGS="--invalid-loop-l
 | Episode or transition records | `runs/<run>/g*-r*/` (subject to pruning) | `<directory>/block-*/` when `--keep-records` is set |
 | Cutoff evidence | `meta.json`: `end_reason=invalid_reply_loop`, `invalid_loop_limit`; metrics: `invalid_loop_episodes` | Not implemented |
 | Resume | Existing periodic-checkpoint recovery; inspect claimed groups before restarting (README recovery notes) | No live-game resume implemented; fresh run required |
-| Viewer | Existing episode viewer format | Block format is not integrated into the episode viewer; inspect JSON/PNG artifacts |
+| Viewer | Existing episode viewer format | Continuous `episode-*-lane-*` replays in the existing viewer; independent of block pruning |
 
 Block training exits after `--updates`; it cleans up its collector but leaves the separately started engine running. Stop that private engine in its own terminal when finished. Interrupting a block run preserves the last checkpoint but cannot resume the exact live environments. Avoid stopping an episode trainer mid-update; checkpoint and claimed-group recovery are not transactional.
 
-Next owner should run the GPU smoke test, then compare frozen checkpoints on held-out seeds with matching initial weights, context, rewards and stopping rules. Record success/achievements, invalid replies, collection/update time and GPU time. Block context differs from long-history GRPO, so that comparison changes more than the optimizer. No dedicated block-policy evaluation CLI is provided yet; the existing `play` command uses its own history settings and is not a matched block-policy benchmark.
+Next owner should run the GPU smoke test, then compare frozen checkpoints on held-out seeds with matching initial weights, context, rewards and stopping rules. Record success/achievements, invalid replies, collection/update time and GPU time. Block context differs from long-history GRPO, so that comparison changes more than the optimizer. Live/replayed games are available with `python -m craftax_rl.viewer --runs runs --port 8770`; select the block run and episode. Replay files are retained even without `--keep-records`. Interrupted collection marks saved episodes `collector_interrupted`; it does not restore their game states.
+
+No dedicated block-policy evaluation CLI is provided yet; the existing `play` command uses its own history settings and is not a matched block-policy benchmark.
 
 [Action trace and CPU verification](RL_VERIFICATION.md) · [Block algorithm details](BLOCK_RL.md)

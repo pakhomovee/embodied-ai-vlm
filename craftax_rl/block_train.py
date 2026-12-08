@@ -77,6 +77,7 @@ def run(args):
                '--endpoint', args.endpoint, '--envs', str(args.envs), '--horizon', str(args.horizon),
                '--updates', str(args.updates), '--seed', str(args.seed)]
     process = subprocess.Popen(command, cwd=Path(__file__).resolve().parents[1])
+    episodes_total = 0
     try:
         for block in range(args.updates):
             start = time.monotonic()
@@ -129,7 +130,11 @@ def run(args):
             (root / 'checkpoint.tmp').replace(root / 'checkpoint.pt')
             publish(args, actor, root)  # next block is released only after successful weight publication
             completed = [e for lane in lanes for e in lane['completed']]
-            metric = dict(block=block, version=actor.version, transitions=len(rows),
+            episodes_total += len(completed)
+            metric = dict(block=block, version=actor.version, step=actor.version, time=time.time(),
+                          step_seconds=time.monotonic()-start, episodes_total=episodes_total,
+                          env_return_mean=(sum(e['env_return'] for e in completed)/len(completed) if completed else None),
+                          grad_norm=grad_norm, transitions=len(rows),
                           completed_episodes=len(completed), completed=completed,
                           collection_seconds=collected-start, update_seconds=time.monotonic()-collected,
                           mean_reward=sum(r['env_reward'] for r in rows)/len(rows),
