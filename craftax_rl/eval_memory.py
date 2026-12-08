@@ -24,7 +24,14 @@ def score_episode(directory):
         streak = streak + 1 if ineffective and key == previous else int(ineffective)
         previous = key if ineffective else None
         worst = max(worst, streak)
-    return dict(seed=meta['seed'], steps=len(rows), achievements=len(meta['achievements']),
+    unlocked = set(meta['achievements'])
+    return dict(seed=meta['seed'], steps=len(rows), achievements=len(unlocked),
+                achievement_names=sorted(unlocked),
+                wood_pickaxe=int('MAKE_WOOD_PICKAXE' in unlocked),
+                stone_pickaxe=int('MAKE_STONE_PICKAXE' in unlocked),
+                wood_sword=int('MAKE_WOOD_SWORD' in unlocked),
+                stone_sword=int('MAKE_STONE_SWORD' in unlocked),
+                survived_budget=int(meta['end_reason'] == 'training_complete'),
                 env_return=meta['episode_return'], invalid_fraction=sum(not r['valid'] for r in rows)/max(1,len(rows)),
                 longest_repeated_no_reward=worst, end_reason=meta['end_reason'])
 
@@ -35,7 +42,10 @@ def compare(off, on, draws=5000):
         raise ValueError('comparison requires identical nonempty seed sets')
     rng = random.Random(0)
     result = {}
-    for key in ('achievements', 'env_return', 'invalid_fraction', 'longest_repeated_no_reward'):
+    keys = ['achievements', 'env_return', 'invalid_fraction', 'longest_repeated_no_reward']
+    keys += [k for k in ('wood_pickaxe', 'stone_pickaxe', 'wood_sword', 'stone_sword', 'steps', 'survived_budget')
+             if all(k in r for r in off+on)]
+    for key in keys:
         differences = [b[s][key]-a[s][key] for s in sorted(a)]
         samples = sorted(sum(rng.choices(differences, k=len(differences)))/len(differences) for _ in range(draws))
         result[key] = dict(off_mean=sum(r[key] for r in off)/len(off), on_mean=sum(r[key] for r in on)/len(on),
