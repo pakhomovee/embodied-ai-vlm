@@ -31,7 +31,7 @@ echo "engines up: $endpoints"
 tmux new-session -d -s vlreward "JAX_PLATFORMS=cpu /data/envs/harness/bin/python -m craftax_rl.reward_stage --run $RUN 2>&1 | grep --line-buffered -v 'CUDA-enabled jaxlib' | tee -a /data/logs/$RUN-reward.log"
 # MALLOC_MMAP_THRESHOLD_: allocations of 1 MB and more get their own mappings, returned to the system when freed
 # (glibc's adaptive threshold otherwise moves large carry tensors to the heap, where freed memory piles up).
-tmux new-session -d -s vltrainer "MALLOC_MMAP_THRESHOLD_=1048576 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True /data/envs/rl/bin/python -m craftax_rl.train_vl --run $RUN --gpu $TRAINER_GPU --endpoints $endpoints $* 2>&1 | grep --line-buffered -v FP_FUSION | tee -a /data/logs/$RUN-train.log"
+tmux new-session -d -s vltrainer "OMP_NUM_THREADS=${TRAINER_CPU_THREADS:-8} MKL_NUM_THREADS=${TRAINER_CPU_THREADS:-8} MALLOC_MMAP_THRESHOLD_=1048576 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True /data/envs/rl/bin/python -m craftax_rl.train_vl --run $RUN --gpu $TRAINER_GPU --endpoints $endpoints $* 2>&1 | grep --line-buffered -v FP_FUSION | tee -a /data/logs/$RUN-train.log"
 # On resume, games must not start before the engines serve the checkpoint's weights: rounds sampled by the base model
 # would be trained as if they came from the checkpoint.
 index=checkpoints/$RUN/latest/index.json

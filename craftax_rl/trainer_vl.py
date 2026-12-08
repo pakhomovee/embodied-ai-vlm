@@ -22,6 +22,7 @@
 import copy
 import ctypes
 import json
+import os
 import queue
 import shutil
 import threading
@@ -421,13 +422,64 @@ class StreamTrainer:
         directory = Path(directory)
         version = self.version
 
+        directory.mkdir(parents=True, exist_ok=True)
+        latest = directory / "latest"
+        tmp = directory / "writing"
+
         def run():
-            tmp = directory / "writing"
+            try:
+                write()
+            except OSError as exc:
+                print(f"checkpoint v{version} skipped: {exc}", flush=True)
+
+        def write():
+            if tmp.exists():
+                if not (latest / "index.json").is_file():
+                    raise OSError("staging directory exists without a committed latest checkpoint")
+                shutil.rmtree(tmp)
+            # Master weights are fp32; either AdamW moment is serialized in bf16.
+            payload = sum(m.numel() * m.element_size() + sum(
+                2 * t.numel() for k, t in self.opt.state.get(m, {}).items()
+                if k in ("exp_avg", "exp_avg_sq")) for m in self.master)
+            reserve = 12 * 2**30
+            free = shutil.disk_usage(directory).free
+            if free < payload + reserve:
+                print(f"checkpoint v{version} skipped: {free / 2**30:.1f} GiB free, "
+                      f"need {payload / 2**30:.1f} GiB plus 12 GiB reserve", flush=True)
+                return
+            tmp.mkdir()
+            try:
+                write_files(payload)
+            except Exception:
+                shutil.rmtree(tmp, ignore_errors=True)
+                raise
+
+            sync_directory(tmp)
+            if latest.exists():
+                # Linux RENAME_EXCHANGE keeps latest addressable across the entire rotation.
+                libc = ctypes.CDLL(None, use_errno=True)
+                if libc.renameat2(-100, os.fsencode(tmp), -100, os.fsencode(latest), 2):
+                    err = ctypes.get_errno()
+                    raise OSError(err, os.strerror(err))
+            else:
+                tmp.replace(latest)
+            # Make the replacement durable before recycling the displaced generation.
+            sync_directory(directory)
             if tmp.exists():
                 shutil.rmtree(tmp)
-            tmp.mkdir(parents=True)
+            print(f"checkpoint v{version} written ({payload / 2**30:.0f} GiB)", flush=True)
+
+        def sync_directory(path):
+            fd = os.open(path, os.O_DIRECTORY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+
+        def write_files(payload):
             index, offset = [], 0
             with open(tmp / "data.bin", "wb") as f:
+                os.posix_fallocate(f.fileno(), 0, payload)
                 for name, m in zip(self.names, self.master):
                     st = self.opt.state.get(m, {})
                     for kind, t in (("master", m), ("exp_avg", st.get("exp_avg")), ("exp_avg_sq", st.get("exp_avg_sq"))):
@@ -441,16 +493,14 @@ class StreamTrainer:
                         offset += data.numel() * data.element_size()
                     if "step" in st:
                         index.append(dict(name=name, kind="step", value=float(st["step"])))
-            (tmp / "index.json").write_text(json.dumps(dict(version=version, tensors=index)))
-            latest, old = directory / "latest", directory / "latest.old"
-            if old.exists():
-                shutil.rmtree(old)
-            if latest.exists():
-                latest.replace(old)
-            tmp.replace(latest)
-            shutil.rmtree(old, ignore_errors=True)
-            print(f"checkpoint v{version} written ({offset / 2 ** 30:.0f} GiB)", flush=True)
-
+                if f.tell() != payload:
+                    raise OSError("checkpoint size differs from reserved payload")
+                f.flush()
+                os.fsync(f.fileno())
+            with (tmp / "index.json").open("w") as f:
+                json.dump(dict(version=version, tensors=index), f)
+                f.flush()
+                os.fsync(f.fileno())
         self.checkpointer = threading.Thread(target=run, daemon=True)
         self.checkpointer.start()
 
