@@ -103,13 +103,16 @@ def main():
     parser.add_argument("--model", default="/data/models/Qwen3.5-0.8B")
     parser.add_argument("--port", type=int, default=8100)
     parser.add_argument("--max-games", type=int, default=64)
+    parser.add_argument("--kv-reserve-gb", type=float, default=3.0, help="GPU GiB reserved for prefill/temporary tensors outside the KV pool")
     parser.add_argument("--window-rounds", type=int, default=100)
     parser.add_argument("--weights", help="initial safetensors weights (default: the base checkpoint)")
     parser.add_argument("--version", type=int, default=0)
     parser.add_argument("--no-cuda-graphs", action="store_true")
     args = parser.parse_args()
+    if not args.kv_reserve_gb > 0:
+        parser.error("--kv-reserve-gb must be positive")
     engine = Engine(args.model, "cuda:0", max_games=args.max_games, window_rounds=args.window_rounds,
-                    use_graphs=not args.no_cuda_graphs)
+                    use_graphs=not args.no_cuda_graphs, kv_reserve_gb=args.kv_reserve_gb)
     if args.weights:
         engine._load_weights(args.weights)
         engine.version = args.version
