@@ -150,12 +150,13 @@ def main():
                 trainer.end_game(e["gid"])
                 Path(e["file"]).replace(blocks / "done" / Path(e["file"]).name)
                 ends_seen.append(e["gid"])
-            if len(nxt) >= args.games_per_step or (len(nxt) >= args.min_games and time.time() - waited > args.max_wait):
+            replays = sorted((i for i in nxt.values() if i.get("replay")), key=lambda i: i["time"])
+            live = sorted((i for i in nxt.values() if not i.get("replay")), key=lambda i: i["time"])
+            replays = replays[:min(args.replay_per_step, args.games_per_step)]
+            chosen = replays + live[:args.games_per_step - len(replays)]
+            if len(chosen) >= args.games_per_step or (len(chosen) >= args.min_games and time.time() - waited > args.max_wait):
                 break
             time.sleep(2)
-        replays = sorted((i for i in nxt.values() if i.get("replay")), key=lambda i: i["time"])[:args.replay_per_step]
-        live = sorted((i for i in nxt.values() if not i.get("replay")), key=lambda i: i["time"])
-        chosen = replays + live[:args.games_per_step - len(replays)]
         t_start = time.time()
         rebuilt = [0, 0]
         for info in [i for i in chosen if i["rebuild_from"] is not None]:
