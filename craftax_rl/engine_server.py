@@ -61,7 +61,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(400, {"error": "The 'user' field must name the episode session"})
         reply = int(body.get("max_reply_tokens", 20))
         think = int(body.get("max_thinking_tokens", int(body.get("max_tokens", 1024 + reply)) - reply))
-        params = dict(max_think=think, max_reply=reply, temperature=float(body.get("temperature", 1.0)))
+        params = dict(max_think=think, max_reply=reply, temperature=float(body.get("temperature", 1.0)),
+                      stop_on_action=bool(body.get("stop_on_action", False)))
         events = engine.submit(sid, body["messages"], params)
         kind, value = events.get()
         if kind == "error":

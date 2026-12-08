@@ -9,6 +9,7 @@ import httpx
 
 from . import env as game
 from .credit import InvalidReplyLoop
+from .action_format import parse_action
 from .prompts import RULES, feedback, first_turn
 
 JSON_OBJECT = re.compile(r"\{[^{}]*\}")
@@ -27,17 +28,6 @@ def split_reply(content, reasoning=None):
     if "<think>" in content:
         return content.replace("<think>", "", 1).strip(), "", False
     return "", content.strip(), True
-
-
-def parse_action(answer):
-    for candidate in reversed(JSON_OBJECT.findall(answer)):
-        try:
-            value = json.loads(candidate).get("action")
-        except (ValueError, AttributeError):
-            continue
-        if isinstance(value, str) and value.strip().upper() in game.ACTIONS:
-            return value.strip().upper()
-    return None
 
 
 def image_part(png):

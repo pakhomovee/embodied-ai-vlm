@@ -9,6 +9,8 @@ import asyncio
 import json
 import time
 import signal
+from dataclasses import replace
+from .action_format import ACTION_INSTRUCTION
 from pathlib import Path
 
 import httpx
@@ -28,12 +30,13 @@ def atomic_json(path, value):
 
 async def run(args):
     root = Path(args.directory).resolve()
-    profile = PROFILES['qwen3_5_engine']
+    profile = replace(PROFILES['qwen3_5_engine'], reply_tokens=getattr(args, 'reply_tokens', 96),
+                      extra_body={'stop_on_action': True})
     env = game.Craftax(profile.tile_pixels)
     env.warmup()
     states = [env.reset(args.seed + i) for i in range(args.envs)]
     user_texts = [first_turn(False) for _ in range(args.envs)]
-    system = (profile.system_prefix + '\n\n' + RULES).strip()
+    system = (profile.system_prefix + '\n\n' + RULES + ACTION_INSTRUCTION).strip()
     episode_ids, lengths, returns = [0]*args.envs, [0]*args.envs, [0.]*args.envs
     replays = [None] * args.envs
     completed_run = False
@@ -60,11 +63,18 @@ async def run(args):
                             args.seed + i + args.envs * episode_ids[i], system)
                     sent_text = user_texts[i]
                     started = time.monotonic()
+                    live_started, last_live = time.time(), [0.]
+                    replays[i].live(png, sent_text, game.stats(state), game.inventory(state), started=live_started)
+                    def on_delta(content, reasoning, tokens):
+                        if time.monotonic() - last_live[0] >= .5:
+                            replays[i].live(png, sent_text, game.stats(state), game.inventory(state),
+                                            content, reasoning, tokens, live_started)
+                            last_live[0] = time.monotonic()
                     session = str(directory)
                     try:
                         reply = await client.chat([{'role': 'system', 'content': system},
                                                    user_turn(user_texts[i], png)],
-                                                  profile.max_tokens, session=session)
+                                                  profile.max_tokens, on_delta=on_delta, session=session)
                     finally:
                         await client.end_session(session)
                     message = reply['choices'][0]['message']
@@ -133,6 +143,7 @@ def main():
     p.add_argument('--horizon', type=int, default=16)
     p.add_argument('--updates', type=int, default=100)
     p.add_argument('--seed', type=int, default=0)
+    p.add_argument('--reply-tokens', type=int, default=96)
     args = p.parse_args()
     if min(args.envs, args.horizon, args.updates) < 1:
         p.error('envs, horizon and updates must be positive')

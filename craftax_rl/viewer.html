@@ -56,7 +56,7 @@ details.think pre{padding:6px 8px;max-height:420px;overflow:auto;color:#c3cbd4}
 </head>
 <body>
 <header><h1>Craftax episodes</h1><label>Run <select id="run"></select></label>
-  <button id="metricsBtn" style="display:none">Training metrics</button><span id="status" class="muted"></span></header>
+  <button id="metricsBtn" style="display:none">Training metrics</button><span id="status" class="muted"></span><span id="connection" class="muted"></span></header>
 <div id="metrics"><div class="muted" id="metricsHead" style="margin-bottom:10px"></div><div class="mgrid" id="mgrid"></div></div>
 <div class="layout">
   <div class="col"><div class="panel"><h2>Episodes</h2>
@@ -93,14 +93,30 @@ let T={key:null,count:0,blocks:[],live:null,end:null};  // rendered transcript
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function chip(text,cls){return el("span","chip "+(cls||""),text)}
 
+const pending = new Set();
+async function fetchJSON(url){
+  const response=await fetch(url,{signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw Error(`HTTP ${response.status}`);
+  return response.json();
+}
+async function refresh(name,fn){
+  if(pending.has(name))return;
+  pending.add(name);
+  try{await fn();$("connection").textContent="Connected · "+new Date().toLocaleTimeString()}
+  catch(e){$("connection").textContent="Connection delayed — retrying; replay controls still work"}
+  finally{pending.delete(name)}
+}
 async function loadRuns(){
-  runs=await (await fetch("/api/runs"+(run?`?run=${encodeURIComponent(run)}`:""))).json();
+  const selected=run;
+  const result=await fetchJSON("/api/runs"+(run?`?run=${encodeURIComponent(run)}`:""));
+  if(run!==selected)return;
+  runs=result;
   const sel=$("run"),keep=run||runs[0]?.run;
   sel.innerHTML="";for(const r of runs){const o=el("option",null,r.run);o.value=r.run;sel.appendChild(o)}
   run=keep;sel.value=run||"";
   const r=runs.find(x=>x.run===run);
   $("metricsBtn").style.display=r?.metrics?"":"none";if(!r?.metrics)$("metrics").classList.remove("open");
-  if(r&&!epId&&r.episodes.length){epId=(r.episodes.find(e=>e.status==="running")||r.episodes[0]).id;history.replaceState(null,"",`#${run}/${epId}`);loadEpisode(true)}
+  if(r&&!epId&&r.episodes.length){epId=(r.episodes.find(e=>e.status==="running")||r.episodes[0]).id;history.replaceState(null,"",`#${run}/${epId}`);refresh("selection",()=>loadEpisode(true))}
   renderEpisodes();
 }
 function renderEpisodes(){
@@ -109,18 +125,27 @@ function renderEpisodes(){
   for(const e of r.episodes){
     const tr=el("tr","ep"+(e.id===epId?" sel":""));
     for(const v of [e.id,e.steps,fmt(e.episode_return),(e.achievements||[]).length,e.status==="running"?"running":(e.end_reason||"")])tr.appendChild(el("td",null,v));
-    tr.onclick=()=>{epId=e.id;idx=0;$("follow").checked=true;history.replaceState(null,"",`#${run}/${epId}`);loadEpisode(true)};body.appendChild(tr);
+    tr.onclick=()=>{epId=e.id;idx=0;$("follow").checked=true;history.replaceState(null,"",`#${run}/${epId}`);refresh("selection",()=>loadEpisode(true))};body.appendChild(tr);
   }
 }
 const total=()=>ep.steps.length+(ep.live?1:0)+(ep.meta.status==="finished"?1:0);
 async function loadEpisode(reset){
   if(!epId)return;
-  ep=await (await fetch(`/api/episode/${run}/${epId}`)).json();
+  const requestedRun=run, requestedEpisode=epId;
+  const result=await fetchJSON(`/api/episode/${run}/${epId}`);
+  if(run!==requestedRun||epId!==requestedEpisode)return;
+  ep=result;
   $("slider").max=Math.max(0,total()-1);
   if(reset)idx=0;
   if($("follow").checked)idx=Math.max(0,total()-1);
   idx=Math.min(idx,Math.max(0,total()-1));
   $("status").textContent=`${ep.meta.model} · seed ${ep.meta.seed} · ${ep.meta.status}${ep.meta.end_reason?" ("+ep.meta.end_reason+")":""}`;
+  if(ep.meta.status==="running" && ep.training){
+    const elapsed=Math.max(0,Math.floor(Date.now()/1000-ep.training.time));
+    const phase=ep.training.phase;
+    $("status").textContent += phase==="updating" ? ` · Training update: games paused (${elapsed}s)` :
+      phase==="collecting" ? ` · Collecting actions${ep.live?" · model generating":""}` : " · Trainer stopped";
+  }
   renderEpisodes();drawCurve();syncTranscript();show();
 }
 
@@ -250,8 +275,9 @@ function drawCurve(){
 function go(i){if(!ep)return;idx=Math.max(0,Math.min(+$("slider").max,i));$("follow").checked=idx>=total()-1&&ep.meta.status==="running";show()}
 $("prev").onclick=()=>go(idx-1);$("next").onclick=()=>go(idx+1);$("slider").oninput=e=>go(+e.target.value);
 $("follow").onchange=()=>{if($("follow").checked&&ep){idx=total()-1;show();const box=$("transcript");box.scrollTop=box.scrollHeight}};
-$("run").onchange=e=>{run=e.target.value;epId=null;ep=null;T.key=null;$("transcript").innerHTML="";loadRuns()};
+$("run").onchange=e=>{run=e.target.value;epId=null;ep=null;T.key=null;$("transcript").innerHTML="";refresh("runs",loadRuns)};
 $("play").onclick=()=>{if(timer){clearInterval(timer);timer=null;$("play").textContent="Play";return}
+  $("follow").checked=false;if(idx>=+$("slider").max)idx=0;show();
   $("play").textContent="Pause";timer=setInterval(()=>{if(idx>=+$("slider").max){clearInterval(timer);timer=null;$("play").textContent="Play";return}go(idx+1)},+$("speed").value)};
 document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"&&e.target.type!=="range")return;if(e.key==="ArrowLeft")go(idx-1);if(e.key==="ArrowRight")go(idx+1)});
 /* ---------- training metrics ---------- */
@@ -289,18 +315,18 @@ function lineChart(title,rows,keys){
 }
 async function loadMetrics(){
   if(!$("metrics").classList.contains("open")||!run)return;
-  const rows=await (await fetch(`/api/metrics/${run}`)).json();
+  const rows=await fetchJSON(`/api/metrics/${run}`);
   const last=rows[rows.length-1];
   $("metricsHead").textContent=last?`${run}: ${rows.length} training steps · weight version ${last.version} · ${last.episodes_total??"?"} episodes played · updated ${new Date(last.time*1000).toLocaleTimeString()}`:"no training steps yet";
   const grid=$("mgrid");grid.innerHTML="";for(const [t,keys] of CHARTS)grid.appendChild(lineChart(t,rows,keys));
 }
 $("metricsBtn").onclick=()=>{$("metrics").classList.toggle("open");$("metricsBtn").textContent=$("metrics").classList.contains("open")?"Episodes":"Training metrics";loadMetrics()};
-setInterval(loadMetrics,5000);
+setInterval(()=>refresh("metrics",loadMetrics),5000);
 const [hashRun,hashEp]=decodeURIComponent(location.hash.slice(1)).split("/");
 if(hashRun){run=hashRun;epId=hashEp||null}
-loadRuns().then(()=>epId&&!ep&&loadEpisode(true));
-setInterval(loadRuns,3000);
-setInterval(()=>{if(ep&&ep.meta.status==="running")loadEpisode(false)},1000);
+refresh("runs",async()=>{await loadRuns();if(epId&&!ep)await refresh("selection",()=>loadEpisode(true))});
+setInterval(()=>refresh("runs",loadRuns),3000);
+setInterval(()=>{if(ep&&ep.meta.status==="running")refresh("episode",()=>loadEpisode(false))},1500);
 </script>
 </body>
 </html>

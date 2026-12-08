@@ -23,6 +23,7 @@ import torch.nn.functional as F
 from fla.ops.gated_delta_rule import chunk_gated_delta_rule
 from safetensors import safe_open
 
+from .action_format import parse_action
 from .qwen35.kernels import gdn_decode, paged_attention
 from .qwen35.model import Qwen35, apply_rope
 from .qwen35.tokens import Chat, positions
@@ -69,6 +70,7 @@ class Turn:
     think: Detok = None
     reply: Detok = None
     pending_flush: int = 0
+    stop_on_action: bool = False
 
 
 @dataclass
@@ -541,6 +543,7 @@ class Engine:
             s.sampled.extend([False] * len(ids))
             s.turn = Turn(events=events, max_think=params["max_think"], max_reply=params["max_reply"],
                           temperature=params["temperature"], prompt_tokens=s.length,
+                          stop_on_action=params.get("stop_on_action", False),
                           think=Detok(self.tok), reply=Detok(self.tok))
             self._on_sample(s, x[j], lp[j], ti[j], tv[j])
 
@@ -576,6 +579,10 @@ class Engine:
                 t.closing, t.finish = True, "reply_cap"
             else:
                 t.reply.push(x)
+        if t.stop_on_action and t.phase == "reply" and not t.closing and t.reply.ids:
+            if parse_action(self.tok.decode(t.reply.ids, skip_special_tokens=False)) is not None:
+                t.feed += [(im_end, False)] + [(n, False) for n in nl]
+                t.closing, t.finish = True, "action_complete"
         t.pending_flush += 1
         if t.pending_flush >= 8 or t.closing:
             self._flush(t)

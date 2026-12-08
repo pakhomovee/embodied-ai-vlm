@@ -68,7 +68,7 @@ class Handler(BaseHTTPRequestHandler):
             live = read_meta(ep / "live.json") if meta.get("status") == "running" else None
             if live and steps and live["step"] < len(steps):
                 live = None
-            return self.send(json.dumps({"meta": meta, "steps": steps, "live": live}).encode())
+            return self.send(json.dumps({"meta": meta, "steps": steps, "live": live, "training": read_meta(root / m[1] / "status.json")}).encode())
         if m := re.fullmatch(rf"/frames/({NAME})/({NAME})/(\d{{6}}\.png)", path):
             frame = root / m[1] / m[2] / "frames" / m[3]
             return self.send(frame.read_bytes(), "image/png") if frame.is_file() else self.send_error(404)

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import tempfile
 import time
 from craftax_rl.block_replay import EpisodeReplay
+from craftax_rl.action_format import ACTION_INSTRUCTION
 import unittest
 
 from craftax_rl.block_credit import gae
@@ -72,7 +73,8 @@ class BlockCollectionTests(unittest.IsolatedAsyncioTestCase):
             async def close(self): pass
 
         async def records(*args): return []
-        namespace = dict(Path=Path, json=json, asyncio=asyncio, time=time, EpisodeReplay=EpisodeReplay, game=SimpleNamespace(Craftax=Env, stats=lambda s: {}, inventory=lambda s: {}, unlocked=lambda s: [], outcome=lambda *a: 'no visible effect'),
+        namespace = dict(Path=Path, json=json, asyncio=asyncio, time=time, ACTION_INSTRUCTION=ACTION_INSTRUCTION,
+                         replace=lambda p, **kw: SimpleNamespace(**(vars(p) | kw)), EpisodeReplay=EpisodeReplay, game=SimpleNamespace(Craftax=Env, stats=lambda s: {}, inventory=lambda s: {}, unlocked=lambda s: [], outcome=lambda *a: 'no visible effect'),
                          ModelClient=Client, parse_action=lambda a: a, split_reply=lambda a, b: ('', a, True),
                          user_turn=lambda text, png: {}, first_turn=lambda x: '', feedback=lambda *a: 'previous feedback', RULES='', wait_for_records=records,
                          PROFILES={'qwen3_5_engine': SimpleNamespace(tile_pixels=64, max_tokens=16, budget_penalty=-1, system_prefix='')})

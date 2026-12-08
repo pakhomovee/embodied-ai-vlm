@@ -14,6 +14,7 @@ class BlockViewerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d); run = root / 'block-test'; run.mkdir()
             replay = EpisodeReplay(run, 0, 0, 1, 'rules')
+            (run/'status.json').write_text(json.dumps(dict(phase='updating',version=1,time=1)))
             row = dict(episode_return=1., penalty=0., version=0, action='DO', valid=True,
                        reward=1., new_achievements=['COLLECT_WOOD'], thinking='', answer='{"action":"DO"}')
             replay.append(b'frame0', b'frame1', row, ['COLLECT_WOOD'], {}, {})
@@ -36,5 +37,6 @@ class BlockViewerTests(unittest.TestCase):
                     self.assertEqual(result['meta']['final_frame'], '000002.png')
                     self.assertEqual(get('/frames/block-test/'+episode+'/000002.png'), b'frame2')
                     self.assertIsNone(result['live'])
+                    self.assertEqual(result['training']['phase'], 'updating')
                 finally:
                     server.shutdown(); thread.join()

@@ -72,15 +72,22 @@ def run(args):
     actor = Trainer(args.model, args.device, lr=args.actor_lr, chunk_tokens=args.chunk_tokens)
     critic = ImageValue().to(args.device)
     critic_opt = torch.optim.Adam(critic.parameters(), lr=args.critic_lr)
+    if getattr(args, 'init_checkpoint', None):
+        state = actor.load_state(args.init_checkpoint)
+        critic.load_state_dict(state['critic'])
+        critic_opt.load_state_dict(state['critic_opt'])
+        del state
     publish(args, actor, root)
     command = [args.harness_python, '-m', 'craftax_rl.block_rollout', '--directory', str(root),
                '--endpoint', args.endpoint, '--envs', str(args.envs), '--horizon', str(args.horizon),
-               '--updates', str(args.updates), '--seed', str(args.seed)]
+               '--updates', str(args.updates), '--seed', str(args.seed),
+               '--reply-tokens', str(getattr(args, 'reply_tokens', 96))]
     process = subprocess.Popen(command, cwd=Path(__file__).resolve().parents[1])
     episodes_total = 0
     try:
         for block in range(args.updates):
             start = time.monotonic()
+            atomic_json(root / 'status.json', dict(phase='collecting', block=block, version=actor.version, time=time.time()))
             atomic_json(root / f'command-{block:06d}.json', dict(version=actor.version))
             ready = root / f'ready-{block:06d}.json'
             while not ready.exists():
@@ -89,6 +96,7 @@ def run(args):
                 if time.monotonic() - start > args.collection_timeout:
                     raise TimeoutError('block collection timed out; no optimizer update applied')
                 time.sleep(.2)
+            atomic_json(root / 'status.json', dict(phase='updating', block=block, version=actor.version, time=time.time()))
             batch = json.loads(ready.read_text())
             if batch['version'] != actor.version:
                 raise ValueError('stale block')
@@ -143,9 +151,12 @@ def run(args):
             with (root / 'metrics.jsonl').open('a') as f:
                 f.write(json.dumps(metric) + '\n')
             print(json.dumps(metric), flush=True)
+            if (root / 'STOP').exists():
+                break  # checkpoint and publication complete: safe stop requested
             if not args.keep_records:
                 shutil.rmtree(root / f'block-{block:06d}')
     finally:
+        atomic_json(root / 'status.json', dict(phase='stopped', version=actor.version, time=time.time()))
         if process.poll() is None:
             process.terminate()
             try:
@@ -165,6 +176,8 @@ def main():
     p.add_argument('--horizon', type=int, default=16)
     p.add_argument('--updates', type=int, default=100)
     p.add_argument('--seed', type=int, default=0)
+    p.add_argument('--reply-tokens', type=int, default=96)
+    p.add_argument('--init-checkpoint', help='restore actor/critic/optimizers into a NEW run with freshly reset games')
     p.add_argument('--gamma', type=float, default=.99)
     p.add_argument('--gae-lambda', type=float, default=.95)
     p.add_argument('--actor-lr', type=float, default=1e-6)
@@ -173,7 +186,7 @@ def main():
     p.add_argument('--collection-timeout', type=float, default=3600)
     p.add_argument('--keep-records', action='store_true')
     args = p.parse_args()
-    if min(args.envs, args.horizon, args.updates, args.collection_timeout, args.actor_lr, args.critic_lr) <= 0:
+    if min(args.envs, args.horizon, args.updates, args.collection_timeout, args.actor_lr, args.critic_lr, args.reply_tokens) <= 0:
         p.error('counts, timeout and learning rates must be positive')
     if not (0 <= args.gamma <= 1 and 0 <= args.gae_lambda <= 1):
         p.error('gamma and GAE lambda must be in [0, 1]')
