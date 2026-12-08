@@ -248,7 +248,6 @@ async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps
                 or png != (source_dir / "frames" / observed["frame"]).read_bytes()
                 or scene["target"] in game.unlocked(state)):
             raise ValueError("scene state differs from the archived start")
-    messages = [{"role": "system", "content": system}, user_turn(user_text, png)]
     total, penalties, shaping_total, step, prompt_estimate, end = 0.0, 0.0, 0.0, 0, 0, None
     invalid_total = no_effect_total = rl_total = 0.0
     try:
@@ -258,6 +257,10 @@ async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps
             response.raise_for_status()
             history_rounds = response.json()["history_rounds"]
             rec.meta["history_rounds"] = history_rounds
+            instruction = f"In this scene, try to {curriculum.GOAL_PHRASES[scene['target']]}."
+            user_text += "\n\n" + instruction
+            rec.meta["scene_instruction"] = instruction
+        messages = [{"role": "system", "content": system}, user_turn(user_text, png)]
         while True:
             if max_steps is not None and step >= max_steps:
                 end = "max_steps"

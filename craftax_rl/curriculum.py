@@ -10,6 +10,32 @@ from pathlib import Path
 DEFAULTS = dict(fresh=0.5, distance_weights=[0.5, 0.3, 0.2], gamma=0.97, region_size=1, target_weights={})
 
 
+GOAL_PHRASES = {
+    "COLLECT_WOOD": "collect wood",
+    "COLLECT_SAPLING": "collect a sapling",
+    "COLLECT_DRINK": "get a drink of water",
+    "EAT_COW": "eat a cow",
+    "DEFEAT_ZOMBIE": "defeat a zombie",
+    "DEFEAT_SKELETON": "defeat a skeleton",
+    "WAKE_UP": "wake up",
+    "PLACE_TABLE": "place a crafting table",
+    "PLACE_PLANT": "plant a sapling",
+    "MAKE_WOOD_PICKAXE": "craft a wooden pickaxe",
+    "MAKE_WOOD_SWORD": "craft a wooden sword",
+    "EAT_PLANT": "eat a ripe plant",
+    "COLLECT_STONE": "collect stone",
+    "COLLECT_COAL": "collect coal",
+    "PLACE_STONE": "place a stone block",
+    "PLACE_FURNACE": "place a furnace",
+    "MAKE_STONE_PICKAXE": "craft a stone pickaxe",
+    "MAKE_STONE_SWORD": "craft a stone sword",
+    "COLLECT_IRON": "collect iron",
+    "MAKE_IRON_PICKAXE": "craft an iron pickaxe",
+    "MAKE_IRON_SWORD": "craft an iron sword",
+    "COLLECT_DIAMOND": "collect a diamond",
+}
+
+
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(f".{os.getpid()}.tmp")

@@ -42,6 +42,7 @@ class Scripted:
 
 
 async def test(source):
+    assert set(cur.GOAL_PHRASES) == set(ACHIEVEMENTS)
     meta = json.loads((source / "meta.json").read_text())
     rows = cur.read_rows(source)
     goal = "MAKE_WOOD_PICKAXE"
@@ -78,6 +79,14 @@ async def test(source):
             assert m["end_reason"] == reason, (reason,m["end_reason"])
             assert flags == [False]*(len(actions)-1)+[True]
             records = cur.read_rows(run/gid)
+            if scene:
+                instruction = "In this scene, try to craft a wooden pickaxe."
+                assert m["scene_instruction"] == instruction
+                assert records[0]["user_text"] == rows[scene["step"]]["user_text"] + "\n\n" + instruction
+                assert all(instruction not in r["user_text"] for r in records[1:])
+            else:
+                assert "scene_instruction" not in m
+                assert all("In this scene, try to " not in r["user_text"] for r in records)
             assert len(actions) == len(records)
             for record in records:
                 assert math.isclose(sum(record["parts"].values()), record["rl_reward"])
