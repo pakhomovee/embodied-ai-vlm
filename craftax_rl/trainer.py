@@ -95,7 +95,12 @@ class Trainer:
         samp_logp = rec["logp"].to(dev)
         topk_ids = rec["topk_ids"].to(dev).long()
         topk_logp = rec["topk_logp"].to(dev)
-        adv_t = torch.tensor(float(adv), device=dev)
+        if isinstance(adv, list):
+            from .credit import sampled_advantages
+            values = sampled_advantages(rec["round_start"].tolist(), idx_all.tolist(), adv)
+            adv_t = torch.tensor(values, device=dev, dtype=torch.float32)
+        else:
+            adv_t = torch.full((len(idx_all),), float(adv), device=dev)
         carry = Carry()
         st = dict(tokens=0, sampled=0, entropy=0.0, logp_diff=0.0, loss=0.0, rounds=len(rec["forced"]))
         lp_all = []
@@ -119,7 +124,7 @@ class Trainer:
                 for s0 in range(lo, hi, self.slice_tokens):
                     s1 = min(hi, s0 + self.slice_tokens)
                     pos = idx_all[s0:s1] - 1 - a
-                    args = (hidden[pos], targets_all[s0:s1], samp_logp[s0:s1], topk_ids[s0:s1], topk_logp[s0:s1], adv_t)
+                    args = (hidden[pos], targets_all[s0:s1], samp_logp[s0:s1], topk_ids[s0:s1], topk_logp[s0:s1], adv_t[s0:s1])
                     if backward:
                         loss, ent, diff, lpy = checkpoint(token_terms, m, *args, use_reentrant=False)
                     else:

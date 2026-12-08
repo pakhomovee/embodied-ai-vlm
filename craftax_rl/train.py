@@ -24,6 +24,7 @@ import torch.distributed as dist
 import torch.multiprocessing as mp
 
 from .trainer import Trainer, group_advantages
+from .credit import turn_advantages
 
 
 def load_meta(d):
@@ -68,18 +69,35 @@ def plan_step(args, trainer, run_dir):
     if len(ready) < args.groups_per_step:
         return None
     chosen = ready[:args.groups_per_step]
-    work, info = [], dict(groups=len(chosen), kept_groups=0, dropped_filter=0, dropped_stale=0, metas=[], staleness=[])
+    work, info = [], dict(groups=len(chosen), kept_groups=0, eligible_episodes=0, dropped_filter=0, dropped_stale=0, metas=[], staleness=[])
     for f in chosen:
         g = json.loads(f.read_text())
         metas = [load_meta(d) for d in g["dirs"]]
         info["metas"] += [m for m in metas if m]
         stale = trainer.version - g["version_start"]
         dest = "done"
-        if stale > args.max_staleness:
+        mixed = False
+        if args.credit == "turn":
+            # Version_start alone misses weight changes during a long episode.
+            for directory in g["dirs"]:
+                record = torch.load(Path(directory) / "rollout.pt", map_location="cpu", weights_only=False)
+                versions = record["versions"]
+                mixed |= not bool(versions.numel()) or bool((versions != trainer.version).any())
+        if stale > args.max_staleness or mixed:
             info["dropped_stale"] += 1
             dest = "stale"
         else:
-            advs = group_advantages(g["returns"])
+            info["eligible_episodes"] += len(g["dirs"])
+            if args.credit == "turn":
+                rewards = []
+                for directory in g["dirs"]:
+                    rows = [json.loads(line) for line in (Path(directory) / "steps.jsonl").read_text().splitlines()]
+                    rewards.append([row["reward"] + row.get("penalty", 0.0) for row in rows])
+                advs = turn_advantages(rewards, args.gamma)
+                if not any(a != 0 for episode in advs for a in episode):
+                    advs = None
+            else:
+                advs = group_advantages(g["returns"])
             if advs is None:
                 info["dropped_filter"] += 1
                 dest = "filtered"
@@ -168,7 +186,9 @@ def worker(rank, world, args):
         n_local = torch.tensor([sum(int(r["sampled"].sum()) for r in recs.values())], device=f"cuda:{gpu}")
         t_load = time.time() - t0
         dist.all_reduce(n_local)
-        norm = max(1, int(n_local))
+        # Turn REINFORCE sums token log probabilities and averages trajectories.
+        # Token-count normalization would change the objective with reply length.
+        norm = max(1, info["eligible_episodes"] if args.credit == "turn" else int(n_local))
         t_wait = time.time() - t0 - t_load
         sums = torch.zeros(7, device=f"cuda:{gpu}", dtype=torch.float64)  # see the unpacking below
         for w in mine:
@@ -208,7 +228,7 @@ def worker(rank, world, args):
             tokens, sampled, entropy, diff, loss, trained_rounds, skipped = sums.tolist()
             episodes_total += len(metas)
             rounds = sum(m["steps"] for m in metas) or 1
-            row = dict(step=trainer.version, version=trainer.version, time=nowt, step_seconds=nowt - last_time,
+            row = dict(credit=args.credit, gamma=args.gamma, step=trainer.version, version=trainer.version, time=nowt, step_seconds=nowt - last_time,
                        train_seconds=train_time, groups=info["groups"], kept_groups=info["kept_groups"],
                        dropped_filter=info["dropped_filter"], dropped_stale=info["dropped_stale"],
                        episodes=len(metas), episodes_total=episodes_total,
@@ -219,6 +239,9 @@ def worker(rank, world, args):
                        length_mean=statistics.mean(m["steps"] for m in metas) if metas else None,
                        length_max=max(m["steps"] for m in metas) if metas else None,
                        forced_rate=-sum(m.get("penalty_total", 0.0) for m in metas) / rounds,
+                       invalid_action_rate=(sum(m["invalid_actions"] for m in metas) / rounds
+                                            if metas and all("invalid_actions" in m for m in metas) else None),
+                       invalid_loop_episodes=sum(m.get("end_reason") == "invalid_reply_loop" for m in metas),
                        think_tokens_mean=sampled / max(1, trained_rounds), skipped_oom=skipped,
                        loss=loss, grad_norm=grad_norm, logp_diff=diff / max(1, sampled), entropy=entropy / max(1, sampled),
                        train_tokens=tokens, train_tok_s=tokens / max(1e-6, train_time),
@@ -237,11 +260,13 @@ def worker(rank, world, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--run", required=True)
+    parser.add_argument("--credit", choices=("episode", "turn"), default="episode")
+    parser.add_argument("--gamma", type=float, default=1.0)
     parser.add_argument("--gpus", default="3", help="trainer GPUs, comma-separated")
     parser.add_argument("--endpoints", required=True)
     parser.add_argument("--model", default="/data/models/Qwen3.5-0.8B")
     parser.add_argument("--groups-per-step", type=int, default=8)
-    parser.add_argument("--max-staleness", type=int, default=4)
+    parser.add_argument("--max-staleness", type=int, default=None)
     parser.add_argument("--lr", type=float, default=1e-6)
     parser.add_argument("--chunk-tokens", type=int, default=16384)
     parser.add_argument("--save-every", type=int, default=5)
@@ -251,6 +276,25 @@ def main():
     parser.add_argument("--weights-dir", default="/dev/shm/craftax_rl")
     parser.add_argument("--port", type=int, default=29511)
     args = parser.parse_args()
+    if not 0 <= args.gamma <= 1:
+        parser.error("--gamma must be between zero and one")
+    if args.max_staleness is None:
+        args.max_staleness = 0 if args.credit == "turn" else 4
+    if args.credit == "turn" and args.max_staleness != 0:
+        parser.error("turn REINFORCE requires --max-staleness 0")
+    # Bind an objective to a run before workers start; legacy runs are episode mode.
+    run_dir = Path(args.out) / args.run
+    config = run_dir / "objective.json"
+    objective = dict(credit=args.credit, gamma=args.gamma)
+    if config.exists():
+        if json.loads(config.read_text()) != objective:
+            parser.error("objective differs from this run; use a new --run")
+    else:
+        if args.credit != "episode" and (run_dir.exists() and any(run_dir.iterdir()) or
+                (Path(args.checkpoints) / args.run / "latest.pt").exists()):
+            parser.error("turn credit requires a fresh run")
+        run_dir.mkdir(parents=True, exist_ok=True)
+        config.write_text(json.dumps(objective, indent=2) + "\n")
     world = len(args.gpus.split(","))
     mp.spawn(worker, args=(world, args), nprocs=world, join=True)
 

@@ -4,6 +4,15 @@ Handoff notes for the next agent (written 2026-12-07). Read [`PLAN.md`](PLAN.md)
 user's decisions. This file describes what was actually built, how to run and check it, the state of the live run,
 and the open issues.
 
+## Alternative RL options (2026-12-08)
+
+The user authorized two additional experiments after the original design below:
+
+- [Short-block A2C with a learned critic and GAE](BLOCK_RL.md): updates before episodes finish, then continues the same games.
+- [Per-turn reward-to-go credit and verification trace](RL_VERIFICATION.md): retains completed-episode collection with finer credit assignment.
+
+These are explicit alternatives; the original GRPO defaults remain available. CPU verification is documented in the trace; GPU smoke tests and learning comparisons are still pending.
+
 ## 1. Goal and the user's decisions
 
 Train a vision-language model to play Craftax-Classic with GRPO, following the PEAR paper's recipe. Decisions that

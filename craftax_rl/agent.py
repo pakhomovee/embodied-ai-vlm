@@ -8,6 +8,7 @@ from pathlib import Path
 import httpx
 
 from . import env as game
+from .credit import InvalidReplyLoop
 from .prompts import RULES, feedback, first_turn
 
 JSON_OBJECT = re.compile(r"\{[^{}]*\}")
@@ -162,17 +163,19 @@ class ContextFull(Exception):
     pass
 
 
-async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps=None, compact=None, meta=None):
+async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps=None, compact=None, meta=None, invalid_loop_limit=0):
     """Play until death, the step cap, or a full context that `compact` cannot shrink.
 
     `meta` adds fields to meta.json (the RL loop records the group and the weight version here).
     """
+    loop_guard = InvalidReplyLoop(invalid_loop_limit)
     p = client.profile
     system = (p.system_prefix + "\n\n" + RULES).strip()
     key, state = craftax.reset(seed)
     rec = Recorder(directory, dict(seed=seed, rollout=rollout, model=client.model, profile=vars(p) | {"extra_body": p.extra_body},
                                    system=system, status="running", started=time.time(), steps=0, episode_return=0.0,
-                                   penalty_total=0.0, rl_return=0.0, achievements=[], end_reason=None, **(meta or {})))
+                                   penalty_total=0.0, rl_return=0.0, invalid_actions=0, forced_turns=0,
+                                   invalid_loop_limit=invalid_loop_limit, achievements=[], end_reason=None, **(meta or {})))
     session = str(Path(directory).resolve())
     png = craftax.png(state)
     user_text = first_turn(p.image_stream)
@@ -214,6 +217,7 @@ async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps
             thinking, answer, finished = split_reply(message.get("content"), message.get("reasoning_content"))
             action = parse_action(answer)
             valid = action is not None
+            invalid_loop = loop_guard.update(answer, valid)
             action = action or "NOOP"
             usage = dict(reply.get("usage") or {})
             if usage.get("prompt_tokens") is None:
@@ -238,7 +242,7 @@ async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps
             result = game.outcome(action, before, state)
             rec.step(dict(step=step, frame=frame, user_text=user_text, thinking=thinking, answer=answer,
                           thinking_finished=finished, finish_reason=choice.get("finish_reason"), context_reply=kept,
-                          action=action, valid=valid,
+                          action=action, valid=valid, invalid_loop=invalid_loop,
                           result=result, reward=reward, episode_return=total, new_achievements=new,
                           budget_forced=forced, penalty=penalty,
                           stats=game.stats(before), inventory=game.inventory(before), timestep=int(before.timestep),
@@ -248,9 +252,14 @@ async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps
             png = craftax.png(state)
             rec.meta.update(steps=step, episode_return=total, penalty_total=penalties, rl_return=total + penalties,
                             achievements=game.unlocked(state))
+            rec.meta["invalid_actions"] += int(not valid)
+            rec.meta["forced_turns"] += int(forced)
             rec.save_meta()
             if done:
                 end = "died" if int(state.player_health) <= 0 else "time_limit"
+                break
+            if invalid_loop:
+                end = "invalid_reply_loop"
                 break
             user_text = feedback(step, action, valid, result, reward, new, len(game.unlocked(state)), p.image_stream)
             messages.append(user_turn(user_text, png))

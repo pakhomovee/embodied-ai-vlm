@@ -64,6 +64,7 @@ async def main(args):
         directory = run_dir / f"g{gid:06d}-r{i}"
         try:
             return await play_episode(clients[e], craftax, seed, directory, rollout=i, max_steps=args.max_steps,
+                                      invalid_loop_limit=args.invalid_loop_limit,
                                       meta=dict(group=gid, version_start=v0, endpoint=endpoints[e]))
         finally:
             load[e] -= 1
@@ -119,6 +120,7 @@ async def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--run", required=True)
+    parser.add_argument("--invalid-loop-limit", type=int, default=0, help="terminal cutoff for identical invalid replies; 0 disables")
     parser.add_argument("--endpoints", required=True, help="comma-separated engine URLs (…/v1)")
     parser.add_argument("--model", default="qwen3.5-0.8b-engine")
     parser.add_argument("--profile", default="qwen3_5_engine")
