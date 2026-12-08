@@ -1,5 +1,34 @@
 # Replacement server: block A2C run (2026-12-08)
 
+## Current run and GUI/output fixes
+
+The active run is now **`block-a2c-002`**, from `/data/craftax-a2c-v2`, runtime commit **`fee09eb`**. The older `block-a2c-001` trainer was stopped and its checkpoint preserved. Actor, critic and optimizer state were restored at version 35 into fresh games (seed 1000). Old replays remain accessible.
+
+Changes verified with 28 Python tests on laptop and server, plus a JavaScript test of the production Play handler:
+
+- Play at the newest step restarts replay from the beginning and leaves Live mode.
+- The viewer labels collecting versus training-update pauses; active turns stream thinking/reply progress.
+- Polling has timeouts, retry feedback, overlapping-request protection and protection against stale episode responses.
+- The block policy now has a 96-token reply budget, an explicit single-object instruction, and engine-side stopping at the first complete legal action. Injected closing tokens remain excluded from the RL loss; no arbitrary replacement action is invented.
+- `--init-checkpoint` restores actor/critic/optimizers into a fresh run, not exact live environments. Creating a `STOP` file in the new run directory requests a stop after the next completed checkpoint/publication.
+
+First updated block: 62/64 valid actions; 78.55 seconds total. Across the first 256 actions, 252 were valid (98.4%), 252 ended with `action_complete`, four malformed/empty replies ended with `stop`, and none hit the reply cap. This is an observed output-format improvement, not a matched-seed gameplay evaluation or a guarantee of perfect actions.
+
+Current command (already running; do not duplicate):
+
+```sh
+cd /data/craftax-a2c-v2
+TRITON_DEFAULT_FP_FUSION=1 /data/envs/rl/bin/python -m craftax_rl.block_train \
+  --directory /data/craftax-a2c/runs/block-a2c-002 \
+  --endpoint http://127.0.0.1:8102/v1 --device cuda:1 \
+  --envs 8 --horizon 8 --updates 100 --seed 1000 --reply-tokens 96 \
+  --init-checkpoint /data/craftax-a2c/runs/block-a2c-001/checkpoint.pt
+```
+
+Logs: `/data/logs/a2c-v2-train.log`, `a2c-v2-engine.log`, `a2c-v2-viewer.log`. Metrics/checkpoints/replays: `/data/craftax-a2c/runs/block-a2c-002/`. Tmux names and viewer port remain the same. Refresh the browser and select `block-a2c-002`.
+
+## Earlier deployment record
+
 Server: `ubuntu@36.103.203.88`. Checkout: `/data/craftax-a2c`, branch `codex/grpo-training`, runtime code commit `75c3862`.
 
 The server reboot had already stopped the old GRPO processes: no tmux sessions or Craftax processes were running and all GPUs were idle. Its checkpoint remains untouched at `/data/craftax-rl/checkpoints/rl-001/latest.pt` (9.6 GB, update 20). The new deployment is separate.

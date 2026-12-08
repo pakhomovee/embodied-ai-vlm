@@ -115,7 +115,7 @@ The old `scripts/launch_rl.sh` forwards this via `ROLLOUT_ARGS="--invalid-loop-l
 | Checkpoint | `checkpoints/<run>/latest.pt` with commands above | `<directory>/checkpoint.pt` |
 | Episode or transition records | `runs/<run>/g*-r*/` (subject to pruning) | `<directory>/block-*/` when `--keep-records` is set |
 | Cutoff evidence | `meta.json`: `end_reason=invalid_reply_loop`, `invalid_loop_limit`; metrics: `invalid_loop_episodes` | Not implemented |
-| Resume | Existing periodic-checkpoint recovery; inspect claimed groups before restarting (README recovery notes) | No live-game resume implemented; fresh run required |
+| Resume | Existing periodic-checkpoint recovery; inspect claimed groups before restarting (README recovery notes) | Fresh run required; `--init-checkpoint` restores learned parameters/optimizers, not game states |
 | Viewer | Existing episode viewer format | Continuous `episode-*-lane-*` replays in the existing viewer; independent of block pruning |
 
 Block training exits after `--updates`; it cleans up its collector but leaves the separately started engine running. Stop that private engine in its own terminal when finished. Interrupting a block run preserves the last checkpoint but cannot resume the exact live environments. Avoid stopping an episode trainer mid-update; checkpoint and claimed-group recovery are not transactional.

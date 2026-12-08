@@ -48,3 +48,9 @@ These checks do not establish CUDA kernel compatibility, end-to-end server throu
 ## Episode replays
 
 The collector also writes `episode-<episode>-lane-<lane>/meta.json`, `steps.jsonl`, and `frames/` in the run directory. These span block boundaries and are never deleted with disposable training blocks. Run the existing viewer with `--runs runs --port 8770` and select the block run; use Play to replay saved actions. The current frame and previous feedback, thoughts, reply, reward and model version are retained. Completed or interrupted collections have a final frame and explicit end reason. Replay data is not a serialized environment checkpoint. Block timing, critic loss and invalid-action metrics are available in Training metrics.
+
+## Reply format and controlled restart
+
+Block collection defaults to `--reply-tokens 96` and asks for one legal action JSON object. Its engine request enables `stop_on_action`, stopping once the model has produced a complete legal action. This is an output stopping rule, not constrained logits or an expert action override. Other profiles keep their existing defaults. Invalid replies remain recorded and may still occur.
+
+For a fresh run using saved learned parameters, supply `--init-checkpoint /absolute/path/checkpoint.pt`; actor, critic and both optimizers are loaded, then published to a fresh private engine. Environment states and old games are not restored. To stop at a checkpoint boundary, create `<directory>/STOP`; the trainer stops after saving and publishing the current update. Replay data stays available.
