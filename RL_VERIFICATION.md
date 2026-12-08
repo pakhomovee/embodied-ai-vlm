@@ -1,5 +1,7 @@
 # Turn credit experiment and action trace — 2026-12-08
 
+**Later deployment update:** [SERVER_RUN.md](SERVER_RUN.md) records successful replacement-server tests, GPU smoke and the first full-size block update. The SSH failures below refer to the earlier attempt.
+
 See [the team handoff guide](HANDOFF_START_HERE.md) for complete startup commands and option scopes.
 
 This is an opt-in turn-level REINFORCE experiment, not a claim of improved game success or a new PPO implementation. The existing episode-GRPO mode remains the default.

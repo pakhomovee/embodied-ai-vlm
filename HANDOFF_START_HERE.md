@@ -2,7 +2,7 @@
 
 Updated 2026-12-08. Branch: **`codex/grpo-training`**. Implementation commit: `37f7711`; use the latest branch for this guide.
 
-**Status:** code and 25 CPU tests are verified and pushed. The new alternatives have NOT completed a full VLM GPU smoke test or a learning benchmark. SSH disconnected during attempted staging. The previously running baseline was not replaced. This is ready for code review and controlled GPU validation, not a claim of a successful trained agent.
+**Current deployment:** see [SERVER_RUN.md](SERVER_RUN.md). The replacement server passed all 26 tests and the two-block VLM GPU smoke test. Continuous episode replays are integrated. Learning quality and full-run throughput still need measurement. Earlier SSH/staging limitations in the historical trace no longer describe the current deployment.
 
 ## 1. Get an isolated checkout
 

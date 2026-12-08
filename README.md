@@ -1,5 +1,7 @@
 # craftax-rl: GRPO training of Qwen3.5-0.8B on Craftax-Classic
 
+**Live deployment:** [replacement server, verified GPU smoke and replay access](SERVER_RUN.md).
+
 **Taking over? Start with [the team handoff guide](HANDOFF_START_HERE.md)** for complete launch commands, option defaults, cutoff controls and outstanding GPU validation. Older server/run notes below are historical.
 
 Handoff notes for the next agent (written 2026-12-07). Read [`PLAN.md`](PLAN.md) first: it holds the design and the

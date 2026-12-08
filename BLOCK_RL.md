@@ -43,7 +43,7 @@ After the two-block GPU smoke test succeeds, a new run can use `--envs 8 --horiz
 
 `tests/test_block_rl.py` tests numerical GAE cases, terminal masking across resets, and the production collector's actual pause/resume control flow with deterministic fake environment/model dependencies. That test verifies the first block is ready while its game is still alive, no extra game steps occur while waiting for the trainer, and the second block resumes at the next step of the same game. A PyTorch CPU test checks that the production CNN critic takes finite gradients and reduces error on detached value targets.
 
-These checks do not establish CUDA kernel compatibility, end-to-end server throughput or improved gameplay. The full VLM two-block GPU smoke and matched held-out evaluation remain required before calling this alternative a successful training run. For a fair learning comparison, match reactive policy context and initial weights; comparing this directly against the long-context GRPO run also changes policy memory.
+These checks do not establish CUDA kernel compatibility, end-to-end server throughput or improved gameplay. The full VLM two-block GPU smoke subsequently passed on the replacement server; see [SERVER_RUN.md](SERVER_RUN.md). Matched held-out evaluation remains required before claiming better gameplay. For a fair learning comparison, match reactive policy context and initial weights; comparing this directly against the long-context GRPO run also changes policy memory.
 
 ## Episode replays
 
