@@ -26,6 +26,10 @@ svg{display:block;width:100%;height:90px}.muted{color:var(--muted)}.good{color:v
 /* conversation */
 .convo{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:0}
 .convo-head{padding:10px 12px;border-bottom:1px solid var(--line);flex:none}
+#scoreEvidence{margin-top:5px;font-size:13px}
+#scoreEvidence summary{cursor:pointer}
+#claimEvidence{max-height:24vh;overflow:auto}
+#claimEvidence p{margin:6px 0}
 .convo-head .line{font-size:13px;margin-top:4px}
 #transcript{overflow:auto;padding:12px;flex:1;min-height:0}
 .msg{border-left:3px solid var(--line);background:#161b21;border-radius:0 8px 8px 0;padding:8px 10px;margin:0 0 10px}
@@ -52,6 +56,7 @@ details.think pre{padding:6px 8px;max-height:420px;overflow:auto;color:#c3cbd4}
 #metrics.open{display:block}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px}
 .mchart svg{height:150px}.mchart .now{font-size:12px;color:var(--muted);margin-top:4px}
+.mchart.wide{grid-column:span 2}.mchart.wide svg{height:220px}.mchart .cap{font-size:12px;color:var(--muted);margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -78,7 +83,7 @@ details.think pre{padding:6px 8px;max-height:420px;overflow:auto;color:#c3cbd4}
     <div class="panel"><h2>Achievements by this step</h2><div class="chips" id="achievements"></div></div>
   </div>
   <div class="convo">
-    <div class="convo-head"><h2 style="margin:0">Context, in order</h2><div class="line" id="summary"></div></div>
+    <div class="convo-head"><h2 style="margin:0">Context, in order</h2><div class="line" id="summary"></div><div class="line" id="deepseekScore"></div><details id="scoreEvidence" hidden><summary>Why this score?</summary><div id="claimEvidence"></div></details></div>
     <div id="transcript"></div>
   </div>
 </div>
@@ -108,7 +113,7 @@ function renderEpisodes(){
   if(!r)return;
   for(const e of r.episodes){
     const tr=el("tr","ep"+(e.id===epId?" sel":""));
-    for(const v of [e.id,e.steps,fmt(e.episode_return),(e.achievements||[]).length,e.status==="running"?"running":(e.end_reason||"")])tr.appendChild(el("td",null,v));
+    for(const v of [e.scene ? e.id+" · "+e.scene.target : e.id,e.steps,fmt(e.episode_return),(e.achievements||[]).length,e.status==="running"?"running":(e.end_reason||"")])tr.appendChild(el("td",null,v));
     tr.onclick=()=>{epId=e.id;idx=0;$("follow").checked=true;history.replaceState(null,"",`#${run}/${epId}`);loadEpisode(true)};body.appendChild(tr);
   }
 }
@@ -120,7 +125,9 @@ async function loadEpisode(reset){
   if(reset)idx=0;
   if($("follow").checked)idx=Math.max(0,total()-1);
   idx=Math.min(idx,Math.max(0,total()-1));
-  $("status").textContent=`${ep.meta.model} · seed ${ep.meta.seed} · ${ep.meta.status}${ep.meta.end_reason?" ("+ep.meta.end_reason+")":""}`;
+  const scene=ep.meta.scene;
+  const start=scene ? `Practice · ${scene.target} · from ${scene.source} step ${scene.step} · ` : "";
+  $("status").textContent=`${start}${ep.meta.model} · seed ${ep.meta.seed} · ${ep.meta.status}${ep.meta.end_reason?" ("+ep.meta.end_reason+")":""}`;
   renderEpisodes();drawCurve();syncTranscript();show();
 }
 
@@ -157,6 +164,7 @@ function fillAssistant(a,s,keepThinking){
   a.info.textContent=`step ${s.step} · ${s.completion_tokens??"?"} output tokens · ${s.latency_s}s`;
   if(s.budget_forced)a.info.appendChild(el("span","forced",` · thinking hit the cap, </think> inserted · penalty ${fmt(s.penalty)}`));
   a.sum.textContent=`thinking · ${s.thinking_finished?"":"cut off at the token limit · "}${keepThinking?"kept in context":"not kept in later turns' context"}`;
+  if(s.reasoning_prefill)a.det.insertBefore(el("p","muted","Supplied reasoning prefix · "+s.reasoning_prefill),a.pre);
   a.pre.textContent=s.thinking||"(no thinking text)";
   const reply=s.answer??s.context_reply;
   a.label.textContent="reply (after </think>)"+(s.valid?"":" · no valid action, NOOP was taken");
@@ -185,6 +193,7 @@ function syncTranscript(){
   if(ep.live){
     const L=ep.live,u=userBlock(L.step,L.user_text,L.frame),a=assistantBlock(L.step),p=splitLive(L);
     a.info.textContent=`step ${L.step} · replying now · ${L.tokens} tokens · ${Math.round(Date.now()/1000-L.started)}s`;
+    if(L.reasoning_prefill)a.det.insertBefore(el("p","muted","Supplied reasoning prefix · "+L.reasoning_prefill),a.pre);
     a.sum.textContent=p.done?"thinking (finished)":"thinking (live)";a.det.open=true;a.pre.textContent=p.thinking||"(waiting for the first tokens)";
     a.label.textContent="reply";a.reply.textContent=p.answer||"(not written yet)";
     box.append(u,a.m);T.live={u,a};requestAnimationFrame(()=>{a.pre.scrollTop=a.pre.scrollHeight});
@@ -216,10 +225,45 @@ function renderState(stats,inv,have,fresh){
   const invEl=$("inventory");invEl.innerHTML="";for(const [k,v] of Object.entries(inv||{}))if(v)invEl.appendChild(chip(`${k} ${v}`,"on"));
   const achEl=$("achievements");achEl.innerHTML="";for(const a of ACH)achEl.appendChild(chip(a.toLowerCase(),fresh.has(a)?"new":have.has(a)?"on":""));
 }
+function renderScoreEvidence(score){
+  const box=$("claimEvidence");
+  box.replaceChildren();
+  if(score.bonus_reason)box.appendChild(el("p",null,`Bonus rule · ${score.bonus_reason}`));
+  const claims=score.claims||[];
+  if(!claims.length)box.appendChild(el("p",null,"No claim evidence recorded for this step."));
+  const relevant=c=>c.verdict==="contradicted"||c.new_for_bonus;
+  for(const c of [...claims].sort((a,b)=>Number(relevant(b))-Number(relevant(a)))){
+    const row=el("p");
+    const label=c.verdict==="contradicted" ? "Contradicted" :
+      c.new_for_bonus ? "Supported · newly observed" : c.verdict==="supported" ? "Supported" : "Unscored claim";
+    row.appendChild(el("strong",null,label));
+    if(c.quote)row.appendChild(document.createTextNode(` · “${c.quote}”`));
+    if(c.evidence)row.appendChild(el("div","muted",c.evidence));
+    box.appendChild(row);
+  }
+}
 function show(){
   if(!ep)return;
   $("slider").value=idx;
   const n=ep.steps.length,s=ep.steps[idx],live=ep.live&&idx===n;
+  const selected=s||ep.steps[n-1], score=selected?.deepseek;
+  const evidenceBox=$("scoreEvidence");
+  evidenceBox.hidden=!score;
+  if(score && evidenceBox.open)renderScoreEvidence(score);
+  evidenceBox.ontoggle=()=>{
+    if(evidenceBox.open && score)renderScoreEvidence(score);
+  };
+  const panel=$("deepseekScore");
+  panel.hidden=ep.meta.annotate==null;
+  if(ep.meta.annotate){
+    const prefix=selected ? `Step ${selected.step} · DeepSeek` : "DeepSeek";
+    const signed=v=>(v>0?"+":"")+fmt(v);
+    panel.textContent=score
+      ? `${prefix} bonus ${signed(score.bonus)} · penalty ${signed(score.penalty)} · net ${signed(score.thinking)}`
+      : `${prefix} · no score recorded yet`;
+  }else if(!panel.hidden){
+    panel.textContent="DeepSeek · game not selected for scoring";
+  }
   const have=new Set();for(const st of ep.steps.slice(0,Math.min(idx+1,n)))for(const a of st.new_achievements)have.add(a);
   if(live){
     const L=ep.live;$("frame").src=`/frames/${run}/${epId}/${L.frame}`;
@@ -256,20 +300,33 @@ $("play").onclick=()=>{if(timer){clearInterval(timer);timer=null;$("play").textC
 document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"&&e.target.type!=="range")return;if(e.key==="ArrowLeft")go(idx-1);if(e.key==="ArrowRight")go(idx+1)});
 /* ---------- training metrics ---------- */
 const CHARTS=[
+  // Streaming runs: averages over the rounds trained in each step.
+  ["Average RL reward per round (Craftax + shaping + penalties)",["rl_reward_per_round"]],
+  ["Average Craftax reward per round",["reward_per_round"]],
   ["Return per episode (Craftax reward + budget penalties)",["return_mean","return_max"]],
   ["Craftax return per episode",["env_return_mean"]],
   ["Achievements per episode",["achievements_mean"]],
   ["Episode length (steps)",["length_mean","length_max"]],
   ["Budget-forced turns (fraction)",["forced_rate"]],
   ["Generated tokens per turn (thinking + reply)",["think_tokens_mean"]],
-  ["Loss",["loss"]],["Gradient norm",["grad_norm"]],
-  ["Sampler vs trainer |log-prob diff| (mismatch)",["logp_diff"]],["Entropy per generated token",["entropy"]],
+  ["Loss (last pass, first pass)",["loss","loss_first"]],["Gradient norm (last pass, first pass)",["grad_norm","grad_norm_first"]],
+  ["Sampler vs trainer |log-prob diff| (last pass, first pass)",["logp_diff","logp_diff_first"]],["Entropy per generated token",["entropy"]],
   ["Groups used / dropped",["kept_groups","dropped_filter","dropped_stale"]],
   ["Weight versions behind (staleness)",["staleness_mean","staleness_max"]],
   ["Trainer tokens/s",["train_tok_s"]],["Rollout generated tokens/s",["rollout_tok_s"]],
   ["Seconds per training step",["step_seconds"]],
+  // Streaming runs (train_vl): per-round reward by part, rates, time and memory.
+  ["RL reward per round, by part",["rl_reward_per_round","reward_per_round","shaping_per_round","penalty_per_round",
+    "invalid_penalty_per_round","no_effect_penalty_per_round","thinking_per_round"]],
+  ["DeepSeek thinking reward (annotated rounds only) and annotated blocks",["thinking_per_annotated_round",
+    "annotated_blocks"]],
+  ["Per-round rates",["invalid_rate","no_effect_rate","noop_rate","forced_rate","nonzero_rounds"]],
+  ["Achievements unlocked per step",["achievements"]],
+  ["Blocks and games per step",["blocks","games_ended","live_games","failed_blocks"]],
+  ["Step time (s): blocks, reuse passes, optimizer, export+push, total",["blocks_s","reuse_s","optimizer_s","export_push_s","step_seconds"]],
+  ["Trainer memory (GiB): GPU peak, host RSS",["gpu_peak_gb","rss_gb"]],
 ];
-const PALETTE=["#7cc4ff","#ffd479","#ff7b72","#7bd88f","#b48ead"];
+const PALETTE=["#7cc4ff","#ffd479","#ff7b72","#7bd88f","#b48ead","#f0a0d0","#e0e0e0"];
 function lineChart(title,rows,keys){
   const box=el("div","panel mchart");box.appendChild(el("h2",null,title));
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 400 150");svg.setAttribute("preserveAspectRatio","none");box.appendChild(svg);
@@ -278,26 +335,70 @@ function lineChart(title,rows,keys){
   let lo=Math.min(...vals),hi=Math.max(...vals);if(hi===lo){hi+=1;lo-=1}
   const x0=Math.min(...xs),x1=Math.max(...xs),X=x=>x1===x0?200:(x-x0)/(x1-x0)*392+4,Y=v=>144-(v-lo)/(hi-lo)*136;
   const now=[];
-  keys.forEach((k,j)=>{const pts=rows.filter(r=>r[k]!=null).map(r=>`${X(r.step)},${Y(r[k])}`);
-    if(pts.length)svg.insertAdjacentHTML("beforeend",`<polyline fill="none" stroke="${PALETTE[j]}" stroke-width="1.5" points="${pts.join(" ")}"/>`);
+  keys.forEach((k,j)=>{const xy=rows.filter(r=>r[k]!=null).map(r=>[X(r.step),Y(r[k])]),pts=xy.map(p=>p.join(","));
+    if(pts.length>1)svg.insertAdjacentHTML("beforeend",`<polyline fill="none" stroke="${PALETTE[j]}" stroke-width="1.5" points="${pts.join(" ")}"/>`);
+    // Dots too: a single step has no line to draw, and they show where each step lies.
+    if(xy.length<=200)svg.insertAdjacentHTML("beforeend",xy.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.5" fill="${PALETTE[j]}"/>`).join(""));
     const last=[...rows].reverse().find(r=>r[k]!=null);if(last)now.push(`<span style="color:${PALETTE[j]}">${k} ${(+last[k]).toPrecision(4)}</span>`)});
   const n=el("div","now");n.innerHTML=now.join(" · ")+` <span class="muted">(range ${lo.toPrecision(3)} to ${hi.toPrecision(3)}, steps ${x0}–${x1})</span>`;box.appendChild(n);
   return box;
 }
+const PHASE_COLOR={"base model":"#8d99a6","lr 3e-07":"#7cc4ff","lr 1e-05":"#ff7b72","lr 2e-06":"#7bd88f"};
+// Points with 95% interval bars, one line per learning-rate phase (from /api/performance).
+function ciChart(title,caption,points,xName){
+  const box=el("div","panel mchart wide");box.appendChild(el("h2",null,title));box.appendChild(el("div","cap",caption));
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 800 220");svg.setAttribute("preserveAspectRatio","none");box.appendChild(svg);
+  if(!points.length){box.appendChild(el("div","now","no data yet"));return box}
+  const xs=points.map(p=>p.x),vals=points.flatMap(p=>[p.lo,p.hi]).concat([0]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),lo=Math.min(...vals),hi=Math.max(...vals);
+  const X=x=>x1===x0?400:(x-x0)/(x1-x0)*780+10,Y=v=>212-(v-lo)/(hi-lo||1)*204;
+  svg.insertAdjacentHTML("beforeend",`<line x1="0" x2="800" y1="${Y(0)}" y2="${Y(0)}" stroke="#2e3740" stroke-dasharray="4 4"/>`);
+  const phases=[...new Set(points.map(p=>p.phase))],legend=[];
+  phases.forEach((ph,j)=>{
+    const c=PHASE_COLOR[ph]||PALETTE[j%PALETTE.length],ps=points.filter(p=>p.phase===ph).sort((a,b)=>a.x-b.x);
+    if(ps.length>1)svg.insertAdjacentHTML("beforeend",`<polyline fill="none" stroke="${c}" stroke-width="1.5" points="${ps.map(p=>X(p.x)+","+Y(p.y)).join(" ")}"/>`);
+    for(const p of ps)svg.insertAdjacentHTML("beforeend",
+      `<g><title>${ph} · ${p.label}: ${p.y.toFixed(4)} (95% ${p.lo.toFixed(4)} to ${p.hi.toFixed(4)}), ${p.n} rounds</title>`+
+      `<line x1="${X(p.x)}" x2="${X(p.x)}" y1="${Y(p.lo)}" y2="${Y(p.hi)}" stroke="${c}" stroke-width="2" opacity=".55"/>`+
+      `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3.5" fill="${c}"/></g>`);
+    const last=ps[ps.length-1];
+    legend.push(`<span style="color:${c}">${ph}: ${last.label} ${last.y>0?"+":""}${last.y.toFixed(4)} (${last.n} rounds)</span>`);
+  });
+  const n=el("div","now");n.innerHTML=legend.join(" · ")+` <span class="muted">(${xName} ${x0}–${x1}, y ${lo.toPrecision(3)} to ${hi.toPrecision(3)}; dashed line = 0; hover a point for details)</span>`;box.appendChild(n);
+  return box;
+}
+function performanceCharts(perf){
+  if(!perf||!perf.policy_rl.length)return [];
+  const fit=`Fit over ${perf.rounds.toLocaleString()} rounds in ${perf.blocks.toLocaleString()} blocks: reward = f(game age) + g(weight version). `+
+    "Each point is g: the reward per round that version would get at the run's overall mix of game ages, so game restarts do not move it. "+
+    "Bars: 95% interval over blocks. The version that played a block is estimated from times (exact for 86% of blocks, within one version for 99%).";
+  return [
+    ciChart("Policy performance at equal game age: RL reward per round (Craftax + shaping + penalties)",fit,perf.policy_rl,"weight version"),
+    ciChart("Policy performance at equal game age: Craftax reward per round (achievements only)",fit,perf.policy_env,"weight version"),
+    ciChart("RL reward per round by game age, for each learning rate",
+      "Raw means over rounds at the same game age (rounds since the game started), grouped by the learning rate that made the weights that played them. Bars: 95% interval over blocks. The last point pools all rounds from 96 on.",
+      perf.age_rl,"round in game"),
+  ];
+}
 async function loadMetrics(){
   if(!$("metrics").classList.contains("open")||!run)return;
-  const rows=await (await fetch(`/api/metrics/${run}`)).json();
+  const [rows,perf]=await Promise.all([fetch(`/api/metrics/${run}`).then(r=>r.json()),fetch(`/api/performance/${run}`).then(r=>r.ok?r.json():null).catch(()=>null)]);
   const last=rows[rows.length-1];
   $("metricsHead").textContent=last?`${run}: ${rows.length} training steps · weight version ${last.version} · ${last.episodes_total??"?"} episodes played · updated ${new Date(last.time*1000).toLocaleTimeString()}`:"no training steps yet";
-  const grid=$("mgrid");grid.innerHTML="";for(const [t,keys] of CHARTS)grid.appendChild(lineChart(t,rows,keys));
+  const grid=$("mgrid");grid.innerHTML="";
+  for(const c of performanceCharts(perf))grid.appendChild(c);
+  const has=keys=>keys.some(k=>rows.some(r=>r[k]!=null));
+  for(const [t,keys] of CHARTS)if(!rows.length||has(keys))grid.appendChild(lineChart(t,rows,keys.filter(k=>rows.some(r=>r[k]!=null))));
 }
 $("metricsBtn").onclick=()=>{$("metrics").classList.toggle("open");$("metricsBtn").textContent=$("metrics").classList.contains("open")?"Episodes":"Training metrics";loadMetrics()};
 setInterval(loadMetrics,5000);
-const [hashRun,hashEp]=decodeURIComponent(location.hash.slice(1)).split("/");
-if(hashRun){run=hashRun;epId=hashEp||null}
-loadRuns().then(()=>epId&&!ep&&loadEpisode(true));
+const [hashRun,hashEp]=decodeURIComponent(location.hash.slice(1)).split("/"),openMetrics=hashEp==="metrics";
+if(hashRun){run=hashRun;epId=openMetrics?null:hashEp||null}
+loadRuns().then(()=>{
+  if(openMetrics){$("metrics").classList.add("open");$("metricsBtn").textContent="Episodes";loadMetrics()}
+  else if(epId&&!ep)loadEpisode(true)});
 setInterval(loadRuns,3000);
-setInterval(()=>{if(ep&&ep.meta.status==="running")loadEpisode(false)},1000);
+setInterval(()=>{if(ep&&(ep.meta.status==="running"||(ep.meta.annotate&&ep.steps.some(s=>!s.deepseek))))loadEpisode(false)},1000);
 </script>
 </body>
 </html>

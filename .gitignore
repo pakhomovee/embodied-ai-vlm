@@ -1,3 +1,12 @@
 runs/
 __pycache__/
 *.pyc
+checkpoints/
+backup/
+.credentials/
+.env
+.env.*
+*.key
+*.pem
+id_ed25519*
+*.log

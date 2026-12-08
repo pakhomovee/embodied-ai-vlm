@@ -58,6 +58,13 @@ current state. Think first, then end your reply with exactly one JSON object
 with a single entry, the action name, for example:
 {"action": "DO"}"""
 
+# Appended to RULES for profiles with player_thinking.
+THINKING_STYLE = """
+THINKING
+Think in the first person: you are the player in this world (e.g. "I need wood, so I will walk to that tree").
+Do not mention these rules or hints (such as the suggested progression) in your thinking; reason as if the ideas
+are your own."""
+
 # InternVL3.5's thinking mode is enabled by this exact system prompt (model card, "Thinking Mode").
 INTERNVL_THINKING = """You are an AI assistant that rigorously follows this response protocol:
 
@@ -75,12 +82,36 @@ def first_turn(image_stream=False):
     return "The episode starts now. This is the current state."
 
 
-def feedback(step, action, valid, result, reward, new_achievements, total_achievements, image_stream=False):
+REWARD_LABELS = {
+    "reward": "game",
+    "shaping": "item progress",
+    "penalty": "thinking hit the {cap}-token cap",
+    "invalid_penalty": "no valid action",
+    "no_effect_penalty": "action changed nothing",
+}
+
+
+def reward_text(reward, parts, think_cap, labels=None):
+    """'Reward: <total> (game +x; <other non-zero parts>).' The game part is always shown. `labels` names parts that
+    REWARD_LABELS does not know (a run's reward rules); a part without a label is shown by its key."""
+    if parts is None:
+        return f"Reward: {reward:+.2f}."
+    names = REWARD_LABELS | (labels or {})
+    total = sum(parts.values())
+    shown = [f"{names.get(k, k.replace('_', ' ')).format(cap=think_cap)} {v:+.2f}" for k, v in parts.items()
+             if k == "reward" or abs(v) > 1e-9]
+    return f"Reward: {total:+.2f} ({'; '.join(shown)})."
+
+
+def feedback(step, action, valid, result, reward, new_achievements, total_achievements, image_stream=False,
+             parts=None, think_cap=None, labels=None):
+    """`parts` (reward by part) makes the reward line show the RL reward and its parts; `labels` names new parts."""
     lines = []
     if not valid:
         lines.append("Your last reply did not end with a valid action JSON, so NOOP was taken.")
     lines.append(f"Step {step}. Action: {action}. Result: {result}.")
-    lines.append(f"Reward: {reward:+.2f}." + (f" New achievements: {', '.join(new_achievements)}." if new_achievements else ""))
+    lines.append(reward_text(reward, parts, think_cap, labels)
+                 + (f" New achievements: {', '.join(new_achievements)}." if new_achievements else ""))
     if image_stream:
         lines.append(f"Achievements unlocked so far: {total_achievements}/22. Previous observation available: yes. "
                      "Image 1 is the state before your action, image 2 is the current state.")

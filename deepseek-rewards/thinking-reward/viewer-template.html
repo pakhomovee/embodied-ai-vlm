@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Craftax thinking reward review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b22;color:#eaf1f3;font:16px/1.5 Inter,system-ui,sans-serif}main{max-width:1220px;margin:auto;padding:clamp(16px,3vw,40px)}header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}h1{font-size:clamp(24px,4vw,36px);line-height:1.2;margin:0}h2{font-size:19px;margin:0}small,label,.meta,figcaption{color:#b0c2c8}.controls,article{background:#192830;border:1px solid #33464f;border-radius:12px;padding:18px}.controls{margin-bottom:16px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row+.row{margin-top:12px}button,select{font:inherit;color:inherit;background:#20333e;border:1px solid #526873;border-radius:7px;padding:6px 12px;cursor:pointer}button:disabled{opacity:.42;cursor:default}#play{background:#acf0d4;color:#14251e}input{flex:1;min-width:80px;accent-color:#98e6c6}.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.frames{display:grid;grid-template-columns:1fr 1fr;gap:10px}figure{margin:0}img{width:100%;height:auto;image-rendering:pixelated;display:block;margin-top:5px}.thought{max-height:58vh;min-height:180px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;padding:0 12px 0 0;margin-top:14px}.outcome{margin:.5em 0}.judge{border-top:1px solid #364b54;padding-top:12px;margin:12px 0 0}.tag{color:#9fe6c8}button:focus-visible,select:focus-visible,input:focus-visible,.thought:focus-visible{outline:3px solid #b2ebfa;outline-offset:2px}@media(max-width:740px){.columns{grid-template-columns:1fr}.thought{max-height:45vh}main{padding:12px}}
+</style>
+<main><header><div><small>Qwen3-VL-8B-Thinking</small><h1>Craftax thinking reward review</h1></div><span class="meta">← / → step · Space to play or pause</span></header>
+<section class="controls" aria-label="Playback"><div class="row"><label>Replay <select id="episode"></select></label><button id="prev">← Previous</button><button id="play">Play</button><button id="next">Next →</button><label>Time per turn <select id="speed"><option value="1">1 second</option><option value="3" selected>3 seconds</option><option value="8">8 seconds</option></select></label><button id="loop">Jump to repeated loop</button></div><div class="row"><label for="pos" id="turn"></label><input id="pos" type="range" min="1" value="1"></div></section>
+<div class="columns"><article><div class="frames"><figure><figcaption>Before action</figcaption><img id="before" width="288" height="288" alt="Player observation before action"></figure><figure><figcaption>After action</figcaption><img id="after" width="288" height="288" alt="Game state after action"></figure></div>
+<h2 class="tag" id="action" style="margin-top:16px"></h2><p id="outcome" class="outcome"></p><div id="reward" class="meta"></div><h2 style="margin-top:16px">Thinking reward</h2><p id="components"></p><small id="why"></small><details id="audit"><summary>Claim evidence</summary><ul id="claims"></ul></details><p id="judge" class="judge"></p></article>
+<article><h2 id="thoughtTitle">Recorded thinking</h2><div class="thought" tabindex="0" role="region" aria-labelledby="thoughtTitle" id="thought"></div></article></div></main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const games=JSON.parse(document.getElementById('data').textContent);
+let steps,frames;
+const el=id=>document.getElementById(id);
+let index=0,timer=null;
+function pause(){clearInterval(timer);timer=null;el('play').textContent=index===steps.length-1?'Replay':'Play'}
+function show(i){
+ index=Math.max(0,Math.min(i,steps.length-1));const r=steps[index];
+ el('turn').textContent='Turn '+(index+1)+' of '+steps.length;el('pos').value=index+1;
+ el('prev').disabled=index===0;el('next').disabled=index===steps.length-1;
+ el('before').src=frames[index];el('after').src=frames[index+1];el('action').textContent=r.action;
+ el('outcome').textContent=r.result;el('reward').textContent='Native reward '+r.reward.toFixed(1)+'  ·  Total return '+r.episode_return.toFixed(1);
+ el('judge').textContent=r.judge?'DeepSeek '+(r.judge.score>0?'+':'')+r.judge.score+' · '+r.judge.reason:'DeepSeek · Unscored';
+ const g=r.grounding;
+ el('components').textContent='Bonus '+g.bonus.toFixed(2)+' · Penalty '+g.penalty.toFixed(2)+' · Net '+g.thinking.toFixed(2)+' · Native + thinking '+g.combined.toFixed(2);
+ el('why').textContent=g.bonus_reason;
+ el('claims').replaceChildren(...g.claims.map(c=>{const li=document.createElement('li');li.textContent=c.verdict+' · “'+c.quote+'” · '+c.evidence+(c.verdict==='supported'?(c.new_for_bonus?' · new for bonus':' · no novelty bonus'):'');return li}));
+ el('audit').querySelector('summary').textContent='Claim evidence ('+g.claims.length+')';
+ el('thought').textContent=r.thinking;el('thought').scrollTop=0;
+ if(index===steps.length-1||timer===null)pause();
+}
+function start(){if(index===steps.length-1)show(0);timer=setInterval(()=>show(index+1),Number(el('speed').value)*1000);el('play').textContent='Pause'}
+function seek(i){pause();show(i)}
+el('pos').oninput=e=>seek(Number(e.target.value)-1);
+el('prev').onclick=()=>seek(index-1);el('next').onclick=()=>seek(index+1);el('loop').onclick=()=>seek(41);
+el('play').onclick=()=>timer===null?start():pause();el('speed').onchange=()=>{if(timer!==null){pause();start()}};
+document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,select')||(e.code==='Space'&&e.target.matches('button')))return;
+ if(['ArrowLeft','ArrowRight','Space'].includes(e.code)){e.preventDefault();if(e.code==='Space')el('play').click();else seek(index+(e.code==='ArrowRight'?1:-1))}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+for(const name of Object.keys(games))el('episode').add(new Option(name.replace('cap','Cap ').replace('-seed',' · Seed '),name));
+function loadGame(name,turn){
+ ({steps,frames}=games[name]);pause();el('episode').value=name;el('pos').max=steps.length;
+ el('loop').hidden=name!=='cap1024-seed1';show(turn-1);
+}
+el('episode').onchange=()=>loadGame(el('episode').value,1);
+const [game,turn]=location.hash.slice(1).split('/');
+loadGame(Object.hasOwn(games,game)?game:'cap1024-seed1',Number(turn)||1);
+</script></html>

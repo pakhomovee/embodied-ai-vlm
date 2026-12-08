@@ -1,4 +1,5 @@
 """One Craftax episode played by a chat model, saved step by step for the viewer."""
+import asyncio
 import base64
 import json
 import re
@@ -8,7 +9,9 @@ from pathlib import Path
 import httpx
 
 from . import env as game
-from .prompts import RULES, feedback, first_turn
+from . import reward_rules, curriculum
+from .pickaxe_prefill import IDEA
+from .prompts import RULES, THINKING_STYLE, feedback, first_turn
 
 JSON_OBJECT = re.compile(r"\{[^{}]*\}")
 # Per-turn growth of the prompt besides the kept answer: feedback text plus one 256-token image, with margin.
@@ -80,17 +83,23 @@ class Recorder:
 
 
 class ModelClient:
+    RETRIES = 5
+
     def __init__(self, endpoint, model, profile, timeout=900):
         self.url = endpoint.rstrip("/") + "/chat/completions"
         self.model = model
         self.profile = profile
-        self.http = httpx.AsyncClient(timeout=timeout)
+        # One client serves every game on an endpoint; the default 20 kept-alive connections made the others reconnect
+        # on every turn.
+        self.http = httpx.AsyncClient(timeout=timeout, limits=httpx.Limits(max_connections=None,
+                                                                           max_keepalive_connections=256))
 
-    async def chat(self, messages, max_tokens, on_delta=None, session=None):
+    async def chat(self, messages, max_tokens, on_delta=None, session=None, turn=None):
         """Stream one completion; `on_delta(content, reasoning, tokens)` sees the reply as it grows.
 
         The reply after the thinking is cut at `profile.reply_tokens` (one streamed chunk = one token);
-        closing the stream makes the server abort the request.
+        closing the stream makes the server abort the request. A connection that fails before anything came back is
+        retried; session servers refuse a `turn` they already received, so a retry cannot add the turn twice.
         """
         p = self.profile
         body = {"model": self.model, "messages": messages, "max_tokens": max_tokens + p.reply_tokens,
@@ -100,6 +109,18 @@ class ModelClient:
             body["user"] = session
             body["max_reply_tokens"] = p.reply_tokens
             body["max_thinking_tokens"] = max_tokens
+            body["turn"] = turn
+        for attempt in range(self.RETRIES + 1):
+            progress = {"lines": 0}
+            try:
+                return await self._stream(body, on_delta, progress)
+            except httpx.TransportError:
+                if progress["lines"] or attempt == self.RETRIES:
+                    raise
+                await asyncio.sleep(0.5 * 2 ** attempt)
+
+    async def _stream(self, body, on_delta, progress):
+        p = self.profile
         content, reasoning, finish, usage, tokens, forced = [], [], None, {}, 0, False
         in_reply, reply_count = None, 0  # None until we know whether the reply starts with thinking
         async with self.http.stream("POST", self.url, json=body) as response:
@@ -109,6 +130,7 @@ class ModelClient:
                     raise ContextFull(text[:300])
                 raise RuntimeError(f"HTTP {response.status_code}: {text[:300]}")
             async for line in response.aiter_lines():
+                progress["lines"] += 1
                 if not line.startswith("data: ") or line == "data: [DONE]":
                     continue
                 chunk = json.loads(line[6:])
@@ -148,11 +170,16 @@ class ModelClient:
         return {"choices": [{"message": message, "finish_reason": finish}], "usage": usage, "budget_forced": forced}
 
     async def end_session(self, session):
-        if self.profile.sessions:
+        """Close the server session (which writes the episode's rollout.pt); closing twice is harmless."""
+        if not self.profile.sessions:
+            return
+        for attempt in range(self.RETRIES + 1):
             try:
                 await self.http.post(self.url.rsplit("/chat/completions", 1)[0] + "/sessions/close", json={"user": session})
+                return
             except httpx.HTTPError:
-                pass
+                if attempt < self.RETRIES:
+                    await asyncio.sleep(0.5 * 2 ** attempt)
 
     async def close(self):
         await self.http.aclose()
@@ -162,23 +189,75 @@ class ContextFull(Exception):
     pass
 
 
-async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps=None, compact=None, meta=None):
+async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps=None, compact=None, meta=None,
+                       on_round=None, assist_pickaxe=False, curriculum_config=None):
     """Play until death, the step cap, or a full context that `compact` cannot shrink.
 
-    `meta` adds fields to meta.json (the RL loop records the group and the weight version here).
+    `meta` adds fields to meta.json (the RL loop records the group and the weight version here). `on_round(row, last)`
+    is awaited after every round, while the server session is still open (the streaming rollout hands blocks of
+    rounds to the trainer from it); `last` is True for the final round of a game that ended by death or time limit.
     """
     p = client.profile
+    if assist_pickaxe and not (p.sessions and p.incremental):
+        raise ValueError("pickaxe prefill requires the incremental Craftax engine")
+    supplied = False
+    pilot = assist_pickaxe
+    # Streaming games have a stable ID. A run can opt in as new games start.
+    if meta and not meta.get("scene") and "slot" in meta and "game" in meta and p.sessions and p.incremental:
+        if (Path(directory).parent / "pickaxe-reasoning.enabled").is_file():
+            response = await client.http.get(client.url.rsplit("/chat/completions", 1)[0] + "/models")
+            response.raise_for_status()
+            pilot = bool(response.json()["data"][0].get("pickaxe_prefill"))
+            gid = int(meta["game"].removeprefix("g"))
+            # Balance the pilot within each every-fourth-game annotation stratum.
+            assist_pickaxe = pilot and ((gid // 4 + gid % 4) % 2 == 0)
+            meta = dict(meta, pickaxe_pilot=pilot, pickaxe_assisted_game=assist_pickaxe)
     system = (p.system_prefix + "\n\n" + RULES).strip()
-    key, state = craftax.reset(seed)
+    if p.state_think_cap:
+        system += f"\nEach round you may not think more than {p.max_tokens} tokens."
+    if p.player_thinking:
+        system += "\n" + THINKING_STYLE
+    scene = (meta or {}).get("scene")
+    prefix = []
+    history_rounds = 0
+    source_rows = []
+    previous_opportunities = set()
+    if scene:
+        source_dir = Path(directory).parent / scene["source"]
+        source_rows = curriculum.read_rows(source_dir)
+        prefix = [r["action"] for r in source_rows[:scene["step"]]]
+        origin = json.loads((source_dir / "meta.json").read_text())
+        if origin["seed"] != seed or origin.get("scene") or len(prefix) != scene["step"]:
+            raise ValueError("invalid scene origin")
+        system = origin["system"]
+        meta = dict(meta, prefix_actions=prefix)
+    key, state = curriculum.restore(craftax, seed, prefix)
+    initial_achievements = set(game.unlocked(state)) if scene else set()
+    if scene:
+        meta["initial_achievements"] = sorted(initial_achievements)
+    progress = curriculum.Progress(state, curriculum_config["region_size"]) if curriculum_config and not scene else None
     rec = Recorder(directory, dict(seed=seed, rollout=rollout, model=client.model, profile=vars(p) | {"extra_body": p.extra_body},
                                    system=system, status="running", started=time.time(), steps=0, episode_return=0.0,
                                    penalty_total=0.0, rl_return=0.0, achievements=[], end_reason=None, **(meta or {})))
     session = str(Path(directory).resolve())
     png = craftax.png(state)
-    user_text = first_turn(p.image_stream)
+    user_text = source_rows[len(prefix)]["user_text"] if scene else first_turn(p.image_stream)
+    if scene:
+        observed = source_rows[len(prefix)]
+        if (game.inventory(state) != observed["inventory"] or game.stats(state) != observed["stats"]
+                or png != (source_dir / "frames" / observed["frame"]).read_bytes()
+                or scene["target"] in game.unlocked(state)):
+            raise ValueError("scene state differs from the archived start")
     messages = [{"role": "system", "content": system}, user_turn(user_text, png)]
-    total, penalties, step, prompt_estimate, end = 0.0, 0.0, 0, 0, None
+    total, penalties, shaping_total, step, prompt_estimate, end = 0.0, 0.0, 0.0, 0, 0, None
+    invalid_total = no_effect_total = rl_total = 0.0
     try:
+        if scene:
+            url = client.url.rsplit("/chat/completions", 1)[0] + "/sessions/scene"
+            response = await client.http.post(url, json=dict(user=session, source=scene["source"], step=len(prefix), system=system))
+            response.raise_for_status()
+            history_rounds = response.json()["history_rounds"]
+            rec.meta["history_rounds"] = history_rounds
         while True:
             if max_steps is not None and step >= max_steps:
                 end = "max_steps"
@@ -189,10 +268,17 @@ async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps
                     end = "context_full"
                     break
                 prompt_estimate = 0
+            eligible = game.can_make_first_wood_pickaxe(state) if pilot else False
+            prefill = IDEA if assist_pickaxe and eligible and not supplied else ""
+            if prefill:
+                messages[-1]["pickaxe_prefill"] = True
+                supplied = True
             frame = rec.frame(step, png)
             started = time.monotonic()
             live = dict(step=step, frame=frame, user_text=user_text, content="", reasoning="", tokens=0, started=time.time(),
                         stats=game.stats(state), inventory=game.inventory(state))
+            if prefill:
+                live["reasoning_prefill"] = prefill
             rec.live(live)
             last_write = [0.0]
 
@@ -204,7 +290,7 @@ async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps
 
             try:
                 sent = messages[-2:] if p.incremental else messages
-                reply = await client.chat(sent, p.max_tokens, on_delta, session)
+                reply = await client.chat(sent, p.max_tokens, on_delta, session, turn=history_rounds+step)
             except ContextFull:
                 end = "context_full"
                 break
@@ -222,37 +308,84 @@ async def play_episode(client, craftax, seed, directory, *, rollout=0, max_steps
                 kept = answer
             elif message.get("reasoning_content") is not None:
                 # The server split the thinking off (reasoning parser); put it back in the model's own format.
-                kept = f"<think>\n{thinking}\n</think>\n\n{answer}"
+                kept = f"<think>\n{prefill}{thinking}\n</think>\n\n{answer}"
             else:
                 kept = message.get("content") or ""
             messages.append({"role": "assistant", "content": kept})
 
             before_achievements = set(game.unlocked(state))
             before = state
+            before_key = key
             key, state, reward, done = craftax.step(key, state, action)
             total += reward
             forced = bool(reply.get("budget_forced"))
-            penalty = p.budget_penalty if forced else 0.0
-            penalties += penalty
+            idle = valid and game.no_effect(action, before, state)
             new = [a for a in game.unlocked(state) if a not in before_achievements]
             result = game.outcome(action, before, state)
-            rec.step(dict(step=step, frame=frame, user_text=user_text, thinking=thinking, answer=answer,
-                          thinking_finished=finished, finish_reason=choice.get("finish_reason"), context_reply=kept,
-                          action=action, valid=valid,
-                          result=result, reward=reward, episode_return=total, new_achievements=new,
-                          budget_forced=forced, penalty=penalty,
-                          stats=game.stats(before), inventory=game.inventory(before), timestep=int(before.timestep),
-                          prompt_tokens=usage.get("prompt_tokens"), completion_tokens=usage.get("completion_tokens"),
-                          latency_s=round(latency, 3)))
+            # Everything the RL loss sees for this round, by part. The run's reward_rules.py, if any, may change them.
+            round_parts = reward_rules.builtin_parts(p, reward, before, state, forced, valid, idle)
+            round_parts, rules_version, labels = reward_rules.apply(
+                Path(directory).parent, round_parts, step=step, action=action, valid=valid, result=result,
+                reward=reward, new_achievements=new, forced=forced, thinking=thinking, answer=answer,
+                completion_tokens=usage.get("completion_tokens"), stats_before=game.stats(before),
+                stats_after=game.stats(state), inventory_before=game.inventory(before),
+                inventory_after=game.inventory(state), achievements=game.unlocked(state), before=before,
+                after=state, game=game, scene_target=scene["target"] if scene else None)
+            penalty, shaped = round_parts.get("penalty", 0.0), round_parts.get("shaping", 0.0)
+            invalid_pen, idle_pen = round_parts.get("invalid_penalty", 0.0), round_parts.get("no_effect_penalty", 0.0)
+            penalties += penalty
+            shaping_total += shaped
+            invalid_total += invalid_pen
+            no_effect_total += idle_pen
+            rl_reward = sum(round_parts.values())
+            rl_total += rl_reward
+            row = dict(step=step, frame=frame, user_text=user_text, thinking=thinking, answer=answer,
+                       thinking_finished=finished, finish_reason=choice.get("finish_reason"), context_reply=kept,
+                       action=action, valid=valid,
+                       result=result, reward=reward, episode_return=total, new_achievements=new,
+                       budget_forced=forced, penalty=penalty, shaping=shaped, invalid_penalty=invalid_pen,
+                       no_effect=idle, no_effect_penalty=idle_pen, rl_reward=rl_reward, parts=round_parts,
+                       reward_rules=rules_version,
+                       stats=game.stats(before), inventory=game.inventory(before), timestep=int(before.timestep),
+                       prompt_tokens=usage.get("prompt_tokens"), completion_tokens=usage.get("completion_tokens"),
+                       latency_s=round(latency, 3))
+            if pilot:
+                row["pickaxe_eligible"] = eligible
+                row["reasoning_prefill"] = prefill
+            if curriculum_config and not scene:
+                row["pickaxe_eligible"] = game.can_make_first_wood_pickaxe(before)
+                row["near_achievements"] = curriculum.discover(craftax, before_key, before, previous_opportunities, action, new)
+            if scene:
+                row["history_rounds"] = history_rounds
+            rec.step(row)
             step += 1
             png = craftax.png(state)
-            rec.meta.update(steps=step, episode_return=total, penalty_total=penalties, rl_return=total + penalties,
-                            achievements=game.unlocked(state))
-            rec.save_meta()
+            rec.meta.update(steps=step, episode_return=total, penalty_total=penalties, shaping_total=shaping_total,
+                            invalid_total=invalid_total, no_effect_total=no_effect_total, rl_return=rl_total,
+                            achievements=[a for a in game.unlocked(state) if a not in initial_achievements])
             if done:
                 end = "died" if int(state.player_health) <= 0 else "time_limit"
+            elif scene and scene["target"] in new:
+                end = "scene_success"
+            elif scene and step >= 20:
+                end = "scene_limit_20"
+            elif progress and progress.advance(state, new):
+                end = "no_progress_40"
+            elif max_steps is not None and step >= max_steps:
+                end = "max_steps"
+            rec.save_meta()
+            if on_round is not None:
+                # The next frame now (the next turn would write the same file), so a block handed over below already
+                # has its closing frame even if the game then pauses.
+                rec.frame(step, png)
+                await on_round(row, end is not None)
+            if end is not None:
                 break
-            user_text = feedback(step, action, valid, result, reward, new, len(game.unlocked(state)), p.image_stream)
+            parts = None
+            if p.shaping or p.invalid_penalty or p.no_effect_penalty or rules_version:
+                parts = round_parts  # show the RL reward the model is trained on
+            user_text = feedback(len(prefix)+step, action, valid, result, reward, new, len(game.unlocked(state)), p.image_stream,
+                                 parts=parts, think_cap=p.max_tokens, labels=labels)
             messages.append(user_turn(user_text, png))
             if p.incremental:
                 messages = messages[-2:]  # the server holds the history; old frames need not stay in memory

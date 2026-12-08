@@ -10,6 +10,7 @@
   and the weight version; a session's record is written to `<session>/rollout.pt` when it closes.
 """
 import base64
+import json
 import math
 import queue
 import threading
@@ -26,6 +27,7 @@ from safetensors import safe_open
 from .qwen35.kernels import gdn_decode, paged_attention
 from .qwen35.model import Qwen35, apply_rope
 from .qwen35.tokens import Chat, positions
+from .qwen3vl.model import Qwen3VL
 
 BS = 64              # tokens per KV block
 NSYSB = 16           # block-table entries reserved for the system prompt (up to 1,024 tokens)
@@ -98,6 +100,8 @@ class Session:
     versions: list = field(default_factory=list)
     pending: tuple = None                          # ((png, ids, pixels, grid), None, params, events) awaiting prefill
     pending_since: float = 0.0
+    submitted: int = 0                             # turns accepted so far; a request's "turn" must equal it
+    idle_since: float = 0.0                        # when the last turn finished (swap-out order)
     turn: Turn = None
     swapped: dict = None
     grid_hw: tuple = None
@@ -110,17 +114,20 @@ class Session:
 class Engine:
     def __init__(self, model_dir, device="cuda", max_games=64, window_rounds=100, max_round_tokens=1600,
                  kv_reserve_gb=3.0, decode_splits=16, prefill_splits=4, use_graphs=True, model=None,
-                 prefill_batch=8, prefill_wait=0.3):
+                 prefill_batch=8, prefill_wait=0.3, window_tokens=None, max_kv_tokens=None, spare_blocks=64):
         self.device = torch.device(device)
         if self.device.index is None:
             self.device = torch.device("cuda", torch.cuda.current_device())
         torch.cuda.set_device(self.device)
-        self.model = model if model is not None else Qwen35.load(model_dir, self.device)
+        self.model = model if model is not None else load_model(model_dir, self.device)
         self.model.eval().requires_grad_(False)
         self.chat = Chat(model_dir)
         self.tok = self.chat.tok
         tc = self.model.tc
         self.window_rounds = window_rounds
+        # Also evict the oldest rounds while the window (plus the new turn and a full round of generation) would
+        # exceed this many tokens, so one game with long rounds cannot outgrow the KV pool.
+        self.window_tokens, self.max_round_tokens = window_tokens, max_round_tokens
         self.kvh, self.hd = tc.num_key_value_heads, tc.head_dim
         self.nf, self.nl = len(self.model.full_layers), len(self.model.linear_layers)
         self.ring = math.ceil((window_rounds + 1) * max_round_tokens / BS) + 2
@@ -130,11 +137,16 @@ class Engine:
         self.prefill_batch, self.prefill_wait = prefill_batch, prefill_wait
         self.version = 0
 
-        gdn = self.model.layers[self.model.linear_layers[0]].linear_attn
         slots = max_games + 1
-        self.state = torch.zeros(self.nl, slots, gdn.heads, gdn.k_dim, gdn.v_dim, device=self.device)
-        self.conv = torch.zeros(self.nl, slots, gdn.conv_kernel - 1, gdn.conv_dim, device=self.device,
-                                dtype=torch.bfloat16)
+        if self.nl:
+            gdn = self.model.layers[self.model.linear_layers[0]].linear_attn
+            self.state = torch.zeros(self.nl, slots, gdn.heads, gdn.k_dim, gdn.v_dim, device=self.device)
+            self.conv = torch.zeros(self.nl, slots, gdn.conv_kernel - 1, gdn.conv_dim, device=self.device,
+                                    dtype=torch.bfloat16)
+        else:
+            # Attention-only model (Qwen3-VL): empty state pools, so the per-slot state copies below are no-ops.
+            self.state = torch.zeros(0, slots, 1, device=self.device)
+            self.conv = torch.zeros(0, slots, 1, device=self.device, dtype=torch.bfloat16)
         self.table = torch.zeros(slots, NSYSB + self.ring, dtype=torch.int32, device=self.device)
         self.sys_len_t = torch.ones(slots, dtype=torch.int32, device=self.device)
         self.win_lo_t = torch.ones(slots, dtype=torch.int32, device=self.device)
@@ -143,6 +155,10 @@ class Engine:
         free = torch.cuda.mem_get_info(self.device)[0] - kv_reserve_gb * 2 ** 30
         per_block = self.nf * 2 * self.kvh * BS * self.hd * 2
         self.num_blocks = int(free // per_block)
+        if max_kv_tokens:  # tests: a small pool forces swapping
+            self.num_blocks = min(self.num_blocks, max_kv_tokens // BS)
+        # Free blocks kept beyond a session's needs when admitting or resuming one (room for decoding to grow).
+        self.spare_blocks = spare_blocks
         self.kc = torch.zeros(self.nf, self.num_blocks, self.kvh, BS, self.hd, device=self.device, dtype=torch.bfloat16)
         self.vc = torch.zeros_like(self.kc)
         self.free = list(range(self.num_blocks - 1, 0, -1))   # block 0 is the dummy slot's scratch block
@@ -215,22 +231,30 @@ class Engine:
             self.kc[f][blk, :, off] = apply_rope(s.sys_k_raw[f], cos, sin)
 
     def _swap_out(self, s):
+        t0 = time.perf_counter()
         blocks = s.sys_blocks + list(s.ring.values())
         idx = torch.tensor(blocks, device=self.device)
-        s.swapped = dict(k=self.kc[:, idx].to("cpu", non_blocking=True), v=self.vc[:, idx].to("cpu", non_blocking=True),
-                         n_sys=len(s.sys_blocks), ring=list(s.ring.keys()))
-        torch.cuda.synchronize(self.device)
+        # One layer at a time: gathering all layers at once needs a GPU temporary as large as the game's KV.
+        k = torch.empty((self.nf, len(blocks)) + self.kc.shape[2:], dtype=self.kc.dtype)
+        v = torch.empty_like(k)
+        for f in range(self.nf):
+            k[f].copy_(self.kc[f][idx])
+            v[f].copy_(self.vc[f][idx])
+        s.swapped = dict(k=k, v=v, n_sys=len(s.sys_blocks), ring=list(s.ring.keys()))
         self.free.extend(blocks)
         s.sys_blocks, s.ring = [], {}
         self.stats["swaps"] += 1
+        self.stats["t_swap"] = self.stats.get("t_swap", 0.0) + time.perf_counter() - t0
 
     def _swap_in(self, s):
+        t0 = time.perf_counter()
         sw = s.swapped
         n = sw["k"].shape[1]
         blocks = [self._alloc() for _ in range(n)]
         idx = torch.tensor(blocks, device=self.device)
-        self.kc[:, idx] = sw["k"].to(self.device)
-        self.vc[:, idx] = sw["v"].to(self.device)
+        for f in range(self.nf):
+            self.kc[f][idx] = sw["k"][f].to(self.device)
+            self.vc[f][idx] = sw["v"][f].to(self.device)
         s.sys_blocks = blocks[:sw["n_sys"]]
         s.ring = dict(zip(sw["ring"], blocks[sw["n_sys"]:]))
         row = torch.zeros(NSYSB + self.ring, dtype=torch.int32)
@@ -239,14 +263,18 @@ class Engine:
             row[NSYSB + lb % self.ring] = blk
         self.table[s.slot] = row.to(self.device)
         s.swapped = None
+        self.stats["swaps_in"] = self.stats.get("swaps_in", 0) + 1
+        self.stats["t_swap"] = self.stats.get("t_swap", 0.0) + time.perf_counter() - t0
 
     def _make_room(self, need, keep):
-        """Swap out the most recently started resident sessions (slots not in `keep`) until `need` blocks are free."""
+        """Swap out resident sessions (slots not in `keep`) until `need` blocks are free: idle sessions first (the one
+        idle longest first), then the most recently started busy ones."""
         while len(self.free) < need:
             victims = [s for s in self.sessions.values() if s.swapped is None and s.sys_blocks and s.slot not in keep]
             if not victims:
                 return False
-            self._swap_out(max(victims, key=lambda s: s.started))
+            busy = lambda s: s.turn is not None or s.pending is not None
+            self._swap_out(min(victims, key=lambda s: (busy(s), s.idle_since if not busy(s) else -s.started)))
         return True
 
     # ------------------------------------------------------------------ forward passes
@@ -258,6 +286,10 @@ class Engine:
         dev = self.device
         ids = torch.tensor([t for ts in toks for t in ts], device=dev)
         pos = torch.cat(poss, 1).to(dev)
+        deepstack = img_idx = None
+        if isinstance(image_embeds, tuple):  # Qwen3-VL: (merged features, DeepStack features)
+            image_embeds, deepstack = image_embeds
+            img_idx = torch.nonzero(ids == m.config.image_token_id).squeeze(1)
         x = m.embed(ids, image_embeds, m.config.image_token_id)
         cos, sin = m.rope(pos)
         lens = [len(t) for t in toks]
@@ -294,7 +326,7 @@ class Engine:
         tg, t0, tn = T(tg), T(t0), T(tn)
         k_raws = []
         fi = li = 0
-        for layer in m.layers:
+        for index, layer in enumerate(m.layers):
             h = layer.input_layernorm(x)
             if layer.kind == "full_attention":
                 attn = layer.self_attn
@@ -306,6 +338,8 @@ class Engine:
                 x = layer.finish(x, attn.output(o, gate))
                 k_raws.append(k_raw)
                 fi += 1
+                if deepstack is not None:
+                    x = m.deepstack_add(x, index, img_idx, deepstack)
             else:
                 gdn = layer.linear_attn
                 mixed = gdn.in_proj_qkv(h)
@@ -461,24 +495,31 @@ class Engine:
         self.free_slots.append(s.slot)
         return record
 
-    def _record(self, s):
-        """Complete rounds only: a turn cut off by closing the session is dropped."""
+    def _record(self, s, from_round=0):
+        """Complete rounds only: a turn cut off by closing the session is dropped.
+
+        With `from_round` > 0, only rounds from that one on (a block of a game still being played): ids, sampled and
+        the per-sampled-token arrays start at that round, round_start stays in whole-stream indices.
+        """
         n_rounds = len(s.forced)
         end = s.rounds[n_rounds] if n_rounds < len(s.rounds) else s.length
-        sampled = torch.tensor(s.sampled[:end], dtype=torch.bool)
-        n_s = int(sampled.sum())
+        start = 0 if from_round == 0 else s.rounds[from_round]
+        s0 = sum(s.sampled[:start])
+        sampled = torch.tensor(s.sampled[start:end], dtype=torch.bool)
+        s1 = s0 + int(sampled.sum())
         return dict(
-            ids=torch.tensor(s.ids[:end], dtype=torch.int32), sampled=sampled,
-            logp=torch.tensor(s.logp[:n_s], dtype=torch.float32),
-            topk_ids=torch.from_numpy(np.stack(s.topk_ids[:n_s])) if n_s else torch.zeros(0, TOPK, dtype=torch.int32),
-            topk_logp=torch.from_numpy(np.stack(s.topk_logp[:n_s])) if n_s else torch.zeros(0, TOPK, dtype=torch.float16),
-            versions=torch.tensor(s.versions[:n_s], dtype=torch.int32),
-            round_start=torch.tensor(s.rounds[:n_rounds] + [end], dtype=torch.long),
-            window=torch.tensor(s.window[:n_rounds], dtype=torch.long),
-            delta=torch.tensor(s.deltas[:n_rounds], dtype=torch.long),
-            forced=torch.tensor(s.forced[:n_rounds], dtype=torch.bool),
-            pngs=s.pngs[:n_rounds], sys_len=s.sys_len, grid_hw=s.grid_hw, image_pad=self.chat.image_pad,
-            window_rounds=self.window_rounds)
+            ids=torch.tensor(s.ids[start:end], dtype=torch.int32), sampled=sampled,
+            logp=torch.tensor(s.logp[s0:s1], dtype=torch.float32),
+            topk_ids=torch.from_numpy(np.stack(s.topk_ids[s0:s1])) if s1 > s0 else torch.zeros(0, TOPK, dtype=torch.int32),
+            topk_logp=(torch.from_numpy(np.stack(s.topk_logp[s0:s1])) if s1 > s0
+                       else torch.zeros(0, TOPK, dtype=torch.float16)),
+            versions=torch.tensor(s.versions[s0:s1], dtype=torch.int32),
+            round_start=torch.tensor(s.rounds[from_round:n_rounds] + [end], dtype=torch.long),
+            window=torch.tensor(s.window[from_round:n_rounds], dtype=torch.long),
+            delta=torch.tensor(s.deltas[from_round:n_rounds], dtype=torch.long),
+            forced=torch.tensor(s.forced[from_round:n_rounds], dtype=torch.bool),
+            pngs=s.pngs[from_round:n_rounds], sys_len=s.sys_len, grid_hw=s.grid_hw, image_pad=self.chat.image_pad,
+            window_rounds=self.window_rounds, from_round=from_round)
 
     def _start_turns(self):
         """Prefill the user messages of sessions that have one pending (batched, within the free KV blocks)."""
@@ -492,15 +533,22 @@ class Engine:
             return
         batch, budget = [], 8192
         for s in sorted(ready, key=lambda s: s.started):
-            if batch and budget <= 0:
+            context = s.pending[2].get("context_only")
+            if batch and (budget <= 0 or context):
                 break
             batch.append(s)
-            budget -= 450
+            if context:
+                break
+            budget -= len(s.pending[0][1])
         prepared = []
         for s in batch:
             (png, ids, pixels, grid), _, params, events = s.pending
             t = len(s.rounds)
-            new_lo = max(0, t - self.window_rounds)
+            new_lo = max(s.lo_round, t - self.window_rounds)
+            if self.window_tokens:
+                reserve = 0 if params.get("context_only") else self.max_round_tokens
+                while new_lo < t - 1 and s.length - s.rounds[new_lo] + len(ids) + reserve > self.window_tokens:
+                    new_lo += 1
             s.grid_hw = (int(grid[0, 1]) // self.chat.merge, int(grid[0, 2]) // self.chat.merge)
             prepared.append((s, ids, pixels, grid, new_lo, png))
         # Take the longest prefix of the batch whose new blocks fit (swapping out other sessions if needed), keeping
@@ -529,6 +577,24 @@ class Engine:
             grids.append(grid)
         sess = [p[0] for p in prepared]
         emb = self.model.image_embeds(torch.cat(pix).to(self.device), torch.cat(grids).to(self.device))
+        if sess[0].pending[2].get("context_only"):
+            s = sess[0]
+            ids, pos = toks[0], poss[0]
+            # Keep the whole image in the first piece. Bound activations for a long historical reply.
+            end_image = len(ids) - ids[::-1].index(self.chat.image_pad)
+            stop = min(len(ids), max(end_image, 512))
+            self._forward(sess, [ids[:stop]], [pos[:, :stop]], emb)
+            for start in range(stop, len(ids), 512):
+                self._forward(sess, [ids[start:start+512]], [pos[:, start:start+512]], None)
+            events = s.pending[3]
+            s.pending = None
+            s.ids.extend(ids)
+            s.sampled.extend([False] * len(ids))
+            s.forced.append(False)
+            s.idle_since = time.time()
+            self.stats["prefills"] += 1
+            events.put(("done", {"finish_reason": "context"}))
+            return
         h, _, _ = self._forward(sess, toks, poss, emb)
         temp = torch.tensor([float(s.pending[2]["temperature"]) for s in sess], device=self.device)
         x, lp, ti, tv = self._sample(h, temp)
@@ -594,6 +660,7 @@ class Engine:
         self._flush(t)
         s.forced.append(t.forced)
         s.turn = None
+        s.idle_since = time.time()
         t.events.put(("done", dict(finish_reason=t.finish, budget_forced=t.forced,
                                    usage=dict(prompt_tokens=t.prompt_tokens, completion_tokens=t.sampled,
                                               total_tokens=s.length, think_tokens=t.think_count))))
@@ -603,10 +670,16 @@ class Engine:
         if not active:
             return False
         active = sorted(active, key=lambda s: s.started)[:self.max_slot_batch]
-        need = sum(1 for s in active if s.length >= s.sys_len and (s.length - s.sys_len) % BS == 0
-                   and (s.length - s.sys_len) // BS not in s.ring)
-        if not self._make_room(need, keep={s.slot for s in active}):
-            return False
+        while True:
+            need = sum(1 for s in active if s.length >= s.sys_len and (s.length - s.sys_len) % BS == 0
+                       and (s.length - s.sys_len) // BS not in s.ring)
+            if self._make_room(need, keep={s.slot for s in active}):
+                break
+            if len(active) == 1:
+                return False
+            # Preempt: park the most recently started decoding session mid-turn so the others can continue
+            # (otherwise sessions that all need a new block wait on each other forever). _resume_swapped brings it back.
+            self._swap_out(active.pop())
         active = [s for s in active if s.swapped is None]
         n = len(active)
         bucket = next(b for b in BUCKETS if b >= n)
@@ -665,7 +738,11 @@ class Engine:
         events = queue.Queue()
         try:
             text, png = parse_user(messages[-1])
-            prepared = (png,) + tuple(self.chat.user(text, png))
+            ids, pixels, grid = self.chat.user(text, png)
+            if messages[-1].get("pickaxe_prefill") is True:
+                from .pickaxe_prefill import IDEA
+                ids.extend(self.chat.encode(IDEA))
+            prepared = png, ids, pixels, grid
         except (KeyError, ValueError, IndexError, OSError) as exc:
             events.put(("error", f"bad request: {exc}"))
             return events
@@ -676,6 +753,12 @@ class Engine:
         """Close a session; returns its record (also saved to `<sid>/rollout.pt` when `sid` is a directory)."""
         done = queue.Queue()
         self.inbox.put(("close", sid, write, done))
+        return done.get()
+
+    def block_record(self, sid, from_round):
+        """The record of an open session's complete rounds from `from_round` on (None if there is no such session)."""
+        done = queue.Queue()
+        self.inbox.put(("record", sid, from_round, done))
         return done.get()
 
     def load_weights(self, path, version):
@@ -692,13 +775,18 @@ class Engine:
                 if len(messages) != 2 or messages[0].get("role") != "system":
                     events.put(("error", "a new session must start with [system, user]"))
                     return
-                if not self.free_slots or len(self.free) < 64 + 2 * len(self.sessions):
+                if not self.free_slots or len(self.free) < self.spare_blocks + 2 * len(self.sessions):
                     self.waiting.append(cmd)
                     return
                 s = self._open(sid, messages[0]["content"])
             elif s.turn is not None or s.pending is not None:
                 events.put(("error", "the session already has a turn in progress"))
                 return
+            # A client retrying after a lost connection must not add the same turn twice.
+            if params.get("turn") is not None and params["turn"] != s.submitted:
+                events.put(("error", f"turn {params['turn']} already submitted (session at turn {s.submitted})"))
+                return
+            s.submitted += 1
             s.pending = (prepared, None, params, events)
             s.pending_since = time.time()
         elif kind == "close":
@@ -707,6 +795,10 @@ class Engine:
             if record is not None and write and Path(sid).is_dir():
                 threading.Thread(target=save_record, args=(record, Path(sid) / "rollout.pt"), daemon=True).start()
             done.put(record)
+        elif kind == "record":
+            _, sid, from_round, done = cmd
+            s = self.sessions.get(sid)
+            done.put(None if s is None else self._record(s, from_round))
         elif kind == "weights":
             _, path, version, done = cmd
             try:
@@ -723,23 +815,31 @@ class Engine:
             for name in f.keys():
                 params[name].data.copy_(f.get_tensor(name))
 
+    def _busy_slots(self):
+        return {s.slot for s in self.sessions.values()
+                if s.swapped is None and (s.turn is not None or s.pending is not None)}
+
     def _admit_waiting(self):
         still = []
         for cmd in self.waiting:
-            if self.free_slots and len(self.free) >= 64 + 2 * len(self.sessions):
+            need = self.spare_blocks + 2 * len(self.sessions)
+            if self.free_slots and self._make_room(need, keep=self._busy_slots()):
                 self._handle(cmd)
             else:
                 still.append(cmd)
         self.waiting = still
 
     def _resume_swapped(self):
-        swapped = sorted((s for s in self.sessions.values() if s.swapped is not None), key=lambda s: s.started)
-        for s in swapped:
+        """Bring back swapped-out sessions that have work (a turn waiting or one preempted mid-way; oldest request
+        first), parking idle sessions to make room; without the parking, idle residents could keep them out forever."""
+        waiting = sorted((s for s in self.sessions.values()
+                          if s.swapped is not None and (s.pending is not None or s.turn is not None)),
+                         key=lambda s: s.pending_since)
+        for s in waiting:
             n = s.swapped["k"].shape[1]
-            if len(self.free) >= n + 64 + 2 * len(self.sessions):
-                self._swap_in(s)
-            else:
+            if not self._make_room(n + self.spare_blocks + 2 * len(self.sessions), keep=self._busy_slots()):
                 break
+            self._swap_in(s)
 
     def run(self):
         torch.cuda.set_device(self.device)
@@ -778,6 +878,14 @@ class Engine:
         thread = threading.Thread(target=self.run, daemon=True)
         thread.start()
         return thread
+
+
+def load_model(model_dir, device):
+    """Qwen3.5 or Qwen3-VL, by the checkpoint's model_type."""
+    model_type = json.loads((Path(model_dir) / "config.json").read_text())["model_type"]
+    if model_type == "qwen3_vl":
+        return Qwen3VL.load(model_dir, device)
+    return Qwen35.load(model_dir, device)
 
 
 def save_record(record, path):

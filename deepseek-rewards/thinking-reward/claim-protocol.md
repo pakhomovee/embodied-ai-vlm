@@ -1,0 +1,33 @@
+# Which factual claims can receive a thinking reward?
+
+The unit of verification is a proposition Qwen asserts about the observation available when it chooses an action. The unit of payment is a turn. Require an exact quote, the object, the frame it refers to, the reference point, the relation, and the polarity. DeepSeek proposes readings and reviews them against the full thought. Deterministic detectors decide what the visible state establishes. Keep the quote and evidence when a detector abstains so omissions can be reviewed.
+
+| Claim type | Evidence and verdict rule | Current coverage |
+|---|---|---|
+| A resource is visible, or absent from view | Inspect observable terrain in the current 7 × 9 grid. A match hidden under the player or an entity cannot establish visibility. Inventory and HUD icons are separate. | Plain present/absent assertions for all gameplay terrain types in the shared vocabulary. |
+| The player faces a tree, stone, or entity | Inspect exactly one cell in the current facing direction. A tree elsewhere, even next to the player, cannot satisfy this claim. | Explicit faced-object wording. Terrain hidden by an entity is inconclusive. |
+| A resource is in a named diagonal region | Use the player as origin, with right and down positive. Top-left requires x < 0 and y < 0 on the **same tile**. Center axes belong to no quadrant. Apply equivalent signs for the other three regions. | Simple positive, object-first clauses such as “the trees are still in the top-left corner” and “there is a tree in the lower-right.” A wholly empty target region disproves the assertion. A visible witness confirms a simple existential. A witness alone leaves definite identity, plural groups and exact corners unresolved. A matching tile hidden by an entity gives no verdict. |
+| Cardinal half-plane, exact distance, adjacency, heading, or object relative to another object | Each needs its own reference and predicate. “Left of the table” needs the table as origin. “One step away” needs a defined distance. “Facing up” concerns orientation alone. | Outside the corresponding live location detectors. A qualified positive claim may still be contradicted if its resource is absent throughout the visible map. |
+| Current inventory and vitals | Compare an explicit exact count or explicit absence with the current pre-action snapshot. Inventory possession can assert at least one. “Full” is 9 for health, food, drink and energy. | Four vitals and twelve named inventory fields, including material-specific tools. The model must distinguish the visible HUD from the map. |
+| Change across the preceding action | Compare the previous and current pre-action values. An exact signed delta or a strict increase/decrease is checkable. | Requires an available preceding snapshot and a retained assertion about that transition. Older history and underspecified changes abstain. |
+| Causation, vague thresholds, strategy and future outcomes | “A zombie cost me a heart” can provide a measurable health change. The cause requires event attribution. | No dedicated causal or strategic reward. “Low food” has no fixed threshold in this protocol. |
+
+Reject tentative, retracted and conditional assertions. Where evidence settles only part of a statement, a failed necessary condition suffices to contradict it. A true necessary condition alone does not prove the full claim. The implemented grammar is conservative and incomplete; paraphrases can receive zero. Bonuses and penalties remain capped at one of each per turn. See the [reward report](README.md) for amounts and repeat-credit rules.
+
+## What went wrong in the recordings?
+
+The [audited CSV](../grounding-audit/flagged-claims.csv) has 229 distinct within-turn mismatches on 205 of 648 decisions. The following grouping assigns each row once, in this order: heading, directly faced object, object absent from the view, claim with a distance constraint, remaining region error. A turn can contain several categories, and successive steps can repeat the same belief.
+
+| Error pattern | Claims | Distinct turns | What the check found |
+|---|---:|---:|---|
+| Object exists elsewhere in the view | 121 | 115 | The claimed region was empty of that object. Trees account for 105 of these claims. |
+| Object absent from the entire view | 72 | 63 | 42 stone, 22 tree and 8 cow assertions. An object might exist elsewhere in the world; the error concerns the current view. |
+| Object exists but the claimed proximity or joint direction-and-distance fails | 21 | 21 | 18 tree, 2 water and 1 cow assertions. A visible target need not be adjacent or interactable. |
+| Incorrect object directly ahead | 12 | 12 | 10 tree, 1 stone and 1 cow assertions. Seed 1 turns 44 and 47 confuse the faced stone with a tree. |
+| Incorrect facing direction | 3 | 3 | The named direction disagrees with the simulator heading. |
+
+The first two categories account for 193 of 229 audited mismatches (84%). Across all categories 113 rows encode an upper-left region. This is a useful stress test for a new detector. The audit deliberately searched for tree quadrants and facing-target phrases, and focused on spatial mistakes. It cannot establish how common inventory, causal or strategic mistakes are relative to spatial ones. Its broader predicates and extraction method also differ from the live reward. Counts from the two analyses should be reported separately.
+
+For calibration, compare seed 1 turn 16 (trees exist, all below) with seed 2 turn 20 (no visible stone), then seed 1 turn 44 (wrong faced cell). For the next extension, label single-axis and adjacency examples by hand, including axis boundaries, alternate targets, hedged claims, and clauses anchored to objects. Check both false penalties and false bonuses before enabling those predicates.
+
+The [HUD extraction prompt](hud-prompt.md) gives DeepSeek the exact fields, operators, and temporal reference. The second pass reviews its interpretation without the numeric ground truth. Every pre-action snapshot updates episode history, including turns where Qwen says nothing. A view assertion can earn credit on first visibility of that terrain type. Facing a type for the first time is a separate observation. A quadrant assertion needs both a newly observed world tile of that type and a first occurrence of that type in that quadrant. Verified negative spatial claims earn zero bonus. The initial HUD is a baseline. An exact HUD reading or change can earn credit only on a transition to a value never previously observed for that field. Simple possession can earn credit only on first acquisition. These deliberately coarse rules can withhold credit for a useful revisit. Repeating a confident, contradicted claim on another turn can cost −0.10 again.

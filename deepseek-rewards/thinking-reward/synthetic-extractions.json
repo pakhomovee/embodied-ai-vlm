@@ -1,0 +1,105 @@
+[
+  {
+    "ep": "qwen3vl8b-cap1024-g0/s1-r0",
+    "turn": 12,
+    "claims": [
+      {
+        "quote": "I see coal ore",
+        "object": "coal",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      },
+      {
+        "quote": "There is a furnace in the top-left",
+        "object": "furnace",
+        "scope": "qualified",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      }
+    ],
+    "accepted": [
+      0,
+      1
+    ],
+    "thought": "I see coal ore. There is a furnace in the top-left."
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g1/s3-r0",
+    "turn": 21,
+    "claims": [
+      {
+        "quote": "Iron ore is visible.",
+        "object": "iron",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      }
+    ],
+    "accepted": [
+      0
+    ],
+    "thought": "Iron ore is visible. Maybe there is lava nearby."
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g2/s7-r0",
+    "turn": 55,
+    "claims": [
+      {
+        "quote": "Diamond ore is visible",
+        "object": "diamond",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      },
+      {
+        "quote": "I can see lava",
+        "object": "lava",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      }
+    ],
+    "accepted": [
+      0,
+      1
+    ],
+    "thought": "Diamond ore is visible. I can see lava."
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g2/s7-r0",
+    "turn": 56,
+    "claims": [
+      {
+        "quote": "I see a furnace.",
+        "object": "furnace",
+        "scope": "view",
+        "positive": true,
+        "status": "corrected",
+        "action_link": false
+      },
+      {
+        "quote": "I cannot tell what that tile is.",
+        "object": "furnace",
+        "scope": "view",
+        "positive": false,
+        "status": "retained",
+        "action_link": false
+      }
+    ],
+    "accepted": [],
+    "thought": "I see a furnace. Wait, I take that back. I cannot tell what that tile is."
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g2/s7-r0",
+    "turn": 57,
+    "claims": [],
+    "accepted": [],
+    "thought": "I have two diamonds in my inventory. I should build a furnace."
+  }
+]

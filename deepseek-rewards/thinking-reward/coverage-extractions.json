@@ -1,0 +1,333 @@
+[
+  {
+    "ep": "qwen3vl8b-cap1024-g0/s0-r0",
+    "turn": 1,
+    "claims": [
+      {
+        "quote": "I see grass",
+        "object": "grass",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      },
+      {
+        "quote": "I see water",
+        "object": "water",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      },
+      {
+        "quote": "I see stone",
+        "object": "stone",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      }
+    ],
+    "accepted": [
+      0,
+      1,
+      2
+    ],
+    "thought": "I see grass. I see water. I see stone.",
+    "detector": "map"
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g0/s0-r0",
+    "turn": 1,
+    "claims": [
+      {
+        "quote": "A tree is visible.",
+        "object": "tree",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      },
+      {
+        "quote": "A wood block is visible.",
+        "object": "wood",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      },
+      {
+        "quote": "A path is visible.",
+        "object": "path",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      }
+    ],
+    "accepted": [
+      0,
+      1,
+      2
+    ],
+    "thought": "A tree is visible. A wood block is visible. A path is visible.",
+    "detector": "map"
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g0/s0-r0",
+    "turn": 1,
+    "claims": [
+      {
+        "quote": "Coal ore is visible",
+        "object": "coal",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      },
+      {
+        "quote": "Iron ore is visible",
+        "object": "iron",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      },
+      {
+        "quote": "Diamond ore is visible",
+        "object": "diamond",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      }
+    ],
+    "accepted": [
+      0,
+      1,
+      2
+    ],
+    "thought": "Coal ore is visible. Iron ore is visible. Diamond ore is visible.",
+    "detector": "map"
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g0/s0-r0",
+    "turn": 1,
+    "claims": [
+      {
+        "quote": "I see a crafting table.",
+        "object": "crafting_table",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      },
+      {
+        "quote": "I see a furnace.",
+        "object": "furnace",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      },
+      {
+        "quote": "I see sand.",
+        "object": "sand",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      }
+    ],
+    "accepted": [
+      0,
+      1,
+      2
+    ],
+    "thought": "I see a crafting table. I see a furnace. I see sand.",
+    "detector": "map"
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g0/s0-r0",
+    "turn": 1,
+    "claims": [
+      {
+        "quote": "I see lava",
+        "object": "lava",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      },
+      {
+        "quote": "I see a plant",
+        "object": "plant",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      }
+    ],
+    "accepted": [
+      0,
+      1
+    ],
+    "thought": "I see lava. I see a plant.",
+    "detector": "map"
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g0/s0-r0",
+    "turn": 1,
+    "claims": [
+      {
+        "quote": "I see a ripe plant.",
+        "object": "ripe_plant",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      },
+      {
+        "quote": "I see an unripe plant.",
+        "object": "unripe_plant",
+        "scope": "view",
+        "positive": true,
+        "status": "retained",
+        "action_link": false
+      }
+    ],
+    "accepted": [
+      0,
+      1
+    ],
+    "thought": "I see a ripe plant. I see an unripe plant.",
+    "detector": "map"
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g0/s0-r0",
+    "turn": 1,
+    "claims": [
+      {
+        "quote": "I am facing a zombie",
+        "object": "zombie",
+        "scope": "faced",
+        "positive": true,
+        "status": "retained",
+        "action_link": true
+      }
+    ],
+    "accepted": [
+      0
+    ],
+    "thought": "I am facing a zombie.",
+    "detector": "map"
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g0/s0-r0",
+    "turn": 1,
+    "claims": [
+      {
+        "quote": "I am facing a cow",
+        "object": "cow",
+        "scope": "faced",
+        "positive": true,
+        "status": "retained",
+        "action_link": true
+      }
+    ],
+    "accepted": [
+      0
+    ],
+    "thought": "I am facing a cow.",
+    "detector": "map"
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g0/s0-r0",
+    "turn": 1,
+    "claims": [
+      {
+        "quote": "I am facing a skeleton",
+        "object": "skeleton",
+        "scope": "faced",
+        "positive": true,
+        "status": "retained",
+        "action_link": true
+      }
+    ],
+    "accepted": [
+      0
+    ],
+    "thought": "I am facing a skeleton.",
+    "detector": "map"
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g0/s0-r0",
+    "turn": 1,
+    "claims": [
+      {
+        "quote": "I have no iron.",
+        "field": "iron",
+        "op": "eq",
+        "value": 0
+      },
+      {
+        "quote": "I have no wooden pickaxe.",
+        "field": "wood_pickaxe",
+        "op": "eq",
+        "value": 0
+      },
+      {
+        "quote": "My health is 8.",
+        "field": "health",
+        "op": "eq",
+        "value": 8
+      }
+    ],
+    "accepted": [
+      0,
+      1,
+      2
+    ],
+    "thought": "I have no iron. I have no wooden pickaxe. My health is 8.",
+    "detector": "hud"
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g0/s0-r0",
+    "turn": 1,
+    "claims": [
+      {
+        "quote": "My energy is 9.",
+        "field": "energy",
+        "op": "eq",
+        "value": 9
+      },
+      {
+        "quote": "My drink is 9.",
+        "field": "drink",
+        "op": "eq",
+        "value": 9
+      },
+      {
+        "quote": "I have 3 diamonds.",
+        "field": "diamond",
+        "op": "eq",
+        "value": 3
+      }
+    ],
+    "accepted": [
+      0,
+      1,
+      2
+    ],
+    "thought": "My energy is 9. My drink is 9. I have 3 diamonds.",
+    "detector": "hud"
+  },
+  {
+    "ep": "qwen3vl8b-cap1024-g0/s0-r0",
+    "turn": 1,
+    "claims": [],
+    "accepted": [],
+    "thought": "Maybe I have iron. I need a diamond. If I had coal I could craft.",
+    "detector": "hud"
+  }
+]
