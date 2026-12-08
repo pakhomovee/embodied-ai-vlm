@@ -69,6 +69,10 @@ details.think pre{padding:6px 8px;max-height:420px;overflow:auto;color:#c3cbd4}
   </div></div>
   <div class="col">
     <div class="panel">
+      <div id="sceneOrigin" hidden style="margin-bottom:10px">
+        <strong id="sceneTarget"></strong><br>
+        <span id="sceneWitness" class="muted"></span> · <a id="sceneSource" target="_blank" rel="noopener" style="color:inherit"></a>
+      </div>
       <img id="frame" alt="Game frame at the selected step">
       <div class="controls">
         <button id="prev">◀</button><button id="play">Play</button><button id="next">▶</button>
@@ -126,8 +130,15 @@ async function loadEpisode(reset){
   if($("follow").checked)idx=Math.max(0,total()-1);
   idx=Math.min(idx,Math.max(0,total()-1));
   const scene=ep.meta.scene;
-  const start=scene ? `Practice · ${scene.target} · from ${scene.source} step ${scene.step} · ` : "";
-  $("status").textContent=`${start}${ep.meta.model} · seed ${ep.meta.seed} · ${ep.meta.status}${ep.meta.end_reason?" ("+ep.meta.end_reason+")":""}`;
+  $("sceneOrigin").hidden=!scene;
+  if(scene){
+    $("sceneTarget").textContent="Practice target · "+scene.target.replaceAll("_"," ").toLowerCase();
+    const distance=scene.witness_steps;
+    $("sceneWitness").textContent=[scene.origin_kind,distance && `Verified path of ${distance} action${distance===1?"":"s"}`].filter(Boolean).join(" · ");
+    $("sceneSource").textContent=`Source game ${scene.source}, step ${scene.step}`;
+    $("sceneSource").href=`#${run}/${scene.source}/${scene.step}`;
+  }
+  $("status").textContent=`${ep.meta.model} · seed ${ep.meta.seed} · ${ep.meta.status}${ep.meta.end_reason?" ("+ep.meta.end_reason+")":""}`;
   renderEpisodes();drawCurve();syncTranscript();show();
 }
 
@@ -392,11 +403,16 @@ async function loadMetrics(){
 }
 $("metricsBtn").onclick=()=>{$("metrics").classList.toggle("open");$("metricsBtn").textContent=$("metrics").classList.contains("open")?"Episodes":"Training metrics";loadMetrics()};
 setInterval(loadMetrics,5000);
-const [hashRun,hashEp]=decodeURIComponent(location.hash.slice(1)).split("/"),openMetrics=hashEp==="metrics";
+const [hashRun,hashEp,hashStep]=decodeURIComponent(location.hash.slice(1)).split("/"),openMetrics=hashEp==="metrics";
 if(hashRun){run=hashRun;epId=openMetrics?null:hashEp||null}
 loadRuns().then(()=>{
   if(openMetrics){$("metrics").classList.add("open");$("metricsBtn").textContent="Episodes";loadMetrics()}
-  else if(epId&&!ep)loadEpisode(true)});
+  else if(epId&&!ep){
+    if(hashStep!=null && /^\d+$/.test(hashStep)){
+      $("follow").checked=false;
+      loadEpisode(true).then(()=>go(Number(hashStep)));
+    }else loadEpisode(true);
+  }});
 setInterval(loadRuns,3000);
 setInterval(()=>{if(ep&&(ep.meta.status==="running"||(ep.meta.annotate&&ep.steps.some(s=>!s.deepseek))))loadEpisode(false)},1000);
 </script>

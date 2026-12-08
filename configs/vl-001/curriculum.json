@@ -7,5 +7,7 @@
   ],
   "gamma": 0.97,
   "region_size": 1,
-  "target_weights": {}
+  "target_weights": {
+    "WAKE_UP": 0
+  }
 }

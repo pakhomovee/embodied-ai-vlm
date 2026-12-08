@@ -99,6 +99,16 @@ class Handler(BaseHTTPRequestHandler):
             meta = read_meta(ep / "meta.json")
             if meta is None:
                 return self.send_error(404)
+            scene = meta.get("scene")
+            if scene and re.fullmatch(r"g[0-9]+", scene["source"]):
+                archive = read_meta(ep.parent / "scene_archive" / (scene["source"] + ".json"))
+                if archive and scene.get("witness_steps"):
+                    witness = scene["step"] + scene["witness_steps"] - 1
+                    target = scene["target"]
+                    if [witness, target] in archive["unlocks"]:
+                        scene["origin_kind"] = "Recorded unlock"
+                    elif any(row[:2] == [witness, target] for row in archive.get("near", [])):
+                        scene["origin_kind"] = "Missed opportunity"
             steps_file = ep / "steps.jsonl"
             steps = [json.loads(line) for line in steps_file.read_text().splitlines() if line.strip()] if steps_file.exists() else []
             if (ep.parent / "thinking" / ep.name / "enrolled").is_file():
