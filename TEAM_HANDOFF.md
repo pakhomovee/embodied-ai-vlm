@@ -70,6 +70,81 @@ At **2026-12-08 12:59 CST**, SSH worked, no tmux server remained, evaluation por
 
 Disk `/data` is only 216 GB. Check `df -h /data`; a full checkpoint is about 9.6 GB and atomic replacement needs temporary space. Only the disposable smoke checkpoint/weight exports were deleted to recover space; its metrics and replays remain. Avoid deleting real training checkpoints.
 
+### Latest deployment status — 2026-12-08 13:08 CST
+
+- Deployed **`51e43da`** to `/data/craftax-a2c-v6`; all **34 tests passed on the server**. Loaded the full run-003 checkpoint successfully and confirmed **version 69**, including actor, critic and optimizer state.
+- A colleague started `qvl0`–`qvl3` on all four GPUs. **At the user's request these jobs are left running. Our training and evaluation engines were stopped; no new training/evaluation run is active.** Do not stop the colleague's jobs or launch competing GPU workloads without coordination.
+- Our viewer is running in tmux `a2c-viewer` on **server port 8772**, HTTP 200 verified. Port 8770 belongs to the other viewer. Current laptop tunnel: `ssh -N -L 127.0.0.1:8771:127.0.0.1:8772 ubuntu@36.103.203.88`. Open http://127.0.0.1:8771/ . Replace any old tunnel forwarding 8771 to 8770.
+- Removed superseded actor exports v32/v33 from run 001, v58/v59 from run 002, and v67/v68 from run 003. Retained all full training checkpoints, latest exports per run, and replays. Disk free space is now approximately **31 GB**.
+
+### Exact restart commands once GPUs 0 and 1 are available
+
+These commands use the already deployed, tested checkout. They restart learned state from v69 in **fresh games**, seed 3000, and run **11 updates to v80**. Stopping there preserves the predeclared evaluation checkpoint without a capture watcher. They do not stop any other job. Run once; `block-a2c-004` must not already exist. Verify GPU availability with your colleague and `nvidia-smi` first.
+
+```sh
+ssh ubuntu@36.103.203.88
+cd /data/craftax-a2c-v6
+nvidia-smi
+df -h /data
+# Only continue after GPUs 0 and 1 have been released.
+test ! -e /data/craftax-a2c/runs/block-a2c-004 || exit 1
+tmux new-session -d -s a2c-engine 'cd /data/craftax-a2c-v6 && CUDA_VISIBLE_DEVICES=0 TRITON_DEFAULT_FP_FUSION=1 /data/envs/rl/bin/python -m craftax_rl.engine_server --port 8102 --max-games 8 --kv-reserve-gb 12 > /data/logs/a2c-v6-engine.log 2>&1'
+# Wait for startup, up to ten minutes; inspect the engine log if this fails.
+ready=0
+for attempt in $(seq 1 120); do
+  if curl -fsS --max-time 2 http://127.0.0.1:8102/v1/stats; then ready=1; break; fi
+  sleep 5
+done
+[ "$ready" = 1 ] || exit 1
+tmux new-session -d -s a2c-train 'cd /data/craftax-a2c-v6; TRITON_DEFAULT_FP_FUSION=1 /data/envs/rl/bin/python -m craftax_rl.block_train --directory /data/craftax-a2c/runs/block-a2c-004 --endpoint http://127.0.0.1:8102/v1 --device cuda:1 --envs 8 --horizon 8 --updates 11 --seed 3000 --reply-tokens 96 --history-turns 8 --history-chars 16000 --init-checkpoint /data/craftax-a2c/runs/block-a2c-003/checkpoint.pt > /data/logs/a2c-v6-train.log 2>&1; echo $? > /data/logs/a2c-v6-train.exit'
+tmux ls
+tail -f /data/logs/a2c-v6-train.log
+```
+
+Ctrl-C exits `tail`, not the detached trainer. Inspect `/data/craftax-a2c/runs/block-a2c-004/status.json` and `metrics.jsonl` for progress; successful completion must have exit code 0 and final version 80. Select run 004 in the viewer. Request an orderly stop with `touch /data/craftax-a2c/runs/block-a2c-004/STOP`. The final export is `/data/craftax-a2c/runs/block-a2c-004/weights/weights_v80.safetensors`.
+
+### Exact evaluation startup once GPU 2 is available
+
+Run from `/data/craftax-a2c-v6`. This starts the fixed v60 baseline with memory enabled. It does not train or modify weights.
+
+```sh
+tmux new-session -d -s memory-eval-engine 'cd /data/craftax-a2c-v6 && CUDA_VISIBLE_DEVICES=2 TRITON_DEFAULT_FP_FUSION=1 /data/envs/rl/bin/python -m craftax_rl.engine_server --port 8103 --max-games 16 --kv-reserve-gb 12 --weights /data/craftax-a2c/runs/block-a2c-002/weights/weights_v60.safetensors --version 60 > /data/logs/memory-eval-engine-v6.log 2>&1'
+ready=0
+for attempt in $(seq 1 120); do
+  if curl -fsS --max-time 2 http://127.0.0.1:8103/v1/stats; then ready=1; break; fi
+  sleep 5
+done
+[ "$ready" = 1 ] || exit 1
+tmux new-session -d -s memory-eval 'cd /data/craftax-a2c-v6; /data/envs/harness/bin/python -m craftax_rl.eval_checkpoint --directory /data/craftax-a2c/runs/eval-v60-memory --endpoint http://127.0.0.1:8103/v1 --version 60 --seed 5000 --seeds 16 --steps 64 --history-turns 8 --history-chars 16000 > /data/logs/eval-v60-memory.log 2>&1; echo $? > /data/logs/eval-v60-memory.exit'
+```
+
+Wait for `/data/logs/eval-v60-memory.exit` to contain `0` and `evaluation.json` to exist before switching the engine. After training reaches v80, with no evaluation sessions active:
+
+```sh
+curl --fail-with-body -sS http://127.0.0.1:8103/v1/weights -H 'Content-Type: application/json' -d '{"path":"/data/craftax-a2c/runs/block-a2c-004/weights/weights_v80.safetensors","version":80}'
+# Proceed only if the response is {"ok": true, ...}.
+tmux new-session -d -s memory-eval 'cd /data/craftax-a2c-v6; /data/envs/harness/bin/python -m craftax_rl.eval_checkpoint --directory /data/craftax-a2c/runs/eval-v80-memory --endpoint http://127.0.0.1:8103/v1 --version 80 --seed 5000 --seeds 16 --steps 64 --history-turns 8 --history-chars 16000 > /data/logs/eval-v80-memory.log 2>&1; echo $? > /data/logs/eval-v80-memory.exit'
+```
+
+Once both evaluations complete, produce the paired report:
+
+```sh
+cd /data/craftax-a2c-v6
+/data/envs/harness/bin/python - <<'PYREPORT'
+import json
+from pathlib import Path
+from craftax_rl.eval_memory import compare
+root = Path('/data/craftax-a2c/runs')
+before = json.loads((root/'eval-v60-memory/evaluation.json').read_text())
+after = json.loads((root/'eval-v80-memory/evaluation.json').read_text())
+report = {'baseline_version': 60, 'trained_version': 80,
+          'note': 'off_mean = v60; on_mean = v80; both use memory; training restarted from v69 in fresh games',
+          'comparison': compare(before['scores'], after['scores'])}
+(root/'v60-v80-comparison.json').write_text(json.dumps(report, indent=2))
+print(json.dumps(report, indent=2))
+PYREPORT
+```
+
 ## 4. Remaining work — priority order
 
 1. **Restore running services after the interruption**, verify checkpoint version, use a fresh run directory and a versioned code checkout. Do not edit/pull the checkout beneath a running trainer. Reboot kills tmux; ordinary SSH disconnect does not.
@@ -95,7 +170,7 @@ tail -2 /data/craftax-a2c/runs/block-a2c-003/metrics.jsonl
 From the laptop, keep the tunnel running:
 
 ```sh
-ssh -N -L 127.0.0.1:8771:127.0.0.1:8770 ubuntu@36.103.203.88
+ssh -N -L 127.0.0.1:8771:127.0.0.1:8772 ubuntu@36.103.203.88
 ```
 
 Open http://127.0.0.1:8771/ . Select the latest run and an episode. Disable Live to scrub or replay older steps. If the tunnel dies, reconnect it before diagnosing the viewer.
