@@ -2,15 +2,16 @@
 
 Start with the [project wiki](wiki/README.md) for the simulation specification, proposed architecture, and course references.
 
+To operate the simulated arm or record a demonstration, see the [Lift](wiki/simulation/tasks/lift.md#run-or-record-an-episode), [Stack](wiki/simulation/tasks/stack.md), and [Sort](wiki/simulation/tasks/sort.md) recording guides.
+
 For interactive quality review, open the [path-traced Lift viewer](wiki/simulation/interactive-review.md).
 
 ## Simulation smoke test
 
-On macOS, install MoltenVK with Homebrew and point the Vulkan loader at its driver manifest for the current shell:
+On macOS, install MoltenVK once. The simulator discovers its driver manifest in the standard Homebrew prefix or the directory given by `HOMEBREW_PREFIX`.
 
 ```sh
 brew install molten-vk
-export VK_ICD_FILENAMES="$(brew --prefix)/etc/vulkan/icd.d/MoltenVK_icd.json"
 ```
 
 From the repository root, run the tests:

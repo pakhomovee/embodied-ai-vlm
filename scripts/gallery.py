@@ -7,21 +7,10 @@ import cv2
 import numpy as np
 import sapien
 
-from so101.simulator.cameras import add_front_camera, add_wrist_camera
+from so101.simulator.cameras import add_front_camera, add_wrist_camera, look_at
 from so101.simulator.setup import compose_run, station_from
 from so101.simulator.station import build_table, build_followers, configure_scene
 from so101.simulator.objects import block_catalog, build_block, build_tape
-
-
-def look_at(eye, target):
-    forward = np.subtract(target, eye)
-    forward /= np.linalg.norm(forward)
-    left = np.cross([0, 0, 1], forward)
-    left /= np.linalg.norm(left)
-    matrix = np.eye(4)
-    matrix[:3, :3] = np.column_stack((forward, left, np.cross(forward, left)))
-    matrix[:3, 3] = eye
-    return sapien.Pose(matrix)
 
 
 def frame(scene, camera):

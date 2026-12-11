@@ -40,10 +40,17 @@ class Layout:
         return centers
 
     @property
-    def right_zone(self):
+    def zones(self):
         near = self.near_boundary_m + self.tape_width_m
-        right = self.rail_centers[0] + self.tape_width_m / 2
-        return (near, right), (near + self.clear_depth_m, right + self.clear_widths_right_to_left_m[0])
+        far = near + self.clear_depth_m
+        rails = self.rail_centers
+        half_tape = self.tape_width_m / 2
+        return {name: ((near, right + half_tape), (far, left - half_tape))
+                for name, right, left in zip(("right", "middle", "left"), rails[:-1], rails[1:], strict=True)}
+
+    @property
+    def right_zone(self):
+        return self.zones["right"]
 
 
 @dataclass

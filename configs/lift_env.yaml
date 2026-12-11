@@ -1,0 +1,6 @@
+defaults:
+  - single_arm_env
+  - _self_
+
+max_steps: 300
+height_m: 0.05

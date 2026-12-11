@@ -6,44 +6,10 @@ import mitsuba as mi
 import numpy as np
 from omegaconf import OmegaConf
 
-from gallery import look_at
+from so101.simulator.cameras import Orbit
 from reconstruct_lift import advance_reference, lit_scene, rgb_frame, sensor, world_meshes
 from so101.config import compose_run
 from so101.simulator.lift import LiftScene
-
-
-class Orbit:
-    def __init__(self, cfg):
-        self.target = np.array(cfg.focus_m, dtype=float)
-        self.distance = cfg.distance_m
-        self.yaw, self.elevation = np.deg2rad([cfg.yaw_deg, cfg.elevation_deg])
-        self.last = None
-        self.changed = False
-
-    def pose(self):
-        radial = np.array([np.cos(self.yaw) * np.cos(self.elevation),
-                           np.sin(self.yaw) * np.cos(self.elevation), np.sin(self.elevation)])
-        return look_at(self.target + self.distance * radial, self.target)
-
-    def zoom(self, factor):
-        self.distance = float(np.clip(self.distance * factor, 0.045, 3))
-        self.changed = True
-
-    def mouse(self, event, x, y, flags, _):
-        if event in (cv2.EVENT_LBUTTONDOWN, cv2.EVENT_RBUTTONDOWN):
-            self.last = (x, y)
-        elif event in (cv2.EVENT_LBUTTONUP, cv2.EVENT_RBUTTONUP):
-            self.last = None
-        elif event == cv2.EVENT_MOUSEMOVE and self.last is not None:
-            dx, dy = x - self.last[0], y - self.last[1]
-            self.last = (x, y)
-            if flags & cv2.EVENT_FLAG_RBUTTON:
-                axes = self.pose().to_transformation_matrix()
-                self.target += (dx * axes[:3, 1] + dy * axes[:3, 2]) * self.distance * .002
-            elif flags & cv2.EVENT_FLAG_LBUTTON:
-                self.yaw -= dx * .008
-                self.elevation = np.clip(self.elevation + dy * .008, -1.50, 1.50)
-            self.changed = True
 
 
 def review(cfg):

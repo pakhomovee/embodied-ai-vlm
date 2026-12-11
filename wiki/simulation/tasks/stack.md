@@ -1,0 +1,35 @@
+# Stack
+
+Use the right arm to pick up the red cube, place it centrally on the green cube, and withdraw the jaws. Both 3 cm cubes are dynamic. Pushing green changes where red must be placed. The prompt and six starting joint targets come from the course console. [Course task definitions](../../../guidance/track1_robot_console/scripts/robot_console.py)
+
+## Operate and record
+
+Start a keyboard and mouse trial from the repository root.
+
+```sh
+uv run --locked python scripts/record_stack.py --seed 3
+```
+
+For a calibrated SO-101 leader, use its port and its own calibration file.
+
+```sh
+uv run --locked --extra leader python scripts/record_stack.py --input leader \
+  --port /path/to/leader-port --calibration /path/to/calibration.json --seed 3
+```
+
+**Space** starts or pauses time. The large third-person view and jaw close-up help with grasp and release. The display reports red-on-green support, horizontal center offset in mm, release and consecutive stable physics ticks. Leader input loss pauses the current episode. Use **N** to save an unfinished trial as aborted and advance, **Enter** after a result, or **Esc** to save and finish. Add `--episodes N` to collect consecutive seeds. [Shared operator controls](lift.md#run-or-record-an-episode)
+
+## Reset and scoring
+
+The course preset samples B/1 or G/6 for red, and C/2, J/9, X/7 or Y/8 for green. For each cube, it draws a resting face and yaw, then fits the rotated footprint inside the clear right zone. Both placements are resampled together if they violate the 5 mm clearance. The simulator checks the settled cubes for table contact, separation, containment and low velocity. The augmented preset also varies each cube's paint shade, markings and finish. Append `reset_profile=augmented` to a recording command. [Stack configuration](../../../configs/stack_env.yaml)
+
+A right-arm opposing-jaw grasp of red must occur during the episode. Green must rest on the table and support red on its upper face. Both cubes must clear the followers, with horizontal center distance at most 5 mm, linear speed at most 0.01 m/s and angular speed at most 0.2 rad/s. These conditions must hold together for 0.5 s, or 120 consecutive ticks at 240 Hz. A broken condition resets the timer. A fall by either cube ends the episode. The benchmark horizon is 390 actions at 30 Hz. Manual recordings default to 1,800 actions and store the configured horizon. [Stack environment](../../../src/so101/simulator/stack_env.py)
+
+## Reference and replay
+
+```sh
+uv run --locked python scripts/record_stack.py --input reference
+uv run --locked python scripts/record_stack.py --replay /path/to/saved/stack-episode
+```
+
+The fixed seed-3 reference physically picks, carries and releases red through the same six-joint-target interface as an operator. Its saved episode goes under `dataset/sim/stack/` with synchronized front and right-wrist RGB, joint states, applied targets and the final observation. The reset manifest identifies both specimens and their sampled and settled poses. Step records include both cube trajectories, grasp history, support, velocities, centering and dwell. Replay checks both trajectories and the terminal result. [Reference targets](../../../configs/stack_reference.yaml)

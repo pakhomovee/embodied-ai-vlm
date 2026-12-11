@@ -20,7 +20,10 @@ See [gallery commands and output locations](gallery.md) to reproduce either shee
 | Block geometry and contact | [Objects](objects.md) |
 | Physics clock and illumination | [Scene](physics.md) |
 | Asset portraits and sheet layout | [Gallery](gallery.md) |
-| Initial state and synchronized observations | [Lift](tasks/lift.md) |
+| Playable Lift, operator controls and recordings | [Lift](tasks/lift.md) |
+| Playable Stack, placement scoring and reference demonstration | [Stack](tasks/stack.md) |
+| Playable Sort, dual-arm control and single-leader handoff | [Sort](tasks/sort.md) |
+| Reset distributions, control loop, success checks and evaluation milestones | [Lift, Stack, and Sort implementation plan](tasks/implementation-plan.md) |
 
 ## Course assets
 
@@ -32,4 +35,4 @@ See [gallery commands and output locations](gallery.md) to reproduce either shee
 | [Calibration](../../guidance/track1_details/track1_reference_scripts/calibration/) and [example images](../../guidance/track1_details/track1_reference_scripts/examples/) | Five checkerboard photos, four example joint-calibration JSONs, camera views, and distortion examples. The JSONs describe particular hardware and need verification for the arms used on site. |
 | [Recorded Lift episode](../../guidance/track1_robot_console/data/eai/lift/videos/) | One front video and one wrist video, each 191 frames at 30 fps and 640 × 480. Useful for comparing framing, scale, and appearance. |
 
-The course allows other simulators. Its ManiSkill suggestion concerns an SO-100 pick-and-place reference requiring adaptation. The supplied robot and camera examples run directly against the SAPIEN API. The package supplies example scenes and an interface stub. The project implements a seeded Lift scene and synchronized cameras. Episode control, success detectors and the Stack and Sort scenes remain planned. [Reference package](../../guidance/track1_details/track1_reference_scripts/README.md)
+The course allows other simulators. Its ManiSkill suggestion concerns an SO-100 pick-and-place reference requiring adaptation. The supplied robot and camera examples run directly against the SAPIEN API. The package supplies example scenes and an interface stub. Lift, Stack and Sort implement seeded resets, synchronized observations, joint control, automatic scoring and demonstration recording. [Reference package](../../guidance/track1_details/track1_reference_scripts/README.md)

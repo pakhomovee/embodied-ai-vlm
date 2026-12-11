@@ -22,6 +22,7 @@ class Block:
     visual_mesh: str | None = None
     symbols: tuple[str, ...] = ()
     wood_finish: str | None = None
+    tint_grain: bool = False
 
 
 def block_catalog(settings):
@@ -77,7 +78,7 @@ def _texture(rgb):
                                   "R8G8B8A8Unorm", address_mode="edge")
 
 
-def build_block(scene, block, xy=(0, 0), settings=None):
+def build_block(scene, block, xy=(0, 0), settings=None, *, pose=None):
     """Create a dynamic block at rest height, with its local origin at the base."""
     if settings is None:
         settings = default_station().objects
@@ -87,7 +88,7 @@ def build_block(scene, block, xy=(0, 0), settings=None):
         contact = scene.create_physical_material(settings.primitive_static_friction,
                                                  settings.primitive_dynamic_friction,
                                                  settings.primitive_restitution)
-    builder.initial_pose = sapien.Pose([*xy, 0])
+    builder.initial_pose = sapien.Pose([*xy, 0]) if pose is None else pose
     center = sapien.Pose([0, 0, height / 200])
     if block.shape in ("box", "cylinder"):
         half_size = np.asarray(block.size_cm) / 200
@@ -102,6 +103,9 @@ def build_block(scene, block, xy=(0, 0), settings=None):
             if block.wood_finish:
                 side = mask.shape[0]
                 grain = cv2.resize(_wood_rgb(block, settings), (side, side))
+                if block.tint_grain:
+                    luminance = grain.mean(axis=2, keepdims=True)
+                    grain = np.clip(background * (luminance / luminance.mean()), 0, 1)
                 background = np.concatenate((grain, grain[::-1], grain.transpose(1, 0, 2)), axis=1)
                 ink = np.pad(ink, ((0, 0), (0, side), (0, 0)))
             rgb = (1 - ink) * background + ink

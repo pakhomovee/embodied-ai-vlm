@@ -1,5 +1,49 @@
 # Lift
 
+## Run or record an episode
+
+Use the [renderer setup](../../../README.md#simulation-smoke-test) first. From the repository root, start the live recorder with a seed for reproducibility. Omit the seed for a fresh draw.
+
+```sh
+uv run --locked python scripts/record_lift.py --seed 7
+```
+
+The window opens paused with a large third-person view of the active arm and the cube. Use **[** and **]** to orbit in 15-degree steps and **+** and **−** to zoom, even while paused. The jaw close-up follows the gripper from the side so you can see both tips and the cube. Its label shows how many jaws touch the cube and changes to **Holding cube** on an opposing grasp. The smaller front and right-wrist views show what the recorder saves for the policy. **Space** starts or pauses simulated time. Keys **1–6** select shoulder pan, shoulder lift, elbow flex, wrist flex, wrist roll or gripper. Use **A/D**, the left/right arrows, or a horizontal left-drag to adjust the selected target. **F** toggles fine steps and Shift-drag gives fine mouse adjustment. **Esc** saves an unfinished trial as aborted. Success, a fall or timeout saves the recording automatically and leaves the result on screen. Press **Enter** or **Esc** to close it.
+
+For a batch, add `--episodes 10`. Each trial starts paused. During a difficult attempt, press **N** to save it as aborted and advance to the next layout. After a saved result, press **Enter** for the next trial or **Esc** to end the batch. With `--seed 8`, ten trials use seeds 8 through 17. Omit the seed for independent random resets. Use `--until-successes 50` in place of `--episodes` to stop when the output directory contains 50 successful demos, including those already saved. Each failure leaves the remaining target unchanged.
+
+### SO-101 leader
+
+Connect the calibrated leader in its free-moving, torque-off state. Supply its USB serial port and its own LeRobot calibration JSON (motor IDs, ranges and directions). Use the file generated when calibrating that physical leader. On macOS select the leader's `/dev/cu.*` port. On Linux it is typically a `/dev/ttyACM*` or `/dev/ttyUSB*` device. [SO-101 setup and calibration](https://huggingface.co/docs/lerobot/en/so101)
+
+```sh
+uv run --locked --extra leader python scripts/record_lift.py --input leader \
+  --port /dev/ttyACM0 --calibration /path/to/leader-calibration.json --seed 7
+```
+
+Space engages the current leader pose relative to the simulated arm's held target. Move the leader to command the arm. Pause, reposition and re-engage to pick up control at the same target. The recorder retries incomplete or corrupt USB replies up to twice. If a complete fresh reading still cannot be obtained, or a servo reports a hardware error, it pauses before issuing another command. After reconnecting on the same port, press Space to take a new reference. The optional driver reads the six STS3215 position registers at 1 Mbaud using the Feetech SDK. The motor firmware applies its saved homing offsets. The adapter converts encoder motion to joint angles and the calibrated gripper range to percent. [STS3215 register table](https://github.com/huggingface/lerobot/blob/v0.4.4/src/lerobot/motors/feetech/tables.py)
+
+### Reference demonstration and replay
+
+```sh
+uv run --locked python scripts/record_lift.py --input reference
+uv run --locked python scripts/record_lift.py --replay /path/to/saved/episode
+```
+
+The reference is a fixed sequence of approach, descend, close and raise targets for course seed 887. It verifies the complete episode through the same action API used by the operator. Its single-seed result measures feasibility. The verified reference run completed in 133 actions, with both jaws in contact and the underside crossing 5 cm. The original seed-3 reconstruction remains a separate contact fixture.
+
+Each completed trial gets its own directory in `dataset/sim/lift/` or the supplied `--output` directory. The two camera folders contain lossless PNGs numbered from zero. Row *t* in `steps.jsonl` pairs frame *t* and its measured joint state with the applied target and resulting reward, flags, physics tick count and predicate measurements. Frame *t + 1* shows the resulting state. `episode.json` holds the resolved setup, prompt, source, seed, sampled and settled spawn poses, pause/engage events for manual inputs, final state and outcome. Interrupted I/O leaves a directory marked `.partial`. Replay applies the saved targets and checks joint states, recorded cube poses and terminal outcome.
+
+### Reset, action and success
+
+The course preset samples B/1 or G/6, one of six resting faces and uniform yaw. It fits the rotated 3 cm collision box fully inside the clear right zone, settles the cube and checks support, motion and unwanted contact. The augmented preset also samples a marking pair, a red paint shade and a plain or tinted-grain texture. The independent appearance seed preserves the placement draw. For example, append `reset_profile=augmented` to the launch command. [Episode configuration](../../../configs/lift_env.yaml)
+
+`LiftEnv.reset(seed=...)` returns the observation and spawn manifest. `step(action)` accepts six absolute targets in console order (five joint angles in degrees, then gripper percent) and returns observation, reward, terminated, truncated and info. Each observation contains the prompt, `state.right_arm`, and synchronous uint8 RGB `front` and `wrist` images. The default control rate is 30 Hz over 240 Hz physics. The benchmark horizon is 300 actions. A successful demonstration can use up to 700 actions, inclusive. The manual recorder ends an unfinished trial at step 701 and labels over-limit completed trials `failed`. For these trials, `episode.json` retains the simulator outcome in `physics_outcome` for replay. A `max_steps=N` override changes the simulation horizon while the demonstration cutoff stays at 700. [Shared control loop](../../../src/so101/simulator/environment.py)
+
+On each physics tick the scorer measures the lowest transformed collision corner above the tabletop. A successful lift needs at least 0.050 m clearance plus simultaneous impulse-bearing contacts on both right jaws with opposing contact normals. Reward is 1 on success. A fall ends the trial with reward 0 and the time limit truncates it. The Lift preset uses a 0.35 Nm gripper drive limit and configured jaw/cube friction to hold the cube during ascent. These values are simulation parameters. Their real-world equivalents have not been measured. [Lift predicate and sampler](../../../src/so101/simulator/lift_env.py)
+
+## Reconstructed Lift scene
+
 [Inspect the reconstructed Lift scene interactively](../interactive-review.md) at reset, approach, or verified two-jaw contact.
 
 The gallery and Lift both compose the Hydra group [setup/track1.yaml](../../../configs/setup/track1.yaml). It holds Figure 2 measurements in metres, native camera intrinsics in pixels, and the five distortion coefficients in course order. The table, arm mounts, tape and Lift spawn region are derived from these inputs. The independent geometry test checks the built scene against the handout. To override a value for one run, use Hydra syntax, e.g. `uv run --locked python scripts/render_lift.py seed=3 setup.cameras.wrist_fovy_deg=55 output=runs/lift/wide-wrist`. Omit the FOV override for the calibrated view.
