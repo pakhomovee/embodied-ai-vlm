@@ -14,3 +14,12 @@ uv run run.py --image /path/to/frame.png --prompt "Describe this frame."
 
 The smoke test asks for the color of a generated circle (expected answer: blue).
 Both commands report peak MLX memory.
+
+On an M1 Pro with 16 GiB of unified memory, the smoke test returned `Blue`
+using 5.17 GiB peak MLX memory and took 10.33 seconds including model load.
+
+## Gameplay window
+
+Run `uv run window.py` from this folder. Use the slider to select a frame,
+then type a question and press Enter. The 24 images in `sample_images/` cover
+the first 12 seconds of the local CrafterDojo Craftax-Classic VPT episode.

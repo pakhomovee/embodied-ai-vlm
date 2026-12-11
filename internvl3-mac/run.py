@@ -10,6 +10,25 @@ from mlx_vlm import generate, load
 MODEL_DIR = Path(__file__).resolve().parent / "models"
 
 
+def ask_image(model, processor, image, question, max_tokens=64, *, context=None):
+    messages = [{"role": "user", "content": f"<image>\n{question}"}]
+    if context:
+        messages.insert(0, {"role": "system", "content": context})
+    prompt = processor.tokenizer.apply_chat_template(
+        messages,
+        tokenize=False,
+        add_generation_prompt=True,
+    )
+    return generate(
+        model,
+        processor,
+        prompt,
+        image=[image],
+        max_tokens=max_tokens,
+        temperature=0.0,
+    ).text.strip()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", type=Path, help="Local image to analyze")
@@ -28,20 +47,7 @@ def main():
 
     model, processor = load(MODEL_DIR, trust_remote_code=False)
     question = args.prompt if args.prompt is not None else default_prompt
-    prompt = processor.tokenizer.apply_chat_template(
-        [{"role": "user", "content": f"<image>\n{question}"}],
-        tokenize=False,
-        add_generation_prompt=True,
-    )
-    result = generate(
-        model,
-        processor,
-        prompt,
-        image=[image],
-        max_tokens=args.max_tokens,
-        temperature=0.0,
-    )
-    print(result.text.strip())
+    print(ask_image(model, processor, image, question, args.max_tokens))
     print(f"MLX peak memory = {mx.get_peak_memory() / 1024**3:.2f} GiB")
 
 

@@ -26,9 +26,11 @@ WEIGHTS = (
 )
 STATE_SIZE = 1345 + 3 * 4
 HIDDEN_SIZE = 128
+ACTION_COUNT = 17
 ROW_SIZE = STATE_SIZE + HIDDEN_SIZE
 DTYPE = np.dtype("<f2")
 SCHEMA = "classic-symbolic-visible-arrows-v1"
+POLICY_SCHEMA = SCHEMA + "+teacher-logp-v1"
 
 
 def load_tiny(weights):
@@ -88,7 +90,7 @@ class Collector:
         self.params = self.env.default_params
 
     @torch.no_grad()
-    def episode(self, seed, steps, stride):
+    def episode(self, seed, steps, stride, policy_targets=False):
         key = jax.random.PRNGKey(seed)
         key, reset_key = jax.random.split(key)
         symbolic, state = self.env.reset(reset_key, self.params)
@@ -103,10 +105,15 @@ class Collector:
             for index in range(steps):
                 image = torch.from_numpy(_render_state(state))[None]
                 first = torch.tensor([index == 0])
-                action, memory, _ = self.policy.act({"img": image}, first, memory)
+                action, memory, result = self.policy.act(
+                    {"img": image}, first, memory, return_pd=policy_targets
+                )
                 if index % stride == 0:
                     features = np.asarray(encode_state(symbolic, state))
-                    yield np.concatenate((features, embedding.numpy())).astype(DTYPE)
+                    fields = (features, embedding.numpy())
+                    if policy_targets:
+                        fields += (result["pd"].reshape(ACTION_COUNT).numpy(),)
+                    yield np.concatenate(fields).astype(DTYPE)
                 key, step_key = jax.random.split(key)
                 symbolic, state, _, done, _ = self.env.step(
                     step_key, state, int(action.item()), self.params
@@ -116,6 +123,8 @@ class Collector:
 
 
 def collect(args):
+    if args.policy_targets and args.stride != 1:
+        raise ValueError("Policy distillation requires contiguous episodes. Use --stride 1.")
     if args.output.exists():
         raise FileExistsError(args.output)
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -127,12 +136,15 @@ def collect(args):
         data = Path(temporary) / "data"
         data.mkdir()
         (data / "teacher.sha256").write_text(sha256(args.weights.read_bytes()).hexdigest())
-        (data / "schema.txt").write_text(SCHEMA)
+        (data / "schema.txt").write_text(POLICY_SCHEMA if args.policy_targets else SCHEMA)
         for episode in range(args.episodes):
             with (data / f"episode_{episode:04d}.bin").open("wb") as stream:
-                for row in collector.episode(args.seed + episode, args.steps, args.stride):
+                for row in collector.episode(
+                    args.seed + episode, args.steps, args.stride, args.policy_targets
+                ):
                     row.tofile(stream)
                     saved += 1
+            print(f"Episode {episode + 1}/{args.episodes} | {saved:,} pairs so far", flush=True)
         data.rename(args.output)
     print(f"Saved {saved:,} pairs from {args.episodes} episodes in {perf_counter() - start:.1f}s")
 
@@ -149,15 +161,20 @@ class Episode:
         return row[:STATE_SIZE], row[STATE_SIZE:]
 
 
-def data_loaders(path, batch, seed):
+def split_episodes(path, seed):
     episodes = sorted(path.glob("episode_*.bin"))
     if len(episodes) < 2:
         raise ValueError("Collect at least two episodes for an episode-level split")
     rng = np.random.default_rng(seed)
     rng.shuffle(episodes)
     validation_count = max(1, round(len(episodes) * 0.2))
-    validation = ConcatDataset([Episode(p) for p in episodes[:validation_count]])
-    training = ConcatDataset([Episode(p) for p in episodes[validation_count:]])
+    return episodes[validation_count:], episodes[:validation_count]
+
+
+def data_loaders(path, batch, seed):
+    training_paths, validation_paths = split_episodes(path, seed)
+    validation = ConcatDataset([Episode(p) for p in validation_paths])
+    training = ConcatDataset([Episode(p) for p in training_paths])
     return (
         DataLoader(training, batch_size=batch, shuffle=True,
                    generator=torch.Generator().manual_seed(seed)),
@@ -176,8 +193,12 @@ def train(args):
     adapter = make_adapter(args.width)
     optimizer = torch.optim.AdamW(adapter.parameters(), lr=args.lr)
     best = float("inf")
+    best_epoch = 0
+    stopping_reference = float("inf")
+    last_improvement = 0
+    print(f"{len(training.dataset):,} training pairs | {len(validation.dataset):,} validation pairs")
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    for epoch in range(args.epochs):
+    for epoch in range(1, args.epochs + 1):
         adapter.train()
         for features, target in training:
             optimizer.zero_grad(set_to_none=True)
@@ -190,14 +211,24 @@ def train(args):
                 for features, target in validation
             )
         mse = squared_error / (len(validation.dataset) * HIDDEN_SIZE)
-        print(f"Epoch {epoch + 1:2d} | validation MSE {mse:.6f}")
+        if not np.isfinite(mse):
+            raise RuntimeError(f"Non-finite validation MSE at epoch {epoch}")
+        print(f"Epoch {epoch:2d} | validation MSE {mse:.6f}", flush=True)
         if mse < best:
             best = mse
+            best_epoch = epoch
             with TemporaryDirectory(dir=args.output.parent) as temporary:
                 checkpoint = Path(temporary) / "adapter.pt"
                 torch.save(dict(adapter=adapter.state_dict(), width=args.width, schema=SCHEMA,
-                                teacher=teacher), checkpoint)
+                                teacher=teacher, epoch=epoch, validation_mse=mse), checkpoint)
                 checkpoint.replace(args.output)
+        if mse < stopping_reference - args.min_delta:
+            stopping_reference = mse
+            last_improvement = epoch
+        if args.patience and epoch - last_improvement >= args.patience:
+            print(f"Validation plateaued after {epoch} epochs")
+            break
+    print(f"Best checkpoint at epoch {best_epoch} | validation MSE {best:.6f}")
 
 
 def check(args):
@@ -273,6 +304,8 @@ def main():
     rollout.add_argument("--episodes", type=positive, default=12)
     rollout.add_argument("--steps", type=positive, default=2048)
     rollout.add_argument("--stride", type=positive, default=4)
+    rollout.add_argument("--policy-targets", action="store_true",
+                         help="Cache teacher action log probabilities for contiguous training")
     rollout.add_argument("--seed", type=int, default=0)
     rollout.set_defaults(run=collect)
 
@@ -280,6 +313,8 @@ def main():
     fit.add_argument("data", type=Path)
     fit.add_argument("output", type=Path)
     fit.add_argument("--epochs", type=positive, default=20)
+    fit.add_argument("--patience", type=positive, help="Stop after this many epochs without improvement")
+    fit.add_argument("--min-delta", type=float, default=1e-5, help="Minimum MSE improvement for patience")
     fit.add_argument("--batch", type=positive, default=256)
     fit.add_argument("--width", type=positive, default=256)
     fit.add_argument("--lr", type=float, default=1e-3)
@@ -287,6 +322,8 @@ def main():
     fit.set_defaults(run=train)
 
     args = parser.parse_args()
+    if args.command == "train" and (not np.isfinite(args.min_delta) or args.min_delta < 0):
+        parser.error("--min-delta must be finite and nonnegative")
     torch.set_num_threads(args.threads)
     args.run(args)
 
