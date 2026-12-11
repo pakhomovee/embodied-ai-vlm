@@ -1,0 +1,15 @@
+[project]
+name = "so101"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy>=1.26,<3",
+    "sapien==3.0.3",
+]
+
+[project.optional-dependencies]
+data = ["boto3>=1.35,<2"]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
