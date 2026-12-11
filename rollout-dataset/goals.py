@@ -14,7 +14,7 @@ class Goal:
         return [self.id.replace('_', ' ').capitalize() + '.']
 
 GOALS = (
- Goal('collect_wood','TREE'), Goal('collect_sapling','TREE'),
+ Goal('collect_wood','TREE'), Goal('collect_sapling','GRASS'),
  Goal('collect_stone','STONE',(('wood_pickaxe',1),)), Goal('collect_coal','COAL',(('wood_pickaxe',1),)),
  Goal('collect_iron','IRON',(('stone_pickaxe',1),)), Goal('collect_diamond','DIAMOND',(('iron_pickaxe',1),)),
  Goal('collect_drink','WATER'), Goal('eat_cow','cows'), Goal('eat_plant','RIPE_PLANT'),
@@ -38,7 +38,7 @@ def detect_goal_events(a,b):
     return jnp.stack([inv('wood'),inv('sapling'),inv('stone'),inv('coal'),inv('iron'),inv('diamond'),
       b.player_drink>a.player_drink,killed('cows'),jnp.any((a.map==B.RIPE_PLANT.value)&(b.map!=B.RIPE_PLANT.value)) & (b.player_food>=a.player_food),
       killed('zombies'),killed('skeletons'),placed(B.CRAFTING_TABLE.value),placed(B.FURNACE.value),
-      placed(B.PLANT.value),placed(B.STONE.value),inv('wood_pickaxe'),inv('wood_sword'),inv('stone_pickaxe'),inv('stone_sword'),inv('iron_pickaxe'),inv('iron_sword'),a.is_sleeping & ~b.is_sleeping])
+      placed(B.PLANT.value) & (b.inventory.sapling<a.inventory.sapling),placed(B.STONE.value),inv('wood_pickaxe'),inv('wood_sword'),inv('stone_pickaxe'),inv('stone_sword'),inv('iron_pickaxe'),inv('iron_sword'),a.is_sleeping & ~b.is_sleeping])
 
 def feasible_goals(state, radius=6):
     h,w=state.map.shape

@@ -1,6 +1,6 @@
 # CrafterVPT-tiny state adapter
 
-CrafterVPT-tiny rolls out Craftax-Classic and provides a 128-dimensional target from its image projection, just before recurrence. Each saved pair contains a 1,357-dimensional state vector and the embedding from the same timestep. The state vector uses Craftax's symbolic observation plus visible arrow positions and directions. Frame rendering uses the game's random key for lighting noise, so some visual variation is absent from the state vector.
+crafterVPT-tiny rolls out Craftax-Classic and provides a 128-dimensional target from its image projection, just before recurrence. Each saved pair contains a 1,357-dimensional state vector and the embedding from the same timestep. The state vector uses Craftax's symbolic observation plus visible arrow positions and directions. Frame rendering uses the game's random key for lighting noise, so some visual variation is absent from the state vector.
 
 A small MLP fits the embedding with MSE and selects its checkpoint on held-out episodes. In deployment the MLP replaces Tiny's image preprocessing and CNN projection. Tiny's Transformer-XL, action head and value head use their pretrained weights.
 
@@ -123,3 +123,28 @@ The evaluation uses the same 12 unseen seeds and 2,048-step cap as the earlier b
 | Episodes with a wood pickaxe crafted | 3/12 | 8/12 | 12/12 |
 
 [Checkpoint](artifacts/adapter-student-rollouts.pt) · [Per-seed results](artifacts/student-rollouts-benchmark.json)
+
+## Game-by-game training
+
+Tiny plays complete games and the adapter trains on every frame using action KL. The Transformer and action head stay frozen. Training used five epochs per game initially, followed by two. Two separately collected teacher games provide validation. The trainer saves the best adapter and the latest adapter with optimizer state after each game. Run `uv run train_game_by_game.py` to resume from the latest saved game.
+
+Training stopped during a game after 40 completed games and 194,494 frames. The partial game was discarded. Validation KL decreased from 0.912 to its best value of 0.530 after game 38. The final benchmark evaluates that checkpoint.
+
+![Game-by-game training action KL](artifacts/game-by-game-final-loss.png)
+
+All policies used the same 12 unseen seeds and a 2,048-step cap. Earlier adapter results come from their respective benchmark runs, so timings reflect different system conditions. The final benchmark ran after training stopped.
+
+![Gameplay benchmark comparison](artifacts/game-by-game-final-comparison.png)
+
+| Metric | Original adapter | Teacher-forced adapter | Adapter-driven distillation | Game-by-game | Image Tiny |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| End-to-end steps/s | 600.8 | 543.1 | 591.5 | 801.7 | 134.9 |
+| Action latency | 0.96 ms | 1.09 ms | 0.96 ms | 0.70 ms | 6.66 ms |
+| Mean episode reward | 1.40 | 4.17 | 5.01 | 4.15 | 19.42 |
+| Mean achievements unlocked | 2.33 | 5.08 | 5.92 | 5.08 | 19.83 |
+| Craftax achievement score | 1.64 | 6.57 | 7.46 | 6.51 | 83.41 |
+| Mean episode steps | 161 | 208 | 162 | 180 | 1,484 |
+| Episodes surviving to the cap | 0/12 | 0/12 | 0/12 | 0/12 | 7/12 |
+| Episodes with a wood pickaxe crafted | 0/12 | 3/12 | 8/12 | 4/12 | 12/12 |
+
+[Evaluated checkpoint](artifacts/adapter-game-by-game-final.pt) · [Training history](artifacts/game-by-game-final-history.json) · [Per-seed results](artifacts/game-by-game-final-benchmark.json) · [Resumable state](artifacts/game-by-game-resume.pt)

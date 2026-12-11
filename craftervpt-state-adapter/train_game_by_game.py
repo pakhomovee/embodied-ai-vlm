@@ -1,4 +1,4 @@
-"""Train the adapter for five epochs after each complete teacher game."""
+"""Train the adapter after each complete teacher game."""
 
 import json
 import sys
@@ -17,11 +17,11 @@ INITIAL_ADAPTER = Path('artifacts/adapter-distilled.pt')
 OUTPUT = Path('artifacts/adapter-game-by-game.pt')
 HISTORY = Path('artifacts/game-by-game-history.json')
 RESUME = Path('artifacts/game-by-game-resume.pt')
-DURATION_SECONDS = 600
+DURATION_SECONDS = None
 TRAIN_SEED = 1000
 VALIDATION_SEED = 900000
 VALIDATION_GAMES = 2
-EPOCHS_PER_GAME = 5
+EPOCHS_PER_GAME = 2
 CHUNK_SIZE = 64
 LEARNING_RATE = 1e-4
 
@@ -76,7 +76,7 @@ def main():
         save(0, baseline)
         best_kl = baseline['kl']
         game = 0
-    while monotonic() - started < DURATION_SECONDS:
+    while DURATION_SECONDS is None or monotonic() - started < DURATION_SECONDS:
         game += 1
         rows = collect(TRAIN_SEED + game - 1)
         print(f'Game {game} | {len(rows)} frames', flush=True)

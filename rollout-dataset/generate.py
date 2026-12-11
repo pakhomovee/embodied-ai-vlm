@@ -9,6 +9,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 from craftax.craftax_env import make_craftax_env_from_name
+from craftax.craftax_classic.constants import Action
 from goals import GOALS, detect_goal_events, feasible_goals
 from observation import symbolic, render
 
@@ -31,6 +32,21 @@ class Config:
     temperature: float = 1.0
     # Multiplicative prior over PPO probabilities; movement and DO are favored.
     action_weights: tuple = (0.2,2.,2.,2.,2.,2.,0.2,1.,1.,1.,1.,1.,1.,1.,1.,1.,1.)
+
+# Before the final action, allow only navigation and waiting. This also
+# excludes failed interactions and attacks that do not produce goal events.
+NAVIGATION_ACTIONS = {Action.NOOP.value, Action.LEFT.value, Action.RIGHT.value,
+                      Action.UP.value, Action.DOWN.value}
+GOAL_ACTIONS = {
+    **{goal.id: {Action.DO.value} for goal in GOALS[:11]},
+    **{goal.id: {getattr(Action, goal.id.upper()).value} for goal in GOALS[11:21]},
+    'wake_up': NAVIGATION_ACTIONS | {Action.SLEEP.value},
+}
+
+def actions_match_goal(actions, goal_id):
+    return (len(actions) > 0
+            and all(int(action) in NAVIGATION_ACTIONS for action in actions[:-1])
+            and int(actions[-1]) in GOAL_ACTIONS[goal_id])
 
 def inventory(state):
     return {k:int(np.asarray(getattr(state.inventory,k))) for k in state.inventory.__dataclass_fields__}
@@ -109,6 +125,7 @@ def run(config):
                 if len(ids)!=1: continue
                 g=int(ids[0])
                 if not feasible[g] or counts[GOALS[g].id]>=config.cap_per_goal: continue
+                if not actions_match_goal(actions[:end+1,n], GOALS[g].id): continue
                 if g not in best or end<best[g][0]: best[g]=(end,n)
             if len(best)<2: continue
             sid=f's{episode}_{t}'; checkpoints[sid]=s; sizes.append(len(best))
