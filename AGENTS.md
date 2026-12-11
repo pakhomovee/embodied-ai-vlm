@@ -1,7 +1,8 @@
 
 ## Description 
-This branch contains some experiments for training an agent for the Craftax-Classic environment, a 2D simplified version of minecraft. 
+This branch contains some experiments for training an agent for the Craftax-Classic environment, a 2D simplified version of minecraft. The challenges are long term planning for task like crafting items and survival. 
 
 ## Structure
-- different experiments should be isolated in different folders, each set up with its own uv environment 
-- each folder should contain a README with a very brief description of the experiment and results
+- different experiments should be isolated in different folders at the top level, each set up with its own uv environment 
+- each folder should contain a README.md with a very brief description of the experiment and results
+- for cloned repos, include an INSTALLATION.md which provides findings during the installation, to enable fast setup next time 
