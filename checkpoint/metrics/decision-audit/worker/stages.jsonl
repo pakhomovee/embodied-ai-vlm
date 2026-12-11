@@ -1,4 +1,0 @@
-{"stage": "setup", "seconds": 19.729079299000006, "exit_code": 0}
-{"stage": "tokens", "seconds": 515.8139187730001, "exit_code": 0}
-{"stage": "moving", "seconds": 560.848548652, "exit_code": 0}
-{"stage": "images", "seconds": 438.85388290499986, "exit_code": 0}

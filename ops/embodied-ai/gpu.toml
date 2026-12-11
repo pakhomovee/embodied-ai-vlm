@@ -1,2 +1,0 @@
-repository = "/root/workspaces/embodied-ai"
-worker = "gpu_queue:EmbodiedWorker"

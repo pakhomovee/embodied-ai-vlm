@@ -1,4 +1,0 @@
-{"stage": "setup", "seconds": 15.814926004000014, "exit_code": 0}
-{"stage": "perception", "seconds": 84.596428516, "exit_code": 0}
-{"stage": "cache", "seconds": 529.973655794, "exit_code": 0}
-{"stage": "fit", "seconds": 2.0077571799999987, "exit_code": 1}
