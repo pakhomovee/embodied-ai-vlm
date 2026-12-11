@@ -84,8 +84,9 @@ def load_state_policy(checkpoint, weights=WEIGHTS):
 
 
 class Collector:
-    def __init__(self, policy):
+    def __init__(self, policy, student=None):
         self.policy = policy
+        self.student = student
         self.env = make_craftax_env_from_name("Craftax-Classic-Symbolic-v1", False)
         self.params = self.env.default_params
 
@@ -95,6 +96,7 @@ class Collector:
         key, reset_key = jax.random.split(key)
         symbolic, state = self.env.reset(reset_key, self.params)
         memory = self.policy.initial_state(1)
+        student_memory = self.student.initial_state(1) if self.student else None
         embedding = None
 
         def capture(_module, _inputs, output):
@@ -108,6 +110,11 @@ class Collector:
                 action, memory, result = self.policy.act(
                     {"img": image}, first, memory, return_pd=policy_targets
                 )
+                if self.student is not None:
+                    features = np.array(encode_state(symbolic, state))
+                    action, student_memory, _ = self.student.act(
+                        {"img": torch.from_numpy(features)[None]}, first, student_memory
+                    )
                 if index % stride == 0:
                     features = np.asarray(encode_state(symbolic, state))
                     fields = (features, embedding.numpy())
@@ -123,13 +130,16 @@ class Collector:
 
 
 def collect(args):
+    if args.student and (not args.policy_targets or args.stride != 1):
+        raise ValueError("Student rollouts require --policy-targets --stride 1")
     if args.policy_targets and args.stride != 1:
         raise ValueError("Policy distillation requires contiguous episodes. Use --stride 1.")
     if args.output.exists():
         raise FileExistsError(args.output)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(args.seed)
-    collector = Collector(load_tiny(args.weights))
+    student = load_state_policy(args.student, args.weights) if args.student else None
+    collector = Collector(load_tiny(args.weights), student)
     start = perf_counter()
     saved = 0
     with TemporaryDirectory(dir=args.output.parent) as temporary:
@@ -306,6 +316,7 @@ def main():
     rollout.add_argument("--stride", type=positive, default=4)
     rollout.add_argument("--policy-targets", action="store_true",
                          help="Cache teacher action log probabilities for contiguous training")
+    rollout.add_argument("--student", type=Path, help="Use this adapter to drive the rollout")
     rollout.add_argument("--seed", type=int, default=0)
     rollout.set_defaults(run=collect)
 

@@ -23,3 +23,7 @@ using 5.17 GiB peak MLX memory and took 10.33 seconds including model load.
 Run `uv run window.py` from this folder. Use the slider to select a frame,
 then type a question and press Enter. The 24 images in `sample_images/` cover
 the first 12 seconds of the local CrafterDojo Craftax-Classic VPT episode.
+
+## Conclusion 
+
+This model does not understand the images at all. 

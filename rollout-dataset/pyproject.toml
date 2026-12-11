@@ -1,0 +1,8 @@
+[project]
+name = "craftax-rollout-dataset"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["craftax>=1.5.0", "jax>=0.11.1", "flax>=0.12.6", "distrax>=0.1.7", "orbax-checkpoint>=0.12", "optax>=0.2.8", "pyyaml", "pytest"]
+
+[tool.uv]
+package = false

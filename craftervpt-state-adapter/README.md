@@ -38,6 +38,8 @@ The CPU smoke test collected eight real pairs across two Tiny episodes and verif
 
 The pilot produced 3,356 pairs in 144 seconds, with 2,648 training pairs and 708 validation pairs from two held-out episodes. Training stopped at epoch 50. The best checkpoint was epoch 38 with a validation MSE of 1.045063, down from 2.129657 at epoch 1. The constant mean embedding baseline scored 1.413142 on the same validation episodes. The reloaded adapter completed a 64-step state-only gameplay smoke test. Gameplay performance has yet to be benchmarked.
 
+![Adapter training validation loss](artifacts/adapter-training-loss.png)
+
 ## Gameplay benchmark
 
 ```sh
@@ -71,3 +73,53 @@ uv run benchmark.py artifacts/adapter-distilled.pt artifacts/distilled-gameplay-
 Tiny produces the actions that drive the environment and supplies a soft target over all 17 actions at each step. The cache stores state features, the teacher embedding, and teacher log probabilities in float16 (at most 70.4 MiB for this run). Fine-tuning uses `KL(teacher || student) + 0.1 × embedding MSE`. Only the MLP is optimized. The student carries its own recurrent context across 64-step chunks and detaches it at chunk boundaries to bound gradient memory.
 
 Validation holds out whole episodes and reports action KL, top-1 action agreement, and embedding MSE. The best validation KL selects the checkpoint, including the starting adapter if fine-tuning never improves it. The gameplay benchmark still tests the policy on its own actions.
+
+The full run collected 22,734 contiguous steps from 12 episodes in 260 seconds. Fine-tuning stopped after 11 epochs (24 seconds), with the best validation KL at epoch 6. Held-out KL improved from 1.64139 to 0.97665, and top-1 agreement improved from 46.2% to 53.4%.
+
+![Teacher-forced fine-tuning loss](artifacts/finetuning-loss.png)
+
+### Gameplay after fine-tuning
+
+All policies used the same 12 unseen seeds (10000–10011) and a 2,048-step cap. The original adapter timings are from the earlier benchmark on the same Mac.
+
+| Metric | Original adapter | Fine-tuned adapter | Image Tiny |
+| --- | ---: | ---: | ---: |
+| End-to-end steps/s | 600.8 | 543.1 | 99.5 |
+| Action latency | 0.96 ms | 1.09 ms | 9.04 ms |
+| Mean episode reward | 1.40 | 4.17 | 19.42 |
+| Mean achievements unlocked | 2.33 | 5.08 | 19.83 |
+| Craftax achievement score | 1.64 | 6.57 | 83.41 |
+| Mean episode steps | 161 | 208 | 1,484 |
+| Episodes surviving to the cap | 0/12 | 0/12 | 7/12 |
+| Episodes with a wood pickaxe crafted | 0/12 | 3/12 | 12/12 |
+
+The fine-tuned adapter nearly tripled mean reward over the original adapter and ran 5.5× faster than Image Tiny. [Fine-tuned checkpoint](artifacts/adapter-distilled.pt) · [Per-seed results](artifacts/distilled-gameplay-benchmark.json)
+
+## Adapter-driven distillation
+
+Collect trajectories using the fine-tuned adapter's actions. Tiny observes the same frames with its own recurrent memory and supplies action distributions. Train only the adapter using action KL, with the Transformer and action head frozen.
+
+```sh
+uv run pipeline.py collect artifacts/student-rollouts --episodes 12 --seed 200 --stride 1 --policy-targets --student artifacts/adapter-distilled.pt
+uv run distill_policy.py artifacts/student-rollouts artifacts/adapter-distilled.pt artifacts/adapter-student-rollouts.pt --embedding-weight 0
+uv run benchmark.py artifacts/adapter-student-rollouts.pt artifacts/student-rollouts-benchmark.json
+```
+
+The 12 trajectories contained 2,606 steps. Held-out action KL decreased from 1.127 to 0.712 at the selected epoch 12. This is one collection and training round, starting from the teacher-forced checkpoint.
+
+![Adapter-driven distillation action KL](artifacts/student-rollouts-training-loss.png)
+
+The evaluation uses the same 12 unseen seeds and 2,048-step cap as the earlier benchmarks. The teacher-forced adapter results are from the earlier run.
+
+| Metric | Teacher-forced adapter | Adapter-driven distillation | Image Tiny |
+| --- | ---: | ---: | ---: |
+| End-to-end steps/s | 543.1 | 591.5 | 104.9 |
+| Action latency | 1.09 ms | 0.96 ms | 8.59 ms |
+| Mean episode reward | 4.17 | 5.01 | 19.42 |
+| Mean achievements unlocked | 5.08 | 5.92 | 19.83 |
+| Craftax achievement score | 6.57 | 7.46 | 83.41 |
+| Mean episode steps | 208 | 162 | 1,484 |
+| Episodes surviving to the cap | 0/12 | 0/12 | 7/12 |
+| Episodes with a wood pickaxe crafted | 3/12 | 8/12 | 12/12 |
+
+[Checkpoint](artifacts/adapter-student-rollouts.pt) · [Per-seed results](artifacts/student-rollouts-benchmark.json)
