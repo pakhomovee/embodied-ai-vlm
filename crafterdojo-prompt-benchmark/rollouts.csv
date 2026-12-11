@@ -1,0 +1,301 @@
+seed,prompt,episode_steps,stop_reason,wood,sapling,stone,coal
+0,,81,all_tasks_complete,16,13,65,81
+0,collect wood,31,all_tasks_complete,16,13,29,31
+0,collect a sapling,33,all_tasks_complete,16,13,30,33
+0,collect stone,135,all_tasks_complete,16,13,38,135
+0,collect coal,30,all_tasks_complete,16,13,28,30
+1,,86,all_tasks_complete,4,15,28,86
+1,collect wood,200,step_limit,4,15,28,
+1,collect a sapling,200,step_limit,6,3,53,
+1,collect stone,200,step_limit,4,15,37,
+1,collect coal,200,step_limit,4,15,74,
+2,,200,step_limit,7,,70,104
+2,collect wood,200,step_limit,17,,80,147
+2,collect a sapling,200,step_limit,20,14,179,
+2,collect stone,200,step_limit,17,,71,114
+2,collect coal,200,step_limit,7,,81,109
+3,,63,all_tasks_complete,9,5,28,63
+3,collect wood,30,all_tasks_complete,9,5,28,30
+3,collect a sapling,119,all_tasks_complete,9,5,70,119
+3,collect stone,70,environment_done,9,5,30,
+3,collect coal,102,all_tasks_complete,9,5,41,102
+4,,32,all_tasks_complete,4,1,19,32
+4,collect wood,31,all_tasks_complete,4,1,19,31
+4,collect a sapling,200,step_limit,4,1,23,
+4,collect stone,56,all_tasks_complete,4,1,20,56
+4,collect coal,147,all_tasks_complete,4,1,21,147
+5,,200,step_limit,2,,55,136
+5,collect wood,200,step_limit,2,,66,97
+5,collect a sapling,196,all_tasks_complete,12,8,114,196
+5,collect stone,56,environment_done,3,,,
+5,collect coal,199,environment_done,2,,,
+6,,152,all_tasks_complete,7,3,26,152
+6,collect wood,154,all_tasks_complete,7,3,31,154
+6,collect a sapling,196,environment_done,16,3,52,
+6,collect stone,28,all_tasks_complete,7,3,24,28
+6,collect coal,28,all_tasks_complete,7,3,24,28
+7,,74,all_tasks_complete,26,22,43,74
+7,collect wood,139,all_tasks_complete,26,22,39,139
+7,collect a sapling,155,all_tasks_complete,27,22,104,155
+7,collect stone,200,step_limit,27,22,44,
+7,collect coal,129,all_tasks_complete,27,22,81,129
+8,,200,step_limit,6,1,90,
+8,collect wood,200,step_limit,6,1,,
+8,collect a sapling,200,step_limit,6,1,,
+8,collect stone,200,step_limit,6,1,113,
+8,collect coal,200,step_limit,11,1,102,
+9,,88,all_tasks_complete,16,8,72,88
+9,collect wood,61,all_tasks_complete,20,8,61,59
+9,collect a sapling,79,all_tasks_complete,31,8,79,77
+9,collect stone,61,all_tasks_complete,19,8,61,59
+9,collect coal,88,all_tasks_complete,18,8,77,88
+10,,200,step_limit,3,,58,60
+10,collect wood,200,step_limit,3,,,
+10,collect a sapling,169,environment_done,6,3,,
+10,collect stone,83,all_tasks_complete,6,3,83,81
+10,collect coal,200,step_limit,3,,,
+11,,144,all_tasks_complete,13,10,25,144
+11,collect wood,200,step_limit,13,10,25,
+11,collect a sapling,182,environment_done,13,10,,
+11,collect stone,200,step_limit,13,10,24,
+11,collect coal,47,all_tasks_complete,13,10,33,47
+12,,109,all_tasks_complete,12,9,66,109
+12,collect wood,200,step_limit,12,9,37,
+12,collect a sapling,200,step_limit,18,9,47,
+12,collect stone,101,all_tasks_complete,12,9,99,101
+12,collect coal,200,step_limit,17,9,,
+13,,200,step_limit,6,3,47,
+13,collect wood,200,step_limit,6,3,,
+13,collect a sapling,200,step_limit,6,3,151,
+13,collect stone,180,all_tasks_complete,6,3,78,180
+13,collect coal,45,all_tasks_complete,6,3,45,43
+14,,155,all_tasks_complete,2,20,37,155
+14,collect wood,195,all_tasks_complete,2,20,35,195
+14,collect a sapling,200,step_limit,6,20,46,
+14,collect stone,105,all_tasks_complete,6,20,55,105
+14,collect coal,133,all_tasks_complete,6,20,125,133
+15,,200,step_limit,3,,19,164
+15,collect wood,200,step_limit,3,144,20,
+15,collect a sapling,200,step_limit,4,7,33,
+15,collect stone,200,step_limit,3,7,25,
+15,collect coal,163,all_tasks_complete,3,36,75,163
+16,,38,environment_done,1,,28,
+16,collect wood,200,step_limit,1,10,48,
+16,collect a sapling,166,all_tasks_complete,1,10,66,166
+16,collect stone,200,step_limit,1,10,91,
+16,collect coal,200,step_limit,1,,27,83
+17,,35,all_tasks_complete,4,1,17,35
+17,collect wood,31,all_tasks_complete,4,1,18,31
+17,collect a sapling,200,step_limit,4,1,24,
+17,collect stone,36,all_tasks_complete,4,1,19,36
+17,collect coal,57,all_tasks_complete,7,1,46,57
+18,,200,step_limit,4,,22,34
+18,collect wood,150,all_tasks_complete,4,87,21,150
+18,collect a sapling,112,all_tasks_complete,19,13,39,112
+18,collect stone,40,all_tasks_complete,5,13,36,40
+18,collect coal,200,step_limit,4,13,138,
+19,,55,all_tasks_complete,7,12,27,55
+19,collect wood,151,all_tasks_complete,11,151,37,148
+19,collect a sapling,200,step_limit,15,12,,
+19,collect stone,39,all_tasks_complete,15,12,35,39
+19,collect coal,70,all_tasks_complete,9,70,28,36
+20,,104,all_tasks_complete,10,7,52,104
+20,collect wood,110,environment_done,10,7,37,
+20,collect a sapling,200,step_limit,10,7,50,
+20,collect stone,129,all_tasks_complete,10,7,34,129
+20,collect coal,200,step_limit,10,7,,
+21,,114,all_tasks_complete,10,5,108,114
+21,collect wood,54,all_tasks_complete,10,5,45,54
+21,collect a sapling,86,environment_done,22,5,,
+21,collect stone,63,all_tasks_complete,10,5,49,63
+21,collect coal,200,step_limit,19,5,,
+22,,117,all_tasks_complete,8,4,32,117
+22,collect wood,200,step_limit,9,4,,
+22,collect a sapling,200,step_limit,9,4,93,
+22,collect stone,200,step_limit,9,4,32,
+22,collect coal,200,step_limit,9,4,96,
+23,,171,all_tasks_complete,2,3,47,171
+23,collect wood,80,all_tasks_complete,2,3,63,80
+23,collect a sapling,86,all_tasks_complete,2,3,80,86
+23,collect stone,81,all_tasks_complete,2,3,47,81
+23,collect coal,149,all_tasks_complete,2,3,103,149
+24,,124,all_tasks_complete,7,12,29,124
+24,collect wood,98,all_tasks_complete,5,12,29,98
+24,collect a sapling,178,environment_done,16,12,74,
+24,collect stone,41,all_tasks_complete,7,12,29,41
+24,collect coal,116,all_tasks_complete,7,12,53,116
+25,,55,all_tasks_complete,5,2,21,55
+25,collect wood,82,all_tasks_complete,5,2,21,82
+25,collect a sapling,200,step_limit,7,2,29,
+25,collect stone,75,all_tasks_complete,5,2,21,75
+25,collect coal,158,all_tasks_complete,7,2,84,158
+26,,63,all_tasks_complete,3,10,37,63
+26,collect wood,166,all_tasks_complete,3,10,33,166
+26,collect a sapling,200,step_limit,6,1,,
+26,collect stone,102,all_tasks_complete,3,10,46,102
+26,collect coal,174,all_tasks_complete,3,10,128,174
+27,,54,all_tasks_complete,1,3,24,54
+27,collect wood,71,all_tasks_complete,1,3,24,71
+27,collect a sapling,200,step_limit,1,3,,
+27,collect stone,55,all_tasks_complete,1,3,26,55
+27,collect coal,61,all_tasks_complete,1,3,59,61
+28,,200,step_limit,2,,23,95
+28,collect wood,200,step_limit,2,,21,
+28,collect a sapling,90,all_tasks_complete,1,14,38,90
+28,collect stone,67,all_tasks_complete,2,14,49,67
+28,collect coal,197,all_tasks_complete,2,14,96,197
+29,,200,step_limit,1,3,27,
+29,collect wood,127,all_tasks_complete,1,3,20,127
+29,collect a sapling,128,all_tasks_complete,1,3,53,128
+29,collect stone,84,all_tasks_complete,1,3,66,84
+29,collect coal,154,all_tasks_complete,1,3,139,154
+30,,49,all_tasks_complete,9,6,25,49
+30,collect wood,200,step_limit,9,6,29,
+30,collect a sapling,55,all_tasks_complete,9,6,25,55
+30,collect stone,63,all_tasks_complete,9,6,27,63
+30,collect coal,135,all_tasks_complete,11,6,129,135
+31,,57,all_tasks_complete,8,17,40,57
+31,collect wood,200,step_limit,8,29,64,
+31,collect a sapling,91,all_tasks_complete,21,17,78,91
+31,collect stone,83,all_tasks_complete,21,17,67,83
+31,collect coal,90,all_tasks_complete,9,17,69,90
+32,,74,all_tasks_complete,17,13,44,74
+32,collect wood,59,all_tasks_complete,17,13,36,59
+32,collect a sapling,200,step_limit,22,13,,
+32,collect stone,176,all_tasks_complete,17,13,54,176
+32,collect coal,200,step_limit,34,13,109,
+33,,200,step_limit,9,,42,40
+33,collect wood,200,step_limit,9,29,127,
+33,collect a sapling,183,environment_done,12,20,,
+33,collect stone,113,all_tasks_complete,9,20,60,113
+33,collect coal,122,environment_done,9,,,
+34,,36,all_tasks_complete,3,11,31,36
+34,collect wood,50,all_tasks_complete,3,11,31,50
+34,collect a sapling,160,all_tasks_complete,15,11,75,160
+34,collect stone,95,all_tasks_complete,18,11,59,95
+34,collect coal,121,all_tasks_complete,14,11,106,121
+35,,200,step_limit,4,,23,60
+35,collect wood,200,step_limit,4,,28,60
+35,collect a sapling,74,all_tasks_complete,20,15,70,74
+35,collect stone,200,step_limit,17,,50,99
+35,collect coal,200,step_limit,4,,,
+36,,71,all_tasks_complete,4,1,20,71
+36,collect wood,71,all_tasks_complete,4,1,25,71
+36,collect a sapling,91,all_tasks_complete,4,1,81,91
+36,collect stone,39,all_tasks_complete,4,1,22,39
+36,collect coal,80,all_tasks_complete,4,1,52,80
+37,,105,all_tasks_complete,20,30,97,105
+37,collect wood,45,environment_done,20,,,
+37,collect a sapling,66,environment_done,25,22,,
+37,collect stone,93,all_tasks_complete,25,22,91,93
+37,collect coal,196,environment_done,20,30,,
+38,,200,step_limit,4,,29,94
+38,collect wood,200,step_limit,4,,36,41
+38,collect a sapling,99,all_tasks_complete,7,3,55,99
+38,collect stone,157,all_tasks_complete,4,39,67,157
+38,collect coal,139,all_tasks_complete,4,139,38,53
+39,,45,all_tasks_complete,5,2,26,45
+39,collect wood,51,all_tasks_complete,5,2,36,51
+39,collect a sapling,200,step_limit,22,2,,
+39,collect stone,65,all_tasks_complete,5,2,42,65
+39,collect coal,200,step_limit,5,2,,
+40,,95,all_tasks_complete,7,3,29,95
+40,collect wood,150,all_tasks_complete,7,3,31,150
+40,collect a sapling,168,all_tasks_complete,7,3,59,168
+40,collect stone,200,step_limit,9,3,34,
+40,collect coal,187,all_tasks_complete,9,3,45,187
+41,,200,step_limit,19,14,94,
+41,collect wood,162,all_tasks_complete,21,14,72,162
+41,collect a sapling,123,all_tasks_complete,28,14,93,123
+41,collect stone,200,step_limit,21,14,93,
+41,collect coal,200,step_limit,21,14,59,
+42,,114,all_tasks_complete,7,114,25,37
+42,collect wood,200,step_limit,7,,40,79
+42,collect a sapling,200,step_limit,9,5,53,
+42,collect stone,200,step_limit,7,,27,34
+42,collect coal,200,step_limit,7,,94,122
+43,,41,all_tasks_complete,3,18,31,41
+43,collect wood,200,step_limit,3,,20,40
+43,collect a sapling,194,environment_done,4,18,,
+43,collect stone,97,all_tasks_complete,3,18,60,97
+43,collect coal,113,all_tasks_complete,3,18,87,113
+44,,196,all_tasks_complete,1,16,36,196
+44,collect wood,90,all_tasks_complete,1,16,37,90
+44,collect a sapling,200,step_limit,1,16,81,
+44,collect stone,131,all_tasks_complete,1,16,42,131
+44,collect coal,200,step_limit,1,16,,
+45,,200,step_limit,2,,63,
+45,collect wood,200,step_limit,2,,83,118
+45,collect a sapling,172,all_tasks_complete,2,38,119,172
+45,collect stone,200,step_limit,2,,58,63
+45,collect coal,188,environment_done,2,,119,
+46,,117,all_tasks_complete,1,6,56,117
+46,collect wood,166,all_tasks_complete,1,6,79,166
+46,collect a sapling,126,all_tasks_complete,1,6,121,126
+46,collect stone,200,step_limit,1,6,47,
+46,collect coal,138,all_tasks_complete,1,6,107,138
+47,,184,all_tasks_complete,40,37,72,184
+47,collect wood,200,step_limit,39,37,85,
+47,collect a sapling,147,all_tasks_complete,40,37,110,147
+47,collect stone,200,step_limit,40,37,67,
+47,collect coal,200,all_tasks_complete,39,37,100,200
+48,,105,all_tasks_complete,2,4,19,105
+48,collect wood,82,all_tasks_complete,2,4,18,82
+48,collect a sapling,137,all_tasks_complete,5,1,21,137
+48,collect stone,200,step_limit,5,1,81,
+48,collect coal,200,step_limit,2,4,,
+49,,200,step_limit,9,21,25,
+49,collect wood,112,all_tasks_complete,9,21,25,112
+49,collect a sapling,64,environment_done,20,17,53,
+49,collect stone,145,all_tasks_complete,24,21,50,145
+49,collect coal,200,all_tasks_complete,9,21,180,200
+50,,200,step_limit,5,,29,90
+50,collect wood,200,step_limit,5,,40,166
+50,collect a sapling,112,environment_done,52,42,,
+50,collect stone,200,step_limit,5,,31,139
+50,collect coal,200,step_limit,5,75,,
+51,,58,all_tasks_complete,1,12,48,58
+51,collect wood,53,all_tasks_complete,1,12,53,32
+51,collect a sapling,118,all_tasks_complete,1,12,118,113
+51,collect stone,31,all_tasks_complete,1,12,31,28
+51,collect coal,101,all_tasks_complete,1,12,81,101
+52,,61,all_tasks_complete,2,19,48,61
+52,collect wood,118,all_tasks_complete,2,19,47,118
+52,collect a sapling,129,all_tasks_complete,2,19,55,129
+52,collect stone,200,step_limit,2,19,49,
+52,collect coal,144,all_tasks_complete,2,19,68,144
+53,,130,all_tasks_complete,24,21,49,130
+53,collect wood,200,step_limit,24,21,64,
+53,collect a sapling,69,all_tasks_complete,30,21,53,69
+53,collect stone,89,all_tasks_complete,24,21,53,89
+53,collect coal,153,all_tasks_complete,24,21,116,153
+54,,200,step_limit,20,,47,122
+54,collect wood,96,all_tasks_complete,25,22,56,96
+54,collect a sapling,188,environment_done,27,22,,
+54,collect stone,136,all_tasks_complete,25,22,59,136
+54,collect coal,200,step_limit,28,22,,
+55,,62,all_tasks_complete,17,13,42,62
+55,collect wood,70,all_tasks_complete,17,13,68,70
+55,collect a sapling,200,step_limit,17,13,,
+55,collect stone,138,all_tasks_complete,17,13,108,138
+55,collect coal,137,all_tasks_complete,17,13,101,137
+56,,37,all_tasks_complete,7,4,28,37
+56,collect wood,163,all_tasks_complete,7,4,27,163
+56,collect a sapling,200,step_limit,8,4,,
+56,collect stone,153,all_tasks_complete,8,4,66,153
+56,collect coal,178,environment_done,10,4,,
+57,,110,all_tasks_complete,8,110,26,88
+57,collect wood,200,step_limit,8,,28,125
+57,collect a sapling,145,all_tasks_complete,11,8,88,145
+57,collect stone,92,all_tasks_complete,11,8,27,92
+57,collect coal,200,step_limit,8,22,,
+58,,200,step_limit,8,4,35,
+58,collect wood,190,all_tasks_complete,8,4,32,190
+58,collect a sapling,60,all_tasks_complete,9,4,28,60
+58,collect stone,115,all_tasks_complete,9,4,28,115
+58,collect coal,200,step_limit,8,4,70,
+59,,148,all_tasks_complete,7,4,38,148
+59,collect wood,200,step_limit,7,4,45,
+59,collect a sapling,200,step_limit,7,4,,
+59,collect stone,200,step_limit,7,4,75,
+59,collect coal,72,all_tasks_complete,7,4,72,68

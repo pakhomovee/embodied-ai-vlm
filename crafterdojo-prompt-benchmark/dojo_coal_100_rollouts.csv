@@ -1,0 +1,301 @@
+task,seed,condition,prompt,step_limit,episode_steps,completion_step
+harvest_coal_with_pickaxe,0,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,0,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,0,none,,40,40,
+harvest_coal_with_pickaxe,1,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,1,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,1,none,,40,40,
+harvest_coal_with_pickaxe,2,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,2,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,2,none,,40,40,
+harvest_coal_with_pickaxe,3,matching,collect coal,40,14,14
+harvest_coal_with_pickaxe,3,alternate,collect stone,40,17,17
+harvest_coal_with_pickaxe,3,none,,40,15,15
+harvest_coal_with_pickaxe,4,matching,collect coal,40,9,9
+harvest_coal_with_pickaxe,4,alternate,collect stone,40,9,9
+harvest_coal_with_pickaxe,4,none,,40,9,9
+harvest_coal_with_pickaxe,5,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,5,alternate,collect stone,40,29,29
+harvest_coal_with_pickaxe,5,none,,40,40,
+harvest_coal_with_pickaxe,6,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,6,alternate,collect stone,40,35,35
+harvest_coal_with_pickaxe,6,none,,40,40,
+harvest_coal_with_pickaxe,7,matching,collect coal,40,11,11
+harvest_coal_with_pickaxe,7,alternate,collect stone,40,11,11
+harvest_coal_with_pickaxe,7,none,,40,40,
+harvest_coal_with_pickaxe,8,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,8,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,8,none,,40,40,
+harvest_coal_with_pickaxe,9,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,9,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,9,none,,40,40,
+harvest_coal_with_pickaxe,10,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,10,alternate,collect stone,40,38,38
+harvest_coal_with_pickaxe,10,none,,40,40,
+harvest_coal_with_pickaxe,11,matching,collect coal,40,40,40
+harvest_coal_with_pickaxe,11,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,11,none,,40,40,
+harvest_coal_with_pickaxe,12,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,12,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,12,none,,40,40,
+harvest_coal_with_pickaxe,13,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,13,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,13,none,,40,40,
+harvest_coal_with_pickaxe,14,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,14,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,14,none,,40,40,
+harvest_coal_with_pickaxe,15,matching,collect coal,40,39,39
+harvest_coal_with_pickaxe,15,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,15,none,,40,40,
+harvest_coal_with_pickaxe,16,matching,collect coal,40,30,30
+harvest_coal_with_pickaxe,16,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,16,none,,40,18,18
+harvest_coal_with_pickaxe,17,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,17,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,17,none,,40,40,
+harvest_coal_with_pickaxe,18,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,18,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,18,none,,40,40,
+harvest_coal_with_pickaxe,19,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,19,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,19,none,,40,40,
+harvest_coal_with_pickaxe,20,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,20,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,20,none,,40,12,12
+harvest_coal_with_pickaxe,21,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,21,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,21,none,,40,40,
+harvest_coal_with_pickaxe,22,matching,collect coal,40,31,31
+harvest_coal_with_pickaxe,22,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,22,none,,40,33,33
+harvest_coal_with_pickaxe,23,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,23,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,23,none,,40,40,
+harvest_coal_with_pickaxe,24,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,24,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,24,none,,40,40,
+harvest_coal_with_pickaxe,25,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,25,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,25,none,,40,40,
+harvest_coal_with_pickaxe,26,matching,collect coal,40,31,31
+harvest_coal_with_pickaxe,26,alternate,collect stone,40,16,16
+harvest_coal_with_pickaxe,26,none,,40,13,13
+harvest_coal_with_pickaxe,27,matching,collect coal,40,10,10
+harvest_coal_with_pickaxe,27,alternate,collect stone,40,10,10
+harvest_coal_with_pickaxe,27,none,,40,10,10
+harvest_coal_with_pickaxe,28,matching,collect coal,40,31,31
+harvest_coal_with_pickaxe,28,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,28,none,,40,40,
+harvest_coal_with_pickaxe,29,matching,collect coal,40,20,20
+harvest_coal_with_pickaxe,29,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,29,none,,40,16,16
+harvest_coal_with_pickaxe,30,matching,collect coal,40,11,11
+harvest_coal_with_pickaxe,30,alternate,collect stone,40,11,11
+harvest_coal_with_pickaxe,30,none,,40,11,11
+harvest_coal_with_pickaxe,31,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,31,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,31,none,,40,40,
+harvest_coal_with_pickaxe,32,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,32,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,32,none,,40,40,
+harvest_coal_with_pickaxe,33,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,33,alternate,collect stone,40,14,14
+harvest_coal_with_pickaxe,33,none,,40,14,14
+harvest_coal_with_pickaxe,34,matching,collect coal,40,18,18
+harvest_coal_with_pickaxe,34,alternate,collect stone,40,23,23
+harvest_coal_with_pickaxe,34,none,,40,40,
+harvest_coal_with_pickaxe,35,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,35,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,35,none,,40,35,35
+harvest_coal_with_pickaxe,36,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,36,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,36,none,,40,40,
+harvest_coal_with_pickaxe,37,matching,collect coal,40,12,12
+harvest_coal_with_pickaxe,37,alternate,collect stone,40,16,16
+harvest_coal_with_pickaxe,37,none,,40,12,12
+harvest_coal_with_pickaxe,38,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,38,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,38,none,,40,40,
+harvest_coal_with_pickaxe,39,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,39,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,39,none,,40,40,
+harvest_coal_with_pickaxe,40,matching,collect coal,40,22,22
+harvest_coal_with_pickaxe,40,alternate,collect stone,40,26,26
+harvest_coal_with_pickaxe,40,none,,40,40,
+harvest_coal_with_pickaxe,41,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,41,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,41,none,,40,40,
+harvest_coal_with_pickaxe,42,matching,collect coal,40,21,21
+harvest_coal_with_pickaxe,42,alternate,collect stone,40,21,21
+harvest_coal_with_pickaxe,42,none,,40,40,
+harvest_coal_with_pickaxe,43,matching,collect coal,40,10,10
+harvest_coal_with_pickaxe,43,alternate,collect stone,40,10,10
+harvest_coal_with_pickaxe,43,none,,40,10,10
+harvest_coal_with_pickaxe,44,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,44,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,44,none,,40,40,
+harvest_coal_with_pickaxe,45,matching,collect coal,40,7,7
+harvest_coal_with_pickaxe,45,alternate,collect stone,40,7,7
+harvest_coal_with_pickaxe,45,none,,40,7,7
+harvest_coal_with_pickaxe,46,matching,collect coal,40,35,35
+harvest_coal_with_pickaxe,46,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,46,none,,40,35,35
+harvest_coal_with_pickaxe,47,matching,collect coal,40,7,7
+harvest_coal_with_pickaxe,47,alternate,collect stone,40,14,14
+harvest_coal_with_pickaxe,47,none,,40,7,7
+harvest_coal_with_pickaxe,48,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,48,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,48,none,,40,40,
+harvest_coal_with_pickaxe,49,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,49,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,49,none,,40,40,
+harvest_coal_with_pickaxe,50,matching,collect coal,40,16,16
+harvest_coal_with_pickaxe,50,alternate,collect stone,40,16,16
+harvest_coal_with_pickaxe,50,none,,40,39,39
+harvest_coal_with_pickaxe,51,matching,collect coal,40,17,17
+harvest_coal_with_pickaxe,51,alternate,collect stone,40,23,23
+harvest_coal_with_pickaxe,51,none,,40,10,10
+harvest_coal_with_pickaxe,52,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,52,alternate,collect stone,40,33,33
+harvest_coal_with_pickaxe,52,none,,40,35,35
+harvest_coal_with_pickaxe,53,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,53,alternate,collect stone,40,22,22
+harvest_coal_with_pickaxe,53,none,,40,17,17
+harvest_coal_with_pickaxe,54,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,54,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,54,none,,40,40,
+harvest_coal_with_pickaxe,55,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,55,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,55,none,,40,40,
+harvest_coal_with_pickaxe,56,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,56,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,56,none,,40,40,
+harvest_coal_with_pickaxe,57,matching,collect coal,40,14,14
+harvest_coal_with_pickaxe,57,alternate,collect stone,40,17,17
+harvest_coal_with_pickaxe,57,none,,40,14,14
+harvest_coal_with_pickaxe,58,matching,collect coal,40,24,24
+harvest_coal_with_pickaxe,58,alternate,collect stone,40,30,30
+harvest_coal_with_pickaxe,58,none,,40,33,33
+harvest_coal_with_pickaxe,59,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,59,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,59,none,,40,40,
+harvest_coal_with_pickaxe,60,matching,collect coal,40,19,19
+harvest_coal_with_pickaxe,60,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,60,none,,40,23,23
+harvest_coal_with_pickaxe,61,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,61,alternate,collect stone,40,13,13
+harvest_coal_with_pickaxe,61,none,,40,13,13
+harvest_coal_with_pickaxe,62,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,62,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,62,none,,40,39,39
+harvest_coal_with_pickaxe,63,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,63,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,63,none,,40,40,
+harvest_coal_with_pickaxe,64,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,64,alternate,collect stone,40,23,23
+harvest_coal_with_pickaxe,64,none,,40,40,
+harvest_coal_with_pickaxe,65,matching,collect coal,40,8,8
+harvest_coal_with_pickaxe,65,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,65,none,,40,8,8
+harvest_coal_with_pickaxe,66,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,66,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,66,none,,40,40,
+harvest_coal_with_pickaxe,67,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,67,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,67,none,,40,35,
+harvest_coal_with_pickaxe,68,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,68,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,68,none,,40,40,
+harvest_coal_with_pickaxe,69,matching,collect coal,40,16,16
+harvest_coal_with_pickaxe,69,alternate,collect stone,40,18,18
+harvest_coal_with_pickaxe,69,none,,40,13,13
+harvest_coal_with_pickaxe,70,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,70,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,70,none,,40,40,
+harvest_coal_with_pickaxe,71,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,71,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,71,none,,40,40,
+harvest_coal_with_pickaxe,72,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,72,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,72,none,,40,40,
+harvest_coal_with_pickaxe,73,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,73,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,73,none,,40,40,
+harvest_coal_with_pickaxe,74,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,74,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,74,none,,40,40,
+harvest_coal_with_pickaxe,75,matching,collect coal,40,36,36
+harvest_coal_with_pickaxe,75,alternate,collect stone,40,40,40
+harvest_coal_with_pickaxe,75,none,,40,36,36
+harvest_coal_with_pickaxe,76,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,76,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,76,none,,40,40,
+harvest_coal_with_pickaxe,77,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,77,alternate,collect stone,40,36,36
+harvest_coal_with_pickaxe,77,none,,40,40,
+harvest_coal_with_pickaxe,78,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,78,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,78,none,,40,40,
+harvest_coal_with_pickaxe,79,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,79,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,79,none,,40,38,38
+harvest_coal_with_pickaxe,80,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,80,alternate,collect stone,40,26,26
+harvest_coal_with_pickaxe,80,none,,40,26,26
+harvest_coal_with_pickaxe,81,matching,collect coal,40,6,6
+harvest_coal_with_pickaxe,81,alternate,collect stone,40,6,6
+harvest_coal_with_pickaxe,81,none,,40,6,6
+harvest_coal_with_pickaxe,82,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,82,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,82,none,,40,40,
+harvest_coal_with_pickaxe,83,matching,collect coal,40,16,16
+harvest_coal_with_pickaxe,83,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,83,none,,40,15,15
+harvest_coal_with_pickaxe,84,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,84,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,84,none,,40,40,
+harvest_coal_with_pickaxe,85,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,85,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,85,none,,40,40,
+harvest_coal_with_pickaxe,86,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,86,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,86,none,,40,40,
+harvest_coal_with_pickaxe,87,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,87,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,87,none,,40,40,
+harvest_coal_with_pickaxe,88,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,88,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,88,none,,40,40,
+harvest_coal_with_pickaxe,89,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,89,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,89,none,,40,40,
+harvest_coal_with_pickaxe,90,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,90,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,90,none,,40,40,
+harvest_coal_with_pickaxe,91,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,91,alternate,collect stone,40,39,39
+harvest_coal_with_pickaxe,91,none,,40,40,
+harvest_coal_with_pickaxe,92,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,92,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,92,none,,40,40,
+harvest_coal_with_pickaxe,93,matching,collect coal,40,21,21
+harvest_coal_with_pickaxe,93,alternate,collect stone,40,27,27
+harvest_coal_with_pickaxe,93,none,,40,25,25
+harvest_coal_with_pickaxe,94,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,94,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,94,none,,40,40,
+harvest_coal_with_pickaxe,95,matching,collect coal,40,8,8
+harvest_coal_with_pickaxe,95,alternate,collect stone,40,8,8
+harvest_coal_with_pickaxe,95,none,,40,8,8
+harvest_coal_with_pickaxe,96,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,96,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,96,none,,40,40,
+harvest_coal_with_pickaxe,97,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,97,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,97,none,,40,40,
+harvest_coal_with_pickaxe,98,matching,collect coal,40,38,38
+harvest_coal_with_pickaxe,98,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,98,none,,40,40,
+harvest_coal_with_pickaxe,99,matching,collect coal,40,31,31
+harvest_coal_with_pickaxe,99,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,99,none,,40,40,

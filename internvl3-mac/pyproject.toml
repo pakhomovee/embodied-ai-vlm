@@ -1,0 +1,7 @@
+[project]
+name = "internvl3-mac"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "mlx-vlm>=0.8.4",
+]

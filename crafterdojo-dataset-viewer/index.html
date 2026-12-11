@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrafterDojo dataset viewer</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #151916; color: #e9eee8; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem); max-width: 1120px; }
+  header, .controls, .filters { display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; }
+  header { justify-content: space-between; margin-bottom: 1.5rem; }
+  h1 { font-size: clamp(1.5rem, 4vw, 2.4rem); margin: 0; }
+  h2 { font-size: 1.15rem; margin: 0 0 1rem; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; }
+  section { padding: 1rem; border: 1px solid #39463c; border-radius: .75rem; background: #202722; min-width: 0; }
+  label { display: grid; gap: .35rem; color: #c0cfc2; font-size: .875rem; }
+  input, select, button { font: inherit; color: inherit; background: #161c18; border: 1px solid #4a5c4f; border-radius: .35rem; padding: .45rem .6rem; }
+  button { cursor: pointer; }
+  button:hover, button[aria-current=true] { background: #314e38; }
+  button:disabled { opacity: .55; cursor: default; }
+  canvas { display: block; width: 100%; aspect-ratio: 1; background: #101511; image-rendering: pixelated; border-radius: .4rem; }
+  .controls { margin-top: .8rem; }
+  .timeline { margin-top: .8rem; }
+  input[type=range] { width: 100%; accent-color: #91cf96; padding: 0; }
+  .filters label:first-child { flex: 1; min-width: 8rem; }
+  .filters input { width: 100%; }
+  #rows { display: grid; gap: .35rem; margin: .75rem 0; }
+  #rows button { display: flex; justify-content: space-between; text-align: left; gap: .5rem; }
+  small, output { color: #bacbbd; }
+  #status { min-height: 1.4rem; color: #ffd68a; }
+  @media (max-width: 720px) { main { grid-template-columns: 1fr; } }
+</style>
+<header>
+  <h1>CrafterDojo dataset viewer</h1>
+  <label>Expert episode<select id="episode"></select></label>
+</header>
+<main>
+  <section aria-label="Gameplay">
+    <canvas id="screen" width="144" height="144" aria-label="Gameplay frame"></canvas>
+    <p id="selection">Select a caption or scrub the episode.</p>
+    <div class="controls">
+      <button id="back" aria-label="Previous frame">−1 frame</button>
+      <button id="play" aria-pressed="false">Play</button>
+      <button id="forward" aria-label="Next frame">+1 frame</button>
+    </div>
+    <label class="timeline">Episode frame <output id="position"></output><input id="seek" type="range" min="0" value="0" disabled></label>
+    <p id="status" role="status"></p>
+  </section>
+  <section aria-labelledby="caption-heading">
+    <h2 id="caption-heading">Captions</h2>
+    <div class="filters">
+      <label>Search text<input id="search" type="search"></label>
+      <label>Rule<select id="rule"><option value="">All rules</option></select></label>
+    </div>
+    <div id="rows"></div>
+    <div class="controls">
+      <button id="previous">Previous</button>
+      <button id="next">Next</button>
+      <output id="results" aria-live="polite"></output>
+    </div>
+  </section>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const context = $('screen').getContext('2d');
+  const pageSize = 12;
+  const episodeBatchSize = 48;
+  let annotations = [], matches = [], page = 0, selected = null, steps = 0, frame = 0;
+  let strip, first = 0, length = 0, timer, generation = 0, episodeGeneration = 0;
+  let seekTimer, nextStrip;
+  async function json(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Could not load dataset metadata.');
+    return response.json();
+  }
+  function message(text) { $('status').textContent = text; }
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+    $('play').textContent = 'Play';
+    $('play').setAttribute('aria-pressed', 'false');
+  }
+  function draw() {
+    if (strip && frame >= first && frame < first + length) {
+      const offset = frame - first;
+      context.drawImage(strip, (offset % 6) * 144, Math.floor(offset / 6) * 144,
+        144, 144, 0, 0, 144, 144);
+    }
+    $('seek').value = frame;
+    $('position').textContent = `${frame.toLocaleString()} / ${steps.toLocaleString()}`;
+    $('back').disabled = !strip || (selected ? frame === selected[0] && !neighbor(-1) : frame === 0);
+    $('forward').disabled = !strip || (selected ? frame === selected[1] - 1 && !neighbor(1) : frame === steps);
+    $('play').disabled = !strip || (selected ? length < 2 : steps === 0);
+  }
+  async function loadStrip(start, count) {
+    const image = new Image();
+    image.src = `/frames/${$('episode').value}/${start}/${count}`;
+    await image.decode();
+    return image;
+  }
+  function prefetch() {
+    const start = first + length;
+    if (selected || start > steps || nextStrip?.start === start) return;
+    const batch = {start, count: Math.min(episodeBatchSize, steps - start + 1)};
+    nextStrip = batch;
+    loadStrip(start, batch.count).then(image => { batch.image = image; })
+      .catch(() => { batch.failed = true; });
+  }
+  async function show(start, count, initialFrame = start) {
+    const request = ++generation;
+    stop();
+    strip = null;
+    nextStrip = undefined;
+    frame = initialFrame;
+    draw();
+    message('Loading frames…');
+    try {
+      const image = await loadStrip(start, count);
+      if (request !== generation) return;
+      strip = image;
+      first = start;
+      length = count;
+      draw();
+      message('');
+    } catch {
+      if (request === generation) message('Could not load gameplay frames.');
+    }
+  }
+  function browse(value) {
+    clearTimeout(seekTimer);
+    selected = null;
+    $('selection').textContent = 'Episode preview';
+    render();
+    return show(value, Math.min(episodeBatchSize, steps - value + 1));
+  }
+  async function choose(item, atEnd = false, autoplay = false) {
+    clearTimeout(seekTimer);
+    selected = item;
+    const [start, end, caption, rule] = item;
+    const index = matches.indexOf(item);
+    if (index >= 0) page = Math.floor(index / pageSize);
+    $('selection').textContent = `${caption} · ${rule} · frames ${start}–${end - 1}`;
+    render();
+    const loading = show(start, end - start, atEnd ? end - 1 : start);
+    const request = generation;
+    await loading;
+    if (autoplay && request === generation && strip) startPlayback();
+  }
+  function neighbor(direction) {
+    const index = matches.indexOf(selected);
+    if (index >= 0) return matches[index + direction];
+    const position = annotations.indexOf(selected);
+    if (direction > 0) return matches.find(item => annotations.indexOf(item) > position);
+    return matches.findLast(item => annotations.indexOf(item) < position);
+  }
+  function render() {
+    const query = $('search').value.trim().toLowerCase();
+    const rule = $('rule').value;
+    matches = annotations.filter(item => (!rule || item[3] === rule) && item[2].toLowerCase().includes(query));
+    const start = page * pageSize;
+    $('rows').replaceChildren(...matches.slice(start, start + pageSize).map(item => {
+      const button = document.createElement('button');
+      const meta = document.createElement('small');
+      meta.textContent = `${item[3]} · ${item[0]}`;
+      button.append(item[2], meta);
+      button.setAttribute('aria-current', item === selected);
+      button.onclick = () => choose(item);
+      return button;
+    }));
+    $('previous').disabled = page === 0;
+    $('next').disabled = start + pageSize >= matches.length;
+    $('results').textContent = matches.length
+      ? `${start + 1}–${Math.min(start + pageSize, matches.length)} of ${matches.length.toLocaleString()}`
+      : 'No captions';
+    draw();
+  }
+  async function loadEpisode() {
+    const request = ++episodeGeneration;
+    ++generation;
+    clearTimeout(seekTimer);
+    stop();
+    strip = null;
+    selected = null;
+    annotations = [];
+    $('seek').disabled = true;
+    $('rule').replaceChildren(new Option('All rules', ''));
+    context.clearRect(0, 0, 144, 144);
+    page = 0;
+    render();
+    draw();
+    message('Loading episode…');
+    try {
+      const data = await json(`/captions/${$('episode').value}`);
+      if (request !== episodeGeneration) return;
+      ({steps, captions: annotations} = data);
+      $('seek').max = steps;
+      $('seek').disabled = false;
+      for (const rule of [...new Set(annotations.map(item => item[3]))].sort()) {
+        $('rule').add(new Option(rule, rule));
+      }
+      browse(0);
+    } catch (error) {
+      if (request === episodeGeneration) message(error.message);
+    }
+  }
+  function step(delta) {
+    stop();
+    const target = frame + delta;
+    if (target >= first && target < first + length) {
+      frame = target;
+      draw();
+    } else if (selected) {
+      const item = neighbor(delta);
+      if (item) choose(item, delta < 0);
+    } else if (!selected && target >= 0 && target <= steps) {
+      browse(target);
+    }
+  }
+  $('episode').onchange = loadEpisode;
+  $('search').oninput = $('rule').onchange = () => { page = 0; render(); };
+  $('previous').onclick = () => { page--; render(); };
+  $('next').onclick = () => { page++; render(); };
+  $('back').onclick = () => step(-1);
+  $('forward').onclick = () => step(1);
+  function startPlayback() {
+    if (nextStrip?.failed) nextStrip = undefined;
+    prefetch();
+    $('play').textContent = 'Pause';
+    $('play').setAttribute('aria-pressed', 'true');
+    timer = setInterval(() => {
+      if (frame === first + length - 1) {
+        if (selected) {
+          const item = neighbor(1);
+          if (item) choose(item, false, true);
+          else stop();
+          return;
+        }
+        if (frame === steps) return stop();
+        if (nextStrip.failed) {
+          message('Could not load the next frames. Press Play to retry.');
+          return stop();
+        }
+        if (!nextStrip.image) {
+          message('Loading frames…');
+          return;
+        }
+        strip = nextStrip.image;
+        first = nextStrip.start;
+        length = nextStrip.count;
+        nextStrip = undefined;
+        prefetch();
+        message('');
+      }
+      frame++;
+      draw();
+    }, 125);
+  }
+  $('play').onclick = async () => {
+    if (timer) return stop();
+    if (!selected && frame === steps) {
+      const loading = browse(0);
+      const request = generation;
+      await loading;
+      if (request !== generation || !strip) return;
+    } else if (selected && frame === selected[1] - 1 && !neighbor(1)) {
+      frame = first;
+      draw();
+    }
+    startPlayback();
+  };
+  $('seek').oninput = event => {
+    clearTimeout(seekTimer);
+    stop();
+    const value = Number(event.target.value);
+    $('position').textContent = `${value.toLocaleString()} / ${steps.toLocaleString()}`;
+    seekTimer = setTimeout(() => browse(value), 100);
+  };
+  draw();
+  render();
+  json('/episodes').then(items => {
+    if (!items.length) {
+      message('No episodes found. Run uv run download.py and restart the viewer.');
+      return;
+    }
+    for (const id of items) $('episode').add(new Option(id.replace('/', ' · '), id));
+    loadEpisode();
+  }).catch(error => message(error.message));
+</script>
+</html>

@@ -36,6 +36,14 @@ HF_HUB_OFFLINE=1 TORCH_COMPILE_DISABLE=1 uv run --no-cache --no-sync python main
   eval.n_episodes=1 eval.n_workers=1 eval.debug=true fabric.accelerator=cpu
 ```
 
+## Interactive player from the repository root
+
+The game opens paused. Type an instruction and press Enter, then click Resume.
+
+```bash
+./crafterdojo/play_steve1.py
+```
+
 ## Results
 
 All six v1.0 checkpoints matched SHA-256 and loaded strictly. The verifier prints exact parameter counts and checks all 454 shared CrafterCLIP aliases. CrafterCLIP produced a finite 512-dimensional video embedding.

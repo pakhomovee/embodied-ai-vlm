@@ -1,0 +1,241 @@
+task,seed,condition,prompt,step_limit,episode_steps,completion_step
+harvest_stone_with_pickaxe,0,matching,collect stone,40,9,9
+harvest_stone_with_pickaxe,0,alternate,collect coal,40,9,9
+harvest_stone_with_pickaxe,0,none,,40,9,9
+harvest_stone_with_pickaxe,1,matching,collect stone,40,9,9
+harvest_stone_with_pickaxe,1,alternate,collect coal,40,14,14
+harvest_stone_with_pickaxe,1,none,,40,14,14
+harvest_stone_with_pickaxe,2,matching,collect stone,40,15,15
+harvest_stone_with_pickaxe,2,alternate,collect coal,40,34,34
+harvest_stone_with_pickaxe,2,none,,40,27,27
+harvest_stone_with_pickaxe,3,matching,collect stone,40,7,7
+harvest_stone_with_pickaxe,3,alternate,collect coal,40,10,10
+harvest_stone_with_pickaxe,3,none,,40,8,8
+harvest_stone_with_pickaxe,4,matching,collect stone,40,7,7
+harvest_stone_with_pickaxe,4,alternate,collect coal,40,7,7
+harvest_stone_with_pickaxe,4,none,,40,7,7
+harvest_stone_with_pickaxe,5,matching,collect stone,40,13,13
+harvest_stone_with_pickaxe,5,alternate,collect coal,40,18,18
+harvest_stone_with_pickaxe,5,none,,40,8,8
+harvest_stone_with_pickaxe,6,matching,collect stone,40,7,7
+harvest_stone_with_pickaxe,6,alternate,collect coal,40,7,7
+harvest_stone_with_pickaxe,6,none,,40,7,7
+harvest_stone_with_pickaxe,7,matching,collect stone,40,7,7
+harvest_stone_with_pickaxe,7,alternate,collect coal,40,7,7
+harvest_stone_with_pickaxe,7,none,,40,7,7
+harvest_stone_with_pickaxe,8,matching,collect stone,40,25,25
+harvest_stone_with_pickaxe,8,alternate,collect coal,40,40,
+harvest_stone_with_pickaxe,8,none,,40,40,
+harvest_stone_with_pickaxe,9,matching,collect stone,40,9,9
+harvest_stone_with_pickaxe,9,alternate,collect coal,40,5,5
+harvest_stone_with_pickaxe,9,none,,40,6,6
+harvest_stone_with_pickaxe,10,matching,collect stone,40,12,12
+harvest_stone_with_pickaxe,10,alternate,collect coal,40,12,12
+harvest_stone_with_pickaxe,10,none,,40,13,13
+harvest_stone_with_pickaxe,11,matching,collect stone,40,5,5
+harvest_stone_with_pickaxe,11,alternate,collect coal,40,5,5
+harvest_stone_with_pickaxe,11,none,,40,5,5
+harvest_stone_with_pickaxe,12,matching,collect stone,40,9,9
+harvest_stone_with_pickaxe,12,alternate,collect coal,40,9,9
+harvest_stone_with_pickaxe,12,none,,40,9,9
+harvest_stone_with_pickaxe,13,matching,collect stone,40,9,9
+harvest_stone_with_pickaxe,13,alternate,collect coal,40,9,9
+harvest_stone_with_pickaxe,13,none,,40,9,9
+harvest_stone_with_pickaxe,14,matching,collect stone,40,10,10
+harvest_stone_with_pickaxe,14,alternate,collect coal,40,10,10
+harvest_stone_with_pickaxe,14,none,,40,10,10
+harvest_stone_with_pickaxe,15,matching,collect stone,40,5,5
+harvest_stone_with_pickaxe,15,alternate,collect coal,40,5,5
+harvest_stone_with_pickaxe,15,none,,40,6,6
+harvest_stone_with_pickaxe,16,matching,collect stone,40,7,7
+harvest_stone_with_pickaxe,16,alternate,collect coal,40,11,11
+harvest_stone_with_pickaxe,16,none,,40,11,11
+harvest_stone_with_pickaxe,17,matching,collect stone,40,5,5
+harvest_stone_with_pickaxe,17,alternate,collect coal,40,5,5
+harvest_stone_with_pickaxe,17,none,,40,5,5
+harvest_stone_with_pickaxe,18,matching,collect stone,40,22,22
+harvest_stone_with_pickaxe,18,alternate,collect coal,40,17,17
+harvest_stone_with_pickaxe,18,none,,40,17,17
+harvest_stone_with_pickaxe,19,matching,collect stone,40,8,8
+harvest_stone_with_pickaxe,19,alternate,collect coal,40,8,8
+harvest_stone_with_pickaxe,19,none,,40,11,11
+harvest_coal_with_pickaxe,0,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,0,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,0,none,,40,40,
+harvest_coal_with_pickaxe,1,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,1,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,1,none,,40,40,
+harvest_coal_with_pickaxe,2,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,2,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,2,none,,40,40,
+harvest_coal_with_pickaxe,3,matching,collect coal,40,14,14
+harvest_coal_with_pickaxe,3,alternate,collect stone,40,17,17
+harvest_coal_with_pickaxe,3,none,,40,15,15
+harvest_coal_with_pickaxe,4,matching,collect coal,40,9,9
+harvest_coal_with_pickaxe,4,alternate,collect stone,40,9,9
+harvest_coal_with_pickaxe,4,none,,40,9,9
+harvest_coal_with_pickaxe,5,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,5,alternate,collect stone,40,29,29
+harvest_coal_with_pickaxe,5,none,,40,40,
+harvest_coal_with_pickaxe,6,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,6,alternate,collect stone,40,35,35
+harvest_coal_with_pickaxe,6,none,,40,40,
+harvest_coal_with_pickaxe,7,matching,collect coal,40,11,11
+harvest_coal_with_pickaxe,7,alternate,collect stone,40,11,11
+harvest_coal_with_pickaxe,7,none,,40,40,
+harvest_coal_with_pickaxe,8,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,8,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,8,none,,40,40,
+harvest_coal_with_pickaxe,9,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,9,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,9,none,,40,40,
+harvest_coal_with_pickaxe,10,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,10,alternate,collect stone,40,38,38
+harvest_coal_with_pickaxe,10,none,,40,40,
+harvest_coal_with_pickaxe,11,matching,collect coal,40,40,40
+harvest_coal_with_pickaxe,11,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,11,none,,40,40,
+harvest_coal_with_pickaxe,12,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,12,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,12,none,,40,40,
+harvest_coal_with_pickaxe,13,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,13,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,13,none,,40,40,
+harvest_coal_with_pickaxe,14,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,14,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,14,none,,40,40,
+harvest_coal_with_pickaxe,15,matching,collect coal,40,39,39
+harvest_coal_with_pickaxe,15,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,15,none,,40,40,
+harvest_coal_with_pickaxe,16,matching,collect coal,40,30,30
+harvest_coal_with_pickaxe,16,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,16,none,,40,18,18
+harvest_coal_with_pickaxe,17,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,17,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,17,none,,40,40,
+harvest_coal_with_pickaxe,18,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,18,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,18,none,,40,40,
+harvest_coal_with_pickaxe,19,matching,collect coal,40,40,
+harvest_coal_with_pickaxe,19,alternate,collect stone,40,40,
+harvest_coal_with_pickaxe,19,none,,40,40,
+harvest_wood_pickaxe_with_wood,0,matching,make wood pickaxe,10,6,6
+harvest_wood_pickaxe_with_wood,0,alternate,make wood sword,10,6,6
+harvest_wood_pickaxe_with_wood,0,none,,10,7,7
+harvest_wood_pickaxe_with_wood,1,matching,make wood pickaxe,10,6,6
+harvest_wood_pickaxe_with_wood,1,alternate,make wood sword,10,7,7
+harvest_wood_pickaxe_with_wood,1,none,,10,6,6
+harvest_wood_pickaxe_with_wood,2,matching,make wood pickaxe,10,7,7
+harvest_wood_pickaxe_with_wood,2,alternate,make wood sword,10,8,8
+harvest_wood_pickaxe_with_wood,2,none,,10,8,8
+harvest_wood_pickaxe_with_wood,3,matching,make wood pickaxe,10,4,4
+harvest_wood_pickaxe_with_wood,3,alternate,make wood sword,10,8,8
+harvest_wood_pickaxe_with_wood,3,none,,10,8,8
+harvest_wood_pickaxe_with_wood,4,matching,make wood pickaxe,10,2,2
+harvest_wood_pickaxe_with_wood,4,alternate,make wood sword,10,5,5
+harvest_wood_pickaxe_with_wood,4,none,,10,5,5
+harvest_wood_pickaxe_with_wood,5,matching,make wood pickaxe,10,7,7
+harvest_wood_pickaxe_with_wood,5,alternate,make wood sword,10,7,7
+harvest_wood_pickaxe_with_wood,5,none,,10,8,8
+harvest_wood_pickaxe_with_wood,6,matching,make wood pickaxe,10,4,4
+harvest_wood_pickaxe_with_wood,6,alternate,make wood sword,10,5,5
+harvest_wood_pickaxe_with_wood,6,none,,10,5,5
+harvest_wood_pickaxe_with_wood,7,matching,make wood pickaxe,10,3,3
+harvest_wood_pickaxe_with_wood,7,alternate,make wood sword,10,4,4
+harvest_wood_pickaxe_with_wood,7,none,,10,4,4
+harvest_wood_pickaxe_with_wood,8,matching,make wood pickaxe,10,5,5
+harvest_wood_pickaxe_with_wood,8,alternate,make wood sword,10,10,
+harvest_wood_pickaxe_with_wood,8,none,,10,9,9
+harvest_wood_pickaxe_with_wood,9,matching,make wood pickaxe,10,10,
+harvest_wood_pickaxe_with_wood,9,alternate,make wood sword,10,10,
+harvest_wood_pickaxe_with_wood,9,none,,10,10,
+harvest_wood_pickaxe_with_wood,10,matching,make wood pickaxe,10,9,9
+harvest_wood_pickaxe_with_wood,10,alternate,make wood sword,10,7,7
+harvest_wood_pickaxe_with_wood,10,none,,10,10,
+harvest_wood_pickaxe_with_wood,11,matching,make wood pickaxe,10,4,4
+harvest_wood_pickaxe_with_wood,11,alternate,make wood sword,10,10,
+harvest_wood_pickaxe_with_wood,11,none,,10,6,6
+harvest_wood_pickaxe_with_wood,12,matching,make wood pickaxe,10,3,3
+harvest_wood_pickaxe_with_wood,12,alternate,make wood sword,10,4,4
+harvest_wood_pickaxe_with_wood,12,none,,10,4,4
+harvest_wood_pickaxe_with_wood,13,matching,make wood pickaxe,10,2,2
+harvest_wood_pickaxe_with_wood,13,alternate,make wood sword,10,10,
+harvest_wood_pickaxe_with_wood,13,none,,10,9,9
+harvest_wood_pickaxe_with_wood,14,matching,make wood pickaxe,10,6,6
+harvest_wood_pickaxe_with_wood,14,alternate,make wood sword,10,6,6
+harvest_wood_pickaxe_with_wood,14,none,,10,6,6
+harvest_wood_pickaxe_with_wood,15,matching,make wood pickaxe,10,5,5
+harvest_wood_pickaxe_with_wood,15,alternate,make wood sword,10,7,7
+harvest_wood_pickaxe_with_wood,15,none,,10,7,7
+harvest_wood_pickaxe_with_wood,16,matching,make wood pickaxe,10,7,7
+harvest_wood_pickaxe_with_wood,16,alternate,make wood sword,10,10,
+harvest_wood_pickaxe_with_wood,16,none,,10,8,8
+harvest_wood_pickaxe_with_wood,17,matching,make wood pickaxe,10,5,5
+harvest_wood_pickaxe_with_wood,17,alternate,make wood sword,10,6,6
+harvest_wood_pickaxe_with_wood,17,none,,10,6,6
+harvest_wood_pickaxe_with_wood,18,matching,make wood pickaxe,10,6,6
+harvest_wood_pickaxe_with_wood,18,alternate,make wood sword,10,7,7
+harvest_wood_pickaxe_with_wood,18,none,,10,6,6
+harvest_wood_pickaxe_with_wood,19,matching,make wood pickaxe,10,10,10
+harvest_wood_pickaxe_with_wood,19,alternate,make wood sword,10,10,
+harvest_wood_pickaxe_with_wood,19,none,,10,8,8
+harvest_wood_sword_with_wood,0,matching,make wood sword,10,5,5
+harvest_wood_sword_with_wood,0,alternate,make wood pickaxe,10,5,5
+harvest_wood_sword_with_wood,0,none,,10,10,
+harvest_wood_sword_with_wood,1,matching,make wood sword,10,6,6
+harvest_wood_sword_with_wood,1,alternate,make wood pickaxe,10,7,7
+harvest_wood_sword_with_wood,1,none,,10,7,7
+harvest_wood_sword_with_wood,2,matching,make wood sword,10,7,7
+harvest_wood_sword_with_wood,2,alternate,make wood pickaxe,10,8,8
+harvest_wood_sword_with_wood,2,none,,10,9,9
+harvest_wood_sword_with_wood,3,matching,make wood sword,10,7,7
+harvest_wood_sword_with_wood,3,alternate,make wood pickaxe,10,10,
+harvest_wood_sword_with_wood,3,none,,10,7,7
+harvest_wood_sword_with_wood,4,matching,make wood sword,10,4,4
+harvest_wood_sword_with_wood,4,alternate,make wood pickaxe,10,10,
+harvest_wood_sword_with_wood,4,none,,10,4,4
+harvest_wood_sword_with_wood,5,matching,make wood sword,10,6,6
+harvest_wood_sword_with_wood,5,alternate,make wood pickaxe,10,6,6
+harvest_wood_sword_with_wood,5,none,,10,9,9
+harvest_wood_sword_with_wood,6,matching,make wood sword,10,4,4
+harvest_wood_sword_with_wood,6,alternate,make wood pickaxe,10,5,5
+harvest_wood_sword_with_wood,6,none,,10,4,4
+harvest_wood_sword_with_wood,7,matching,make wood sword,10,3,3
+harvest_wood_sword_with_wood,7,alternate,make wood pickaxe,10,10,
+harvest_wood_sword_with_wood,7,none,,10,3,3
+harvest_wood_sword_with_wood,8,matching,make wood sword,10,4,4
+harvest_wood_sword_with_wood,8,alternate,make wood pickaxe,10,10,
+harvest_wood_sword_with_wood,8,none,,10,8,8
+harvest_wood_sword_with_wood,9,matching,make wood sword,10,10,
+harvest_wood_sword_with_wood,9,alternate,make wood pickaxe,10,10,
+harvest_wood_sword_with_wood,9,none,,10,10,
+harvest_wood_sword_with_wood,10,matching,make wood sword,10,6,6
+harvest_wood_sword_with_wood,10,alternate,make wood pickaxe,10,10,10
+harvest_wood_sword_with_wood,10,none,,10,10,
+harvest_wood_sword_with_wood,11,matching,make wood sword,10,4,4
+harvest_wood_sword_with_wood,11,alternate,make wood pickaxe,10,10,
+harvest_wood_sword_with_wood,11,none,,10,7,7
+harvest_wood_sword_with_wood,12,matching,make wood sword,10,3,3
+harvest_wood_sword_with_wood,12,alternate,make wood pickaxe,10,4,4
+harvest_wood_sword_with_wood,12,none,,10,3,3
+harvest_wood_sword_with_wood,13,matching,make wood sword,10,2,2
+harvest_wood_sword_with_wood,13,alternate,make wood pickaxe,10,10,
+harvest_wood_sword_with_wood,13,none,,10,10,10
+harvest_wood_sword_with_wood,14,matching,make wood sword,10,5,5
+harvest_wood_sword_with_wood,14,alternate,make wood pickaxe,10,5,5
+harvest_wood_sword_with_wood,14,none,,10,5,5
+harvest_wood_sword_with_wood,15,matching,make wood sword,10,6,6
+harvest_wood_sword_with_wood,15,alternate,make wood pickaxe,10,10,
+harvest_wood_sword_with_wood,15,none,,10,9,9
+harvest_wood_sword_with_wood,16,matching,make wood sword,10,4,4
+harvest_wood_sword_with_wood,16,alternate,make wood pickaxe,10,10,
+harvest_wood_sword_with_wood,16,none,,10,7,7
+harvest_wood_sword_with_wood,17,matching,make wood sword,10,5,5
+harvest_wood_sword_with_wood,17,alternate,make wood pickaxe,10,6,6
+harvest_wood_sword_with_wood,17,none,,10,7,7
+harvest_wood_sword_with_wood,18,matching,make wood sword,10,6,6
+harvest_wood_sword_with_wood,18,alternate,make wood pickaxe,10,7,7
+harvest_wood_sword_with_wood,18,none,,10,7,7
+harvest_wood_sword_with_wood,19,matching,make wood sword,10,9,9
+harvest_wood_sword_with_wood,19,alternate,make wood pickaxe,10,9,9
+harvest_wood_sword_with_wood,19,none,,10,7,7
