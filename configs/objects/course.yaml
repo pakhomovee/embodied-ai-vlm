@@ -9,16 +9,25 @@ dynamic_friction: 0.5
 restitution: 0
 catalog:
   natural_cube:
+    symbols: ["A", "0"]
+    face_mask: assets/blocks/collection/A.png
+    visual_mesh: assets/blocks/collection/box.obj
     name: Natural cube
     shape: box
     size_cm: [3, 3, 3]
     color: [0.72, 0.43, 0.21]
   red_cube:
+    symbols: ["B", "1"]
+    face_mask: assets/blocks/collection/B.png
+    visual_mesh: assets/blocks/collection/box.obj
     name: Red cube
     shape: box
     size_cm: [3, 3, 3]
     color: [0.83, 0.035, 0.045]
   green_cube:
+    symbols: ["C", "2"]
+    face_mask: assets/blocks/collection/C.png
+    visual_mesh: assets/blocks/collection/box.obj
     name: Green cube
     shape: box
     size_cm: [3, 3, 3]
@@ -34,6 +43,9 @@ catalog:
     size_cm: [3, 3, 6]
     color: [0.83, 0.035, 0.045]
   cylinder:
+    symbols: ["M", "+"]
+    face_mask: assets/blocks/collection/M.png
+    visual_mesh: assets/blocks/collection/cylinder.obj
     name: Cylinder
     shape: cylinder
     size_cm: [3, 3, 3]
@@ -63,3 +75,179 @@ catalog:
     shape: triangle
     size_cm: [6, 3, 2.8]
     color: [0.98, 0.17, 0.025]
+  block_d:
+    name: Orange D block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.98, 0.17, 0.025]
+    symbols: ["D", "3"]
+    face_mask: assets/blocks/collection/D.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_e:
+    name: Yellow E block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.98, 0.7, 0.015]
+    symbols: ["E", "4"]
+    face_mask: assets/blocks/collection/E.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_f:
+    name: Teal F block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.015, 0.53, 0.55]
+    symbols: ["F", "5"]
+    face_mask: assets/blocks/collection/F.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_g:
+    name: Red G block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.83, 0.035, 0.045]
+    symbols: ["G", "6"]
+    face_mask: assets/blocks/collection/G.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_h:
+    name: Wood H block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.72, 0.43, 0.21]
+    symbols: ["H", "7"]
+    face_mask: assets/blocks/collection/H.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_i:
+    name: Orange I block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.98, 0.17, 0.025]
+    symbols: ["I", "8"]
+    face_mask: assets/blocks/collection/I.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_j:
+    name: Green J block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.16, 0.6, 0.07]
+    symbols: ["J", "9"]
+    face_mask: assets/blocks/collection/J.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_k:
+    name: Teal K block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.015, 0.53, 0.55]
+    symbols: ["K", ">"]
+    face_mask: assets/blocks/collection/K.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_l:
+    name: Yellow L block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.98, 0.7, 0.015]
+    symbols: ["L", "="]
+    face_mask: assets/blocks/collection/L.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_n:
+    name: Green N block
+    shape: cylinder
+    size_cm: [3, 3, 3]
+    color: [0.16, 0.6, 0.07]
+    symbols: ["N", "−"]
+    face_mask: assets/blocks/collection/N.png
+    visual_mesh: assets/blocks/collection/cylinder.obj
+  block_o:
+    name: Teal O block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.015, 0.53, 0.55]
+    symbols: ["O", "0"]
+    face_mask: assets/blocks/collection/O.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_p:
+    name: Teal P block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.015, 0.53, 0.55]
+    symbols: ["P", "1"]
+    face_mask: assets/blocks/collection/P.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_q:
+    name: Red Q block
+    shape: cylinder
+    size_cm: [3, 3, 3]
+    color: [0.83, 0.035, 0.045]
+    symbols: ["Q", "×"]
+    face_mask: assets/blocks/collection/Q.png
+    visual_mesh: assets/blocks/collection/cylinder.obj
+  block_r:
+    name: Blue R block
+    shape: cylinder
+    size_cm: [3, 3, 3]
+    color: [0.035, 0.2, 0.62]
+    symbols: ["R", "÷"]
+    face_mask: assets/blocks/collection/R.png
+    visual_mesh: assets/blocks/collection/cylinder.obj
+  block_s:
+    name: Yellow S block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.98, 0.7, 0.015]
+    symbols: ["S", "2"]
+    face_mask: assets/blocks/collection/S.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_t:
+    name: Blue T block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.035, 0.2, 0.62]
+    symbols: ["T", "3"]
+    face_mask: assets/blocks/collection/T.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_u:
+    name: Blue U block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.035, 0.2, 0.62]
+    symbols: ["U", "4"]
+    face_mask: assets/blocks/collection/U.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_v:
+    name: Yellow V block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.98, 0.7, 0.015]
+    symbols: ["V", "5"]
+    face_mask: assets/blocks/collection/V.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_w:
+    name: Orange W block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.98, 0.17, 0.025]
+    symbols: ["W", "6"]
+    face_mask: assets/blocks/collection/W.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_x:
+    name: Green X block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.16, 0.6, 0.07]
+    symbols: ["X", "7"]
+    face_mask: assets/blocks/collection/X.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_y:
+    name: Green Y block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.16, 0.6, 0.07]
+    symbols: ["Y", "8"]
+    face_mask: assets/blocks/collection/Y.png
+    visual_mesh: assets/blocks/collection/box.obj
+  block_z:
+    name: Orange Z block
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.98, 0.17, 0.025]
+    symbols: ["Z", "9"]
+    face_mask: assets/blocks/collection/Z.png
+    visual_mesh: assets/blocks/collection/box.obj

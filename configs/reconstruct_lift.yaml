@@ -1,0 +1,24 @@
+defaults:
+  - render_lift
+  - renderer: path_traced
+  - override appearance: photorealistic
+  - _self_
+seed: 3
+output: runs/reconstruction/first
+# Appearance-only fit to the four inner tape intersections in Lift front frame 0.
+setup:
+  cameras:
+    front_from_near_m: 0.25890770
+    front_from_left_m: 0.28990052
+    front_height_m: 0.38277788
+    front_orientation_wxyz: [0.02050242, 0.72947517, -0.03383376, -0.68286228]
+reference_phase: reset
+# Seed 3 joint-space waypoints in active URDF joint order, radians.
+grasp:
+  ramp_steps: 100
+  hold_steps: 60
+  min_contact_impulse: 1.0e-8
+  jaws: [gripper_link, moving_jaw_so101_v1_link]
+  approach: [0.26961552, -0.58856307, 0.74332134, 1.40812720, 0.31473423, 0.33477064]
+  descend: [0.28388906, -0.47194070, 0.88471568, 1.21600211, 0.33008747, 0.49882634]
+  close: [0.25119472, -0.53942975, 0.92837643, 1.10661083, 0.29451619, 0.10107117]

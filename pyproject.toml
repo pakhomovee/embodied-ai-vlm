@@ -11,6 +11,9 @@ dependencies = [
 
 [project.optional-dependencies]
 data = ["boto3>=1.35,<2"]
+raytrace = [
+    "mitsuba>=3.9.1",
+]
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]

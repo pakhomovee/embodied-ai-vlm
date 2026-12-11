@@ -1,9 +1,20 @@
 # Simulation
 
-The [rendered object gallery](figures/gallery.png) shows the arm, a wrist-camera module, the front sensor's view, the tape layout, and all nine measured block shapes. It includes the natural, red, and green cube variants. The block portraits share one camera distance. Run `uv run --locked python scripts/gallery.py` from the repository root to regenerate the sheet in `runs/gallery.png`. Add `--view` to explore the assembled scene in SAPIEN. See the [renderer setup](../../README.md#simulation-smoke-test).
+Both galleries show the same 33 blocks, two camera modules or rigs, follower arm, front-camera observation and boundary tape. The shared portrait camera distance preserves the relative sizes of the nine measured shapes.
+
+| Mode | Full gallery | Both sides of all 26 printed blocks | Rendering device on the project M4 |
+|---|---|---|---|
+| Fast, low-fidelity | [Raster gallery](figures/gallery.png) | [Letters and symbols](figures/symbol-collection.png) | Apple GPU via SAPIEN Vulkan and MoltenVK |
+| Slower, high-fidelity | [Path-traced gallery](figures/gallery-raytraced.jpg) | [Letters and symbols](figures/collection-raytraced.png) | Apple GPU via Mitsuba Metal (original published sheet used LLVM) |
+
+See [gallery commands and output locations](gallery.md) to reproduce either sheet, or [wood finishes](objects.md#natural-wood-finishes) for the three grain samples.
 
 | Topic | Reference |
 |---|---|
+| Automatic CUDA, Metal and CPU selection | [Rendering devices and verification](gallery.md#which-device-renders-the-images) |
+| Camera appearance and real-image comparisons | [Appearance profiles](appearance.md) |
+| Move around the reconstructed scene | [Interactive quality review](interactive-review.md) |
+| Ray-traced Lift pilot and comparison sheets | [First reconstruction](reconstruction.md) |
 | Table, zones, mounts | [Station](station.md) |
 | Intrinsics, boom, wrist board | [Cameras](cameras.md) |
 | Block geometry and contact | [Objects](objects.md) |

@@ -1,5 +1,6 @@
 defaults:
   - setup: track1
+  - appearance: low_fidelity
   - _self_
 
 seed: 0

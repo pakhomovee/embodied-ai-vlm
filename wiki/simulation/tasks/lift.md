@@ -1,5 +1,7 @@
 # Lift
 
+[Inspect the reconstructed Lift scene interactively](../interactive-review.md) at reset, approach, or verified two-jaw contact.
+
 The gallery and Lift both compose the Hydra group [setup/track1.yaml](../../../configs/setup/track1.yaml). It holds Figure 2 measurements in metres, native camera intrinsics in pixels, and the five distortion coefficients in course order. The table, arm mounts, tape and Lift spawn region are derived from these inputs. The independent geometry test checks the built scene against the handout. To override a value for one run, use Hydra syntax, e.g. `uv run --locked python scripts/render_lift.py seed=3 setup.cameras.wrist_fovy_deg=55 output=runs/lift/wide-wrist`. Omit the FOV override for the calibrated view.
 
 Run `uv run --locked python scripts/render_lift.py --seed 3` after the [renderer setup](../../../README.md#simulation-smoke-test). The two 640 × 480 PNGs in `runs/lift/` show the same physics state. Seed 3 is a demonstration placement visible from the right wrist.

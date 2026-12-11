@@ -1,0 +1,8 @@
+defaults:
+  - setup: track1
+  - _self_
+output: runs/collection.png
+columns: 6
+spacing_m: 0.036
+panel_px: [600, 510]
+fovy_deg: 30

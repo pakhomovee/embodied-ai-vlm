@@ -43,15 +43,55 @@ def gallery(view=False, station=None, run=None):
     scene = sapien.Scene()
     floor = sapien.render.RenderMaterial(base_color=studio.floor_rgba, roughness=studio.floor_roughness)
     # Backdrop for block portraits outside the finite station.
-    scene.add_ground(-station.layout.table_thickness_m, render_material=floor)
+    traced = "renderer" in run
+    if traced:
+        from so101.simulator.ray_backend import configure_renderer
+        from reconstruct_lift import lit_scene, rgb_frame, scene_meshes, sensor
+        configure_renderer(run.renderer.backend)
+        base = scene.create_actor_builder()
+        thickness = station.layout.table_thickness_m
+        half_span = studio.clip_m[1]
+        base.add_box_visual(sapien.Pose([0, 0, -2 * thickness]),
+                            [half_span, half_span, thickness], floor)
+        base.build_static(name="Catalogue floor")
+        # A flush support at the specimen base gives the portrait a contact shadow.
+        # This second backdrop is exported only for the isolated block portraits.
+        stage = scene.create_actor_builder()
+        stage.add_box_visual(sapien.Pose([*studio.portrait_xy_m, -thickness]),
+                             [station.layout.table_depth_m / 2] * 2 + [thickness], floor)
+        stage.build_static(name="Portrait stage")
+    else:
+        scene.add_ground(-station.layout.table_thickness_m, render_material=floor)
     build_table(scene, station.layout)
     configure_scene(scene, station.scene)
     camera = scene.add_camera("Catalogue", *studio.resolution_px, np.deg2rad(studio.fovy_deg), *studio.clip_m)
 
-    def photograph(target, offset):
+    names = {block.name for block in blocks.values()}
+
+    def capture(cam, sample_map=None, specimen=None):
+        if traced:
+            include = {specimen, "Portrait stage"} if specimen else {
+                body.entity.name for body in scene.render_system.render_bodies
+                if body.entity.name != "Portrait stage"
+            }
+            meshes = scene_meshes(scene, run.renderer, names, include)
+            offset = np.subtract([*studio.portrait_xy_m, 0], run.renderer.aim_m) if specimen else (0, 0, 0)
+            world = lit_scene(meshes, run.renderer, run.renderer.rigs[run.light_rig], offset)
+            image = cv2.cvtColor(rgb_frame(world, sensor(cam), cam, sample_map, run.renderer),
+                                 cv2.COLOR_RGB2BGR)
+            strength = run.renderer.denoise_strength
+            if strength > 0:
+                image = cv2.fastNlMeansDenoisingColored(image, None, strength, strength)
+            return image
+        image = frame(scene, cam)
+        if sample_map is not None:
+            image = cv2.remap(image, sample_map, None, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        return image
+
+    def photograph(target, offset, specimen=None):
         eye = np.add(target, offset)
         camera.entity.pose = look_at(eye, target)
-        return frame(scene, camera)
+        return capture(camera, specimen=specimen)
 
     build_tape(scene, station.layout)
     tape = photograph(studio.tape_target_m, studio.tape_offset_m)
@@ -72,16 +112,14 @@ def gallery(view=False, station=None, run=None):
     front, sampling_map = add_front_camera(scene, station)
     rig_image = photograph(studio.rig_target_m, studio.rig_offset_m)
     cube = build_block(scene, blocks[studio.front_block], studio.front_block_xy_m, station.objects)
-    front_view = cv2.remap(frame(scene, front), sampling_map, None, cv2.INTER_LINEAR,
-                           borderMode=cv2.BORDER_REPLICATE)
-    frame(scene, wrist)
+    front_view = capture(front, sampling_map)
     scene.remove_entity(cube)
     tiles = []
     for index, block in enumerate(blocks.values()):
         # Portraits use a common camera distance so the block scale is comparable.
         # Move the photographed specimen into the taped scene for the front view.
         entity = build_block(scene, block, studio.portrait_xy_m, station.objects)
-        image = photograph([*studio.portrait_xy_m, studio.portrait_target_z_m], studio.portrait_offset_m)
+        image = photograph([*studio.portrait_xy_m, studio.portrait_target_z_m], studio.portrait_offset_m, block.name)
         dims = " x ".join(f"{n:g}" for n in block.size_cm)
         tiles.append((block.name, f"{dims} cm", image))
         row, column = divmod(index, studio.grid_cols)
@@ -140,10 +178,11 @@ def write_sheet(tiles, output, sheet_config=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--raytraced", action="store_true", help="Render the photorealistic gallery")
     parser.add_argument("--view", action="store_true", help="Inspect the assembled objects in the SAPIEN viewer")
     parser.add_argument("overrides", nargs="*", help="Hydra overrides, e.g. setup=track1")
     args = parser.parse_args()
-    cfg = compose_run("gallery", args.overrides)
+    cfg = compose_run("gallery_raytraced" if args.raytraced else "gallery", args.overrides)
     output = (args.output or Path(cfg.output)).resolve()
     write_sheet(gallery(args.view or cfg.view, run=cfg), output, cfg.sheet)
     print(output)

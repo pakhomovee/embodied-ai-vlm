@@ -7,6 +7,12 @@ from so101.simulator.objects import BLOCKS, build_block, build_tape
 
 
 class GalleryGeometryTest(unittest.TestCase):
+    def test_course_symbol_pairs_and_round_faces(self):
+        printed = sorted((block for block in BLOCKS if block.symbols), key=lambda b: b.symbols)
+        self.assertEqual("".join(b.symbols[0] for b in printed), "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+        self.assertEqual("".join(b.symbols[1] for b in printed), "0123456789>=+−01×÷23456789")
+        self.assertEqual([b.symbols[0] for b in printed if b.shape == "cylinder"], list("MNQR"))
+
     def test_block_dimensions_arch_clearance_and_flat_tape(self):
         scene = sapien.Scene()
         for index, block in enumerate(BLOCKS):

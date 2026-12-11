@@ -1,0 +1,12 @@
+defaults:
+  - reconstruct_lift
+  - _self_
+reference_phase: contact
+review:
+  rig: overhead
+  preview_samples: 4
+  focus_m: [0.20, 0.21, 0.105]
+  distance_m: 0.69
+  yaw_deg: -43
+  elevation_deg: 29
+  fovy_deg: 48

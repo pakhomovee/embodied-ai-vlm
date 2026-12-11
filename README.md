@@ -2,6 +2,8 @@
 
 Start with the [project wiki](wiki/README.md) for the simulation specification, proposed architecture, and course references.
 
+For interactive quality review, open the [path-traced Lift viewer](wiki/simulation/interactive-review.md).
+
 ## Simulation smoke test
 
 On macOS, install MoltenVK with Homebrew and point the Vulkan loader at its driver manifest for the current shell:
