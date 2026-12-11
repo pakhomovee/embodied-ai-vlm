@@ -1,0 +1,9 @@
+defaults:
+  - setup: track1
+  - _self_
+
+seed: 0
+block: red_cube
+arm_settle_steps: 120
+cube_settle_steps: 24
+output: runs/lift

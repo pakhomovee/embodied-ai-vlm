@@ -1,0 +1,63 @@
+"""Track 1 camera approximations from Figure 1 and the supplied calibration."""
+
+import cv2
+import numpy as np
+import sapien
+
+
+def add_wrist_camera(scene, arm, calibration):
+    """The URDF camera link is the optical center. Keep the board behind it."""
+    rig = calibration.rig
+    mount = next(link.entity for link in arm.get_links() if link.name == rig.wrist_link)
+    builder = scene.create_actor_builder()
+    builder.add_box_visual(sapien.Pose([rig.bracket_x_m, 0, 0]), rig.bracket_half_m,
+                           rig.bracket_rgb)
+    builder.add_box_visual(sapien.Pose([rig.board_x_m, 0, 0]), rig.board_half_m,
+                           rig.board_rgb)
+    lens_pose = sapien.Pose([-rig.wrist_lens_half_length_m, 0, 0])
+    builder.add_cylinder_visual(lens_pose, rig.wrist_lens_radius_m,
+                                rig.wrist_lens_half_length_m, rig.wrist_lens_rgb)
+    mount.add_component(builder.build_render_component())
+    return scene.add_mounted_camera("Wrist", mount, sapien.Pose(), calibration.width_px, calibration.height_px,
+                                    np.deg2rad(calibration.wrist_fovy_deg), rig.near_m, rig.far_m)
+
+
+def add_front_camera(scene, station):
+    """Housing and boom proportions are visual estimates. Lens height is measured."""
+    c = station.cameras
+    x, y, z = c.front_from_near_m, station.layout.working_width_m - c.front_from_left_m, c.front_height_m
+    rig = c.rig
+    dark = rig.boom_rgb
+    builder = scene.create_actor_builder()
+    builder.add_box_visual(sapien.Pose([0, y, rig.foot_half_m[2]]), rig.foot_half_m, dark)
+    pivots = np.array([
+        [0, y, 2 * rig.foot_half_m[2]],
+        [rig.elbow_xz_m[0], y, rig.elbow_xz_m[1]],
+        [x, y, z + rig.tip_above_lens_m],
+    ])
+    for start, end in zip(pivots, pivots[1:]):
+        delta = end - start
+        pitch = -np.arctan2(delta[2], delta[0])
+        rotation = [np.cos(pitch/2), 0, np.sin(pitch/2), 0]
+        for offset in (-rig.bar_offset_m, rig.bar_offset_m):
+            pose = sapien.Pose((start + end)/2 + [0, offset, 0], rotation)
+            builder.add_box_visual(pose, [np.linalg.norm(delta)/2, *rig.bar_half_yz_m], dark)
+    builder.add_box_visual(sapien.Pose([x, y, z + rig.housing_above_lens_m]), rig.housing_half_m, dark)
+    builder.add_cylinder_visual(sapien.Pose([x, y, z + rig.front_lens_half_length_m], [2**-0.5, 0, 2**-0.5, 0]),
+                                rig.front_lens_radius_m, rig.front_lens_half_length_m, rig.front_lens_rgb)
+    builder.build_static(name="Front camera and articulated boom")
+    # Local +X looks down, local +Z points toward the follower bases.
+    size = (c.width_px, c.height_px)
+    k = np.array([[c.fx_px, 0, c.cx_px], [0, c.fy_px, c.cy_px], [0, 0, 1.]])
+    distortion = np.asarray(c.distortion)
+    projection, _ = cv2.getOptimalNewCameraMatrix(k, distortion, size, rig.projection_alpha, size)
+    cx, cy = c.width_px / 2, c.height_px / 2
+    projection[:2, 2] = [cx, cy]
+    fovy = 2 * np.arctan(cy / projection[1, 1])
+    camera = scene.add_camera("Front", *size, fovy, rig.near_m, rig.far_m)
+    camera.entity.pose = sapien.Pose([x, y, z], c.front_orientation_wxyz)
+    camera.set_perspective_parameters(rig.near_m, rig.far_m, projection[0, 0], projection[1, 1], cx, cy, 0)
+    pixels = np.indices(size[::-1], dtype=np.float32)[::-1].transpose(1, 2, 0).copy()
+    sampling_map = cv2.undistortPoints(pixels.reshape(-1, 1, 2), k, distortion,
+                                      P=projection).reshape(pixels.shape)
+    return camera, sampling_map

@@ -1,0 +1,5 @@
+root: dataset
+endpoint: https://storage.yandexcloud.net
+region: ru-central1
+tasks: [lift, stack, sort]
+bucket: null

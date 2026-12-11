@@ -1,0 +1,65 @@
+curve_samples: 25
+arch_samples: 17
+arch_radius_fraction: 0.25
+primitive_static_friction: 0.3
+primitive_dynamic_friction: 0.3
+primitive_restitution: 0.1
+static_friction: 0.5
+dynamic_friction: 0.5
+restitution: 0
+catalog:
+  natural_cube:
+    name: Natural cube
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.72, 0.43, 0.21]
+  red_cube:
+    name: Red cube
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.83, 0.035, 0.045]
+  green_cube:
+    name: Green cube
+    shape: box
+    size_cm: [3, 3, 3]
+    color: [0.16, 0.6, 0.07]
+  thin_upright_block:
+    name: Thin upright block
+    shape: box
+    size_cm: [3, 1.5, 6]
+    color: [0.035, 0.2, 0.62]
+  tall_upright_block:
+    name: Tall upright block
+    shape: box
+    size_cm: [3, 3, 6]
+    color: [0.83, 0.035, 0.045]
+  cylinder:
+    name: Cylinder
+    shape: cylinder
+    size_cm: [3, 3, 3]
+    color: [0.98, 0.17, 0.025]
+  curved_wedge:
+    name: Curved wedge
+    shape: quarter
+    size_cm: [3, 3, 3]
+    color: [0.98, 0.17, 0.025]
+  wooden_arch:
+    name: Wooden arch
+    shape: arch
+    size_cm: [6, 3, 3]
+    color: [0.72, 0.43, 0.21]
+  half_cylinder:
+    name: Half-cylinder
+    shape: half
+    size_cm: [3.4, 3, 1.7]
+    color: [0.015, 0.53, 0.55]
+  small_triangular_prism:
+    name: Small triangular prism
+    shape: triangle
+    size_cm: [4.1, 3, 2]
+    color: [0.98, 0.7, 0.015]
+  large_triangular_prism:
+    name: Large triangular prism
+    shape: triangle
+    size_cm: [6, 3, 2.8]
+    color: [0.98, 0.17, 0.025]

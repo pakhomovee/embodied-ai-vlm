@@ -1,6 +1,6 @@
 # Project layout
 
-The component packages, data directories, and dataset download command are in place. The shared interface module and the collection, training, and evaluation commands are planned. [Setup and test command](../README.md#simulation-smoke-test) · [Simulation specification](simulation.md)
+The component packages, data directories, and dataset download command are in place. The shared interface module and the collection, training, and evaluation commands are planned. [Setup and test command](../../README.md#simulation-smoke-test) · [Simulation specification](../simulation/README.md)
 
 ## Repository tree
 
@@ -54,12 +54,6 @@ runs/                         # Checkpoints, metrics, and rollout videos
 
 Keep `tests/` alongside `src/` so discovery exercises the installed package. Root-level `configs/` holds experiment inputs that researchers edit and version independently of the library. Root-level `scripts/` holds repository commands and argument parsing. Put reusable behavior under `src/so101/` so commands and tests can import it.
 
-The [download command](../scripts/download_dataset.py) reads `dataset/manifests/<task>/<version>.json`. Its top-level `files` array contains entries with an S3 object `key`, relative local `path`, byte `size`, and lowercase hex `sha256`. Downloads use boto3's credential chain and default to Yandex Object Storage. Once a release manifest and bucket are available, run:
-
-```sh
-uv run --locked --extra data python scripts/download_dataset.py --task lift --version v1 --bucket BUCKET_NAME
-```
-
-The command verifies each file before publishing it under `dataset/real/<task>/<version>/` and reuses matching local files. Collected episodes go under `dataset/sim/`. The manifests are versioned in Git and both data directories are local to each checkout.
+See [Dataset releases](../data/README.md) for the manifest format, storage settings and verified download command.
 
 The Python workflow uses Python 3.12, `uv`, a root `pyproject.toml`, and `uv.lock`. The default environment supports simulation. The `data` extra adds boto3. Training dependencies will be added with the trainer. The bucket name, release prefix, and complete course dataset schema are still open.

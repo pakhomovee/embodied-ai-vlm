@@ -1,0 +1,24 @@
+# Simulation
+
+The [rendered object gallery](figures/gallery.png) shows the arm, a wrist-camera module, the front sensor's view, the tape layout, and all nine measured block shapes. It includes the natural, red, and green cube variants. The block portraits share one camera distance. Run `uv run --locked python scripts/gallery.py` from the repository root to regenerate the sheet in `runs/gallery.png`. Add `--view` to explore the assembled scene in SAPIEN. See the [renderer setup](../../README.md#simulation-smoke-test).
+
+| Topic | Reference |
+|---|---|
+| Table, zones, mounts | [Station](station.md) |
+| Intrinsics, boom, wrist board | [Cameras](cameras.md) |
+| Block geometry and contact | [Objects](objects.md) |
+| Physics clock and illumination | [Scene](physics.md) |
+| Asset portraits and sheet layout | [Gallery](gallery.md) |
+| Initial state and synchronized observations | [Lift](tasks/lift.md) |
+
+## Course assets
+
+| Asset | How it applies |
+|---|---|
+| [Single-arm SO-101 model](../../guidance/track1_details/track1_reference_scripts/assets/SO101/) | URDF, SRDF, 14 STL meshes and 13 part files. The model includes the base, servos, arm links, five arm joints, moving gripper jaw, and fixed wrist-camera frame. Instantiate it twice for Sort. |
+| [Robot and wrist-camera example](../../guidance/track1_details/track1_reference_scripts/scripts/robot.py) | Loads the URDF into SAPIEN and mounts a camera on the robot. Its red demonstration object has different visual and collision dimensions. |
+| [Front-camera scene](../../guidance/track1_details/track1_reference_scripts/scripts/front_camera.py) | Builds a red cube with matching visual and collision box half-extents of `(0.015, 0.015, 0.015)` metres. Its center is 0.015 m above the surface at rest. The script also demonstrates black boundary strips and front-camera placement. |
+| [Calibration](../../guidance/track1_details/track1_reference_scripts/calibration/) and [example images](../../guidance/track1_details/track1_reference_scripts/examples/) | Five checkerboard photos, four example joint-calibration JSONs, camera views, and distortion examples. The JSONs describe particular hardware and need verification for the arms used on site. |
+| [Recorded Lift episode](../../guidance/track1_robot_console/data/eai/lift/videos/) | One front video and one wrist video, each 191 frames at 30 fps and 640 × 480. Useful for comparing framing, scale, and appearance. |
+
+The course allows other simulators. Its ManiSkill suggestion concerns an SO-100 pick-and-place reference requiring adaptation. The supplied robot and camera examples run directly against the SAPIEN API. The package supplies example scenes and an interface stub. The project implements a seeded Lift scene and synchronized cameras. Episode control, success detectors and the Stack and Sort scenes remain planned. [Reference package](../../guidance/track1_details/track1_reference_scripts/README.md)
