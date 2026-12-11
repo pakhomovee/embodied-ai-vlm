@@ -9,7 +9,7 @@ uv run download.py
 uv run viewer.py
 ```
 
-Open [the viewer](http://127.0.0.1:8765). Choose an expert episode, search captions or filter by rule, and select a caption to load its frame range. Play the clip or step through it one frame at a time. The episode slider previews up to six frames starting at the chosen frame. Playback is slowed to eight frames per second for inspection.
+Open [the viewer](http://127.0.0.1:8765). Use the episode slider and Play to watch gameplay continuously. Search captions or filter by rule, then select a caption to switch to clip playback. Play advances through the matching captions, and the frame buttons cross clip boundaries in either direction. Playback runs at eight frames per second for inspection.
 
 The downloader preserves the Dataverse directory layout under `data/` and checks each file against the upstream SHA-256 manifest. Run it again to recover missing files. Keep the existing `crafterdojo/upstream` checkout beside this experiment for access to the manifest.
 

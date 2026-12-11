@@ -67,7 +67,7 @@
   const episodeBatchSize = 48;
   let annotations = [], matches = [], page = 0, selected = null, steps = 0, frame = 0;
   let strip, first = 0, length = 0, timer, generation = 0, episodeGeneration = 0;
-  let seekTimer, nextStrip;
+  let seekTimer, nextStrip, nextCaption;
   async function json(url) {
     const response = await fetch(url);
     if (!response.ok) throw new Error('Could not load dataset metadata.');
@@ -106,7 +106,7 @@
     loadStrip(start, batch.count).then(image => { batch.image = image; })
       .catch(() => { batch.failed = true; });
   }
-  async function show(start, count, initialFrame = start) {
+  async function show(start, count, initialFrame = start, bufferedImage) {
     const request = ++generation;
     stop();
     strip = null;
@@ -115,7 +115,7 @@
     draw();
     message('Loading frames…');
     try {
-      const image = await loadStrip(start, count);
+      const image = bufferedImage || await loadStrip(start, count);
       if (request !== generation) return;
       strip = image;
       first = start;
@@ -141,7 +141,8 @@
     if (index >= 0) page = Math.floor(index / pageSize);
     $('selection').textContent = `${caption} · ${rule} · frames ${start}–${end - 1}`;
     render();
-    const loading = show(start, end - start, atEnd ? end - 1 : start);
+    const bufferedImage = nextCaption?.item === item ? nextCaption.image : undefined;
+    const loading = show(start, end - start, atEnd ? end - 1 : start, bufferedImage);
     const request = generation;
     await loading;
     if (autoplay && request === generation && strip) startPlayback();
@@ -180,6 +181,7 @@
     clearTimeout(seekTimer);
     stop();
     strip = null;
+    nextCaption = undefined;
     selected = null;
     annotations = [];
     $('seek').disabled = true;
@@ -217,14 +219,27 @@
     }
   }
   $('episode').onchange = loadEpisode;
-  $('search').oninput = $('rule').onchange = () => { page = 0; render(); };
+  $('search').oninput = $('rule').onchange = () => {
+    page = 0;
+    render();
+    if (timer) prefetchCaption();
+  };
   $('previous').onclick = () => { page--; render(); };
   $('next').onclick = () => { page++; render(); };
   $('back').onclick = () => step(-1);
   $('forward').onclick = () => step(1);
+  function prefetchCaption() {
+    const item = selected && neighbor(1);
+    if (!item || nextCaption?.item === item) return;
+    const batch = {item};
+    nextCaption = batch;
+    loadStrip(item[0], item[1] - item[0]).then(image => { batch.image = image; })
+      .catch(() => { if (nextCaption === batch) nextCaption = undefined; });
+  }
   function startPlayback() {
     if (nextStrip?.failed) nextStrip = undefined;
     prefetch();
+    prefetchCaption();
     $('play').textContent = 'Pause';
     $('play').setAttribute('aria-pressed', 'true');
     timer = setInterval(() => {

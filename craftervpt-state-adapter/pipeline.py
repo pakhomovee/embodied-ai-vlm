@@ -1,0 +1,295 @@
+"""Distill CrafterVPT-tiny's visual input projection from Craftax state."""
+
+import argparse
+from contextlib import closing
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import perf_counter
+
+import jax
+import jax.numpy as jnp
+import numpy as np
+import torch
+from craftax.craftax_classic.constants import OBS_DIM
+from craftax.craftax_env import make_craftax_env_from_name
+from crafterdojo.agent.vpt.crafter_rl_agent import CrafterRLAgent
+from crafterdojo.common.checkpoint import load_state_dict
+from crafterdojo.env.craftax import _render_state
+from crafterdojo.model.vpt.config import load_model_parameters
+from torch import nn
+from torch.utils.data import ConcatDataset, DataLoader
+
+WEIGHTS = (
+    Path(__file__).resolve().parent.parent
+    / "crafterdojo/upstream/models/vpt/tiny.safetensors"
+)
+STATE_SIZE = 1345 + 3 * 4
+HIDDEN_SIZE = 128
+ROW_SIZE = STATE_SIZE + HIDDEN_SIZE
+DTYPE = np.dtype("<f2")
+SCHEMA = "classic-symbolic-visible-arrows-v1"
+
+
+def load_tiny(weights):
+    net, head, lora = load_model_parameters(weights.with_suffix(".yaml"))
+    policy = CrafterRLAgent("cpu", net, head, lora).policy
+    policy.load_state_dict(load_state_dict(weights), strict=True)
+    return policy.eval().requires_grad_(False)
+
+
+@jax.jit
+def encode_state(symbolic, state):
+    # The symbolic observation records arrow occupancy, but the sprites also
+    # depend on arrow direction. Add masked local positions and orientations.
+    offset = state.arrows.position - state.player_position
+    half_view = jnp.array(OBS_DIM) // 2
+    visible = state.arrows.mask & jnp.all(
+        (offset >= -half_view) & (offset < jnp.array(OBS_DIM) - half_view), axis=1
+    )
+    arrows = jnp.concatenate((offset / half_view, state.arrow_directions), axis=1)
+    arrows = jnp.where(visible[:, None], arrows, 0)
+    return jnp.concatenate((symbolic, arrows.ravel())).astype(jnp.float32)
+
+
+def make_adapter(width):
+    return nn.Sequential(
+        nn.Linear(STATE_SIZE, width),
+        nn.ReLU(),
+        nn.Linear(width, width),
+        nn.ReLU(),
+        nn.Linear(width, HIDDEN_SIZE),
+        nn.ReLU(),
+    )
+
+
+def install_adapter(policy, adapter):
+    """The first observation argument to policy.act is now {'img': features}."""
+    policy.net.img_preprocess = nn.Identity()
+    policy.net.img_process = adapter.eval()
+    return policy
+
+
+def load_state_policy(checkpoint, weights=WEIGHTS):
+    """Load a trained policy. Use encode_state and policy.act with fresh episode memory."""
+    weights = Path(weights)
+    saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    if saved["schema"] != SCHEMA or saved["teacher"] != sha256(weights.read_bytes()).hexdigest():
+        raise ValueError("Adapter schema or CrafterVPT-tiny checkpoint mismatch")
+    adapter = make_adapter(saved["width"])
+    adapter.load_state_dict(saved["adapter"], strict=True)
+    return install_adapter(load_tiny(weights), adapter.requires_grad_(False))
+
+
+class Collector:
+    def __init__(self, policy):
+        self.policy = policy
+        self.env = make_craftax_env_from_name("Craftax-Classic-Symbolic-v1", False)
+        self.params = self.env.default_params
+
+    @torch.no_grad()
+    def episode(self, seed, steps, stride):
+        key = jax.random.PRNGKey(seed)
+        key, reset_key = jax.random.split(key)
+        symbolic, state = self.env.reset(reset_key, self.params)
+        memory = self.policy.initial_state(1)
+        embedding = None
+
+        def capture(_module, _inputs, output):
+            nonlocal embedding
+            embedding = output[0, 0]
+
+        with self.policy.net.img_process.register_forward_hook(capture):
+            for index in range(steps):
+                image = torch.from_numpy(_render_state(state))[None]
+                first = torch.tensor([index == 0])
+                action, memory, _ = self.policy.act({"img": image}, first, memory)
+                if index % stride == 0:
+                    features = np.asarray(encode_state(symbolic, state))
+                    yield np.concatenate((features, embedding.numpy())).astype(DTYPE)
+                key, step_key = jax.random.split(key)
+                symbolic, state, _, done, _ = self.env.step(
+                    step_key, state, int(action.item()), self.params
+                )
+                if bool(done):
+                    break
+
+
+def collect(args):
+    if args.output.exists():
+        raise FileExistsError(args.output)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    torch.manual_seed(args.seed)
+    collector = Collector(load_tiny(args.weights))
+    start = perf_counter()
+    saved = 0
+    with TemporaryDirectory(dir=args.output.parent) as temporary:
+        data = Path(temporary) / "data"
+        data.mkdir()
+        (data / "teacher.sha256").write_text(sha256(args.weights.read_bytes()).hexdigest())
+        (data / "schema.txt").write_text(SCHEMA)
+        for episode in range(args.episodes):
+            with (data / f"episode_{episode:04d}.bin").open("wb") as stream:
+                for row in collector.episode(args.seed + episode, args.steps, args.stride):
+                    row.tofile(stream)
+                    saved += 1
+        data.rename(args.output)
+    print(f"Saved {saved:,} pairs from {args.episodes} episodes in {perf_counter() - start:.1f}s")
+
+
+class Episode:
+    def __init__(self, path):
+        self.rows = np.memmap(path, mode="r", dtype=DTYPE).reshape(-1, ROW_SIZE)
+
+    def __len__(self):
+        return len(self.rows)
+
+    def __getitem__(self, index):
+        row = self.rows[index].astype(np.float32)
+        return row[:STATE_SIZE], row[STATE_SIZE:]
+
+
+def data_loaders(path, batch, seed):
+    episodes = sorted(path.glob("episode_*.bin"))
+    if len(episodes) < 2:
+        raise ValueError("Collect at least two episodes for an episode-level split")
+    rng = np.random.default_rng(seed)
+    rng.shuffle(episodes)
+    validation_count = max(1, round(len(episodes) * 0.2))
+    validation = ConcatDataset([Episode(p) for p in episodes[:validation_count]])
+    training = ConcatDataset([Episode(p) for p in episodes[validation_count:]])
+    return (
+        DataLoader(training, batch_size=batch, shuffle=True,
+                   generator=torch.Generator().manual_seed(seed)),
+        DataLoader(validation, batch_size=batch),
+    )
+
+
+def train(args):
+    if args.output.exists():
+        raise FileExistsError(args.output)
+    if (args.data / "schema.txt").read_text() != SCHEMA:
+        raise ValueError("State encoding mismatch")
+    teacher = (args.data / "teacher.sha256").read_text()
+    torch.manual_seed(args.seed)
+    training, validation = data_loaders(args.data, args.batch, args.seed)
+    adapter = make_adapter(args.width)
+    optimizer = torch.optim.AdamW(adapter.parameters(), lr=args.lr)
+    best = float("inf")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    for epoch in range(args.epochs):
+        adapter.train()
+        for features, target in training:
+            optimizer.zero_grad(set_to_none=True)
+            nn.functional.mse_loss(adapter(features), target).backward()
+            optimizer.step()
+        adapter.eval()
+        with torch.no_grad():
+            squared_error = sum(
+                nn.functional.mse_loss(adapter(features), target, reduction="sum").item()
+                for features, target in validation
+            )
+        mse = squared_error / (len(validation.dataset) * HIDDEN_SIZE)
+        print(f"Epoch {epoch + 1:2d} | validation MSE {mse:.6f}")
+        if mse < best:
+            best = mse
+            with TemporaryDirectory(dir=args.output.parent) as temporary:
+                checkpoint = Path(temporary) / "adapter.pt"
+                torch.save(dict(adapter=adapter.state_dict(), width=args.width, schema=SCHEMA,
+                                teacher=teacher), checkpoint)
+                checkpoint.replace(args.output)
+
+
+def check(args):
+    torch.manual_seed(0)
+    collector = Collector(load_tiny(args.weights))
+    started = perf_counter()
+    with closing(collector.episode(0, args.steps + 1, 1)) as rollout:
+        next(rollout)
+        # The first environment step compiles when advancing the generator.
+        next(rollout)
+        warmup = perf_counter() - started
+        started = perf_counter()
+        count = 0
+        for row in rollout:
+            assert row.shape == (ROW_SIZE,) and np.isfinite(row).all()
+            count += 1
+        elapsed = perf_counter() - started
+    if count == 0:
+        raise RuntimeError("Rollout ended before the timing sample")
+    print(f"Rollout warm-up {warmup:.1f}s | steady state {count / elapsed:.1f} frames/s")
+
+    # Verify disk layout, episode holdout and the state-only policy path.
+    with TemporaryDirectory() as directory:
+        path = Path(directory)
+        for episode in range(2):
+            row.tofile(path / f"episode_{episode:04d}.bin")
+        training, validation = data_loaders(path, 1, 0)
+        features, target = next(iter(validation))
+        assert len(training.dataset) == 1 and target.shape == (1, HIDDEN_SIZE)
+        adapter = make_adapter(args.width)
+        policy = install_adapter(collector.policy, adapter)
+        action, _, output = policy.act(
+            {"img": features}, torch.tensor([True]), policy.initial_state(1)
+        )
+        assert 0 <= action.item() < 17 and torch.isfinite(output["vpred"]).all()
+    print("State-only VPT action and value verified")
+
+    # Time the MLP and its gradients on synthetic input with no optimizer or updates.
+    features = torch.randn(args.batch, STATE_SIZE)
+    target = torch.rand(args.batch, HIDDEN_SIZE)
+    loss = nn.MSELoss()
+    parameters = tuple(adapter.parameters())
+    for _ in range(3):
+        torch.autograd.grad(loss(adapter(features), target), parameters)
+    started = perf_counter()
+    for _ in range(50):
+        torch.autograd.grad(loss(adapter(features), target), parameters)
+    print(f"MLP forward + gradients {(perf_counter() - started) / 50 * 1000:.2f} ms/batch")
+
+
+def positive(value):
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("Expected a positive integer")
+    return number
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--threads", type=positive, default=2)
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    probe = commands.add_parser("check")
+    probe.add_argument("--weights", type=Path, default=WEIGHTS)
+    probe.add_argument("--steps", type=positive, default=128)
+    probe.add_argument("--batch", type=positive, default=256)
+    probe.add_argument("--width", type=positive, default=256)
+    probe.set_defaults(run=check)
+
+    rollout = commands.add_parser("collect")
+    rollout.add_argument("output", type=Path)
+    rollout.add_argument("--weights", type=Path, default=WEIGHTS)
+    rollout.add_argument("--episodes", type=positive, default=12)
+    rollout.add_argument("--steps", type=positive, default=2048)
+    rollout.add_argument("--stride", type=positive, default=4)
+    rollout.add_argument("--seed", type=int, default=0)
+    rollout.set_defaults(run=collect)
+
+    fit = commands.add_parser("train")
+    fit.add_argument("data", type=Path)
+    fit.add_argument("output", type=Path)
+    fit.add_argument("--epochs", type=positive, default=20)
+    fit.add_argument("--batch", type=positive, default=256)
+    fit.add_argument("--width", type=positive, default=256)
+    fit.add_argument("--lr", type=float, default=1e-3)
+    fit.add_argument("--seed", type=int, default=0)
+    fit.set_defaults(run=train)
+
+    args = parser.parse_args()
+    torch.set_num_threads(args.threads)
+    args.run(args)
+
+
+if __name__ == "__main__":
+    main()
