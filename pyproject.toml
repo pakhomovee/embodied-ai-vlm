@@ -18,6 +18,15 @@ leader = [
     "feetech-servo-sdk>=1.0,<2",
     "pyserial>=3.5,<4",
 ]
+policy = [
+    "torch>=2.6,<3",
+    "torchvision>=0.21,<1",
+]
+lerobot-data = ["duckdb==1.5.3"]
+training = [
+    "so101[policy,lerobot-data]",
+    "torchrl>=0.8,<1",
+]
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]

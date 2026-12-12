@@ -16,3 +16,5 @@ The real robot accepts absolute joint-position targets. Per arm, the order is sh
 | `setup.arm.stiffness` | Proportional drive gain passed to each active revolute joint. |
 | `setup.arm.damping` | Velocity damping gain for each driven joint. |
 | `setup.arm.force_limit` | Maximum drive torque per revolute joint, in newton metres. |
+
+The Lift and Stack actor normalizes absolute joint targets for learning. The shared `JointTargets` adapter decodes each proposal, limits its change from the previous issued target and clips it to the configured per-joint bounds. Arm bounds are in degrees and the gripper uses opening percent. The learner, simulator evaluator and console inference use the same settings. The training settings include provisional per-command limits at 30 Hz. Confirm follower-specific safe bounds, gripper zero and span, and usable slew at the measured console rate before hardware use. [Target adapter](../../src/so101/actuator/targets.py) · [Target configuration](../../configs/training.yaml) · [Real and simulated action coverage](../data/README.md#how-the-real-recordings-will-be-used)

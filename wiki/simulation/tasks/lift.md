@@ -42,6 +42,12 @@ The course preset samples B/1 or G/6, one of six resting faces and uniform yaw. 
 
 On each physics tick the scorer measures the lowest transformed collision corner above the tabletop. A successful lift needs at least 0.050 m clearance plus simultaneous impulse-bearing contacts on both right jaws with opposing contact normals. Reward is 1 on success. A fall ends the trial with reward 0 and the time limit truncates it. The Lift preset uses a 0.35 Nm gripper drive limit and configured jaw/cube friction to hold the cube during ascent. These values are simulation parameters. Their real-world equivalents have not been measured. [Lift predicate and sampler](../../../src/so101/simulator/lift_env.py)
 
+### Three-second hold for policy training
+
+BC closed-loop validation, PPO and final evaluation use `lift_hold_env` with a 390-action horizon. The scorer requires the clearance and opposing grasp to persist for three continuous seconds. The cube must stay within 10 mm of the position where the hold started, with filtered linear speed at most 0.02 m/s and angular speed at most 0.25 rad/s. A broken condition restarts the hold. Reports retain the original crossing within 300 actions and the longest uninterrupted hold so a successful lift and a successful hold can be measured independently. [Hold preset](../../../configs/lift_hold_env.yaml) · [Scoring details](../../training/README.md#2-define-lift-success-as-a-three-second-hold)
+
+The current LeRobot v3 simulation release has 50 BC-eligible Lift demonstrations collected with the original height criterion. A separate export can include successful physical hold replays derived from the raw recordings. [Hold replay and export](../../training/runbook.md#lift-hold-coverage)
+
 ## Reconstructed Lift scene
 
 [Inspect the reconstructed Lift scene interactively](../interactive-review.md) at reset, approach, or verified two-jaw contact.

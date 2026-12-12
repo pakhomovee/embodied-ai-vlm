@@ -2,4 +2,6 @@ root: dataset
 endpoint: https://storage.yandexcloud.net
 region: ru-central1
 tasks: [lift, stack, sort]
-bucket: null
+bucket: so-101-demos
+prefix: lerobot-v3
+workers: 8

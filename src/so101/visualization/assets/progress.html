@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-mode="DASHBOARD_MODE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'">
+  <title>SO-101 Training progress</title>
+  <style>/* DASHBOARD_CSS */</style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <div>
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span> SO-101</div>
+        <h1>Training progress</h1>
+      </div>
+      <div class="connection"><span id="mode" class="mode"></span><span id="as-of"></span></div>
+    </div>
+  </header>
+  <main class="shell">
+    <div id="warnings" class="warnings" role="status" hidden></div>
+    <nav id="controls" class="controls" aria-label="Training run">
+      <div id="tasks" class="tasks" role="group" aria-label="Task"></div>
+      <label class="picker">Run <select id="run"></select></label>
+      <p id="run-meta" class="run-meta"></p>
+    </nav>
+    <section id="summary" class="summary-grid" aria-label="Run summary"></section>
+    <div id="dashboard" hidden>
+      <div class="evaluation-grid">
+        <section class="panel hero" aria-labelledby="validation-title">
+          <div class="panel-heading">
+            <div><h2 id="validation-title">Validation success</h2><p id="validation-subtitle"></p></div>
+          </div>
+          <div id="validation-chart"></div>
+        </section>
+        <section class="panel inspector" aria-labelledby="inspection-title">
+          <div class="panel-heading">
+            <div><h2 id="inspection-title">Evaluation details</h2><p id="report-context"></p></div>
+          </div>
+          <div id="report-picker"><label class="picker">Checkpoint <select id="report"></select></label></div>
+          <div id="inspection"></div>
+        </section>
+      </div>
+      <section class="section" aria-labelledby="training-title">
+        <div class="section-heading"><h2 id="training-title">Learner diagnostics</h2><p id="diagnostics-context"></p></div>
+        <div id="diagnostics" class="diagnostics"></div>
+      </section>
+      <section class="section" aria-labelledby="comparison-title">
+        <div class="section-heading"><h2 id="comparison-title">Held-out comparison</h2><p id="comparison-context"></p></div>
+        <div id="comparison" class="panel table-panel"></div>
+      </section>
+    </div>
+    <div id="empty" class="panel empty" hidden>Waiting for a Lift or Stack run.</div>
+  </main>
+  <script id="payload" type="application/json">DASHBOARD_DATA</script>
+  <script>/* DASHBOARD_JS */</script>
+</body>
+</html>

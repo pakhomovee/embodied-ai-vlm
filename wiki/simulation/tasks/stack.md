@@ -25,6 +25,8 @@ The course preset samples B/1 or G/6 for red, and C/2, J/9, X/7 or Y/8 for green
 
 A right-arm opposing-jaw grasp of red must occur during the episode. Green must rest on the table and support red on its upper face. Both cubes must clear the followers, with horizontal center distance at most 5 mm, linear speed at most 0.01 m/s and angular speed at most 0.2 rad/s. These conditions must hold together for 0.5 s, or 120 consecutive ticks at 240 Hz. A broken condition resets the timer. A fall by either cube ends the episode. The benchmark horizon is 390 actions at 30 Hz. Manual recordings default to 1,800 actions and store the configured horizon. [Stack environment](../../../src/so101/simulator/stack_env.py)
 
+BC uses 50 operator successes from the LeRobot v3 simulation collection. Several exceed the evaluation horizon, so review timeout and release behavior when comparing BC with PPO. PPO shapes progress toward the green cube's current center and gives additional progress for supported release and stable dwell. The final score still requires the full physical placement predicate within 390 actions. [Demonstration audit](../../training/README.md#3-prepare-the-demos-and-establish-a-bc-baseline) · [PPO reward](../../training/README.md#6-fine-tune-with-ppo-and-score-the-physical-outcome)
+
 ## Reference and replay
 
 ```sh

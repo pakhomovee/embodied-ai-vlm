@@ -56,12 +56,16 @@ class TabletopEnv:
             raise ValueError(f"Expected {6 * len(self.arms)} finite targets")
         applied = [drive.apply(row) for drive, row in zip(self.drives.values(), action.reshape(-1, 6), strict=True)]
         self.steps += 1
+        hold_interruptions = set()
         for _ in range(self.substeps):
             self.world.scene.step()
             self.physics_ticks += 1
             metrics, reason = self.measure_tick()
+            hold_interruptions.update(metrics.get("hold_interruptions", ()))
             if reason:
                 break
+        if hold_interruptions:
+            metrics["hold_interruptions"] = sorted(hold_interruptions)
         terminated = bool(reason)
         truncated = not terminated and self.steps >= self.config.max_steps
         self.done = terminated or truncated

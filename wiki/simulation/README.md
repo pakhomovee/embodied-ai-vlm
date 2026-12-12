@@ -9,6 +9,8 @@ Both galleries show the same 33 blocks, two camera modules or rigs, follower arm
 
 See [gallery commands and output locations](gallery.md) to reproduce either sheet, or [wood finishes](objects.md#natural-wood-finishes) for the three grain samples.
 
+The first Lift and Stack policies train with the low-fidelity raster appearance. PPO collects live SAPIEN rigid-body rollouts through the finite-force joint drives. The appearance preset controls how the cameras render the scene. The scorer still uses geometry, contact, support and elapsed physics time. [Physics checks before PPO](../training/README.md#5-validate-contact-dynamics-before-rl) · [GPU server preflight](../training/runbook.md#1-prepare-the-gpu-server)
+
 | Topic | Reference |
 |---|---|
 | Automatic CUDA, Metal and CPU selection | [Rendering devices and verification](gallery.md#which-device-renders-the-images) |
@@ -20,7 +22,7 @@ See [gallery commands and output locations](gallery.md) to reproduce either shee
 | Block geometry and contact | [Objects](objects.md) |
 | Physics clock and illumination | [Scene](physics.md) |
 | Asset portraits and sheet layout | [Gallery](gallery.md) |
-| Playable Lift, operator controls and recordings | [Lift](tasks/lift.md) |
+| Playable Lift, operator controls, recordings and the three-second hold preset | [Lift](tasks/lift.md) |
 | Playable Stack, placement scoring and reference demonstration | [Stack](tasks/stack.md) |
 | Playable Sort, dual-arm control and single-leader handoff | [Sort](tasks/sort.md) |
 | Reset distributions, control loop, success checks and evaluation milestones | [Lift, Stack, and Sort implementation plan](tasks/implementation-plan.md) |

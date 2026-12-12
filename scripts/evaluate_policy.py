@@ -1,0 +1,43 @@
+import argparse
+import json
+from pathlib import Path
+
+from so101.evaluation.rollouts import evaluate, seed_sequence
+from so101.policy.actor import InferencePolicy, load_actor
+from so101.trainer.runtime import write_json
+from so101.utils.device import pick_device
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Evaluate a deployable actor on fixed simulation seeds")
+    parser.add_argument("--checkpoint", required=True)
+    parser.add_argument("--episodes", type=int, default=100)
+    parser.add_argument("--seed-start", type=int, default=500_000)
+    parser.add_argument("--device", choices=("cuda", "mps", "cpu"))
+    parser.add_argument("--env-override", action="append", default=[])
+    parser.add_argument("--output")
+    parser.add_argument("--manifest", help="Exclude demo seeds, if dataset.json is stored elsewhere")
+    parser.add_argument("--record-dir", help="Write replayable RGB and actions for selected evaluation seeds")
+    parser.add_argument("--record-seed", type=int, action="append", default=[])
+    args = parser.parse_args()
+    if args.episodes < 1:
+        parser.error("--episodes must be positive")
+    if bool(args.record_dir) != bool(args.record_seed):
+        parser.error("--record-dir and at least one --record-seed must be used together")
+    device = pick_device([args.device]) if args.device else pick_device()
+    actor, checkpoint = load_actor(args.checkpoint, device)
+    policy = InferencePolicy(actor, checkpoint["task"], checkpoint["model"], checkpoint["targets"], device)
+    manifest = Path(args.manifest) if args.manifest else Path(args.checkpoint).with_name("dataset.json")
+    excluded = [row["seed"] for row in json.loads(manifest.read_text())["episodes"]] if manifest.exists() else []
+    seeds = seed_sequence(args.seed_start, args.episodes, excluded)
+    if not set(args.record_seed).issubset(seeds):
+        parser.error("Record seeds must be part of the evaluation set")
+    report = evaluate(policy, seeds, args.env_override, args.record_dir, args.record_seed)
+    report["checkpoint"] = Path(args.checkpoint).name
+    if args.output:
+        write_json(args.output, report)
+    print(json.dumps({key: value for key, value in report.items() if key not in {"episodes", "environment"}}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

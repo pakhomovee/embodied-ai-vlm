@@ -1,0 +1,36 @@
+targets:
+  # Console order. Interior to the common console and URDF ranges.
+  lower: [-109.99, -100, -96.82, -94.99, -157.20, 0]
+  upper: [109.99, 100, 96.82, 94.99, 162.78, 100]
+  # Provisional maximum change per command, in degrees / gripper percentage points.
+  slew: [3, 4, 4, 3, 3, 10]
+  label_epsilon: 0.0001
+model:
+  width: 192
+  height: 144
+  min_scale: 0.02
+  max_scale: 0.5
+  initial_scale: 0.15
+bc:
+  epochs: 20
+  batch_size: 64
+  learning_rate: 0.0003
+  validation_fraction: 0.2
+  workers: 4
+  evaluation_episodes: 12
+ppo:
+  updates: 50
+  environments: 2
+  rollout_steps: 128
+  batch_size: 32
+  epochs: 4
+  actor_learning_rate: 0.00003
+  critic_learning_rate: 0.0003
+  gamma: 0.998
+  gae_lambda: 0.95
+  clip: 0.2
+  target_kl: 0.02
+  shaping: 0.25
+  fall_penalty: 0.25
+  evaluation_interval: 5
+  evaluation_episodes: 12

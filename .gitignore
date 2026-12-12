@@ -6,5 +6,8 @@ __pycache__/
 !/dataset/real/.gitkeep
 /dataset/sim/*
 !/dataset/sim/.gitkeep
+/dataset/reference/
+/dataset/lerobot-v3*/
+/dataset/.lerobot-v3*.partial*/
 /runs/*
 !/runs/.gitkeep

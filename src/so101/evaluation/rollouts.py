@@ -1,0 +1,85 @@
+"""Seeded closed-loop evaluation using the console policy path."""
+from collections import Counter
+
+
+def make_env(task, overrides=()):
+    from so101.config import compose_run
+
+    if task == "lift":
+        from so101.simulator.lift_env import LiftEnv
+        return LiftEnv(compose_run("lift_hold_env", overrides))
+    if task == "stack":
+        from so101.simulator.stack_env import StackEnv
+        return StackEnv(compose_run("stack_env", overrides))
+    raise ValueError(f"Unknown training task {task}")
+
+
+def seed_sequence(start, count, exclude=()):
+    excluded = set(exclude)
+    seeds = []
+    while len(seeds) < count:
+        if start not in excluded:
+            seeds.append(start)
+        start += 1
+    return seeds
+
+
+def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=()):
+    from omegaconf import OmegaConf
+
+    from so101.data.recording import EpisodeRecorder
+
+    env = make_env(policy.task, env_overrides)
+    environment = OmegaConf.to_container(env.config, resolve=True)
+    episodes = []
+    record_seeds = set(record_seeds)
+    try:
+        for seed in seeds:
+            obs, reset = env.reset(seed=seed)
+            policy.history.targets.validate_drive(env.drives["right"])
+            policy.reset()
+            interrupts = Counter()
+            recorder = EpisodeRecorder(record_dir, env, "policy", reset) if seed in record_seeds else None
+            recording = None
+            try:
+                while not env.done:
+                    action = policy.get_actions(obs)
+                    next_obs, reward, terminated, truncated, info = env.step(action)
+                    if recorder is not None:
+                        recorder.transition(obs, reward, terminated, truncated, info)
+                    obs = next_obs
+                    interrupts.update(info.get("hold_interruptions", ()))
+                if recorder is not None:
+                    recording = str(recorder.finish(obs, info["reason"]))
+            finally:
+                if recorder is not None:
+                    recorder.close()
+            result = {"seed": seed, "reason": info["reason"], "steps": info["step"]}
+            if recording is not None:
+                result["recording"] = recording
+            if policy.task == "lift":
+                first = info.get("first_crossing_tick", info["physics_ticks"] if terminated and reward else None)
+                result.update(first_crossing_s=None if first is None else first / env.station.scene.physics_hz,
+                              height_success_by_300=first is not None and first <= 300 * env.substeps,
+                              bottom_height_m=info["bottom_height_m"],
+                              longest_hold_s=info.get("longest_hold_ticks", 0) / env.station.scene.physics_hz,
+                              hold_interruptions=dict(interrupts))
+            else:
+                result.update(center_offset_m=info["center_offset_m"],
+                              stable_s=info["stable_ticks"] / env.station.scene.physics_hz)
+            episodes.append(result)
+    finally:
+        env.close()
+    successes = sum(episode["reason"] == "success" for episode in episodes)
+    total = len(episodes)
+    rate = successes / total
+    z = 1.96
+    denominator = 1 + z**2 / total
+    center = (rate + z**2 / (2 * total)) / denominator
+    radius = z * (rate * (1 - rate) / total + z**2 / (4 * total**2))**0.5 / denominator
+    summary = {"task": policy.task, "environment": environment,
+               "total": total, "successes": successes, "success_rate": rate,
+               "wilson_95": [max(0.0, center - radius), min(1.0, center + radius)], "episodes": episodes}
+    if policy.task == "lift":
+        summary["height_success_rate_by_300"] = sum(row["height_success_by_300"] for row in episodes) / total
+    return summary

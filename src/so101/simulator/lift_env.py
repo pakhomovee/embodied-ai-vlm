@@ -1,4 +1,8 @@
 """Playable Lift benchmark with seeded specimen, resting face, yaw and XY."""
+from math import ceil, expm1, isfinite
+
+import numpy as np
+
 from so101.config import compose_run
 from .cube_env import CubeEnv, pose_list, sample_pose
 
@@ -8,6 +12,32 @@ class LiftEnv(CubeEnv):
 
     def __init__(self, config=None):
         super().__init__(compose_run("lift_env") if config is None else config, ("right",), "lift the cube")
+        hold_s = self.config.get("hold_s", 0.0)
+        if not isfinite(hold_s) or hold_s < 0:
+            raise ValueError("Lift hold_s must be finite and nonnegative")
+        self.required_ticks = ceil(hold_s * self.station.scene.physics_hz)
+        if self.required_ticks:
+            for key in ("hold_drift_m", "hold_linear_m_s", "hold_angular_rad_s"):
+                threshold = self.config[key]
+                if not isfinite(threshold) or threshold < 0:
+                    raise ValueError(f"Invalid Lift threshold {key}")
+            filter_s = self.config.get("hold_motion_filter_s", 0.1)
+            if not isfinite(filter_s) or filter_s <= 0:
+                raise ValueError("Lift motion filter must be positive")
+            self.motion_alpha = -expm1(-1 / (filter_s * self.station.scene.physics_hz))
+        self._reset_hold()
+
+    def _reset_hold(self):
+        self.hold_anchor = None
+        self.hold_ticks = 0
+        self.longest_hold_ticks = 0
+        self.first_crossing_tick = None
+        self.hold_motion = np.zeros(4)
+        self.previous_cube_pose = None
+
+    def spawn(self, seed):
+        self._reset_hold()
+        return super().spawn(seed)
 
     @property
     def body(self):
@@ -23,13 +53,67 @@ class LiftEnv(CubeEnv):
     def contacts(self, cube=None):
         return super().contacts(self.cubes["red"] if cube is None else cube)
 
-    def measure(self):
+    def _evaluate(self, advance):
         height = float(self.bounds()[0][2])
         jaws, grasped = self.grasp(self.contacts())
-        reason = None
-        if grasped and height >= self.config.height_m:
-            reason = "success"
-        elif height < -self.station.layout.table_thickness_m:
-            reason = "fall"
-        return {"cube_pose": pose_list(self.body.entity.pose), "bottom_height_m": height,
-                "contact_jaws": jaws, "grasped": grasped}, reason
+        elevated = grasped and height >= self.config.height_m
+        metrics = {"cube_pose": pose_list(self.body.entity.pose), "bottom_height_m": height,
+                   "contact_jaws": jaws, "grasped": grasped}
+        fall = height < -self.station.layout.table_thickness_m
+        if not self.required_ticks:
+            return metrics, "success" if elevated else "fall" if fall else None
+
+        pose = self.cubes["red"].pose
+        center = pose.p
+        # Measure actual pose changes. PhysX can report residual contact velocities
+        # even when the solver leaves the cube's pose stationary.
+        if advance:
+            if self.previous_cube_pose is not None:
+                dt = 1 / self.station.scene.physics_hz
+                linear_delta = center - self.previous_cube_pose.p
+                orientation = pose.q
+                previous = self.previous_cube_pose.q
+                if orientation @ previous < 0:
+                    previous = -previous
+                half_chord = min(1.0, np.linalg.norm(orientation - previous) / 2)
+                angular_delta = 4 * np.arcsin(half_chord)
+                motion = np.r_[linear_delta, angular_delta] / dt
+                self.hold_motion += self.motion_alpha * (motion - self.hold_motion)
+            self.previous_cube_pose = pose
+        linear = float(np.linalg.norm(self.hold_motion[:3]))
+        angular = float(self.hold_motion[3])
+        drift = float(np.linalg.norm(center - self.hold_anchor)) if self.hold_anchor is not None else 0.0
+        violations = []
+        if not grasped:
+            violations.append("grasp")
+        if height < self.config.height_m:
+            violations.append("height")
+        if linear > self.config.hold_linear_m_s or angular > self.config.hold_angular_rad_s:
+            violations.append("speed")
+        if drift > self.config.hold_drift_m:
+            violations.append("drift")
+        interruption = violations if self.hold_anchor is not None else []
+        if advance:
+            if elevated and self.first_crossing_tick is None:
+                self.first_crossing_tick = self.physics_ticks
+            if violations:
+                self.hold_anchor = None
+                self.hold_ticks = 0
+            elif self.hold_anchor is None:
+                self.hold_anchor = center.copy()
+            else:
+                self.hold_ticks += 1
+                self.longest_hold_ticks = max(self.longest_hold_ticks, self.hold_ticks)
+        metrics.update(hold_ticks=self.hold_ticks, longest_hold_ticks=self.longest_hold_ticks,
+                       required_ticks=self.required_ticks, first_crossing_tick=self.first_crossing_tick,
+                       hold_anchor_m=None if self.hold_anchor is None else self.hold_anchor.tolist(),
+                       hold_drift_m=drift, hold_interruptions=interruption,
+                       linear_m_s=linear, angular_rad_s=angular)
+        success = self.hold_ticks >= self.required_ticks
+        return metrics, "fall" if fall else "success" if success else None
+
+    def measure(self):
+        return self._evaluate(False)
+
+    def measure_tick(self):
+        return self._evaluate(True)
