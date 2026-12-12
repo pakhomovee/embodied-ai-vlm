@@ -1,4 +1,4 @@
-"""Evaluate the best large student and image teacher on the established seeds."""
+"""Evaluate the image teacher, the best student, and the last student on the established seeds."""
 
 import json
 import platform
@@ -11,7 +11,8 @@ from crafterdojo.env.craftax import _render_state
 from model import WEIGHTS, encode_state, load_policy, load_tiny
 from benchmark import episode, summarize
 
-CHECKPOINT = Path('artifacts/best.pt')
+BEST_CHECKPOINT = Path('artifacts/best.pt')
+LAST_CHECKPOINT = Path('artifacts/last.pt')
 OUTPUT = Path('artifacts/benchmark.json')
 
 
@@ -20,7 +21,8 @@ def main():
     env = make_craftax_env_from_name('Craftax-Classic-Symbolic-v1', False)
     policies = {
         'pixels': (load_tiny(WEIGHTS), lambda symbolic, state: _render_state(state)),
-        'state': (load_policy(CHECKPOINT), lambda symbolic, state: np.array(encode_state(symbolic, state))),
+        'best_student': (load_policy(BEST_CHECKPOINT), lambda symbolic, state: np.array(encode_state(symbolic, state))),
+        'last_student': (load_policy(LAST_CHECKPOINT), lambda symbolic, state: np.array(encode_state(symbolic, state))),
     }
     for policy, observation in policies.values():
         episode(env, policy, observation, 9999, 128)
@@ -36,7 +38,8 @@ def main():
             print(f'{name} seed {seed}: {row["steps"]} steps, reward {row["reward"]:.2f}', flush=True)
     summary = {name: summarize(rows) for name, rows in results.items()}
     OUTPUT.write_text(json.dumps({'platform': platform.platform(), 'torch_threads': 2,
-                                  'step_cap': 2048, 'checkpoint': str(CHECKPOINT),
+                                  'step_cap': 2048,
+                                  'checkpoints': {'best_student': str(BEST_CHECKPOINT), 'last_student': str(LAST_CHECKPOINT)},
                                   'summary': summary, 'episodes': results}, indent=2) + '\n')
     print(json.dumps(summary, indent=2), flush=True)
 

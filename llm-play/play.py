@@ -18,7 +18,10 @@ MODEL = "qwen3:8b"
 OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
 SEED = 10000
 MAX_STEPS = 2048
-CONTEXT = 4096
+HISTORY_TURNS = 3
+PLAN_EVERY = 10
+PLAN_REQUEST = "\n\nPLANNING TURN: begin your reply with the PLAN: line."
+CONTEXT = 8192
 LOG = ROOT / "runs" / f"seed-{SEED}.jsonl"
 
 SYMBOLS = {"INVALID": "X", "OUT_OF_BOUNDS": "X", "GRASS": "G", "WATER": "W", "STONE": "S", "TREE": "T", "WOOD": "?", "PATH": "P", "COAL": "C", "IRON": "I", "DIAMOND": "D", "CRAFTING_TABLE": "B", "FURNACE": "F", "SAND": "A", "LAVA": "L", "PLANT": "p", "RIPE_PLANT": "r"}
@@ -27,7 +30,7 @@ NAMES.update({"O": "cow", "Z": "zombie", "K": "skeleton", "*": "arrow", "X": "un
 DIRECTION_SYMBOL = {Action.LEFT.value: "<", Action.RIGHT.value: ">", Action.UP.value: "^", Action.DOWN.value: "v"}
 
 
-def observation(state, history):
+def observation(state):
     terrain = np.asarray(state.map)
     row, col = map(int, state.player_position)
     grid = []
@@ -59,21 +62,45 @@ def observation(state, history):
     grid[3][4] = DIRECTION_SYMBOL[direction]
     inv = ", ".join(f"{field.name} {int(getattr(state.inventory, field.name))}" for field in dataclasses.fields(state.inventory) if int(getattr(state.inventory, field.name))) or "empty"
     stats = ", ".join(f"{name} {int(getattr(state, 'player_' + name))}" for name in ("health", "food", "drink", "energy"))
-    return ("GRID (you = " + DIRECTION_SYMBOL[direction] + ", facing " + Action(direction).name.lower() + ")\n" + "\n".join(" ".join(line) for line in grid) + "\n\nNEAR: " + (" | ".join(v[1] for v in sorted(nearest.values())) or "none") + f"\nFACING: {facing}\nSTATS: {stats} | INV: {inv}\nLAST: " + (", ".join(history) or "none"))
+    return ("GRID (you = " + DIRECTION_SYMBOL[direction] + ", facing " + Action(direction).name.lower() + ")\n" + "\n".join(" ".join(line) for line in grid) + "\n\nNEAR: " + (" | ".join(v[1] for v in sorted(nearest.values())) or "none") + f"\nFACING: {facing}\nSTATS: {stats} | INV: {inv}")
 
 
-def choose_action(prompt, view):
-    payload = {"model": MODEL, "stream": False, "think": False, "messages": [{"role": "system", "content": prompt}, {"role": "user", "content": view}], "options": {"temperature": 0, "num_ctx": CONTEXT, "num_predict": 128}}
+def is_planning_turn(step):
+    return step % PLAN_EVERY == 0
+
+
+def build_messages(prompt, plan, history, view, planning):
+    # The system prompt is identical every turn, so Ollama can reuse its cached KV prefix.
+    messages = [{"role": "system", "content": prompt}]
+    if plan:
+        messages.append({"role": "system", "content": "Your current long-term plan: " + plan})
+    for past_view, past_answer in history:
+        messages.append({"role": "user", "content": past_view})
+        messages.append({"role": "assistant", "content": past_answer})
+    messages.append({"role": "user", "content": view + (PLAN_REQUEST if planning else "")})
+    return messages
+
+
+def choose_action(prompt, plan, history, view, planning):
+    messages = build_messages(prompt, plan, history, view, planning)
+    payload = {"model": MODEL, "stream": False, "think": False, "messages": messages, "options": {"temperature": 0, "num_ctx": CONTEXT, "num_predict": 128}}
     request = Request(OLLAMA_URL, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
     try:
         with urlopen(request, timeout=300) as response:
-            answer = json.load(response)["message"]["content"]
+            reply = json.load(response)
     except (URLError, TimeoutError) as exc:
         raise RuntimeError(f"Ollama request failed: {exc}. Start Ollama and pull {MODEL}.") from exc
+    answer = reply["message"]["content"]
     matches = re.findall(r"(?im)^\s*ACTION:\s*([A-Z_]+)\s*$", answer)
     if len(matches) != 1 or matches[0] not in Action.__members__:
         raise ValueError(f"Invalid model response, stopping episode: {answer!r}")
-    return Action[matches[0]], answer
+    new_plan = None
+    if planning:
+        plans = re.findall(r"(?im)^\s*PLAN:\s*(.+?)\s*$", answer)
+        if len(plans) != 1:
+            raise ValueError(f"Missing PLAN on planning turn, stopping episode: {answer!r}")
+        new_plan = plans[0]
+    return Action[matches[0]], answer, new_plan, reply.get("prompt_eval_count")
 
 
 def main():
@@ -84,26 +111,25 @@ def main():
     key, reset_key = jax.random.split(key)
     _, state = env.reset(reset_key, params)
     step = env.step
-    history = deque(maxlen=3)
+    history = deque(maxlen=HISTORY_TURNS)
+    plan = None
     LOG.parent.mkdir(parents=True, exist_ok=True)
     start = time.monotonic()
     with LOG.open("w") as log:
         for index in range(MAX_STEPS):
-            view = observation(state, history)
-            action, answer = choose_action(prompt, view)
+            view = observation(state)
+            planning = is_planning_turn(index)
+            action, answer, new_plan, prompt_tokens = choose_action(prompt, plan, history, view, planning)
+            if new_plan is not None:
+                plan = new_plan
+            history.append((view, answer))
             key, step_key = jax.random.split(key)
             _, next_state, reward, done, _ = step(step_key, state, action.value, params)
-            changes = []
-            for field in dataclasses.fields(state.inventory):
-                delta = int(getattr(next_state.inventory, field.name)) - int(getattr(state.inventory, field.name))
-                if delta:
-                    changes.append(f"{delta:+d} {field.name}")
-            history.append(action.name + ("(" + ", ".join(changes) + ")" if changes else ""))
-            record = {"step": index, "observation": view, "response": answer, "action": action.name, "reward": float(reward), "done": bool(done)}
+            record = {"step": index, "observation": view, "response": answer, "action": action.name, "reward": float(reward), "done": bool(done), "prompt_tokens": prompt_tokens, "plan": new_plan}
             log.write(json.dumps(record) + "\n")
             log.flush()
             state = next_state
-            print(f"{index + 1}: {history[-1]} (health {int(state.player_health)})", flush=True)
+            print(f"{index + 1}: {action.name} (health {int(state.player_health)}, prompt tokens {prompt_tokens})", flush=True)
             if done:
                 break
         unlocked = [a.name.lower() for a in Achievement if bool(state.achievements[a.value])]

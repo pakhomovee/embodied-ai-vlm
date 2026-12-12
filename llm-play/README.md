@@ -1,6 +1,6 @@
 # Local LLM plays Craftax Classic
 
-A local Ollama model selects one action per turn from the text observation in [format.md](format.md), using [prompt.md](prompt.md). The grid and nearby entities come directly from the 9×7 game state; unlike pixel observations, they remain exact at night. The model sees the current view and three recent actions, including inventory changes. It does not receive prior conversation or hidden map cells.
+A local Ollama model selects one action per turn from the text observation in [format.md](format.md), using [prompt.md](prompt.md). The grid and nearby entities come directly from the 9×7 game state; unlike pixel observations, they remain exact at night. The model sees the current view plus its last 3 turns as chat messages: each past observation and the reply it gave, including its reasoning and action. Every 10th turn is a planning turn: the model also writes a `PLAN:` line, and that latest plan is kept as a message right after the system prompt. The system prompt is identical every turn so Ollama can reuse its cached prefix. It does not receive hidden map cells.
 
 ## Run
 

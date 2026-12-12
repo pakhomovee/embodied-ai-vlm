@@ -1,6 +1,5 @@
 """Interactive local viewer for the text-based Craftax player."""
 import base64
-import dataclasses
 import io
 import json
 import threading
@@ -17,10 +16,10 @@ from PIL import Image
 from craftax.craftax_classic.constants import Achievement
 from craftax.craftax_classic.renderer import render_craftax_pixels
 from craftax.craftax_env import make_craftax_env_from_name
-from play import MAX_STEPS, MODEL, ROOT, SEED, choose_action, observation
+import play
 
 HOST, PORT = "127.0.0.1", 8765
-HTML = (ROOT / "viewer.html").read_bytes()
+HTML = (play.ROOT / "viewer.html").read_bytes()
 
 class Game:
     def __init__(self):
@@ -28,19 +27,19 @@ class Game:
         self.env = make_craftax_env_from_name("Craftax-Classic-Symbolic-v1", auto_reset=False)
         self.params = self.env.default_params
         self.render = jax.jit(lambda state: render_craftax_pixels(state, 16))
-        self.prompt = (ROOT / "prompt.md").read_text()
+        self.prompt = (play.ROOT / "prompt.md").read_text()
         self.busy = False
         self.reset()
 
     def reset(self):
-        self.key, reset_key = jax.random.split(jax.random.PRNGKey(SEED))
+        self.key, reset_key = jax.random.split(jax.random.PRNGKey(play.SEED))
         _, self.state = self.env.reset(reset_key, self.params)
-        self.history = deque(maxlen=3)
+        self.history = deque(maxlen=play.HISTORY_TURNS)
+        self.plan = None
         self.steps, self.reward = 0, 0.0
         self.done, self.playing, self.error = False, False, None
-        self.answer, self.last_view = "", ""
-        (ROOT / "runs").mkdir(exist_ok=True)
-        self.log = ROOT / "runs" / ("viewer-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".jsonl")
+        (play.ROOT / "runs").mkdir(exist_ok=True)
+        self.log = play.ROOT / "runs" / ("viewer-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".jsonl")
         self.update_frame()
 
     def update_frame(self):
@@ -48,17 +47,14 @@ class Game:
         buf = io.BytesIO()
         Image.fromarray(pixels).save(buf, format="PNG")
         self.frame = base64.b64encode(buf.getvalue()).decode("ascii")
-        self.current_view = observation(self.state, self.history)
+        self.current_view = play.observation(self.state)
 
     def snapshot(self):
         with self.lock:
-            return {"frame": self.frame, "observation": self.current_view,
-                    "last_observation": self.last_view, "answer": self.answer,
+            return {"frame": self.frame, "context": play.build_messages(self.prompt, self.plan, list(self.history), self.current_view, play.is_planning_turn(self.steps)),
                     "step": self.steps, "playing": self.playing, "busy": self.busy,
                     "done": self.done, "error": self.error, "reward": self.reward,
-                    "model": MODEL, "seed": SEED,
-                    "achievements": [a.name.lower() for a in Achievement if bool(self.state.achievements[a.value])],
-                    "log": str(self.log.relative_to(ROOT))}
+                    "achievements": [a.name.lower() for a in Achievement if bool(self.state.achievements[a.value])]}
 
     def control(self, command):
         with self.lock:
@@ -77,25 +73,24 @@ class Game:
     def advance(self):
         try:
             with self.lock:
-                view = self.current_view
-            action, answer = choose_action(self.prompt, view)
+                view, history, plan = self.current_view, list(self.history), self.plan
+                planning = play.is_planning_turn(self.steps)
+            action, answer, new_plan, prompt_tokens = play.choose_action(self.prompt, plan, history, view, planning)
             with self.lock:
                 self.key, step_key = jax.random.split(self.key)
                 _, next_state, reward, done, _ = self.env.step(step_key, self.state, action.value, self.params)
-                changes = []
-                for field in dataclasses.fields(self.state.inventory):
-                    delta = int(getattr(next_state.inventory, field.name)) - int(getattr(self.state.inventory, field.name))
-                    if delta:
-                        changes.append(f"{delta:+d} {field.name}")
-                self.history.append(action.name + ("(" + ", ".join(changes) + ")" if changes else ""))
+                self.history.append((view, answer))
+                if new_plan is not None:
+                    self.plan = new_plan
                 self.steps += 1
                 self.reward += float(reward)
-                self.done = bool(done) or self.steps >= MAX_STEPS
-                self.last_view, self.answer, self.state = view, answer, next_state
+                self.done = bool(done) or self.steps >= play.MAX_STEPS
+                self.state = next_state
                 self.update_frame()
                 record = {"step": self.steps, "observation": view, "response": answer,
                           "action": action.name, "reward": float(reward), "done": bool(done),
-                          "capped": self.steps >= MAX_STEPS and not bool(done)}
+                          "prompt_tokens": prompt_tokens, "plan": new_plan,
+                          "capped": self.steps >= play.MAX_STEPS and not bool(done)}
                 with self.log.open("a") as log:
                     log.write(json.dumps(record) + "\n")
                 if self.done:
