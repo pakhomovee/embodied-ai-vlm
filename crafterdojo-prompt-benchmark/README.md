@@ -4,10 +4,10 @@ Compare four fixed collection prompts with the same policy's unconditional branc
 
 Record the first achievement step for wood, sapling, stone, and coal in every rollout. Stop when all four are achieved, the environment ends, or the rollout reaches 200 steps. Blank completion cells indicate tasks that were still incomplete at the end. Means use only episodes that reached the target. Paired differences use seeds where both conditions reached the target, with negative values indicating a faster prompted run.
 
-From this folder, run with the existing [CrafterDojo setup](../crafterdojo/INSTALLATION.md).
+From the repository root, run with the existing [CrafterDojo setup](../crafterdojo/INSTALLATION.md).
 
 ```bash
-../crafterdojo/upstream/.venv/bin/python benchmark.py --output rerun.csv
+(cd crafterdojo-prompt-benchmark && ../crafterdojo/upstream/.venv/bin/python benchmark.py --output rerun.csv)
 ```
 
 ## Results
@@ -39,7 +39,7 @@ The matching prompts improved crafting relative to the alternate prompts. Stone 
 [Dojo rollouts](dojo_rollouts.csv)
 
 ```bash
-../crafterdojo/upstream/.venv/bin/python dojo_comparison.py --output dojo_rerun.csv
+(cd crafterdojo-prompt-benchmark && ../crafterdojo/upstream/.venv/bin/python dojo_comparison.py --output dojo_rerun.csv)
 ```
 
 ### Coal with a pickaxe on 100 matched seeds
@@ -57,5 +57,5 @@ Compared with no prompt, the coal prompt succeeded on nine seeds the baseline mi
 [All 300 coal rollouts](dojo_coal_100_rollouts.csv)
 
 ```bash
-../crafterdojo/upstream/.venv/bin/python dojo_comparison.py --task harvest_coal_with_pickaxe --stop-seed 100 --output dojo_coal_rerun.csv
+(cd crafterdojo-prompt-benchmark && ../crafterdojo/upstream/.venv/bin/python dojo_comparison.py --task harvest_coal_with_pickaxe --stop-seed 100 --output dojo_coal_rerun.csv)
 ```

@@ -23,7 +23,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospac
 .request { max-height: calc(100vh - 260px); min-height: 400px; overflow-y: auto; }
 .request-message { padding: 10px 0; border-top: 1px solid #334738; }
 .request-message h3 { margin: 0 0 6px; font-size: 13px; }
-.request-system { color: #d3b9ff; } .request-plan { color: #f0c77a; } .request-user { color: #9cdb9c; } .request-assistant { color: #8ed3ff; } .request-settings { color: #aabeb0; }
+.request-system { color: #d3b9ff; } .request-plan { color: #f0c77a; } .request-observation { color: #9cdb9c; } .request-answer { color: #8ed3ff; } .request-task { color: #dce8df; } .request-settings { color: #aabeb0; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .request { max-height: 65vh; min-height: 250px; } body { padding: 14px; } }
 </style>
 </head>
@@ -35,7 +35,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospac
 <div class="controls"><button id="first" disabled>⏮</button><button id="prev" disabled>← Previous</button><button id="play" disabled>▶ Play</button><button id="next" disabled>Next →</button><input id="slider" type="range" min="0" max="0" value="0" disabled aria-label="Rollout step"><span id="position">No steps</span><select id="speed" aria-label="Playback speed"><option value="1000">1 step/s</option><option value="500">2 steps/s</option><option value="200">5 steps/s</option><option value="100">10 steps/s</option></select></div>
 <div class="layout">
 <section class="card"><h2>Game view</h2><img id="frame" alt="Replayed Craftax game" style="width:100%;image-rendering:pixelated;display:none"><div id="grid" class="grid"></div><p class="muted">Player: &lt; &gt; ^ v · T tree · W water · S stone · O cow · Z zombie · K skeleton</p><pre id="details" class="muted">Open a rollout to begin.</pre></section>
-<section class="card"><h2>Full request</h2><p class="muted">System · <span class="request-plan">Plan</span> · <span class="request-user">Observation</span> · <span class="request-assistant">Previous response</span></p><div id="requests" class="request"></div></section>
+<section class="card"><h2>Full request</h2><p class="muted"><span class="request-system">System prompt</span> · <span class="request-plan">Plan</span> · <span class="request-observation">Game state</span> · <span class="request-answer">Previous answer</span> · <span class="request-task">Task</span></p><div id="requests" class="request"></div></section>
 <section class="card"><h2>Decision</h2><pre id="decision" class="meta muted">No step selected.</pre></section>
 </div>
 <section class="card" style="margin-top:14px"><h2>Run summary</h2><pre id="summary" class="muted">No summary yet.</pre></section>
@@ -63,11 +63,24 @@ function draw() {
     const title = document.createElement('h3'); title.textContent = `${request.kind === 'plan' ? 'Planning' : 'Action'} request`; requests.append(title);
     const payload = request.payload, settings = document.createElement('pre'); settings.className = 'request-settings';
     const {messages, ...other} = payload; settings.textContent = JSON.stringify(other, null, 2); requests.append(settings);
-    for (const [i, message] of messages.entries()) {
+    for (const message of messages) {
       const section = document.createElement('section'), label = document.createElement('h3'), content = document.createElement('pre');
-      section.className = 'request-message ' + (message.role === 'system' && i > 0 ? 'request-plan' : `request-${message.role}`);
-      label.textContent = message.role === 'system' && i > 0 ? 'SYSTEM · CURRENT PLAN' : message.role.toUpperCase();
-      content.textContent = message.content; section.append(label, content); requests.append(section);
+      section.className = 'request-message';
+      label.textContent = message.role.toUpperCase(); section.append(label);
+      if (message.role === 'system') { content.className = 'request-system'; content.textContent = message.content; section.append(content); }
+      else {
+        const parts = message.content.split(/(?=^### (?:Previous turn \d+: game state before action|Previous turn \d+: decision and action)|^## (?:CURRENT PLAN|CURRENT GAME STATE[^\n]*|YOUR TASK))/m);
+        for (const part of parts) {
+          if (!part) continue;
+          const block = document.createElement('pre');
+          if (/^### Previous turn \d+: game state before action|^## CURRENT GAME STATE/m.test(part)) block.className = 'request-observation';
+          else if (/^### Previous turn \d+: decision and action/m.test(part)) block.className = 'request-answer';
+          else if (/^## CURRENT PLAN/m.test(part)) block.className = 'request-plan';
+          else block.className = 'request-task';
+          block.textContent = part; section.append(block);
+        }
+      }
+      requests.append(section);
     }
   }
   $('decision').textContent = `${row.response ?? (row.error ? 'Stopped: ' + row.error : 'No answer recorded.')}\n\nAction: ${row.action ?? 'unknown'}\nReward: ${row.reward ?? 'unknown'}\nDone: ${row.done ?? 'unknown'}\nPrompt tokens: ${row.prompt_tokens ?? 'unknown'}`;

@@ -12,9 +12,17 @@ Each round collected two teacher-controlled and six student-controlled episodes 
 
 The best checkpoint came from round 139, with held-out gameplay reward 13.85 and held-out KL 0.438. Later gameplay checks did not beat it; the last one, at round 151, scored 11.38.
 
+## HPC from-scratch run
+
+Slurm job 1989129 trained from a randomly initialized student in a fresh run directory. It completed 71 rounds in about 50 minutes before its one-hour Slurm allocation ended. Its best held-out gameplay validation was at round 50: mean reward 8.83 across six seeds, with held-out action KL 0.573. At round 65, reward was 7.50 and KL was 0.507. The training curve is available at [training-curve-hpc-1989129.png](artifacts/training-curve-hpc-1989129.png). The checkpoint was not evaluated in the full 12-seed benchmark, so it is not included in the gameplay comparison below.
+
 The 30-minute continuation did not beat that checkpoint, so `best.pt` is unchanged. Its gameplay checks scored 8.72 (round 156), 6.25 (161), 8.07 (166), 7.78 (171), and 11.20 (176). Those are on 6 seeds, so the differences are noisy. Their average is lower than the first run's rounds 111–151, which averaged about 11.9. Teacher-forced KL on held-out seeds was 0.48–0.66 against 0.44–0.49 earlier. Held-out embedding MSE fell from 3.56 at round 156 to 1.12 at round 176. Training embedding MSE ended at 1.09 in round 179, down from 3.6 in round 154. `last.pt` is round 179 and is the continuation's endpoint.
 
 ![Action KL and held-out gameplay reward by round](artifacts/training-curve.png)
+
+From-scratch HPC training curve (job 1989129):
+
+![HPC from-scratch training curve](artifacts/training-curve-hpc-1989129.png)
 
 ## Gameplay benchmark
 

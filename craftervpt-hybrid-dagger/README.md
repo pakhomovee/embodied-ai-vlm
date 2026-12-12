@@ -31,6 +31,6 @@ The best checkpoint was evaluated on the same 12 unseen seeds and 2,048-step cap
 
 ## Run
 
-This experiment has its own Python 3.12 uv environment. The local environment was populated from the existing CrafterDojo environment. With network access, use `uv sync` to install the declared dependencies. The run requires Tiny weights and the earlier cached datasets under `../craftervpt-state-adapter/artifacts`.
+This experiment has its own Python 3.12 uv environment. The local environment was populated from the existing CrafterDojo environment. With network access, use `(cd craftervpt-hybrid-dagger && uv sync)` to install the declared dependencies. The run requires Tiny weights and the earlier cached datasets under `../craftervpt-state-adapter/artifacts`.
 
-Run `uv run train.py` followed by `uv run refine.py`, then `uv run evaluate.py`. Settings are hardcoded in the scripts. `train.py` requires a fresh `artifacts` directory to prevent overwriting a previous run.
+From the repository root, run `(cd craftervpt-hybrid-dagger && uv run train.py)`, then `(cd craftervpt-hybrid-dagger && uv run refine.py)` and `(cd craftervpt-hybrid-dagger && uv run evaluate.py)`. Settings are hardcoded in the scripts. `train.py` requires a fresh `artifacts` directory to prevent overwriting a previous run.

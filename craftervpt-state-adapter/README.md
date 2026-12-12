@@ -6,18 +6,18 @@ A small MLP fits the embedding with MSE and selects its checkpoint on held-out e
 
 ## Run
 
-From this directory, set up the existing [CrafterDojo checkout and Tiny weights](../crafterdojo/INSTALLATION.md), then run:
+From the repository root, set up the existing [CrafterDojo checkout and Tiny weights](../crafterdojo/INSTALLATION.md), then run:
 
 ```sh
-uv sync
-uv run pipeline.py check
+(cd craftervpt-state-adapter && uv sync)
+(cd craftervpt-state-adapter && uv run pipeline.py check)
 ```
 
 Later, to collect the pilot and train the adapter:
 
 ```sh
-uv run pipeline.py collect artifacts/pilot
-uv run pipeline.py train artifacts/pilot artifacts/adapter.pt --epochs 200 --patience 12
+(cd craftervpt-state-adapter && uv run pipeline.py collect artifacts/pilot)
+(cd craftervpt-state-adapter && uv run pipeline.py train artifacts/pilot artifacts/adapter.pt --epochs 200 --patience 12)
 ```
 
 Training stops after 12 epochs without a validation MSE improvement of at least 0.00001, with a cap of 200 epochs. The pilot uses 12 seeded episodes capped at 2,048 steps and saves every fourth state. It stores at most 6,144 float16 pairs (17.4 MiB), with frames discarded immediately. Training memory-maps the pairs and shuffles minibatches. To use a trained checkpoint, call `load_state_policy` and pass the result of `encode_state(symbolic, state)` as a batch of float32 features under the policy's existing `img` key. Initialize the recurrent memory at each episode reset.
@@ -27,9 +27,9 @@ Training stops after 12 epochs without a validation MSE improvement of at least 
 PyPI DNS was unavailable during verification. This fallback populated the experiment's own Python 3.12 uv environment from the already working CrafterDojo installation on the same machine:
 
 ```sh
-uv venv --python 3.12
-cp -cR ../crafterdojo/upstream/.venv/lib/python3.12/site-packages/. .venv/lib/python3.12/site-packages/
-uv run --no-sync --no-cache pipeline.py check
+(cd craftervpt-state-adapter && uv venv --python 3.12)
+(cd craftervpt-state-adapter && cp -cR ../crafterdojo/upstream/.venv/lib/python3.12/site-packages/. .venv/lib/python3.12/site-packages/)
+(cd craftervpt-state-adapter && uv run --no-sync --no-cache pipeline.py check)
 ```
 
 ## Results
@@ -43,7 +43,7 @@ The pilot produced 3,356 pairs in 144 seconds, with 2,648 training pairs and 708
 ## Gameplay benchmark
 
 ```sh
-uv run benchmark.py artifacts/adapter.pt artifacts/gameplay-benchmark.json
+(cd craftervpt-state-adapter && uv run benchmark.py artifacts/adapter.pt artifacts/gameplay-benchmark.json)
 ```
 
 Both policies sample actions on the same 12 unseen map seeds (10000–10011), with one episode per seed and a 2,048-step cap. The benchmark uses one environment and two PyTorch CPU threads. End-to-end throughput includes observation preprocessing, inference and simulation. Action latency includes preprocessing and inference. Timings exclude warm-up and environment reset.
@@ -65,9 +65,9 @@ The adapter placed a crafting table once and crafted no wood pickaxes. Image-bas
 Collect fresh, contiguous Tiny episodes and fine-tune the existing adapter:
 
 ```sh
-uv run pipeline.py collect artifacts/teacher-forced --episodes 12 --seed 100 --stride 1 --policy-targets
-uv run distill_policy.py artifacts/teacher-forced artifacts/adapter.pt artifacts/adapter-distilled.pt
-uv run benchmark.py artifacts/adapter-distilled.pt artifacts/distilled-gameplay-benchmark.json
+(cd craftervpt-state-adapter && uv run pipeline.py collect artifacts/teacher-forced --episodes 12 --seed 100 --stride 1 --policy-targets)
+(cd craftervpt-state-adapter && uv run distill_policy.py artifacts/teacher-forced artifacts/adapter.pt artifacts/adapter-distilled.pt)
+(cd craftervpt-state-adapter && uv run benchmark.py artifacts/adapter-distilled.pt artifacts/distilled-gameplay-benchmark.json)
 ```
 
 Tiny produces the actions that drive the environment and supplies a soft target over all 17 actions at each step. The cache stores state features, the teacher embedding, and teacher log probabilities in float16 (at most 70.4 MiB for this run). Fine-tuning uses `KL(teacher || student) + 0.1 × embedding MSE`. Only the MLP is optimized. The student carries its own recurrent context across 64-step chunks and detaches it at chunk boundaries to bound gradient memory.
@@ -100,9 +100,9 @@ The fine-tuned adapter nearly tripled mean reward over the original adapter and 
 Collect trajectories using the fine-tuned adapter's actions. Tiny observes the same frames with its own recurrent memory and supplies action distributions. Train only the adapter using action KL, with the Transformer and action head frozen.
 
 ```sh
-uv run pipeline.py collect artifacts/student-rollouts --episodes 12 --seed 200 --stride 1 --policy-targets --student artifacts/adapter-distilled.pt
-uv run distill_policy.py artifacts/student-rollouts artifacts/adapter-distilled.pt artifacts/adapter-student-rollouts.pt --embedding-weight 0
-uv run benchmark.py artifacts/adapter-student-rollouts.pt artifacts/student-rollouts-benchmark.json
+(cd craftervpt-state-adapter && uv run pipeline.py collect artifacts/student-rollouts --episodes 12 --seed 200 --stride 1 --policy-targets --student artifacts/adapter-distilled.pt)
+(cd craftervpt-state-adapter && uv run distill_policy.py artifacts/student-rollouts artifacts/adapter-distilled.pt artifacts/adapter-student-rollouts.pt --embedding-weight 0)
+(cd craftervpt-state-adapter && uv run benchmark.py artifacts/adapter-student-rollouts.pt artifacts/student-rollouts-benchmark.json)
 ```
 
 The 12 trajectories contained 2,606 steps. Held-out action KL decreased from 1.127 to 0.712 at the selected epoch 12. This is one collection and training round, starting from the teacher-forced checkpoint.
@@ -126,7 +126,7 @@ The evaluation uses the same 12 unseen seeds and 2,048-step cap as the earlier b
 
 ## Game-by-game training
 
-Tiny plays complete games and the adapter trains on every frame using action KL. The Transformer and action head stay frozen. Training used five epochs per game initially, followed by two. Two separately collected teacher games provide validation. The trainer saves the best adapter and the latest adapter with optimizer state after each game. Run `uv run train_game_by_game.py` to resume from the latest saved game.
+Tiny plays complete games and the adapter trains on every frame using action KL. The Transformer and action head stay frozen. Training used five epochs per game initially, followed by two. Two separately collected teacher games provide validation. The trainer saves the best adapter and the latest adapter with optimizer state after each game. Run `(cd craftervpt-state-adapter && uv run train_game_by_game.py)` to resume from the latest saved game.
 
 Training stopped during a game after 40 completed games and 194,494 frames. The partial game was discarded. Validation KL decreased from 0.912 to its best value of 0.530 after game 38. The final benchmark evaluates that checkpoint.
 

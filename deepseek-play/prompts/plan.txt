@@ -1,0 +1,1 @@
+Create or revise your long-term plan for the next 10 steps. Reply with exactly two lines: 1. Summarize if the last plan was executed or not and why. 2. Then the new plan in the next line: PLAN: <plan>. 
