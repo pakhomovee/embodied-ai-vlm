@@ -33,6 +33,28 @@ class Config:
     # Multiplicative prior over PPO probabilities; movement and DO are favored.
     action_weights: tuple = (0.2,2.,2.,2.,2.,2.,0.2,1.,1.,1.,1.,1.,1.,1.,1.,1.,1.)
 
+@dataclass(frozen=True)
+class Branch:
+    goal: int
+    actions: np.ndarray
+    rewards: np.ndarray
+    observations: jax.Array
+    step_keys: np.ndarray
+    next_states: object
+
+
+@dataclass(frozen=True)
+class BranchGroup:
+    episode: int
+    timestep: int
+    state: object
+    hidden: jax.Array
+    feasible: np.ndarray
+    reset_key: jax.Array
+    branch_key: jax.Array
+    branches: tuple[Branch, ...]
+
+
 # Before the final action, allow only navigation and waiting. This also
 # excludes failed interactions and attacks that do not produce goal events.
 NAVIGATION_ACTIONS = {Action.NOOP.value, Action.LEFT.value, Action.RIGHT.value,
@@ -68,10 +90,18 @@ def restore_state(path, sid, template):
     with np.load(path,allow_pickle=False) as data:
         return jax.tree.unflatten(tree,[jnp.asarray(data[f'{sid}_{i}']) for i in range(len(leaves))])
 
-def run(config):
-    out=Path(config.out); out.mkdir(parents=True,exist_ok=True)
-    env=make_craftax_env_from_name('Craftax-Classic-Symbolic-v1',auto_reset=False); params=env.default_params
-    agent=load_ppo_agent(config.checkpoint,env.action_space(params).n,env.observation_space(params).shape[0],512,'ppo_rnn',{'SEED':config.seed,'LAYER_SIZE':512},num_envs=1)
+def load_expert(config):
+    env = make_craftax_env_from_name('Craftax-Classic-Symbolic-v1', auto_reset=False)
+    params = env.default_params
+    agent = load_ppo_agent(
+        config.checkpoint, env.action_space(params).n, env.observation_space(params).shape[0],
+        512, 'ppo_rnn', {'SEED': config.seed, 'LAYER_SIZE': 512}, num_envs=1,
+    )
+    return env, agent
+
+
+def build_rollouts(config, env, agent):
+    params = env.default_params
     weights=jnp.asarray(config.action_weights)
     def policy(obs,hidden,key,biased):
         hidden,pi,_=agent.network.apply(agent.params,hidden,(obs[None,...],jnp.zeros((1,obs.shape[0]),dtype=bool)))
@@ -90,50 +120,123 @@ def run(config):
         k=config.branch_rollouts
         states=jax.tree.map(lambda x:jnp.broadcast_to(x,(k,)+x.shape),state)
         obss=jnp.broadcast_to(obs,(k,)+obs.shape); hs=jnp.broadcast_to(hidden,(k,hidden.shape[-1]))
-        keys=jax.random.split(key,k)
+        policy_key,env_key=jax.random.split(key)
+        keys=jax.random.split(policy_key,k)
         def step(carry,_):
-            states,obss,hs,keys,dead=carry
-            splits=jax.vmap(lambda x:jax.random.split(x,3))(keys)
+            states,obss,hs,keys,env_key,dead=carry
+            splits=jax.vmap(lambda x:jax.random.split(x,2))(keys)
+            env_key,step_key=jax.random.split(env_key)
             actions,hs2=policy(obss,hs,splits[:,1],True)
-            obs2,s2,rewards,done,_=jax.vmap(env.step,in_axes=(0,0,0,None))(splits[:,2],states,actions,params)
+            obs2,s2,rewards,done,_=jax.vmap(env.step,in_axes=(None,0,0,None))(step_key,states,actions,params)
             events=jax.vmap(detect_goal_events)(states,s2) & ~dead[:,None]
-            return (s2,obs2,hs2,splits[:,0],dead|done),(actions,rewards,events,s2,splits[:,2],obs2,dead|done)
-        return jax.lax.scan(step,(states,obss,hs,keys,jnp.zeros(k,dtype=bool)),None,length=config.branch_steps)[1]
-    branches=jax.jit(branch_scan)
-    counts={g.id:0 for g in GOALS}; sizes=[]; lengths=[]; attempts=0; checkpoints={}; records=[]
-    for episode in range(config.num_base_episodes):
-        root=jax.random.fold_in(jax.random.PRNGKey(config.seed),episode)
-        reset_key,base_key=jax.random.split(root); obs,state=env.reset(reset_key,params)
-        _,trajectory=base_scan((obs,state,agent.init_hidden(1),base_key,jnp.array(False)))
-        states,obss,hiddens,events,dones=trajectory
+            stepkeys=jnp.broadcast_to(step_key,(k,)+step_key.shape)
+            return (s2,obs2,hs2,splits[:,0],env_key,dead|done),(actions,rewards,events,s2,stepkeys,obs2,dead|done)
+        return jax.lax.scan(step,(states,obss,hs,keys,env_key,jnp.zeros(k,dtype=bool)),None,length=config.branch_steps)[1]
+    def base_episode(episode):
+        root = jax.random.fold_in(jax.random.PRNGKey(config.seed), episode)
+        reset_key, base_key = jax.random.split(root)
+        obs, state = env.reset(reset_key, params)
+        _, trajectory = base_scan((obs, state, agent.init_hidden(1), base_key, jnp.array(False)))
+        return root, reset_key, trajectory
+
+    return base_episode, jax.jit(branch_scan)
+
+
+def iter_branch_groups(config, base_episode, branches, episodes):
+    """Yield native PPO observations and carry, or None for a discarded attempt."""
+    counts = np.zeros(len(GOALS), dtype=int)
+    for episode in episodes:
+        root, reset_key, (states, observations, hiddens, events, dones) = base_episode(episode)
         for t in range(config.base_steps):
-            if bool(dones[t]): break
-            completed=np.asarray(events[t]); periodic=config.trigger_interval>0 and (t+1)%config.trigger_interval==0
-            if not completed.any() and not periodic: continue
-            s=jax.tree.map(lambda x:x[t],states); feasible=np.asarray(feasible_goals(s,config.radius)).copy(); feasible[completed]=False
-            if feasible.sum()<2: continue
-            attempts+=1
-            branch_key=jax.random.fold_in(jax.random.fold_in(root,12345),t)
-            actions,rewards,ev,ends,stepkeys,obs_after,dead=branches(s,obss[t],hiddens[t,0],branch_key)
-            actions,rewards,ev,stepkeys=map(np.asarray,(actions,rewards,ev,stepkeys))
-            best={}
-            for n in range(config.branch_rollouts):
-                ts=np.flatnonzero(ev[:,n].any(axis=1))
-                if not len(ts): continue
-                end=int(ts[0]); ids=np.flatnonzero(ev[end,n])
+            if bool(dones[t]):
+                break
+            completed = np.asarray(events[t])
+            periodic = config.trigger_interval > 0 and (t + 1) % config.trigger_interval == 0
+            if not completed.any() and not periodic:
+                continue
+            start_state = jax.tree.map(lambda x: x[t], states)
+            feasible = np.asarray(feasible_goals(start_state, config.radius)).copy()
+            feasible[completed] = False
+            if feasible.sum() < 2:
+                continue
+            branch_key = jax.random.fold_in(jax.random.fold_in(root, 12345), t)
+            actions, rewards, detected, next_states, step_keys, next_obs, _ = branches(
+                start_state, observations[t], hiddens[t, 0], branch_key,
+            )
+            actions, rewards, detected, step_keys = map(
+                np.asarray, (actions, rewards, detected, step_keys),
+            )
+            best = {}
+            for branch in range(config.branch_rollouts):
+                event_steps = np.flatnonzero(detected[:, branch].any(axis=1))
+                if not len(event_steps):
+                    continue
+                end = int(event_steps[0])
+                ids = np.flatnonzero(detected[end, branch])
                 # Simultaneous distinct events are ambiguous; do not invent an ordering.
-                if len(ids)!=1: continue
-                g=int(ids[0])
-                if not feasible[g] or counts[GOALS[g].id]>=config.cap_per_goal: continue
-                if not actions_match_goal(actions[:end+1,n], GOALS[g].id): continue
-                if g not in best or end<best[g][0]: best[g]=(end,n)
-            if len(best)<2: continue
-            sid=f's{episode}_{t}'; checkpoints[sid]=s; sizes.append(len(best))
-            for g,(end,n) in best.items():
-                goal=GOALS[g]; counts[goal.id]+=1; lengths.append(end+1)
-                endstate=jax.tree.map(lambda x:x[end,n],ends)
-                snapshots=[symbolic(s)] + [symbolic(jax.tree.map(lambda x:x[i,n],ends)) for i in range(end+1)]
-                records.append(dict(branch_id=sid,state_id=sid,parent_state_id=None,goal_id=goal.id,instruction_templates=goal.templates,actions=actions[:end+1,n].tolist(),rewards=rewards[:end+1,n].tolist(),num_steps=end+1,inventory_before=inventory(s),inventory_after=inventory(endstate),feasible_goals_at_branch=[GOALS[i].id for i in np.flatnonzero(feasible)],base_step=t+1,master_seed=config.seed,rng_info={'episode':episode,'reset_key':np.asarray(reset_key).tolist(),'branch_key':np.asarray(branch_key).tolist(),'step_keys':stepkeys[:end+1,n].tolist()},final_state_hash=state_hash(endstate),observations=[dict(symbolic=x,text=render(x)) for x in snapshots]))
+                if len(ids) != 1:
+                    continue
+                goal = int(ids[0])
+                if not feasible[goal] or counts[goal] >= config.cap_per_goal:
+                    continue
+                if not actions_match_goal(actions[:end+1, branch], GOALS[goal].id):
+                    continue
+                if goal not in best or end < best[goal][0]:
+                    best[goal] = (end, branch)
+            if len(best) < 2:
+                yield None
+                continue
+            selected = []
+            for goal, (end, branch) in best.items():
+                counts[goal] += 1
+                selected.append(Branch(
+                    goal, actions[:end+1, branch], rewards[:end+1, branch],
+                    jnp.concatenate((observations[t:t+1], next_obs[:end+1, branch])),
+                    step_keys[:end+1, branch],
+                    jax.tree.map(lambda x: x[:end+1, branch], next_states),
+                ))
+            yield BranchGroup(episode, t, start_state, hiddens[t, 0], feasible, reset_key,
+                              branch_key, tuple(selected))
+
+
+def run(config):
+    out=Path(config.out); out.mkdir(parents=True,exist_ok=True)
+    env, agent = load_expert(config)
+    base_episode, branches = build_rollouts(config, env, agent)
+    counts={g.id:0 for g in GOALS}; sizes=[]; lengths=[]; attempts=0; checkpoints={}; records=[]
+    for group in iter_branch_groups(config, base_episode, branches, range(config.num_base_episodes)):
+        attempts += 1
+        if group is None:
+            continue
+        sid = f's{group.episode}_{group.timestep}'
+        checkpoints[sid] = group.state
+        sizes.append(len(group.branches))
+        for branch in group.branches:
+            goal = GOALS[branch.goal]
+            steps = len(branch.actions)
+            counts[goal.id] += 1
+            lengths.append(steps)
+            endstate = jax.tree.map(lambda x: x[-1], branch.next_states)
+            snapshots = [symbolic(group.state)] + [
+                symbolic(jax.tree.map(lambda x: x[i], branch.next_states))
+                for i in range(steps)
+            ]
+            records.append(dict(
+                branch_id=sid, state_id=sid, parent_state_id=None, goal_id=goal.id,
+                instruction_templates=goal.templates, actions=branch.actions.tolist(),
+                rewards=branch.rewards.tolist(), num_steps=steps,
+                inventory_before=inventory(group.state), inventory_after=inventory(endstate),
+                feasible_goals_at_branch=[GOALS[i].id for i in np.flatnonzero(group.feasible)],
+                base_step=group.timestep+1, master_seed=config.seed,
+                rng_info={
+                    'episode': group.episode,
+                    'reset_key': np.asarray(group.reset_key).tolist(),
+                    'branch_key': np.asarray(group.branch_key).tolist(),
+                    'step_keys': branch.step_keys.tolist(),
+                },
+                final_state_hash=state_hash(endstate),
+                observations=[dict(symbolic=x, text=render(x)) for x in snapshots],
+            ))
     save_states(out/'states.npz',checkpoints)
     with (out/'records.jsonl').open('w') as f:
         for record in records: f.write(json.dumps(record)+'\n')

@@ -13,7 +13,7 @@ from craftax.craftax_classic.constants import Achievement
 from craftax.craftax_env import make_craftax_env_from_name
 from crafterdojo.env.craftax import _render_state
 
-from pipeline import WEIGHTS, encode_state, load_state_policy, load_tiny, positive
+from pipeline import WEIGHTS, initial_memory, encode_state, load_state_policy, load_tiny, positive
 
 
 @torch.inference_mode()
@@ -23,13 +23,14 @@ def episode(env, policy, observation, seed, limit):
     key, reset_key = jax.random.split(jax.random.PRNGKey(seed))
     symbolic, state = env.reset(reset_key, params)
     jax.block_until_ready(state)
-    memory = policy.initial_state(1)
-    first, later = torch.tensor([True]), torch.tensor([False])
+    memory = initial_memory(policy)
+    device = next(policy.parameters()).device
+    first, later = torch.tensor([True], device=device), torch.tensor([False], device=device)
     policy_seconds = total_reward = 0.0
     start = perf_counter()
     for step in range(limit):
         policy_start = perf_counter()
-        inputs = torch.from_numpy(observation(symbolic, state))[None]
+        inputs = torch.from_numpy(observation(symbolic, state))[None].to(device)
         action, memory, _ = policy.act({"img": inputs}, first if step == 0 else later, memory)
         action = action.item()
         policy_seconds += perf_counter() - policy_start

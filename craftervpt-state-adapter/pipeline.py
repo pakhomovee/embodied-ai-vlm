@@ -15,8 +15,10 @@ from craftax.craftax_classic.constants import OBS_DIM
 from craftax.craftax_env import make_craftax_env_from_name
 from crafterdojo.agent.vpt.crafter_rl_agent import CrafterRLAgent
 from crafterdojo.common.checkpoint import load_state_dict
-from crafterdojo.env.craftax import _render_state
+from crafterdojo.env.craftax import AGENT_RESOLUTION, RENDER_CELL_SIZE, _render_state, render_craftax_pixels
+from crafterdojo.env.craftax import _render_state as render_state
 from crafterdojo.model.vpt.config import load_model_parameters
+from crafterdojo.model.vpt.lib.tree_util import tree_map
 from torch import nn
 from torch.utils.data import ConcatDataset, DataLoader
 
@@ -83,6 +85,12 @@ def load_state_policy(checkpoint, weights=WEIGHTS):
     return install_adapter(load_tiny(weights), adapter.requires_grad_(False))
 
 
+def initial_memory(policy):
+    device = next(policy.parameters()).device
+    return tree_map(lambda value: value.to(device) if value is not None else None,
+                    policy.initial_state(1))
+
+
 class Collector:
     def __init__(self, policy, student=None):
         self.policy = policy
@@ -91,12 +99,79 @@ class Collector:
         self.params = self.env.default_params
 
     @torch.no_grad()
+    def gpu_episodes(self, seeds, steps, expired):
+        """Generate one batch of independent episodes with GPU resident states."""
+        if not hasattr(self, '_batch_step'):
+            self._batch_split = jax.jit(jax.vmap(jax.random.split))
+            self._batch_reset = jax.jit(jax.vmap(lambda key: self.env.reset(key, self.params)))
+            self._batch_step = jax.jit(jax.vmap(
+                lambda key, state, action: self.env.step(key, state, action, self.params)
+            ))
+            self._batch_observe = jax.jit(jax.vmap(
+                lambda symbolic, state: (encode_state(symbolic, state),
+                                         render_craftax_pixels(state, RENDER_CELL_SIZE))
+            ))
+        count = len(seeds)
+        device = next(self.policy.parameters()).device
+        keys = jax.vmap(jax.random.PRNGKey)(jnp.asarray(seeds))
+        split = self._batch_split(keys)
+        keys = split[:, 0]
+        symbolic, state = self._batch_reset(split[:, 1])
+        memory = self.policy.initial_state(count)
+        memory = tree_map(lambda x: x.to(device) if x is not None else None, memory)
+        student_memory = None
+        if self.student is not None:
+            student_memory = tree_map(lambda x: x.to(device) if x is not None else None,
+                                      self.student.initial_state(count))
+        first = torch.ones(count, dtype=torch.bool, device=device)
+        live = torch.ones_like(first)
+        lengths = torch.zeros(count, dtype=torch.int32, device=device)
+        replay = torch.empty((steps, count, ROW_SIZE + ACTION_COUNT), dtype=torch.float16, device=device)
+        embedding = None
+
+        def capture(_module, _inputs, output):
+            nonlocal embedding
+            embedding = output[:, 0]
+
+        with self.policy.net.img_process.register_forward_hook(capture):
+            for index in range(steps):
+                if index % 16 == 0 and expired():
+                    return None
+                features, pixels = self._batch_observe(symbolic, state)
+                features = torch.from_dlpack(features)
+                images = torch.from_dlpack(pixels).to(torch.uint8)
+                if images.shape[1:3] != AGENT_RESOLUTION[::-1]:
+                    images = torch.nn.functional.interpolate(
+                        images.permute(0, 3, 1, 2).float(), size=AGENT_RESOLUTION[::-1],
+                        mode='bilinear', align_corners=False,
+                    ).round().to(torch.uint8).permute(0, 2, 3, 1)
+                action, memory, result = self.policy.act({'img': images}, first, memory, return_pd=True)
+                if self.student is not None:
+                    action, student_memory, _ = self.student.act({'img': features}, first, student_memory)
+                replay[index, :, :STATE_SIZE] = features
+                replay[index, :, STATE_SIZE:ROW_SIZE] = embedding
+                replay[index, :, ROW_SIZE:] = result['pd'].reshape(count, ACTION_COUNT)
+                lengths += live
+                split = self._batch_split(keys)
+                keys = split[:, 0]
+                actions = jax.dlpack.from_dlpack(action.reshape(count).int().contiguous())
+                symbolic, state, _, done, _ = self._batch_step(split[:, 1], state, actions)
+                live &= ~torch.from_dlpack(done)
+                if index == 0:
+                    first.zero_()
+                if index % 16 == 15 and not live.any().item():
+                    break
+        rows = replay[:index + 1].cpu().numpy()
+        return [np.ascontiguousarray(rows[:length, column]) for column, length in enumerate(lengths.tolist())]
+
+    @torch.no_grad()
     def episode(self, seed, steps, stride, policy_targets=False):
         key = jax.random.PRNGKey(seed)
         key, reset_key = jax.random.split(key)
         symbolic, state = self.env.reset(reset_key, self.params)
-        memory = self.policy.initial_state(1)
-        student_memory = self.student.initial_state(1) if self.student else None
+        memory = initial_memory(self.policy)
+        student_memory = initial_memory(self.student) if self.student else None
+        device = next(self.policy.parameters()).device
         embedding = None
 
         def capture(_module, _inputs, output):
@@ -105,21 +180,21 @@ class Collector:
 
         with self.policy.net.img_process.register_forward_hook(capture):
             for index in range(steps):
-                image = torch.from_numpy(_render_state(state))[None]
-                first = torch.tensor([index == 0])
+                image = torch.from_numpy(_render_state(state))[None].to(device)
+                first = torch.tensor([index == 0], device=device)
                 action, memory, result = self.policy.act(
                     {"img": image}, first, memory, return_pd=policy_targets
                 )
                 if self.student is not None:
                     features = np.array(encode_state(symbolic, state))
                     action, student_memory, _ = self.student.act(
-                        {"img": torch.from_numpy(features)[None]}, first, student_memory
+                        {"img": torch.from_numpy(features)[None].to(device)}, first, student_memory
                     )
                 if index % stride == 0:
                     features = np.asarray(encode_state(symbolic, state))
-                    fields = (features, embedding.numpy())
+                    fields = (features, embedding.cpu().numpy())
                     if policy_targets:
-                        fields += (result["pd"].reshape(ACTION_COUNT).numpy(),)
+                        fields += (result["pd"].reshape(ACTION_COUNT).cpu().numpy(),)
                     yield np.concatenate(fields).astype(DTYPE)
                 key, step_key = jax.random.split(key)
                 symbolic, state, _, done, _ = self.env.step(

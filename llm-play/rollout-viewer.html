@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Craftax rollout viewer</title>
+<style>
+:root { color-scheme: dark; font: 15px system-ui, sans-serif; background: #101714; color: #e6eee8; }
+body { max-width: 1600px; margin: auto; padding: 24px; }
+h1 { margin: 0 0 6px; font-size: 25px; } p { color: #aabeb0; }
+.toolbar, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 20px 0; }
+button, input, select { font: inherit; } button, select, .upload { background: #24352b; color: #edf6ef; border: 1px solid #49634f; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+button:disabled { opacity: .4; cursor: default; } input[type=range] { flex: 1; min-width: 150px; accent-color: #9cdb9c; }
+.layout { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(320px, 1.3fr) minmax(240px, .8fr); gap: 14px; align-items: start; }
+.card { background: #19251d; border: 1px solid #334738; border-radius: 10px; padding: 18px; min-width: 0; }
+h2 { font-size: 16px; margin: 0 0 14px; } .grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; }
+.tile { aspect-ratio: 1; display: grid; place-items: center; border-radius: 4px; background: #385e3b; font: bold clamp(14px, 2.4vw, 23px) monospace; }
+.tile[data-kind="W"], .tile[data-kind="L"] { background: #27557a; } .tile[data-kind="L"] { background: #a54523; }
+.tile[data-kind="T"] { background: #21512a; } .tile[data-kind="S"], .tile[data-kind="C"], .tile[data-kind="I"], .tile[data-kind="D"] { background: #59645f; }
+.tile[data-kind="Z"], .tile[data-kind="K"], .tile[data-kind="*"] { background: #813e3e; } .tile.player { background: #e3cb76; color: #1b251e; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, monospace; margin: 0; } .muted { color: #aabeb0; } .status { min-height: 1.5em; color: #f0c77a; } .meta { line-height: 1.7; } .wide { grid-column: 1 / -1; }
+.thinking { color: #dce8df; } .action { color: #8ed3ff; } .plan { color: #f0c77a; }
+.request { max-height: calc(100vh - 260px); min-height: 400px; overflow-y: auto; }
+.request-message { padding: 10px 0; border-top: 1px solid #334738; }
+.request-message h3 { margin: 0 0 6px; font-size: 13px; }
+.request-system { color: #d3b9ff; } .request-plan { color: #f0c77a; } .request-user { color: #9cdb9c; } .request-assistant { color: #8ed3ff; } .request-settings { color: #aabeb0; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .request { max-height: 65vh; min-height: 250px; } body { padding: 14px; } }
+</style>
+</head>
+<body>
+<h1>Craftax rollout viewer</h1>
+<p>Explore recorded observations and model decisions.</p>
+<div class="toolbar"><span class="muted">runs/history10-seed-10000.jsonl</span></div>
+<div id="status" class="status" role="status"></div>
+<div class="controls"><button id="first" disabled>⏮</button><button id="prev" disabled>← Previous</button><button id="play" disabled>▶ Play</button><button id="next" disabled>Next →</button><input id="slider" type="range" min="0" max="0" value="0" disabled aria-label="Rollout step"><span id="position">No steps</span><select id="speed" aria-label="Playback speed"><option value="1000">1 step/s</option><option value="500">2 steps/s</option><option value="200">5 steps/s</option><option value="100">10 steps/s</option></select></div>
+<div class="layout">
+<section class="card"><h2>Game view</h2><img id="frame" alt="Replayed Craftax game" style="width:100%;image-rendering:pixelated;display:none"><div id="grid" class="grid"></div><p class="muted">Player: &lt; &gt; ^ v · T tree · W water · S stone · O cow · Z zombie · K skeleton</p><pre id="details" class="muted">Open a rollout to begin.</pre></section>
+<section class="card"><h2>Full request</h2><p class="muted">System · <span class="request-plan">Plan</span> · <span class="request-user">Observation</span> · <span class="request-assistant">Previous response</span></p><div id="requests" class="request"></div></section>
+<section class="card"><h2>Decision</h2><pre id="decision" class="meta muted">No step selected.</pre></section>
+</div>
+<section class="card" style="margin-top:14px"><h2>Run summary</h2><pre id="summary" class="muted">No summary yet.</pre></section>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let steps = [], summary = null, index = 0, timer = null, frames = [];
+function stop() { clearInterval(timer); timer = null; $('play').textContent = '▶ Play'; }
+function draw() {
+  const row = steps[index]; if (!row) return;
+  $('frame').style.display = frames[index] ? 'block' : 'none'; $('grid').style.display = frames[index] ? 'none' : 'grid'; if (frames[index]) $('frame').src = 'data:image/png;base64,' + frames[index];
+  $('slider').value = index; $('position').textContent = `${index + 1} / ${steps.length} (step ${row.step ?? index})`;
+  $('first').disabled = $('prev').disabled = index === 0;
+  $('next').disabled = index === steps.length - 1;
+  const obs = String(row.observation ?? ''); const lines = obs.split('\n');
+  const gridLines = lines.slice(1, 8).map(line => line.trim().split(/\s+/));
+  $('grid').replaceChildren();
+  if (gridLines.length === 7 && gridLines.every(line => line.length === 9)) {
+    for (const symbol of gridLines.flat()) { const tile = document.createElement('span'); tile.className = 'tile'; tile.dataset.kind = symbol; tile.textContent = symbol; if ('<>^v'.includes(symbol)) tile.classList.add('player'); $('grid').append(tile); }
+  } else { $('grid').textContent = 'Grid unavailable in this observation.'; }
+  $('details').textContent = lines.slice(8).join('\n').trim();
+  const requests = $('requests'); requests.replaceChildren();
+  if (!row.requests?.length) requests.textContent = 'Full requests were not recorded for this step.';
+  for (const request of row.requests ?? []) {
+    const title = document.createElement('h3'); title.textContent = `${request.kind === 'plan' ? 'Planning' : 'Action'} request`; requests.append(title);
+    const payload = request.payload, settings = document.createElement('pre'); settings.className = 'request-settings';
+    const {messages, ...other} = payload; settings.textContent = JSON.stringify(other, null, 2); requests.append(settings);
+    for (const [i, message] of messages.entries()) {
+      const section = document.createElement('section'), label = document.createElement('h3'), content = document.createElement('pre');
+      section.className = 'request-message ' + (message.role === 'system' && i > 0 ? 'request-plan' : `request-${message.role}`);
+      label.textContent = message.role === 'system' && i > 0 ? 'SYSTEM · CURRENT PLAN' : message.role.toUpperCase();
+      content.textContent = message.content; section.append(label, content); requests.append(section);
+    }
+  }
+  $('decision').textContent = `${row.response ?? (row.error ? 'Stopped: ' + row.error : 'No answer recorded.')}\n\nAction: ${row.action ?? 'unknown'}\nReward: ${row.reward ?? 'unknown'}\nDone: ${row.done ?? 'unknown'}\nPrompt tokens: ${row.prompt_tokens ?? 'unknown'}`;
+}
+function start() { if (index >= steps.length - 1) index = 0; draw(); $('play').textContent = '❚❚ Pause'; timer = setInterval(() => { if (index >= steps.length - 1) { stop(); return; } index++; draw(); if (index === steps.length - 1) stop(); }, Number($('speed').value)); }
+async function loadRollout() {
+  stop();
+  try {
+    const response = await fetch('/rollout'); if (!response.ok) throw Error(await response.text());
+    const text = await response.text(); const lines = text.split(/\r?\n/); const parsed = []; let warning = '';
+    for (let i = 0; i < lines.length; i++) { if (!lines[i].trim()) continue; try { const row = JSON.parse(lines[i]); if (!row || typeof row !== 'object' || Array.isArray(row)) throw Error('Expected an object'); parsed.push(row); } catch (e) { if (i === lines.length - 1 && !text.endsWith('\n')) { warning = 'The final incomplete line was ignored.'; break; } throw Error(`Line ${i + 1}: ${e.message}`); } }
+    const found = parsed.filter(row => !row.summary && typeof row.observation === 'string');
+    if (!found.length) throw Error('No rollout steps with observations found.');
+    steps = found; summary = parsed.findLast(row => row.summary) ?? null; index = 0;
+    $('status').textContent = warning; $('summary').textContent = summary ? JSON.stringify(summary, null, 2) : 'No summary yet (the run may still be in progress).';
+    $('slider').max = steps.length - 1; $('slider').disabled = false; $('play').disabled = false; frames = []; draw();
+    const seed = summary?.seed ?? 10000;
+    $('status').textContent = 'Replaying game to render frames; this can take a minute…';
+    const result = await fetch('/replay', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({seed, steps})}); const replay = await result.json(); if (!result.ok) throw Error(replay.error); frames = replay.frames; $('status').textContent = warning; draw();
+  } catch (error) { $('status').textContent = `Could not load rollout: ${error.message}`; }
+}
+loadRollout();
+$('first').onclick = () => { stop(); index = 0; draw(); };
+$('prev').onclick = () => { stop(); index = Math.max(0, index - 1); draw(); };
+$('next').onclick = () => { stop(); index = Math.min(steps.length - 1, index + 1); draw(); };
+$('play').onclick = () => timer ? stop() : start();
+$('slider').oninput = event => { stop(); index = Number(event.target.value); draw(); };
+$('speed').onchange = () => { if (timer) { stop(); start(); } };
+document.addEventListener('keydown', event => { if (event.target.matches('input, select, button')) return; if (event.key === 'ArrowLeft') $('prev').click(); if (event.key === 'ArrowRight') $('next').click(); if (event.code === 'Space' && steps.length) { event.preventDefault(); $('play').click(); } });
+</script>
+</body>
+</html>

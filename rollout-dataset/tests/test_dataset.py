@@ -73,6 +73,14 @@ def test_generated_dataset_replay_and_schema(tmp_path):
     records=[json.loads(line) for line in data.splitlines()]
     assert records
     assert min(Counter(r['branch_id'] for r in records).values()) >= 2
+    for i, record in enumerate(records):
+        for other in records[i+1:]:
+            if record['state_id'] != other['state_id']: continue
+            overlap=min(record['num_steps'], other['num_steps'])
+            assert record['rng_info']['step_keys'][:overlap] == other['rng_info']['step_keys'][:overlap]
+            for step_index in range(overlap):
+                if record['actions'][step_index] != other['actions'][step_index]: break
+                assert record['observations'][step_index+1] == other['observations'][step_index+1]
     env=make_craftax_env_from_name('Craftax-Classic-Symbolic-v1',auto_reset=False); params=env.default_params
     _,template=env.reset(jax.random.PRNGKey(0),params)
     step=jax.jit(env.step)

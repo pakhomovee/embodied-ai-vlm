@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import pathlib
 import tempfile
 import time
@@ -17,13 +18,14 @@ import model
 import benchmark
 import pipeline
 
-ARTIFACTS = pathlib.Path('artifacts')
+ARTIFACTS = pathlib.Path(os.environ.get('DISTILL_ARTIFACTS', 'artifacts'))
 REPLAY = ARTIFACTS / 'replay'
 VALIDATION = ARTIFACTS / 'validation'
 SEED_DATA = pathlib.Path('../craftervpt-state-adapter/artifacts/teacher-forced')
 LEGACY_STUDENT = pathlib.Path('../craftervpt-state-adapter/artifacts/student-rollouts')
 LEGACY_REPLAY = pathlib.Path('../craftervpt-hybrid-dagger/artifacts/replay')
-TIME_LIMIT = 180 * 60
+FRESH_GPU = bool(os.environ.get("DISTILL_ARTIFACTS"))
+TIME_LIMIT = 3540 if FRESH_GPU else 180 * 60
 CHUNK = 64
 ROLLOUT_STEPS = 2048
 VALIDATION_STEPS = 2048
@@ -53,6 +55,7 @@ def late_game(features):
 
 def run_episodes(policy, paths, deadline, optimizer=None):
     total = embedding_total = correct = frames = 0
+    device = next(policy.parameters()).device
     captured = {}
 
     def capture(_module, _inputs, output):
@@ -62,16 +65,16 @@ def run_episodes(policy, paths, deadline, optimizer=None):
     try:
         with torch.set_grad_enabled(optimizer is not None):
             for path in paths:
-                rows = read_rows(path)
-                memory = policy.initial_state(1)
+                rows = torch.from_numpy(read_rows(path).astype(np.float32)).to(device)
+                memory = tree_util.tree_map(lambda x: x.to(device) if x is not None else None, policy.initial_state(1))
                 for start in range(0, len(rows), CHUNK):
                     if time.monotonic() >= deadline:
                         return None
-                    chunk = torch.from_numpy(rows[start:start + CHUNK].astype(np.float32))[None]
+                    chunk = rows[None, start:start + CHUNK]
                     features = chunk[..., :pipeline.STATE_SIZE]
                     teacher_embedding = chunk[..., pipeline.STATE_SIZE:pipeline.ROW_SIZE]
                     teacher = F.log_softmax(chunk[..., pipeline.ROW_SIZE:], dim=-1)
-                    first = torch.zeros(features.shape[:2], dtype=torch.bool)
+                    first = torch.zeros(features.shape[:2], dtype=torch.bool, device=device)
                     first[:, 0] = start == 0
                     (student, _, _), memory = policy({'img': features}, first, memory)
                     memory = tree_util.tree_map(lambda x: x.detach(), memory)
@@ -81,7 +84,7 @@ def run_episodes(policy, paths, deadline, optimizer=None):
                     embedding_error = (student_embedding - teacher_embedding).pow(2).mean(-1)
                     weight = torch.where(late_game(features), LATE_GAME_WEIGHT, 1.0)
                     loss = (weight * (kl + EMBEDDING_LOSS_WEIGHT * embedding_error)).sum() / weight.sum()
-                    if not torch.isfinite(loss):
+                    if optimizer is None and not torch.isfinite(loss):
                         raise RuntimeError('Non-finite training loss')
                     if optimizer is not None:
                         optimizer.zero_grad(set_to_none=True)
@@ -91,13 +94,13 @@ def run_episodes(policy, paths, deadline, optimizer=None):
                         optimizer.step()
                     n = features.shape[1]
                     frames += n
-                    total += kl.sum().item()
-                    embedding_total += embedding_error.sum().item()
-                    correct += (student.argmax(-1) == teacher.argmax(-1)).sum().item()
+                    total += kl.detach().sum()
+                    embedding_total += embedding_error.detach().sum()
+                    correct += (student.argmax(-1) == teacher.argmax(-1)).sum()
     finally:
         handle.remove()
-    return {'kl': total / frames, 'embedding_mse': embedding_total / frames,
-            'agreement': correct / frames, 'frames': frames}
+    return {'kl': float(total) / frames, 'embedding_mse': float(embedding_total) / frames,
+            'agreement': float(correct) / frames, 'frames': frames}
 
 
 def atomic_save(data, path):
@@ -109,24 +112,36 @@ def atomic_save(data, path):
 
 def main():
     started = time.monotonic()
-    ARTIFACTS.mkdir(exist_ok=True)
+    ARTIFACTS.mkdir(parents=True, exist_ok=True)
     REPLAY.mkdir(exist_ok=True)
     VALIDATION.mkdir(exist_ok=True)
     torch.set_num_threads(2)
     torch.manual_seed(42)
     rng = np.random.default_rng(42)
     teacher_hash = hashlib.sha256(pipeline.WEIGHTS.read_bytes()).hexdigest()
-    for dataset in (SEED_DATA, LEGACY_STUDENT):
+    for dataset in (() if FRESH_GPU else (SEED_DATA, LEGACY_STUDENT)):
         if ((dataset / 'teacher.sha256').read_text() != teacher_hash
                 or (dataset / 'schema.txt').read_text() != pipeline.POLICY_SCHEMA):
             raise ValueError(f'Incompatible cached dataset: {dataset}')
-    policy = model.new_policy()
+    device = torch.device('cuda' if FRESH_GPU else 'cpu')
+    if FRESH_GPU:
+        print(f'Training on {torch.cuda.get_device_name(device)}', flush=True)
+        torch.set_float32_matmul_precision('high')
+    policy = model.new_policy().to(device)
+    initial_checkpoint = os.environ.get('DISTILL_INITIAL_CHECKPOINT')
+    if initial_checkpoint and not (ARTIFACTS / 'last.pt').exists():
+        initial = torch.load(initial_checkpoint, map_location='cpu', weights_only=True)
+        if (initial['teacher'] != teacher_hash or initial['architecture'] != model.ARCHITECTURE
+                or initial['schema'] != pipeline.SCHEMA):
+            raise ValueError('Incompatible starting checkpoint')
+        policy.load_state_dict(initial['policy'])
+        print(f"Initialized student from {initial_checkpoint}, round {initial['round']}", flush=True)
     optimizer = torch.optim.AdamW([
         {'params': policy.net.img_process.parameters(), 'lr': ENCODER_LEARNING_RATE},
         {'params': [p for n, p in policy.net.named_parameters() if not n.startswith('img_process.')]
                    + list(policy.pi_head.parameters()), 'lr': CORE_LEARNING_RATE},
-    ], weight_decay=1e-4)
-    teacher = pipeline.load_tiny(pipeline.WEIGHTS)
+    ], weight_decay=1e-4, fused=FRESH_GPU)
+    teacher = pipeline.load_tiny(pipeline.WEIGHTS).to(device)
     teacher_collector = pipeline.Collector(teacher)
     student_collector = pipeline.Collector(teacher, policy)
     env = craftax_env.make_craftax_env_from_name('Craftax-Classic-Symbolic-v1', False)
@@ -154,7 +169,7 @@ def main():
         best_kl = float('inf')
         history = []
         last_validation = -VALIDATION_INTERVAL_SECONDS
-    deadline = started + max(0, TIME_LIMIT - completed_seconds)
+    deadline = started + (TIME_LIMIT if FRESH_GPU else max(0, TIME_LIMIT - completed_seconds))
 
     def elapsed():
         return completed_seconds + time.monotonic() - started
@@ -185,27 +200,53 @@ def main():
                 'best_reward': best_reward, 'best_kl': best_kl, 'history': history,
                 'last_validation': last_validation}
 
-    for seed in TEACHER_VALIDATION_SEEDS:
-        if not collect(teacher_collector, VALIDATION / f'episode_{seed}.bin', seed, VALIDATION_STEPS):
-            return
+    def collect_group(collector, paths, seeds, steps):
+        if not FRESH_GPU:
+            return all(collect(collector, p, s, steps) for p, s in zip(paths, seeds))
+        pending = [(p, s) for p, s in zip(paths, seeds) if not p.exists()]
+        if not pending:
+            return True
+        started_rollout = time.monotonic()
+        torch.manual_seed(pending[0][1])
+        episodes = collector.gpu_episodes(
+            [seed for _, seed in pending], steps, lambda: time.monotonic() >= deadline
+        )
+        if episodes is None:
+            return False
+        for (path, _), episode in zip(pending, episodes):
+            with tempfile.TemporaryDirectory(dir=path.parent) as temp:
+                staged = pathlib.Path(temp) / path.name
+                episode.tofile(staged)
+                staged.replace(path)
+        frames = sum(map(len, episodes))
+        seconds = time.monotonic() - started_rollout
+        print(f'Collected {len(episodes)} episodes, {frames} frames in {seconds:.1f}s '
+              f'({frames / seconds:.1f} frames/s)', flush=True)
+        return True
+
+    if not collect_group(teacher_collector, [VALIDATION / f'episode_{s}.bin' for s in TEACHER_VALIDATION_SEEDS],
+                         TEACHER_VALIDATION_SEEDS, VALIDATION_STEPS):
+        return
     validation_paths = sorted(VALIDATION.glob('episode_*.bin'))
     teacher_seed_paths = sorted(SEED_DATA.glob('episode_*.bin'))
     student_seed_paths = sorted(LEGACY_STUDENT.glob('episode_*.bin')) + sorted(LEGACY_REPLAY.glob('*.bin'))
-    if not teacher_seed_paths or not student_seed_paths:
+    if FRESH_GPU:
+        teacher_seed_paths, student_seed_paths = [], []
+    if not FRESH_GPU and (not teacher_seed_paths or not student_seed_paths):
         raise RuntimeError('Seed datasets are missing')
     print(f'Starting at round {round_number}; {elapsed():.1f}s of {TIME_LIMIT}s elapsed', flush=True)
 
+    checks = []
     while time.monotonic() < deadline:
         round_number += 1
         completed_round = True
         for kind, count, collector in [('teacher', TEACHER_EPISODES, teacher_collector),
                                        ('student', STUDENT_EPISODES, student_collector)]:
-            for index in range(count):
-                seed = 100000 + round_number * 100 + index + (0 if kind == 'teacher' else 20)
-                if not collect(collector, REPLAY / f'{kind}_{seed}.bin', seed, ROLLOUT_STEPS):
-                    completed_round = False
-                    break
-            if not completed_round:
+            base = 100000 + round_number * 100 + (0 if kind == 'teacher' else 20)
+            seeds = range(base, base + count)
+            paths = [REPLAY / f'{kind}_{seed}.bin' for seed in seeds]
+            if not collect_group(collector, paths, seeds, ROLLOUT_STEPS):
+                completed_round = False
                 break
         if not completed_round:
             round_number -= 1
@@ -219,6 +260,7 @@ def main():
         rng.shuffle(selected)
         train_metrics = run_episodes(policy, selected, deadline, optimizer)
         if train_metrics is None:
+            round_number -= 1
             print('Time limit during training pass', flush=True)
             break
         record = {'round': round_number, 'elapsed_seconds': elapsed(), 'training': train_metrics,
@@ -226,28 +268,47 @@ def main():
         if elapsed() - last_validation >= VALIDATION_INTERVAL_SECONDS:
             validation_metrics = run_episodes(policy, validation_paths, deadline)
             if validation_metrics is None:
+                round_number -= 1
                 break
             rewards = []
+            teacher_rewards = []
             for seed in GAMEPLAY_VALIDATION_SEEDS:
                 if time.monotonic() >= deadline:
                     break
+                teacher_row = benchmark.episode(env, teacher, lambda _symbolic, state: pipeline.render_state(state),
+                                                seed, 2048)
                 row = benchmark.episode(env, policy, lambda symbolic, state: np.array(pipeline.encode_state(symbolic, state)),
                                         seed, 2048)
                 rewards.append(row['reward'])
+                teacher_rewards.append(teacher_row['reward'])
             if len(rewards) == len(GAMEPLAY_VALIDATION_SEEDS):
                 mean_reward = float(np.mean(rewards))
+                mean_teacher_reward = float(np.mean(teacher_rewards))
                 record['validation'] = validation_metrics
                 record['gameplay_reward'] = mean_reward
                 record['gameplay_rewards'] = rewards
+                record['teacher_gameplay_reward'] = mean_teacher_reward
+                record['teacher_gameplay_rewards'] = teacher_rewards
                 last_validation = elapsed()
                 if mean_reward > best_reward or (mean_reward == best_reward and validation_metrics['kl'] < best_kl):
                     best_reward, best_kl = mean_reward, validation_metrics['kl']
-                    atomic_save(checkpoint(), ARTIFACTS / 'best.pt')
+                    record['best'] = True
         history.append(record)
         atomic_save(checkpoint(), last_path)
-        (ARTIFACTS / 'history.json').write_text(json.dumps(history, indent=2) + '\n')
+        if record.get('best'):
+            atomic_save(checkpoint(), ARTIFACTS / 'best.pt')
+        pending = ARTIFACTS / '.history.json.tmp'
+        pending.write_text(json.dumps(history, indent=2) + '\n')
+        pending.replace(ARTIFACTS / 'history.json')
         print(json.dumps(record), flush=True)
-    atomic_save(checkpoint(), last_path)
+        if FRESH_GPU and 'validation' in record:
+            checks.append((record['validation']['kl'], record['gameplay_reward']))
+            recent = checks[-5:]
+            if len(recent) == 5:
+                kl, rewards = zip(*recent)
+                if max(kl) - min(kl) <= 0.02 and max(rewards) - min(rewards) <= 0.5:
+                    print('Early stop: held-out KL and reward stable across five validations', flush=True)
+                    break
     print(f'Stopped at {elapsed():.1f}s, round {round_number}; best gameplay reward {best_reward:.3f}', flush=True)
 
 

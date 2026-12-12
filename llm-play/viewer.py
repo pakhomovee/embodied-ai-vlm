@@ -27,7 +27,7 @@ class Game:
         self.env = make_craftax_env_from_name("Craftax-Classic-Symbolic-v1", auto_reset=False)
         self.params = self.env.default_params
         self.render = jax.jit(lambda state: render_craftax_pixels(state, 16))
-        self.prompt = (play.ROOT / "prompt.md").read_text()
+        self.prompt = (play.PROMPTS / "system.txt").read_text()
         self.busy = False
         self.reset()
 
@@ -36,6 +36,7 @@ class Game:
         _, self.state = self.env.reset(reset_key, self.params)
         self.history = deque(maxlen=play.HISTORY_TURNS)
         self.plan = None
+        self.feedback = "No previous action."
         self.steps, self.reward = 0, 0.0
         self.done, self.playing, self.error = False, False, None
         (play.ROOT / "runs").mkdir(exist_ok=True)
@@ -47,7 +48,7 @@ class Game:
         buf = io.BytesIO()
         Image.fromarray(pixels).save(buf, format="PNG")
         self.frame = base64.b64encode(buf.getvalue()).decode("ascii")
-        self.current_view = play.observation(self.state)
+        self.current_view = play.observation(self.state) + "\nLAST ACTION FEEDBACK: " + self.feedback
 
     def snapshot(self):
         with self.lock:
@@ -75,7 +76,8 @@ class Game:
             with self.lock:
                 view, history, plan = self.current_view, list(self.history), self.plan
                 planning = play.is_planning_turn(self.steps)
-            action, answer, new_plan, prompt_tokens = play.choose_action(self.prompt, plan, history, view, planning)
+            requests = []
+            action, answer, new_plan, prompt_tokens = play.choose_action(self.prompt, plan, history, view, planning, requests)
             with self.lock:
                 self.key, step_key = jax.random.split(self.key)
                 _, next_state, reward, done, _ = self.env.step(step_key, self.state, action.value, self.params)
@@ -85,11 +87,12 @@ class Game:
                 self.steps += 1
                 self.reward += float(reward)
                 self.done = bool(done) or self.steps >= play.MAX_STEPS
+                self.feedback = play.action_feedback(self.state, next_state, action)
                 self.state = next_state
                 self.update_frame()
-                record = {"step": self.steps, "observation": view, "response": answer,
-                          "action": action.name, "reward": float(reward), "done": bool(done),
-                          "prompt_tokens": prompt_tokens, "plan": new_plan,
+                record = {"step": self.steps, "observation": view.split("\nLAST ACTION FEEDBACK: ", 1)[0], "previous_feedback": view.split("\nLAST ACTION FEEDBACK: ", 1)[-1], "response": answer,
+                          "feedback": self.feedback, "action": action.name, "reward": float(reward), "done": bool(done),
+                          "prompt_tokens": prompt_tokens, "plan": new_plan, "requests": requests,
                           "capped": self.steps >= play.MAX_STEPS and not bool(done)}
                 with self.log.open("a") as log:
                     log.write(json.dumps(record) + "\n")

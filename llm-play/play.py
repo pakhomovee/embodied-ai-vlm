@@ -18,9 +18,12 @@ MODEL = "qwen3:8b"
 OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
 SEED = 10000
 MAX_STEPS = 2048
-HISTORY_TURNS = 3
+HISTORY_TURNS = 10
 PLAN_EVERY = 10
-PLAN_REQUEST = "\n\nPLANNING TURN: begin your reply with the PLAN: line."
+PROMPTS = ROOT / "prompts"
+PLAN_REQUEST = "\n\n" + (PROMPTS / "plan.txt").read_text().strip()
+ACTION_REQUEST = "\n\n" + (PROMPTS / "action.txt").read_text().strip()
+CURRENT_PLAN = (PROMPTS / "current-plan.txt").read_text().strip()
 CONTEXT = 8192
 LOG = ROOT / "runs" / f"seed-{SEED}.jsonl"
 
@@ -65,46 +68,94 @@ def observation(state):
     return ("GRID (you = " + DIRECTION_SYMBOL[direction] + ", facing " + Action(direction).name.lower() + ")\n" + "\n".join(" ".join(line) for line in grid) + "\n\nNEAR: " + (" | ".join(v[1] for v in sorted(nearest.values())) or "none") + f"\nFACING: {facing}\nSTATS: {stats} | INV: {inv}")
 
 
+def action_feedback(before, after, action):
+    """Describe observable effects without claiming uncertain interactions failed."""
+    if bool(before.is_sleeping):
+        return f"{action.name}: you were asleep, so your action was ignored."
+    if action in (Action.LEFT, Action.RIGHT, Action.UP, Action.DOWN):
+        if np.array_equal(before.player_position, after.player_position):
+            return f"{action.name}: did not move; the destination was blocked (you may have turned)."
+        return f"{action.name}: moved to a new cell."
+    if action == Action.NOOP:
+        return "NOOP: waited."
+    changes = []
+    for field in dataclasses.fields(before.inventory):
+        old, new = int(getattr(before.inventory, field.name)), int(getattr(after.inventory, field.name))
+        if old != new:
+            changes.append(f"{field.name} {old} -> {new}")
+    target = np.asarray(before.player_position) + np.asarray(DIRECTIONS[int(before.player_direction)])
+    y, x = map(int, target)
+    if 0 <= y < before.map.shape[0] and 0 <= x < before.map.shape[1]:
+        old, new = int(before.map[y, x]), int(after.map[y, x])
+        if old != new:
+            changes.append(f"faced block {BlockType(old).name.lower()} -> {BlockType(new).name.lower()}")
+    for name in ("cows", "zombies", "skeletons"):
+        old_mobs, new_mobs = getattr(before, name), getattr(after, name)
+        for i, (position, active) in enumerate(zip(np.asarray(old_mobs.position), np.asarray(old_mobs.mask))):
+            if active and np.array_equal(position, target) and int(new_mobs.health[i]) < int(old_mobs.health[i]):
+                changes.append(f"hit {name[:-1]}")
+    if action == Action.SLEEP and bool(after.is_sleeping):
+        changes.append("started sleeping")
+    if action == Action.DO:
+        for stat in ("food", "drink"):
+            old, new = int(getattr(before, "player_" + stat)), int(getattr(after, "player_" + stat))
+            if new > old:
+                changes.append(f"{stat} {old} -> {new}")
+    return f"{action.name}: " + ("; ".join(changes) + "." if changes else "no visible effect; check the target and requirements (some actions can be random or already at the cap).")
+
+
 def is_planning_turn(step):
     return step % PLAN_EVERY == 0
 
 
 def build_messages(prompt, plan, history, view, planning):
-    # The system prompt is identical every turn, so Ollama can reuse its cached KV prefix.
-    messages = [{"role": "system", "content": prompt}]
-    if plan:
-        messages.append({"role": "system", "content": "Your current long-term plan: " + plan})
-    for past_view, past_answer in history:
-        messages.append({"role": "user", "content": past_view})
-        messages.append({"role": "assistant", "content": past_answer})
-    messages.append({"role": "user", "content": view + (PLAN_REQUEST if planning else "")})
-    return messages
+    # Keep one system message; the user message groups history and current state.
+    previous = []
+    for number, (past_view, past_answer) in enumerate(history, 1):
+        previous.append(f"### Previous turn {number}: game state before action\n{past_view}\n\n### Previous turn {number}: decision and action\n{past_answer}")
+    history_text = "\n\n".join(previous) if previous else "No previous actions."
+    plan_text = CURRENT_PLAN.replace("{plan}", plan) if plan else "No current plan yet."
+    task = (PLAN_REQUEST if planning else ACTION_REQUEST).strip()
+    content = (f"## LAST 10 ACTIONS AND GAME STATES (oldest first)\n{history_text}"
+               f"\n\n## CURRENT PLAN\n{plan_text}"
+               f"\n\n## CURRENT GAME STATE (before your next action)\n{view}"
+               f"\n\n## YOUR TASK\n{task}")
+    return [{"role": "system", "content": "# SYSTEM\n" + prompt},
+            {"role": "user", "content": content}]
 
 
-def choose_action(prompt, plan, history, view, planning):
-    messages = build_messages(prompt, plan, history, view, planning)
+def model_reply(messages, requests, kind):
     payload = {"model": MODEL, "stream": False, "think": False, "messages": messages, "options": {"temperature": 0, "num_ctx": CONTEXT, "num_predict": 128}}
+    entry = {"kind": kind, "payload": payload}
+    requests.append(entry)
     request = Request(OLLAMA_URL, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
     try:
         with urlopen(request, timeout=300) as response:
             reply = json.load(response)
     except (URLError, TimeoutError) as exc:
         raise RuntimeError(f"Ollama request failed: {exc}. Start Ollama and pull {MODEL}.") from exc
-    answer = reply["message"]["content"]
-    matches = re.findall(r"(?im)^\s*ACTION:\s*([A-Z_]+)\s*$", answer)
-    if len(matches) != 1 or matches[0] not in Action.__members__:
-        raise ValueError(f"Invalid model response, stopping episode: {answer!r}")
+    entry["response"] = reply["message"]["content"]
+    return entry["response"], reply.get("prompt_eval_count")
+
+
+def choose_action(prompt, plan, history, view, planning, requests):
     new_plan = None
     if planning:
-        plans = re.findall(r"(?im)^\s*PLAN:\s*(.+?)\s*$", answer)
-        if len(plans) != 1:
-            raise ValueError(f"Missing PLAN on planning turn, stopping episode: {answer!r}")
-        new_plan = plans[0]
-    return Action[matches[0]], answer, new_plan, reply.get("prompt_eval_count")
+        plan_reply, _ = model_reply(build_messages(prompt, plan, history, view, True), requests, "plan")
+        match = re.fullmatch(r"\s*([^\n]+)\n\s*PLAN:[ \t]*(\S[^\n]*)\s*", plan_reply, re.IGNORECASE)
+        if not match:
+            raise ValueError(f"Invalid plan response, stopping episode: {plan_reply!r}")
+        new_plan = match.group(2).strip()
+        plan = new_plan
+    answer, prompt_tokens = model_reply(build_messages(prompt, plan, history, view, False), requests, "action")
+    match = re.fullmatch(r"\s*([^\n.!?]+[.!?])\s*\n\s*ACTION:[ \t]*([A-Z_]+)\s*", answer, re.IGNORECASE)
+    if not match or match.group(2).upper() not in Action.__members__ or re.search(r"(?i)\bPLAN:", answer):
+        raise ValueError(f"Invalid action response, stopping episode: {answer!r}")
+    return Action[match.group(2).upper()], answer, new_plan, prompt_tokens
 
 
 def main():
-    prompt = (ROOT / "prompt.md").read_text()
+    prompt = (PROMPTS / "system.txt").read_text()
     env = make_craftax_env_from_name("Craftax-Classic-Symbolic-v1", auto_reset=False)
     params = env.default_params
     key = jax.random.PRNGKey(SEED)
@@ -113,22 +164,32 @@ def main():
     step = env.step
     history = deque(maxlen=HISTORY_TURNS)
     plan = None
+    feedback = "No previous action."
     LOG.parent.mkdir(parents=True, exist_ok=True)
     start = time.monotonic()
     with LOG.open("w") as log:
         for index in range(MAX_STEPS):
-            view = observation(state)
+            raw_view = observation(state)
+            view = raw_view + "\nLAST ACTION FEEDBACK: " + feedback
             planning = is_planning_turn(index)
-            action, answer, new_plan, prompt_tokens = choose_action(prompt, plan, history, view, planning)
+            requests = []
+            try:
+                action, answer, new_plan, prompt_tokens = choose_action(prompt, plan, history, view, planning, requests)
+            except Exception as exc:
+                log.write(json.dumps({"error": str(exc), "step": index, "observation": raw_view, "previous_feedback": feedback, "requests": requests}) + "\n")
+                log.flush()
+                raise
             if new_plan is not None:
                 plan = new_plan
             history.append((view, answer))
             key, step_key = jax.random.split(key)
             _, next_state, reward, done, _ = step(step_key, state, action.value, params)
-            record = {"step": index, "observation": view, "response": answer, "action": action.name, "reward": float(reward), "done": bool(done), "prompt_tokens": prompt_tokens, "plan": new_plan}
+            result = action_feedback(state, next_state, action)
+            record = {"step": index, "observation": raw_view, "previous_feedback": feedback, "feedback": result, "response": answer, "action": action.name, "reward": float(reward), "done": bool(done), "prompt_tokens": prompt_tokens, "plan": new_plan, "requests": requests}
             log.write(json.dumps(record) + "\n")
             log.flush()
             state = next_state
+            feedback = result
             print(f"{index + 1}: {action.name} (health {int(state.player_health)}, prompt tokens {prompt_tokens})", flush=True)
             if done:
                 break

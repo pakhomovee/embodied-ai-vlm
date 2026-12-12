@@ -2,6 +2,8 @@
 
 Uses the pretrained PPO-RNN checkpoint in the sibling `craftax-ReMDM-planner` experiment for base episodes and stochastic, action-biased branches. Each retained state has at least two different first-event goals. Configure rollout lengths, checkpoint and balancing in `Config` in `generate.py`.
 
+Branches from the same state share environment random keys at each step; policy sampling remains independent. Identical action prefixes therefore produce identical states. Datasets generated before this change need to be regenerated to have this property.
+
 ```sh
 uv sync
 uv run python generate.py --seed 0 --num_base_episodes 10 --out data/
