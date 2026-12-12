@@ -148,3 +148,7 @@ All policies used the same 12 unseen seeds and a 2,048-step cap. Earlier adapter
 | Episodes with a wood pickaxe crafted | 0/12 | 3/12 | 8/12 | 4/12 | 12/12 |
 
 [Evaluated checkpoint](artifacts/adapter-game-by-game-final.pt) · [Training history](artifacts/game-by-game-final-history.json) · [Per-seed results](artifacts/game-by-game-final-benchmark.json) · [Resumable state](artifacts/game-by-game-resume.pt)
+
+## Next experiment
+
+The [hybrid CNN and DAgger experiment](../craftervpt-hybrid-dagger/README.md) fine-tunes the Transformer and action head, uses pooled replay across eight student-driven rounds, and evaluates the observation encoding. Its best checkpoint averaged 4.38 reward and crafted a wood pickaxe on 7/12 benchmark seeds.

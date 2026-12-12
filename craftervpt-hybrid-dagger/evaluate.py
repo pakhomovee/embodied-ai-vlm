@@ -8,8 +8,8 @@ import numpy as np
 import torch
 from craftax.craftax_env import make_craftax_env_from_name
 from crafterdojo.env.craftax import _render_state
-from benchmark import episode, summarize
 from hybrid import WEIGHTS, encode_state, load_policy, load_tiny
+from benchmark import episode, summarize
 
 CHECKPOINT = Path('artifacts/best.pt')
 OUTPUT = Path('artifacts/benchmark.json')

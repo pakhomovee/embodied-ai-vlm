@@ -1,6 +1,7 @@
 """Spatial and scalar encoder for the Craftax Classic symbolic observation."""
 
 import sys
+from hashlib import sha256
 from pathlib import Path
 
 import torch
@@ -41,7 +42,8 @@ def new_policy():
 
 def load_policy(path):
     saved = torch.load(path, map_location='cpu', weights_only=True)
-    if saved['schema'] != SCHEMA or saved['architecture'] != 'hybrid-cnn-v1':
+    if (saved['schema'] != SCHEMA or saved['architecture'] != 'hybrid-cnn-v1'
+            or saved['teacher'] != sha256(WEIGHTS.read_bytes()).hexdigest()):
         raise ValueError('Incompatible hybrid checkpoint')
     policy = new_policy()
     policy.load_state_dict(saved['policy'], strict=True)
