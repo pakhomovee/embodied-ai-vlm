@@ -1,2 +1,33 @@
 hpc-cluster-docs/*
 **/artifacts/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Virtual environments and uv
+.venv/
+venv/
+env/
+.uv-cache/
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local secrets and config
+.env
+.env.*
+!.env.example

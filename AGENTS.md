@@ -7,3 +7,4 @@ This branch contains some experiments for training an agent for the Craftax-Clas
 - each folder should contain a README.md with a very brief description of the experiment and results
 - for cloned repos, include an INSTALLATION.md which provides findings during the installation, to enable fast setup next time 
 - for scripts that are meant for human use, dont accept cli arguments. hardcode parameters in the script
+- for jobs ran on hpc refer to hpc-cluster-docs/HPC.md

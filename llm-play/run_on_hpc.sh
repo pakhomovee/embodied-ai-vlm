@@ -11,9 +11,12 @@
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 
-export OLLAMA_SIF=/work/ullmann4/ollama/ollama.sif
+# Ollama 0.11.11 ships CUDA 12 builds that work with the cluster's NVIDIA driver 535.
+export OLLAMA_SIF=/work/ullmann4/ollama/ollama-0.11.11.sif
 export OLLAMA_MODELS=/work/ullmann4/ollama/models
 export OLLAMA_HOST=127.0.0.1:11434
+# Requests to the local server must not go through the cluster HTTP proxy.
+export no_proxy=127.0.0.1,localhost NO_PROXY=127.0.0.1,localhost
 
 apptainer exec --nv "$OLLAMA_SIF" ollama serve > "runs/ollama-$SLURM_JOB_ID.log" 2>&1 &
 OLLAMA_PID=$!
