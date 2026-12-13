@@ -1,6 +1,6 @@
 # Goal-conditioned PPO-RNN v3
 
-This document describes the planned training method. It has not yet been implemented.
+The training entry point is `train.py`.
 
 ## FiLM on the actor head
 
@@ -55,4 +55,4 @@ Use the rolling success rate over the most recent 100 training attempts per outc
 - **Optimizer** — Run 100 AdamW updates per round with learning rate 0.001 and weight decay 0.0001.
 - **Evaluation:** Every three rounds, compare conditioned and neutral policies on 200 matched held-out trials for up to 30 steps. Success requires the requested outcome to be the first detected event, without simultaneous events. Save the checkpoint with the best conditioned success rate.
 
-The number of conditioned rollouts per outcome and the batch construction remain to be defined.
+Run four conditioned rollouts per eligible branch and outcome. Each update samples 64 successful trajectories uniformly with replacement from the current round, masks steps beyond each trajectory’s first outcome, and applies the speed-weighted reduction above.
