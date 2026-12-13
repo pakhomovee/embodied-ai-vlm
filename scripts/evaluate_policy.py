@@ -34,6 +34,8 @@ def main():
     parser.add_argument("--output")
     parser.add_argument("--manifest", help="Exclude demo seeds, if dataset.json is stored elsewhere")
     parser.add_argument("--execute", type=int)
+    parser.add_argument("--decision-frames", action="store_true",
+                        help="Render only on decisions when execution length equals history stride")
     parser.add_argument("--temporal-ensemble", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--ensemble-coefficient", type=float)
     parser.add_argument("--seeds", nargs="+", type=int, help="Explicit disjoint evaluation seeds")
@@ -88,7 +90,8 @@ def main():
     if not set(args.record_seed).issubset(seeds):
         parser.error("Record seeds must be part of the evaluation set")
     report = evaluate(policy, seeds, args.env_override, args.record_dir, args.record_seed, video_dir=args.video_dir,
-                      prefixes=prefixes, handoff=args.handoff)
+                      prefixes=prefixes, handoff=args.handoff, decision_frames=args.decision_frames)
+    report["decision_frames"] = args.decision_frames
     report["runtime"] = runtime_info(device)
     report["checkpoint_sha256"] = hashlib.sha256(Path(args.checkpoint).read_bytes()).hexdigest()
     report["config_sha256"] = digest([report["environment"], policy.execution, seeds, args.handoff])

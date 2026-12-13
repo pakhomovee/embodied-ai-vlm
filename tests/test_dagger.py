@@ -79,6 +79,15 @@ class DaggerTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "replay diverged"):
             label_episode(7, commands, steps, states, 6, self.targets, overrides)
 
+    def test_decision_rendering_matches_full_rollouts(self):
+        from so101.evaluation.rollouts import evaluate
+
+        kwargs = dict(policy=self.policy, seeds=[1, 2], env_overrides=["max_steps=12"])
+        full = evaluate(**kwargs)
+        fast = evaluate(**kwargs, decision_frames=True)
+        self.assertEqual(fast["episodes"], full["episodes"])
+        self.assertEqual(self.policy.history.stride, 5)
+
     def test_resume_already_clear_hand(self):
         from so101.evaluation.rollouts import make_env
         from so101.expert.lift import LiftExpert
