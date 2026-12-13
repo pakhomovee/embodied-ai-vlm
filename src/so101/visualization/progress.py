@@ -14,6 +14,10 @@ from tempfile import NamedTemporaryFile
 ASSETS = Path(__file__).with_name("assets")
 VALIDATION = re.compile(r"validation-(\d+)\.json")
 METRICS = ("train_nll", "validation_nll", "train_l1", "validation_l1", "copy_l1",
+           "clip_rate", "grip_gap_pp", "grip_losses", "stalled", "jitter", "train_kl",
+           "train_latent_variance", "train_reconstruction", "validation_reconstruction",
+           "grip_approach", "grip_closure", "grip_lift", "grip_carry", "grip_release", "grip_hold",
+           "arm_approach", "arm_closure", "arm_lift", "arm_carry", "arm_release", "arm_hold",
            "reward", "loss", "kl", "collection_steps_s", "transitions")
 EPISODE_METRICS = ("steps", "first_crossing_s", "bottom_height_m", "longest_hold_s",
                    "center_offset_m", "stable_s")
@@ -82,6 +86,9 @@ def report(path, warnings, task, environment=None):
     value = read_object(path, warnings)
     if not value:
         return None
+    if value.get("handoff"):
+        warnings.append(f"{path.parent.name}/{path.name} is an expert handoff diagnostic.")
+        return None
     if value.get("task", task) != task:
         warnings.append(f"{path.parent.name}/{path.name} belongs to another task.")
         return None
@@ -112,6 +119,8 @@ def report(path, warnings, task, environment=None):
     return {"successes": successes, "total": total, "rate": successes / total, "interval": interval,
             "height_rate": number(value.get("height_success_rate_by_300")),
             "pickup_rate": number(value.get("pickup_rate_by_300")),
+            "early_pickup": number(value.get("pickup_rate_by_225")),
+            "clip_rate": number(value.get("clip_rate")), "gap": number(value.get("grip_gap_pp")),
             "grasp_rate": number(value.get("grasp_rate")), "contact_rate": number(value.get("contact_rate")),
             "protocol": protocol_id(settings), "checkpoint": value.get("checkpoint"),
             "thresholds": {key: number(settings.get(key)) for key in
@@ -121,7 +130,7 @@ def report(path, warnings, task, environment=None):
 
 def best_validation(directory, warnings, stage, options, validations, metrics):
     """Prefer the trainer's saved decision. Reconstruct older runs using the same tie-break."""
-    chunk = stage == "bc" and options.get("architecture") == "chunk"
+    chunk = stage == "bc" and options.get("architecture") in ("chunk", "act")
     loss_key = "validation_l1" if chunk else "validation_nll"
     if stage == "bc":
         saved = read_object(directory / "best.json", warnings)
@@ -188,6 +197,9 @@ def load_run(directory, run_id, warnings):
         "best": best_validation(directory, warnings, stage, options, validations, latest),
         "metrics": [{"step": step, **latest[step]} for step in sorted(latest)],
         "validation": validations, "test": report(directory / "test.json", warnings, task),
+        "development": report(directory / "development.json", warnings, task),
+        "pickup_development": report(directory / "development-pickup.json", warnings, task),
+        "confirmation": report(directory / "confirmation.json", warnings, task),
     }
 
 

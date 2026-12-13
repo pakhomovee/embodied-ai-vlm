@@ -1,22 +1,36 @@
 # Train Lift and Stack on the GPU VM
 
-Use the [curated LeRobot v3 release](../data/README.md#curated-simulation-demonstrations) and the [chunk policy](../policy/README.md). Run each task independently. This experiment ends with BC evaluation. The PPO warm start requires the older single-step actor.
+Use one CUDA VM for all reported comparisons. Keep the existing checkout, v1/v2 runs and S3 release. [Design and experiment matrix](bc-study.md) · [Results and limitations](bc-results.md) · [Launcher](../../scripts/run_bc_study.py)
+
+## One command for reproducibility and A1/A2
+
+From the existing VM checkout on `main`, preferably inside tmux, run the [VM script](../../scripts/run_bc_vm.sh). It covers both tasks through development evaluation. The remaining sections explain individual stages and optional follow-ups.
+
+```bash
+git pull --ff-only origin main && bash scripts/run_bc_vm.sh
+```
+
+The script uses `.venv/bin/python` and expects `best.pt` and `dataset.json` in both `runs/lift-chunk-bc-v1-s42/` and `runs/stack-chunk-bc-v1-s42/`. To use different locations set `PYTHON_BIN` to the training interpreter, `BC_BASELINES` to the directory containing both original run folders, or `BC_DATA` to the pinned release root. Keep the original `development.json` files for historical comparisons. The script reuses a verified local release and fetches missing data using the existing S3 configuration. Set `AWS_PROFILE` if needed.
+
+1. Check CUDA, verify the release, run regression tests and overfit one demonstration per task.
+2. For each v2 baseline, run offline probes, record the 12 Lift or 13 Stack episodes and replay those inputs on CPU and CUDA. The CUDA pass also replays recorded physical commands. Compare execution 5, 3, 1 and ensembling on the 20 selection episodes.
+3. Train Lift A1, Lift A2, Stack A1 and Stack A2 with seed 42, five-action execution and up to 20 epochs. Evaluate both checkpoint roles on 100 development seeds each. Save paired comparisons and a dashboard. Confirmation and test stay reserved.
+
+The script stops on failed commands. Numerical and outcome differences are recorded in each baseline's `reproducibility.json` and printed without interrupting training. These comparisons use traces recorded on the VM. For a cross-machine comparison, replay the same recordings on the second host as described below.
+
+Use `bash scripts/run_bc_vm.sh --dry-run` to preview the study. Monitor `tail -f runs/bc-v3/vm.log`. After interruption run `bash scripts/run_bc_vm.sh` again at the same revision. Environment checks and tests repeat, finished study jobs are reused, and training resumes at the last committed epoch. Open `runs/bc-v3/dashboard.html` after completion. For a separate run set `STUDY` to a new directory.
 
 ## 1. Prepare the GPU server
 
-Use a checkout containing the current changes or the source bundle from this handoff. From the workstation, replace `user@gpu-server` with the VM login.
+From the existing GitHub checkout on the branch containing this change, fast-forward a clean tree and keep the working Python 3.12 CUDA environment. Run in one shell, including inside tmux. A fresh install can use `uv sync --locked --extra training --extra data` with a compatible driver. SAPIEN requires NVIDIA Vulkan support. Torchvision needs cached ImageNet ResNet-18 weights or access to download them.
 
 ```sh
-scp runs/so101-chunk-bc-v1.tar.gz user@gpu-server:~/
-```
-
-On the VM, start in the existing project directory with the working Python 3.12 CUDA environment. Extract the bundle in a fresh sibling directory so the previous checkout and runs stay intact.
-
-```sh
-export PYTHON_BIN="$PWD/.venv/bin/python"
-mkdir ../so101-chunk-bc-v1 && cd ../so101-chunk-bc-v1
-tar -xzf ~/so101-chunk-bc-v1.tar.gz
+git status --short
+git pull --ff-only
+git rev-parse HEAD
 export PYTHONPATH="$PWD/src"
+export PYTHON_BIN="$PWD/.venv/bin/python"
+export STUDY=runs/bc-v3
 nvidia-smi
 "$PYTHON_BIN" - <<'PY'
 import cv2, duckdb, sapien, torch, torchrl, torchvision, so101
@@ -27,10 +41,10 @@ x = torch.rand((64,64), device="cuda", requires_grad=True)
 torch.cuda.synchronize()
 print(torch.cuda.get_device_name())
 PY
-"$PYTHON_BIN" -m unittest -v tests.test_simulation tests.test_chunk_bc tests.test_lerobot_export
+"$PYTHON_BIN" -m unittest discover -s tests -v
 ```
 
-Check that the printed module path belongs to the new source tree. The shell variables must be present in the training shell, including inside tmux. The launcher accepts `BC_DATA` for a different local copy of the same pinned release. For a different release, use `train_bc.py --data` directly. If using a current checkout directly, skip extraction and set `PYTHON_BIN` and `PYTHONPATH` there. For a fresh server with a compatible driver, `uv sync --locked --extra training --extra data` provisions a new environment. Preserve the working CUDA build when reusing an existing server. SAPIEN also needs NVIDIA Vulkan graphics support for rollouts. Torchvision downloads the ResNet-18 ImageNet weights once unless already cached.
+Keep the commit and dependencies fixed throughout a study. The runtime manifest records Torch, Torchvision, SAPIEN, CUDA, driver, renderer, GPU identity and precision. Preserve `run.json`, `dataset.json` and job records alongside weights. Keep runs from other machines separate.
 
 ## 2. Stage and verify the simulation subset
 
@@ -63,58 +77,121 @@ Inspect `dataset.json` for `alignment=prepared`, `criterion`, `used_steps`, the 
 
 The 22 hold demonstrations contain a full three-second dwell. The remaining 18 end at the first qualifying 5 cm crossing. Ten of the 40 retained examples cross after action 300. Only 14 training demonstrations cover holding, so check the closed-loop hold rate and duration alongside height success. Add varied holds with active corrections if stable grasping remains rare.
 
+
 ## 3. Train Lift then Stack
 
+The examples use the pinned release at `dataset/lerobot-v3-bc-v1`. Pass `--data` to the launcher for a different root holding that release. A study without `--study` gets a UTC timestamp. Use a fixed study path and identical arguments to resume. `--dry-run` prints the exact jobs without opening a GPU or creating output.
+
+### Check the baseline
+
+Keep `runs/lift-chunk-bc-v1-s42/best.pt` and `runs/stack-chunk-bc-v1-s42/best.pt` with their original `dataset.json` files on the VM. For a different location use `--task lift --checkpoint PATH`, then repeat for Stack. The downloader supplies demonstrations only.
+
 ```sh
-bash scripts/run_chunk_bc.sh
+"$PYTHON_BIN" scripts/run_bc_study.py preflight --study "$STUDY"
+"$PYTHON_BIN" scripts/run_bc_study.py diagnose --study "$STUDY"
+"$PYTHON_BIN" scripts/run_bc_study.py replay --study "$STUDY"
+"$PYTHON_BIN" scripts/run_bc_study.py execution --study "$STUDY"
 ```
 
-Pass `lift` or `stack` to run a single task. The [launcher](../../scripts/run_chunk_bc.sh) checks the selected local files against the pinned checksum list before opening a run, checks CUDA, trains seed 42 for 20 epochs per task with batch size 32 and two workers, then evaluates the selected checkpoint on 100 development seeds. A new attempt requires a fresh run name. For example, use `RUN_TAG=chunk-bc-v1-small-s42 BC_BATCH_SIZE=16 BC_WORKERS=0 bash scripts/run_chunk_bc.sh stack` for lower memory use.
+Preflight requires a 70% loss reduction over 150 updates on 16 windows from one complete training demo per task. The study also runs this check before training and reuses a completed check. Diagnose writes offline probes and lossless policy traces for Lift 610005/610080 and Stack 610046/610055/610061 plus ten common development seeds. Allow several GB of storage. Execution compares queues of 5, 3 and 1 and temporal ensembling on the same 20 selection resets.
 
-Each epoch logs training and validation L1 and the previous-command copy baseline. Epochs 1, 5, 10, 15 and 20 run the same 20 closed-loop seeds from 600000 with a 390-action horizon. Select by full success, then pickup by 300, grasp, contact and finally lower validation L1. The launcher writes `best.pt`, `best.json`, `latest.pt`, `training.pt`, the resolved settings, split, metrics and validation reports to `runs/<task>-chunk-bc-v1-s42/`. The standalone `development.json` starts at 610000. The evaluator excludes demonstration seeds.
+Use the same trace files on each host. Copy the complete recording directories with their metadata when comparing hosts. Replay each trace on CPU and CUDA. The second pass below additionally executes the saved physical commands and compares rendered frames, joints, object trajectories and events. Repeat with `task=stack`. Inspect the first divergent tick and maximum errors before attributing differences to training.
 
-### Controlled comparisons
+```sh
+task=lift
+base="$STUDY/$task-$task-chunk-bc-v1-s42-best-base"
+ckpt="runs/$task-chunk-bc-v1-s42/best.pt"
+"$PYTHON_BIN" scripts/replay_bc_trace.py --checkpoint "$ckpt" --device cpu \
+  --output "$base/other-host-cpu.json" "$base"/traces/"$task"-*
+"$PYTHON_BIN" scripts/replay_bc_trace.py --checkpoint "$ckpt" --device cuda --physics \
+  --output "$base/other-host-cuda-physics.json" "$base"/traces/"$task"-*
+"$PYTHON_BIN" scripts/compare_bc.py "$base"/execution-{5,3,1,ensemble}.json
+```
 
-Start with both default runs. Compare the earlier single-command learner on the same curated data, then disable phase balancing on the chunk actor to measure the effect of sampling. The single-command learner uses a different loss and optimizer, so that comparison measures the combined training change. Use the same evaluation seeds and 390-action deadlines.
+### Compare action representations
+
+```sh
+"$PYTHON_BIN" scripts/run_bc_study.py actions --study "$STUDY" --dry-run
+"$PYTHON_BIN" scripts/run_bc_study.py actions --study "$STUDY"
+```
+
+This runs Lift A1, Lift A2, Stack A1 and Stack A2 sequentially. Both use full command history. A1 is absolute, A2 is relative. Seed 42, batch size 32, two workers, 20 epochs, split seed 42, horizon 30 and execution 5 are fixed. The trainer checks epochs 1, 5, 10, 15 and 20 on selection seeds, with the [epoch-15 stopping rule](bc-study.md#data-and-optimization).
+
+The launcher records commands, configuration hashes and status in `*.job.json`. A retry skips completed jobs, reruns interrupted evaluation jobs and restores `training.pt` for training. Resume uses completed epoch boundaries and restores the optimizer, training heads, random generators and checkpoint rankings. Changing the code, settings, runtime or dataset requires a new study or tag. Keep the same path for retries. Each run has `latest.pt`, `best_pickup.pt` and `best_task.pt`. `best.pt` follows task selection in this study. `training.pt` is private trainer state. Only deploy actor files.
 
 ```sh
 for task in lift stack; do
-  "$PYTHON_BIN" scripts/train_bc.py --task "$task" --device cuda --seed 42 \
-    --output "runs/$task-single-s42" bc.architecture=single \
-    bc.batch_size=32 bc.workers=2 bc.evaluation_interval=5 \
-    bc.evaluation_episodes=20 bc.evaluation_seed_start=600000 || break
-  "$PYTHON_BIN" scripts/evaluate_policy.py --device cuda --checkpoint "runs/$task-single-s42/best.pt" \
-    --episodes 100 --seed-start 610000 --output "runs/$task-single-s42/development.json" || break
+  for variant in A1 A2; do
+    run="$STUDY/$task-$variant-5-s42-base"
+    "$PYTHON_BIN" scripts/run_bc_study.py development --study "$STUDY" \
+      --task "$task" --checkpoint "$run/best_pickup.pt" || exit 1
+    "$PYTHON_BIN" scripts/run_bc_study.py development --study "$STUDY" \
+      --task "$task" --checkpoint "$run/best_task.pt" || exit 1
+  done
+  "$PYTHON_BIN" scripts/compare_bc.py "runs/$task-chunk-bc-v1-s42/development.json" \
+    "$STUDY/$task-A1-5-s42-base/development-pickup.json" "$STUDY/$task-A2-5-s42-base/development-pickup.json"
 done
 ```
 
-For Stack, measure sensitivity to generated tails with the following separate run. This also removes the three controller-assisted validation episodes, so compare on the shared closed-loop seeds.
+The pickup report is `development-pickup.json`. The task report is `development.json`. Compare matching roles and seeds. Historical A0 has a single selected actor. To control for the revised selection procedure, train a fresh A0 with `train --variants A0`. For an execution override on any checkpoint use e.g. `scripts/evaluate_policy.py --checkpoint PATH --device cuda --execute 3 --seed-start 600000 --episodes 20 --output PATH.json`. Substitute `--temporal-ensemble --ensemble-coefficient 0.01` to ensemble.
+
+### ACT and follow-ups
+
+Choose the validated mode per task. The example uses five-step execution. Substitute `1`, `3` or `ensemble` if supported by the baseline evidence. Repeat the development and execution comparisons on B0 and B1.
 
 ```sh
-"$PYTHON_BIN" scripts/train_bc.py --task stack --device cuda --seed 42 \
-  --output runs/stack-operator-s42 bc.include_corrections=false \
-  bc.batch_size=32 bc.workers=2 bc.evaluation_interval=5 \
-  bc.evaluation_episodes=20 bc.evaluation_seed_start=600000
-"$PYTHON_BIN" scripts/evaluate_policy.py --device cuda --checkpoint runs/stack-operator-s42/best.pt \
-  --episodes 100 --seed-start 610000 --output runs/stack-operator-s42/development.json
+"$PYTHON_BIN" scripts/run_bc_study.py act --study "$STUDY" --mode 5
+task=stack
+run="$STUDY/$task-B1-5-s42-base"
+for stage in execution development handoff; do
+  "$PYTHON_BIN" scripts/run_bc_study.py "$stage" --study "$STUDY" \
+    --task "$task" --checkpoint "$run/best_task.pt" || exit 1
+done
 ```
 
-For the unrestricted comparison, run `"$PYTHON_BIN" scripts/download_sim_demos.py --task stack_unrestricted` and supply `--task stack --data dataset/lerobot-v3-bc-v1/sim/stack_unrestricted` to `train_bc.py`. Keep evaluation at 390. Never concatenate the variants. If grasping fails, try `bc.pickup_only=true` as a separate Stack diagnostic. Compare `bc.phase_balance=false`, `chunk.previous_command=true` or `chunk.execute=1` one at a time. Repeat promising configurations with independent training seeds before freezing the choice.
+Run only the [diagnostic follow-ups](bc-study.md#experiment-order) supported by the observed failure. Available variants include A0–A3, hybrid, B0 and B1. Use `--change keyframe`, `noise`, `regularized`, `resolution`, `kl1` for B1 or `operator` for timed Stack. The operator comparison also removes assisted validation examples. Use the same development seeds. For matched auxiliary supervision run two jobs.
+
+```sh
+for change in zero-aux aux; do
+  "$PYTHON_BIN" scripts/run_bc_study.py train --study "$STUDY" --task stack \
+    --variants A2 --change "$change" || exit 1
+done
+```
 
 ## 4. Review the run
 
 ```sh
-"$PYTHON_BIN" scripts/plot_training.py runs/lift-chunk-bc-v1-s42 runs/stack-chunk-bc-v1-s42 --serve 8765
+"$PYTHON_BIN" scripts/plot_training.py "$STUDY"/{lift,stack}-{A1,A2}-5-s42-base --serve 8765
 ```
 
-Forward the dashboard with `ssh -N -L 8765:127.0.0.1:8765 user@gpu-server` and open [the local viewer](http://127.0.0.1:8765). Inspect `development.json` separately. Low L1 can reward copying. Prioritize task successes, contact, grasp and pickup by actions 225 and 300. Inspect height versus hold for Lift and supported release, offset and dwell for Stack. Save representative failures with `--record-seed` and `--video-dir`. [Dashboard](progress.md) · [Evaluation](../evaluation/README.md)
+Forward with `ssh -N -L 8765:127.0.0.1:8765 user@gpu-server`. Inspect the [dashboard](progress.md), `offline-*.json` and per-seed reports. Save [representative videos](../evaluation/README.md#record-a-third-person-checkpoint-video) from development. Handoff results stay separate. If required after A and B, use the [correction workflow](../data/README.md#targeted-interventions).
 
-After model and hyperparameter decisions, evaluate once on the reserved 100 seeds beginning at 700000. Set `run` to each frozen model directory in turn.
+### Repeat, confirm and freeze
+
+Repeat the two leading configurations per task. This example assumes A2 and B0 with five-step execution. Preserve each finalist's original mode, changes, tag and checkpoint role. Use identical development episodes for all repeats.
 
 ```sh
-run=runs/stack-chunk-bc-v1-s42
-"$PYTHON_BIN" scripts/evaluate_policy.py --device cuda --checkpoint "$run/best.pt" \
-  --episodes 100 --seed-start 700000 --output "$run/test.json"
+task=lift
+"$PYTHON_BIN" scripts/run_bc_study.py train --study "$STUDY" --task "$task" --variants A2 B0 --train-seeds 43 44
+for variant in A2 B0; do
+  for seed in 43 44; do
+    "$PYTHON_BIN" scripts/run_bc_study.py development --study "$STUDY" --task "$task" \
+      --checkpoint "$STUDY/$task-$variant-5-s$seed-base/best_task.pt" || exit 1
+  done
+  "$PYTHON_BIN" scripts/compare_bc.py --repeats "$STUDY/$task-$variant-5-s"{42,43,44}"-base/development.json"
+done
 ```
 
-Check `seed_exclusions.verified`, matching settings and seed IDs, and report counts with Wilson 95% intervals. Keep the source bundle alongside the runs if using an unpacked snapshot, where `run.json` can lack a Git revision.
+Choose the exact checkpoint using development evidence. Confirm it on 100 independent resets. Review the confirmation before freezing that actor and manifest. To change the training default execution mode, compare a run selected with the desired `--mode` before confirmation.
+
+```sh
+chosen="$STUDY/lift-A2-5-s42-base/best_task.pt"
+"$PYTHON_BIN" scripts/run_bc_study.py confirmation --study "$STUDY" --task lift --checkpoint "$chosen"
+```
+
+Only after deciding to freeze, run the following for the chosen task. The launcher checks the confirmation job, seed list and hashes, creates `frozen.json` exclusively and requires it for test. Repeating the same completed test job reuses the saved result. Do not select or tune with test results.
+
+```sh
+"$PYTHON_BIN" scripts/run_bc_study.py freeze --study "$STUDY" --task lift --checkpoint "$chosen"
+"$PYTHON_BIN" scripts/run_bc_study.py test --study "$STUDY" --task lift --checkpoint "$chosen"
+```

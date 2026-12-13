@@ -13,6 +13,13 @@ model:
   initial_scale: 0.15
 bc:
   architecture: chunk
+  split_seed: 42
+  sampling: phase
+  freeze_batchnorm: false
+  freeze_early_stages: false
+  strong_augmentation: false
+  early_stop: true
+  diagnostics: true
   phase_balance: true
   encoder_lr_ratio: 0.1
   evaluation_interval: 1
@@ -31,10 +38,28 @@ chunk:
   execute: 5
   history_stride: 5
   previous_command: false
+  command_conditioning: none
+  action_representation: absolute
+  temporal_ensemble: false
+  ensemble_coefficient: 0.01
+  intermediate_features: false
   hidden: 192
   heads: 6
   layers: 3
   dropout: 0.1
+act:
+  use_vae: true
+  latent_dim: 32
+  kl_weight: 10.0
+  encoder_layers: 3
+  decoder_layers: 3
+  posterior_layers: 3
+auxiliary:
+  enabled: false
+  front_weight: 0.1
+  wrist_weight: 0.1
+  grasp_weight: 0.05
+  alignment_weight: 0.1
 ppo:
   updates: 50
   environments: 2

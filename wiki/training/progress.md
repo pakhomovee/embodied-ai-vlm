@@ -27,9 +27,11 @@ Open `runs/training-progress.html` for the snapshot or the local viewer for five
 | `development.json` | Standalone report for model decisions. Inspect separately from the dashboard's final test panel. |
 | `test.json` | Optional standalone held-out report for the checkpoint comparison and per-seed inspection. Shows the checkpoint filename when available. Group comparisons by task. Check recorded evaluation environment and seed sets before showing a BC-to-PPO difference. |
 | `dataset.json` | Counts of training and validation demos by split, skipping rows with zero `used_steps`. |
-| `best.json` | BC epoch and metric selected for `best.pt`. For older runs the dashboard reconstructs the selection using full success or pickup by action 300, then lower validation negative log-likelihood. Chunk runs use full success, pickup by 300, grasp, contact and lower validation L1 in order. With simulator validation disabled, lower validation loss wins. Pickup runs show both rates. |
+| `best.json` | BC epoch and metric selected for `best.pt`. For older runs the dashboard reconstructs the selection using full success or pickup by action 300, then lower validation negative log-likelihood. Historical chunk runs used full success, pickup by 300, grasp, contact and lower validation L1 in order. V3 saves [independent task and pickup selections](../evaluation/README.md#bc-study-protocol). With simulator validation disabled, lower validation loss wins. Pickup runs show both rates. |
 
 Always show the validation sample count and expose confidence intervals. Keep BC epochs and PPO updates on their native axes. Use a separate comparison for held-out BC and PPO results. PPO rollout outcomes and shaped reward describe training behavior. The validation and test views use the binary task scorer.
+
+For v3, the acquisition panel shows contact, grasp and pickup by 225 and 300. Inspect clipping, jitter, stalls and command versus measured opening together. Phase errors use the first limited prediction on unaugmented validation probes, with separate arm and gripper plots. The ACT panel shows posterior KL and latent variance during training. Compare `development.json`, `development-pickup.json` and `confirmation.json` separately from final tests. Use `scripts/compare_bc.py` for paired differences and repeat statistics.
 
 ## Dashboard layout
 

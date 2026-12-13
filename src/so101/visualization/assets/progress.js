@@ -295,6 +295,8 @@ function inspect(run) {
   inspection.replaceChildren();
   const options = run.validation.map(record => ({id: String(record.step),
     label: "Validation " + axisName(run).toLowerCase() + " " + record.step, record}));
+  if (run.development) options.push({id: "development", label: "Development", record: run.development});
+  if (run.confirmation) options.push({id: "confirmation", label: "Confirmation", record: run.confirmation});
   if (run.test) options.push({id: "test", label: "Held-out test", record: run.test});
   const picker = byId("report");
   byId("report-picker").hidden = !options.length;
@@ -308,8 +310,8 @@ function inspect(run) {
   picker.replaceChildren(...options.map(option => new Option(option.label, option.id)));
   picker.value = chosen.id;
   const {record} = chosen;
-  byId("report-context").textContent = chosen.id === "test" ?
-    ["Held-out seeds", record.checkpoint].filter(Boolean).join(" · ") : "Checkpoint selection seeds";
+  byId("report-context").textContent = record.step ? "Checkpoint selection seeds" :
+    [chosen.label, record.checkpoint].filter(Boolean).join(" · ");
   inspection.append(element("p", "report-number", record.successes + " / " + record.total + " successful"),
     element("p", "report-interval", "95% Wilson interval  " + interval(record.interval)));
 
@@ -396,6 +398,24 @@ function diagnostics(run) {
     metricPanel(parent, run, "Future command error", "Lower is better. Copy repeats the last command across the validation chunk.",
       [series("train_l1", "Train", "teal"), series("validation_l1", "Validation", "violet"),
        series("copy_l1", "Copy", "orange", true)], {full: true});
+    metricPanel(parent, run, "Acquisition", "Fraction of validation episodes reaching each stage.",
+      [series("contact_rate", "Contact", "slate"), series("grasp_rate", "Grasp", "violet"),
+       series("early_pickup", "Pickup by 225", "orange"), series("pickup_rate", "Pickup by 300", "teal")],
+      {rows: run.validation});
+    metricPanel(parent, run, "Command stability", "Clipped control steps and episodes without arm motion.",
+      [series("clip_rate", "Clipping", "orange"), series("stalled", "Stalled", "red"),
+       series("jitter", "Jitter / slew", "teal")]);
+    metricPanel(parent, run, "Grip tracking", "Mean absolute gap between command and measured opening in percentage points.",
+      [series("grip_gap_pp", "Gap", "violet")]);
+    const phases = run.task === "lift" ? ["approach", "closure", "lift", "hold"] : ["approach", "closure", "lift", "carry", "release"];
+    const phaseSeries = prefix => phases.map((key, i) =>
+      series(prefix + key, key, ["slate", "teal", "violet", "orange", "red"][i]));
+    metricPanel(parent, run, "Gripper error by phase", "First issued command on held-out demonstrations, percentage points.",
+      phaseSeries("grip_"));
+    metricPanel(parent, run, "Arm error by phase", "First issued command averaged across five arm joints, degrees.",
+      phaseSeries("arm_"));
+    metricPanel(parent, run, "ACT posterior", "Monitor latent variance and KL divergence for collapse.",
+      [series("train_kl", "KL", "violet"), series("train_latent_variance", "Variance", "teal")]);
   } else if (run.stage === "bc") {
     metricPanel(parent, run, "Behavior cloning loss", "Lower means higher demonstrated-action likelihood.",
       [series("train_nll", "Train", "teal"), series("validation_nll", "Validation", "violet", true)], {full: true});
@@ -427,6 +447,17 @@ function compare(runs) {
   const context = byId("comparison-context");
   const section = byId("comparison");
   section.replaceChildren();
+  for (const stage of ["development", "pickup_development", "confirmation"]) {
+    const records = runs.filter(run => run[stage]);
+    if (!records.length) continue;
+    const name = stage === "pickup_development" ? "development (pickup checkpoint)" : stage;
+    section.append(table(["Run · " + name, "Contact", "Grasp", "Pickup ≤300", "Completion", "Clipping", "Grip gap (pp)"],
+      records.map(run => {
+        const r = run[stage];
+        return [run.name, pct(r.contact_rate), pct(r.grasp_rate), pct(r.pickup_rate), pct(r.rate),
+                pct(r.clip_rate), fmt(r.gap)];
+      })));
+  }
   const tested = runs.filter(run => run.test);
   context.textContent = "Final test reports for " + labels[task];
   if (!tested.length) {
@@ -494,9 +525,10 @@ function render() {
   const latest = run.validation[run.validation.length - 1];
   const best = run.best;
   const byPickup = best?.metric === "pickup_rate_by_300";
-  const byLoss = ["validation_nll", "validation_l1"].includes(best?.metric);
+  const lossNames = {validation_l1: "Validation L1", validation_nll: "Validation NLL", validation_issued_mae: "Issued command MAE"};
+  const byLoss = best?.metric in lossNames;
   const bestReport = run.validation.find(row => row.step === best?.step);
-  const bestInfo = byPickup ? "Pickup by step 300" : byLoss ? (best.metric === "validation_l1" ? "Validation L1" : "Validation NLL") :
+  const bestInfo = byPickup ? "Pickup by step 300" : byLoss ? lossNames[best.metric] :
     "95% CI " + interval(bestReport?.interval);
   const position = Math.max(run.metrics[run.metrics.length - 1]?.step ?? 0, latest?.step ?? 0);
   const count = run.metrics.reduce((sum, row) => sum + (row.transitions || 0), 0);
