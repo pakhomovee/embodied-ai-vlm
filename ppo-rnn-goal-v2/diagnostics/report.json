@@ -1,0 +1,235 @@
+{
+  "checkpoint_round": 2,
+  "goal_ids": {
+    "neutral": 0,
+    "collect_wood": 1,
+    "collect_sapling": 2,
+    "collect_stone": 3,
+    "collect_coal": 4,
+    "collect_iron": 5,
+    "collect_diamond": 6,
+    "collect_drink": 7,
+    "eat_cow": 8,
+    "eat_plant": 9,
+    "defeat_zombie": 10,
+    "defeat_skeleton": 11,
+    "place_table": 12,
+    "place_furnace": 13,
+    "place_plant": 14,
+    "place_stone": 15,
+    "make_wood_pickaxe": 16,
+    "make_wood_sword": 17,
+    "make_stone_pickaxe": 18,
+    "make_stone_sword": 19,
+    "make_iron_pickaxe": 20,
+    "make_iron_sword": 21,
+    "wake_up": 22
+  },
+  "train": {
+    "episodes_with_groups": 36,
+    "groups": 343,
+    "branches": 788,
+    "actions": 3039,
+    "branches_by_goal": {
+      "4": 35,
+      "12": 34,
+      "3": 162,
+      "8": 63,
+      "1": 131,
+      "10": 33,
+      "13": 37,
+      "11": 20,
+      "15": 96,
+      "7": 55,
+      "21": 8,
+      "20": 7,
+      "5": 43,
+      "14": 18,
+      "18": 10,
+      "16": 5,
+      "17": 5,
+      "19": 7,
+      "2": 18,
+      "6": 1
+    },
+    "actions_by_goal": {
+      "4": 163,
+      "12": 67,
+      "3": 573,
+      "8": 279,
+      "1": 576,
+      "10": 196,
+      "13": 128,
+      "11": 102,
+      "15": 285,
+      "7": 241,
+      "21": 8,
+      "20": 7,
+      "5": 185,
+      "14": 60,
+      "18": 18,
+      "16": 10,
+      "17": 9,
+      "19": 10,
+      "2": 120,
+      "6": 2
+    }
+  },
+  "validation": {
+    "episodes_with_groups": 42,
+    "groups": 406,
+    "branches": 915,
+    "actions": 3663,
+    "branches_by_goal": {
+      "7": 84,
+      "3": 185,
+      "1": 148,
+      "13": 51,
+      "5": 39,
+      "21": 12,
+      "20": 11,
+      "12": 34,
+      "4": 65,
+      "15": 141,
+      "8": 58,
+      "10": 31,
+      "11": 17,
+      "18": 7,
+      "19": 4,
+      "2": 20,
+      "16": 2,
+      "17": 4,
+      "6": 1,
+      "14": 1
+    },
+    "actions_by_goal": {
+      "7": 347,
+      "3": 682,
+      "1": 665,
+      "13": 229,
+      "5": 170,
+      "21": 12,
+      "20": 11,
+      "12": 125,
+      "4": 276,
+      "15": 408,
+      "8": 306,
+      "10": 188,
+      "11": 88,
+      "18": 8,
+      "19": 4,
+      "2": 129,
+      "16": 4,
+      "17": 4,
+      "6": 3,
+      "14": 4
+    }
+  },
+  "validation_pairs": 635,
+  "goal_balanced_weighted_neutral_loss": 2.2847241939068264,
+  "goal_balanced_weighted_conditioned_loss": 1.0210591387414367,
+  "unweighted_neutral_loss": 0.804175078868866,
+  "unweighted_conditioned_loss": 0.6673340201377869,
+  "per_goal": {
+    "1": {
+      "actions": 665,
+      "neutral_loss": 0.6375501369989777,
+      "conditioned_loss": 0.6145476959984489
+    },
+    "2": {
+      "actions": 129,
+      "neutral_loss": 1.0274627114269792,
+      "conditioned_loss": 1.0592579266859634
+    },
+    "3": {
+      "actions": 682,
+      "neutral_loss": 0.719678332472259,
+      "conditioned_loss": 0.7408035838674838
+    },
+    "4": {
+      "actions": 276,
+      "neutral_loss": 0.6168805219031158,
+      "conditioned_loss": 0.5886857162688202
+    },
+    "5": {
+      "actions": 170,
+      "neutral_loss": 0.6359537753034814,
+      "conditioned_loss": 0.5713920980388415
+    },
+    "6": {
+      "actions": 3,
+      "neutral_loss": 1.2712428857485663,
+      "conditioned_loss": 0.9462734744100304
+    },
+    "7": {
+      "actions": 347,
+      "neutral_loss": 0.6923812521040332,
+      "conditioned_loss": 0.6585969086002256
+    },
+    "8": {
+      "actions": 306,
+      "neutral_loss": 0.702203012362982,
+      "conditioned_loss": 0.6303415673714499
+    },
+    "10": {
+      "actions": 188,
+      "neutral_loss": 0.9292977741826184,
+      "conditioned_loss": 0.6941444527442655
+    },
+    "11": {
+      "actions": 88,
+      "neutral_loss": 0.9352890351662914,
+      "conditioned_loss": 0.6908329167778925
+    },
+    "12": {
+      "actions": 125,
+      "neutral_loss": 1.6096837871075238,
+      "conditioned_loss": 0.5953386171663003
+    },
+    "13": {
+      "actions": 229,
+      "neutral_loss": 1.2508034369807897,
+      "conditioned_loss": 0.6877294709817909
+    },
+    "14": {
+      "actions": 4,
+      "neutral_loss": 4.394398737973026,
+      "conditioned_loss": 2.6347240700186343
+    },
+    "15": {
+      "actions": 408,
+      "neutral_loss": 1.978534019406416,
+      "conditioned_loss": 0.6268201959014522
+    },
+    "16": {
+      "actions": 4,
+      "neutral_loss": 3.128516924997438,
+      "conditioned_loss": 1.2841177263349768
+    },
+    "17": {
+      "actions": 4,
+      "neutral_loss": 4.6005725264549255,
+      "conditioned_loss": 2.8088811635971074
+    },
+    "18": {
+      "actions": 8,
+      "neutral_loss": 2.1851758181257575,
+      "conditioned_loss": 0.3017732603518629
+    },
+    "19": {
+      "actions": 4,
+      "neutral_loss": 1.7725810171104965,
+      "conditioned_loss": 0.44359345734119415
+    },
+    "20": {
+      "actions": 11,
+      "neutral_loss": 2.2635241852099584,
+      "conditioned_loss": 0.33455369689247827
+    },
+    "21": {
+      "actions": 12,
+      "neutral_loss": 1.1423135965596887,
+      "conditioned_loss": 0.7060216603179774
+    }
+  }
+}
