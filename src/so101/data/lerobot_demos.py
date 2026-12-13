@@ -68,6 +68,7 @@ def load_sim_demos(root, task, targets, excluded=()):
                     file_index=row[f"{prefix}/file_index"],
                 )
                 videos[role] = (path, start)
-            demos.append(Demonstration(folder, meta, states, actions,
-                                       annotation["metadata_and_rows_sha256"], videos))
+            diagnostics = annotation.get("diagnostics")
+            demos.append(Demonstration(folder, meta, states, actions, annotation["metadata_and_rows_sha256"], videos,
+                                       diagnostics=root / diagnostics if diagnostics else None))
     return remove_replaced(demos)

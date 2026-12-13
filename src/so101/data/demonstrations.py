@@ -1,8 +1,11 @@
 """Indexed rows from the recorder, grouped by reset seed for BC."""
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+import gzip
 import hashlib
+from itertools import islice
 import json
+from math import ceil
 from pathlib import Path
 
 import cv2
@@ -12,6 +15,7 @@ from torch.utils.data import Dataset
 
 from so101.actuator.targets import JOINTS, vector
 from so101.policy.observation import PROMPTS, VIEWS, resize_views, stack_input
+from so101.simulator.pickup import PICKUP_DWELL_S, PICKUP_HEIGHT_M, PickupTracker
 from .recording import LIFT_DEMO_STEP_LIMIT
 
 
@@ -23,6 +27,8 @@ class Demonstration:
     actions: np.ndarray
     digest: str
     videos: dict | None = None
+    diagnostics: Path | None = None
+    pickup_phase_start: int | None = None
 
     @property
     def seed(self):
@@ -102,13 +108,61 @@ def manifest(train, validation):
     return {"version": 1, "episodes": result}
 
 
+def stack_pickup_prefixes(demos, max_steps):
+    """Keep the recorded approach through the first sustained red pickup."""
+    prefixes = []
+    for demo in demos:
+        path = demo.diagnostics or demo.directory / "steps.jsonl"
+        opener = gzip.open if path.suffix == ".gz" else open
+        hz = demo.metadata["config"]["control_hz"]
+        dwell_frames = ceil(PICKUP_DWELL_S * hz)
+        limit = min(max_steps, len(demo.actions))
+        grasp_start = None
+        streak = 0
+        with opener(path, "rt", encoding="utf-8") as stream:
+            count = 0
+            for frame, line in enumerate(islice(stream, limit)):
+                row = json.loads(line)
+                if row["frame"] != frame:
+                    raise ValueError(f"Misaligned demonstration diagnostics: {path}")
+                count = frame + 1
+                if not row["grasped"]:
+                    grasp_start = None
+                    streak = 0
+                    continue
+                if grasp_start is None:
+                    grasp_start = frame
+                streak = streak + 1 if PickupTracker.height(row) >= PICKUP_HEIGHT_M else 0
+                if streak >= dwell_frames:
+                    start = max(0, grasp_start - dwell_frames)
+                    prefixes.append(replace(demo, states=demo.states[:count], actions=demo.actions[:count],
+                                            pickup_phase_start=start))
+                    break
+            else:
+                if count < limit:
+                    raise ValueError(f"Incomplete demonstration diagnostics: {path}")
+    return prefixes
+
+
 class DemonstrationDataset(Dataset):
-    def __init__(self, demos, targets, size, augment=False):
+    def __init__(self, demos, targets, size, augment=False, balance_pickup=False):
         self.demos = demos
         self.targets = targets
         self.size = size
         self.augment = augment
-        self.index = [(i, t) for i, demo in enumerate(demos) for t in range(len(demo.actions))]
+        self.index = []
+        self.episode_offsets = [0]
+        for i, demo in enumerate(demos):
+            length = len(demo.actions)
+            self.index.extend((i, t) for t in range(length))
+            if balance_pickup:
+                start = demo.pickup_phase_start
+                if start is None:
+                    raise ValueError("Pickup balancing requires pickup prefixes")
+                # Balance early approach against the final approach, closure and lift.
+                extra = max(0, start - (length - start))
+                self.index.extend((i, t) for t in np.linspace(start, length - 1, extra, dtype=int))
+            self.episode_offsets.append(len(self.index))
         self.video_cache = OrderedDict()
 
     def __len__(self):
@@ -179,7 +233,7 @@ class VideoBatches:
     """Shuffle within small groups of episodes so video decoding can be reused."""
 
     def __init__(self, dataset, batch_size, seed):
-        self.offsets = np.r_[0, np.cumsum([len(demo.actions) for demo in dataset.demos])]
+        self.offsets = dataset.episode_offsets
         self.batch_size = batch_size
         self.generator = torch.Generator().manual_seed(seed)
 

@@ -11,7 +11,7 @@ from so101.config import compose_run
 from so101.utils.device import pick_device
 
 
-def start_run(args):
+def start_run(args, *, resume=False):
     settings = compose_run("training", args.overrides)
     device = pick_device([args.device]) if args.device else pick_device()
     torch.manual_seed(args.seed)
@@ -19,7 +19,11 @@ def start_run(args):
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=True)
     if (output / "run.json").exists():
-        raise FileExistsError(f"Run already exists in {output}. Choose a new output directory.")
+        if not resume:
+            raise FileExistsError(f"Run already exists in {output}. Choose a new output directory.")
+        return settings, device, output
+    if resume:
+        raise FileNotFoundError(f"No run to resume in {output}.")
     revision = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
     preset = "lift_hold_env" if args.task == "lift" else "stack_env"
     metadata = {
