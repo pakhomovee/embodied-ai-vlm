@@ -1,9 +1,12 @@
 """Training adapter with deployable observations and separate simulator measurements."""
+from collections import Counter
+
 import numpy as np
 import sapien
 
 from so101.actuator.targets import JointTargets
-from so101.evaluation.rollouts import make_env
+from so101.evaluation.rollouts import episode_metrics, make_env
+from so101.simulator.pickup import PickupTracker
 from so101.policy.observation import ObservationHistory
 
 
@@ -17,23 +20,37 @@ class TrainingTask:
         if self.env.config.control_hz != 30:
             raise ValueError("Training requires 30 Hz to match the demos and command adapter")
         if self.env.task == "lift" and not self.env.required_ticks:
-            raise ValueError("Lift PPO requires a positive hold duration")
+            raise ValueError("Lift training requires a positive hold duration")
         self.config = config
+        self.success_only = getattr(config, "success_only", False)
         self.targets = JointTargets(**targets)
-        self.history = ObservationHistory(self.targets, (model["width"], model["height"]))
+        self.execute = model.get("execute", 1)
+        stride = model.get("history_stride", 1)
+        # One saved decision frame spans exactly "execute" controls.
+        self.boundary_only = stride == self.execute
+        self.history = ObservationHistory(self.targets, (model["width"], model["height"]),
+                                          1 if self.boundary_only else stride)
 
     def reset(self, seed):
+        self.env.capture_images = True
         self.history.reset()
         obs, _ = self.env.reset(seed=seed)
         self.targets.validate_drive(self.env.drives["right"])
-        self.gripper = next(link for link in self.env.world.right.links if link.name == "gripper_link")
         self.inputs = self.history.encode(obs)
-        critic, self.potential = self.measurements(obs, self.env.measure()[0])
-        self.inputs["critic_state"] = critic
+        self.seed = seed
+        self.interrupts = Counter()
+        initial, _ = self.env.measure()
+        self.pickup = (self.env.pickup if self.env.task == "stack" else
+                       PickupTracker(self.env.station.scene.physics_hz, initial))
+        self.observe_tick = None if self.env.task == "stack" else self.pickup.observe
+        if not self.success_only:
+            self.gripper = next(link for link in self.env.world.right.links if link.name == "gripper_link")
+            critic, self.potential = self.measurements(obs, initial)
+            self.inputs["critic_state"] = critic
 
     def measurements(self, obs, info):
         red = self.env.cubes["red"]
-        jaw = (self.gripper.pose * sapien.Pose([.018, 0, -.092])).p
+        jaw = (self.gripper.entity_pose * sapien.Pose([.018, 0, -.092])).p
         grasped = info["grasped"]
         near = progress(np.linalg.norm(jaw - red.pose.p), 0.18)
         flags = [float(grasped), self.env.steps / self.env.config.max_steps]
@@ -68,19 +85,62 @@ class TrainingTask:
                                 self.targets.norm(self.history.previous_target), jaw, *cubes, flags))
         return state.astype(np.float32), potential
 
-    def step(self, proposal):
+    def step(self, proposals):
+        block = np.atleast_2d(proposals)
+        if block.shape != (self.execute, 6):
+            raise ValueError(f"Expected {self.execute} six-axis proposals")
+        total = 0.0
+        limited = 0
+        for index, proposal in enumerate(block):
+            self.env.capture_images = not self.boundary_only or index == self.execute - 1
+            critic, reward, terminated, truncated, info = self._control(proposal)
+            total += reward if self.success_only else self.config.gamma ** index * reward
+            limited += info["limited_axes"]
+            if terminated or truncated:
+                break
+        info.update(controls=index + 1, limited_axes=limited)
+        return critic, total, terminated, truncated, info
+
+    def _control(self, proposal):
         action = self.history.command(proposal)
-        obs, reward, terminated, truncated, info = self.env.step(action)
+        obs, reward, terminated, truncated, info = self.env.step(action, observe_tick=self.observe_tick)
+        self.interrupts.update(info.get("hold_interruptions", ()))
+        self.last_info = info
         self.history.previous_target = np.asarray(info["applied_action"], dtype=np.float32)
-        following = self.history.encode(obs)
+        info["limited_axes"] = int(np.count_nonzero(
+            np.abs(self.targets.norm(self.history.previous_target) - proposal) > 1e-5))
+        observe = self.env.capture_images and not (terminated or truncated)
+        if observe:
+            self.inputs = self.history.encode(obs)
+        if self.success_only:
+            return None, float(info["reason"] == "success"), terminated, truncated, info
         critic, potential = self.measurements(obs, info)
-        following["critic_state"] = critic
+        if observe:
+            self.inputs["critic_state"] = critic
         progress_reward = self.config.shaping * (self.config.gamma * (0 if terminated else potential) -
                                                   self.potential)
         self.potential = potential
-        self.inputs = following
         task_reward = reward - self.config.fall_penalty * (info["reason"] == "fall")
         return critic, float(task_reward + progress_reward), terminated, truncated, info
+
+    def episode(self):
+        if not self.env.steps:
+            return None
+        info = self.last_info
+        success = info["reason"] == "success"
+        row = episode_metrics(self.env, self.seed, info, float(success), success, self.pickup, self.interrupts)
+        row["reason"] = info["reason"] or "interrupted"
+        row["completed"] = self.env.done
+        row["contact"] = row["first_contact_s"] is not None
+        row["grasped"] = row["first_grasp_s"] is not None
+        row["pickup"] = row["first_pickup_s"] is not None
+        if self.env.task == "lift":
+            row["height_crossing"] = row["first_crossing_s"] is not None
+            row["hold_1s"] = row["longest_hold_s"] >= 1
+        row["success"] = success
+        stages = ("success", "hold_1s", "height_crossing", "pickup", "grasped", "contact")
+        row["stage"] = next((name for name in stages if row.get(name)), "no_contact")
+        return row
 
     def close(self):
         self.env.close()

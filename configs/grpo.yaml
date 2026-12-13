@@ -1,0 +1,19 @@
+# Full episodes, scored only by the simulator's binary success at termination.
+# Model, execution length and joint limits come from the supplied v2 BC checkpoint.
+grpo:
+  updates: 25
+  environments: 16
+  groups_per_update: 16
+  group_size: 4
+  # Optional Lift curriculum from completed prior training episodes.
+  curriculum_groups: 0
+  curriculum_episodes: null
+  curriculum_criterion: hold_1s  # hold_1s or height_crossing
+  residual_std: 0.03  # per joint, in units of command slew
+  epochs: 2          # full batch of mixed-outcome groups
+  actor_learning_rate: 0.000003
+  clip: 0.1
+  target_kl: 0.01
+  evaluation_interval: 5
+  evaluation_episodes: 64
+  evaluation_seed_start: 600000

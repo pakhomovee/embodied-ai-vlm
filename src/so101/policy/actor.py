@@ -78,7 +78,7 @@ class ChunkActor(nn.Module):
         self.register_buffer("mean", torch.tensor(mean).view(1, 3, 1, 1))
         self.register_buffer("std", torch.tensor(std).view(1, 3, 1, 1))
 
-    def forward(self, rgb, joints):
+    def decode(self, rgb, joints):
         batch = rgb.shape[0]
         images = (rgb.flatten(0, 2).float() / 255 - self.mean) / self.std
         visual = self.project(self.encoder(images)).flatten(2).transpose(1, 2)
@@ -86,7 +86,39 @@ class ChunkActor(nn.Module):
         measured = joints if self.previous_command else joints[:, :2]
         state = self.state(measured.flatten(1)).unsqueeze(1)
         memory = torch.cat((state, visual), dim=1)
-        return self.output(self.decoder(self.queries.expand(batch, -1, -1), memory)).tanh()
+        return self.decoder(self.queries.expand(batch, -1, -1), memory)
+
+    def forward(self, rgb, joints):
+        return self.output(self.decode(rgb, joints)).tanh()
+
+
+class ResidualActor(nn.Module):
+    """One correction in joint slew units shared by all proposals in a decision."""
+
+    def __init__(self, base, targets):
+        super().__init__()
+        self.base = base.requires_grad_(False).eval()
+        limits = JointTargets(**targets)
+        self.register_buffer("units", torch.from_numpy(2 * limits.slew / limits.span))
+        joint_features = 18 if base.previous_command else 12
+        self.head = nn.Sequential(nn.Linear(base.output.in_features + joint_features, 128),
+                                  nn.Tanh(), nn.Linear(128, 6))
+        nn.init.zeros_(self.head[-1].weight)
+        nn.init.zeros_(self.head[-1].bias)
+
+    @torch.no_grad()
+    def plan(self, rgb, joints):
+        decoded = self.base.decode(rgb, joints)
+        measured = joints if self.base.previous_command else joints[:, :2]
+        features = torch.cat((decoded[:, 0], measured.flatten(1)), dim=-1)
+        return self.base.output(decoded).tanh(), features
+
+    def correct(self, proposals, residual):
+        return proposals + (residual * self.units).unsqueeze(1)
+
+    def forward(self, rgb, joints):
+        proposals, features = self.plan(rgb, joints)
+        return self.correct(proposals, self.head(features))
 
 
 def save_checkpoint(path, payload):
@@ -102,16 +134,18 @@ def save_checkpoint(path, payload):
 
 
 def save_actor(path, actor, task, model_config, target_config):
-    version = 2 if isinstance(actor, ChunkActor) else 1
+    version = 3 if isinstance(actor, ResidualActor) else 2 if isinstance(actor, ChunkActor) else 1
     save_checkpoint(path, {"version": version, "task": task, "model": model_config, "targets": target_config,
                            "actor": {key: value.detach().cpu() for key, value in actor.state_dict().items()}})
 
 
 def load_actor(path, device):
     payload = torch.load(path, map_location="cpu", weights_only=True)
-    if payload.get("version") not in (1, 2) or payload.get("task") not in PROMPTS:
+    if payload.get("version") not in (1, 2, 3) or payload.get("task") not in PROMPTS:
         raise ValueError("Invalid SO-101 actor checkpoint")
-    actor = (ChunkActor if payload["version"] == 2 else RGBActor)(**payload["model"])
+    actor = (ChunkActor if payload["version"] >= 2 else RGBActor)(**payload["model"])
+    if payload["version"] == 3:
+        actor = ResidualActor(actor, payload["targets"])
     actor.load_state_dict(payload["actor"])
     return actor.to(device).eval(), payload
 

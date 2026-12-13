@@ -1,6 +1,7 @@
 """Step closed-loop evaluation episodes in separate simulator processes."""
 import os
 import traceback
+from collections import deque
 from multiprocessing import get_context
 from time import monotonic
 
@@ -39,6 +40,7 @@ def evaluation_worker(connection, task_name, overrides, targets):
             command, payload = message
             if command == "reset":
                 seed = int(payload)
+                env.capture_images = True
                 obs, _ = env.reset(seed=seed)
                 if not checked:
                     limits.validate_drive(env.drives["right"])
@@ -52,8 +54,13 @@ def evaluation_worker(connection, task_name, overrides, targets):
                 interrupts = Counter()
                 connection.send({"done": False, "observation": obs})
             elif command == "step":
-                obs, reward, terminated, _, info = env.step(payload, observe_tick=observe_tick)
-                interrupts.update(info.get("hold_interruptions", ()))
+                block = np.atleast_2d(payload)
+                for index, command in enumerate(block):
+                    env.capture_images = index == len(block) - 1
+                    obs, reward, terminated, _, info = env.step(command, observe_tick=observe_tick)
+                    interrupts.update(info.get("hold_interruptions", ()))
+                    if env.done:
+                        break
                 if env.done:
                     result = episode_metrics(env, seed, info, reward, terminated, pickup, interrupts)
                     connection.send({"done": True, "result": result})
@@ -172,22 +179,33 @@ class EvaluationPool:
         return message
 
 
-def batched_actions(policy, histories, observations):
+def batched_actions(policy, histories, observations, queues):
     import torch
 
     from so101.policy.observation import PROMPTS
 
-    encoded = []
-    for history, observation in zip(histories, observations, strict=True):
+    # With matching stride we can send the whole block and only observe its end.
+    block = policy.execute == policy.history.stride
+    encoded, ready = [], []
+    for history, observation, queue in zip(histories, observations, queues, strict=True):
         if observation["prompt"] != PROMPTS[policy.task]:
             raise ValueError(f"Checkpoint expects the {policy.task} prompt")
-        encoded.append(history.encode(observation))
-    batch = {key: torch.as_tensor(np.stack([item[key] for item in encoded]), device=policy.device)
-             for key in encoded[0]}
-    with torch.inference_mode():
-        loc, _ = policy.actor(**batch)
-    commands = loc.tanh().detach().cpu().numpy()
-    return [history.command(row) for history, row in zip(histories, commands, strict=True)]
+        item = history.encode(observation)
+        if not queue:
+            encoded.append(item)
+            ready.append(queue)
+    if ready:
+        batch = {key: torch.as_tensor(np.stack([item[key] for item in encoded]), device=policy.device)
+                 for key in encoded[0]}
+        with torch.inference_mode():
+            result = policy.actor(**batch)
+            plans = result[:, :policy.execute] if policy.execute else result[0].tanh().unsqueeze(1)
+        for queue, plan in zip(ready, plans.cpu().numpy(), strict=True):
+            queue.extend(plan)
+    if block:
+        return [np.stack([history.command(queue.popleft()) for _ in range(policy.execute)])
+                for history, queue in zip(histories, queues, strict=True)]
+    return [history.command(queue.popleft()) for history, queue in zip(histories, queues, strict=True)]
 
 
 def evaluate_parallel(policy, seeds, overrides, workers, *, worker=evaluation_worker, context="spawn"):
@@ -204,12 +222,14 @@ def evaluate_parallel(policy, seeds, overrides, workers, *, worker=evaluation_wo
         del pending[:count]
         observations = pool.reset(initial)
         slot_seeds = list(initial)
-        histories = [ObservationHistory(limits, policy.history.size) for _ in range(count)]
+        stride = 1 if policy.execute == policy.history.stride else policy.history.stride
+        histories = [ObservationHistory(limits, policy.history.size, stride) for _ in range(count)]
+        queues = [deque() for _ in range(count)]
         collected = []
         while any(seed is not None for seed in slot_seeds):
             live = [index for index, seed in enumerate(slot_seeds) if seed is not None]
             actions = batched_actions(policy, [histories[index] for index in live],
-                                      [observations[index] for index in live])
+                                      [observations[index] for index in live], [queues[index] for index in live])
             replies = pool.step_at(live, actions)
             restart_indices, restart_seeds = [], []
             for index, reply in zip(live, replies, strict=True):
@@ -221,6 +241,7 @@ def evaluate_parallel(policy, seeds, overrides, workers, *, worker=evaluation_wo
                     seed = pending.pop(0)
                     slot_seeds[index] = seed
                     histories[index].reset()
+                    queues[index].clear()
                     restart_indices.append(index)
                     restart_seeds.append(seed)
                 else:

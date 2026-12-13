@@ -14,7 +14,8 @@ from tempfile import NamedTemporaryFile
 ASSETS = Path(__file__).with_name("assets")
 VALIDATION = re.compile(r"validation-(\d+)\.json")
 METRICS = ("train_nll", "validation_nll", "train_l1", "validation_l1", "copy_l1",
-           "reward", "loss", "kl", "collection_steps_s", "transitions")
+           "reward", "loss", "kl", "collection_steps_s", "transitions", "groups", "mixed_groups",
+           "all_failed_groups", "all_success_groups", "actor_steps", "training_decisions")
 EPISODE_METRICS = ("steps", "first_crossing_s", "bottom_height_m", "longest_hold_s",
                    "center_offset_m", "stable_s")
 
@@ -58,8 +59,8 @@ def read_metrics(path, warnings):
             row = json.loads(line)
             if not isinstance(row, dict):
                 raise ValueError("expected an object")
-            stage = "ppo" if "update" in row else "bc"
-            step = row.get("update" if stage == "ppo" else "epoch")
+            stage = "grpo" if row.get("algorithm") == "grpo" else "ppo" if "update" in row else "bc"
+            step = row.get("update" if stage != "bc" else "epoch")
             if type(step) is not int or step < 1:
                 raise ValueError("invalid step")
         except ValueError:
@@ -67,6 +68,7 @@ def read_metrics(path, warnings):
                 warnings.append(f"{path.parent.name}/{path.name} line {index} was skipped.")
             continue
         rows.append((stage, step, {**{key: number(row.get(key)) for key in METRICS},
+                                    "milestones": counts(row.get("milestones")),
                                     "outcomes": counts(row.get("outcomes"))}))
     return rows
 
@@ -123,10 +125,11 @@ def best_validation(directory, warnings, stage, options, validations, metrics):
     """Prefer the trainer's saved decision. Reconstruct older runs using the same tie-break."""
     chunk = stage == "bc" and options.get("architecture") == "chunk"
     loss_key = "validation_l1" if chunk else "validation_nll"
+    saved = read_object(directory / "best.json", warnings)
+    step_key = "epoch" if stage == "bc" else "update"
+    if saved and type(saved.get(step_key)) is int and number(saved.get("value")) is not None:
+        return {"step": saved[step_key], "metric": saved.get("metric"), "value": saved["value"]}
     if stage == "bc":
-        saved = read_object(directory / "best.json", warnings)
-        if saved and type(saved.get("epoch")) is int and number(saved.get("value")) is not None:
-            return {"step": saved["epoch"], "metric": saved.get("metric"), "value": saved["value"]}
         if options.get("evaluation_episodes") == 0:
             losses = [(row[loss_key], step) for step, row in metrics.items() if row[loss_key] is not None]
             if not losses:
@@ -162,7 +165,7 @@ def load_run(directory, run_id, warnings):
     args = run.get("arguments")
     checkpoint = args.get("bc_checkpoint") if isinstance(args, dict) else None
     stage = run.get("stage")
-    if stage not in ("bc", "ppo"):
+    if stage not in ("bc", "ppo", "grpo"):
         stage = rows[0][0] if rows else "ppo" if checkpoint else "bc"
     latest = {step: row for row_stage, step, row in rows if row_stage == stage}
     environment = run.get("environment") or {}
@@ -183,7 +186,7 @@ def load_run(directory, run_id, warnings):
     return {
         "id": run_id, "name": directory.name, "task": task, "stage": stage,
         "seed": run.get("seed"), "device": run.get("device"),
-        "budget": number(options.get("updates" if stage == "ppo" else "epochs")),
+        "budget": number(options.get("updates" if stage != "bc" else "epochs")),
         "target_kl": number(options.get("target_kl")), "dataset": dict(split),
         "best": best_validation(directory, warnings, stage, options, validations, latest),
         "metrics": [{"step": step, **latest[step]} for step in sorted(latest)],

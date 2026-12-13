@@ -11,8 +11,8 @@ from so101.config import compose_run
 from so101.utils.device import pick_device
 
 
-def start_run(args, *, resume=False):
-    settings = compose_run("training", args.overrides)
+def start_run(args, *, resume=False, preset="training"):
+    settings = compose_run(preset, args.overrides)
     device = pick_device([args.device]) if args.device else pick_device()
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
@@ -25,13 +25,14 @@ def start_run(args, *, resume=False):
     if resume:
         raise FileNotFoundError(f"No run to resume in {output}.")
     revision = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
-    preset = "lift_hold_env" if args.task == "lift" else "stack_env"
+    environment = "lift_hold_env" if args.task == "lift" else "stack_env"
+    stage = preset if preset in ("grpo", "dagger") else ("ppo" if hasattr(args, "bc_checkpoint") else "bc")
     metadata = {
         "commit": revision.stdout.strip() or None, "task": args.task, "seed": args.seed, "device": device,
-        "stage": "ppo" if hasattr(args, "bc_checkpoint") else "bc",
+        "stage": stage,
         "arguments": {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()},
         "training": OmegaConf.to_container(settings, resolve=True),
-        "environment": OmegaConf.to_container(compose_run(preset, args.env_override), resolve=True),
+        "environment": OmegaConf.to_container(compose_run(environment, args.env_override), resolve=True),
     }
     with (output / "run.json").open("x") as stream:
         stream.write(json.dumps(metadata, indent=2, allow_nan=False) + "\n")

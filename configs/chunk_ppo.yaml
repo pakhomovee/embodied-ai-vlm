@@ -1,0 +1,23 @@
+# Automatically selected for a v2 BC checkpoint. Rollout and batch sizes count decisions.
+defaults:
+  - training
+  - _self_
+
+ppo:
+  updates: 100
+  environments: 16
+  rollout_steps: 78
+  batch_size: 156
+  epochs: 2
+  critic_epochs: 4
+  actor_learning_rate: 0.00001
+  critic_learning_rate: 0.0003
+  residual_std: 0.10  # fraction of each joint's per-command slew
+  gamma: 0.998        # per physical command, raised to the actual duration for GAE
+  gae_lambda: 0.97    # per decision
+  clip: 0.1
+  target_kl: 0.01
+  evaluation_interval: 20
+  evaluation_episodes: 64
+  evaluation_seed_start: 600000
+  critic_warmup_updates: 5

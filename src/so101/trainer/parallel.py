@@ -1,4 +1,4 @@
-"""Run each PPO simulator in its own process and collect steps over pipes."""
+"""Run each training simulator in its own process and collect steps over pipes."""
 import os
 import traceback
 from multiprocessing import get_context
@@ -34,6 +34,8 @@ def environment_worker(connection, task_name, model, targets, reward, overrides)
             if command == "reset":
                 task.reset(int(payload))
                 connection.send(task.inputs)
+            elif command == "summary":
+                connection.send(task.episode())
             elif command == "step":
                 critic, step_reward, terminated, truncated, info = task.step(payload)
                 finished = bool(terminated or truncated)
@@ -43,7 +45,10 @@ def environment_worker(connection, task_name, model, targets, reward, overrides)
                     "terminated": bool(terminated),
                     "truncated": bool(truncated),
                     "applied_action": np.asarray(info["applied_action"], dtype=np.float32),
+                    "episode": task.episode() if finished else None,
                     "reason": info["reason"],
+                    "controls": info["controls"],
+                    "limited_axes": info["limited_axes"],
                     "inputs": None if finished else task.inputs,
                 })
             else:
@@ -67,7 +72,7 @@ class EnvironmentPool:
         if count < 1:
             raise ValueError("Environment count must be positive")
         self.count = count
-        self.observations = None
+        self.observations = [None] * count
         self.processes = []
         self.connections = []
         ctx = get_context(context)
@@ -100,6 +105,16 @@ class EnvironmentPool:
     def step(self, actions):
         prepared = (("step", np.ascontiguousarray(action, dtype=np.float32)) for action in actions)
         self._send_all(prepared)
+        return self._recv_all()
+
+    def step_at(self, indices, actions):
+        """Step only live trajectories when some members of a group have finished."""
+        for index, action in zip(indices, actions, strict=True):
+            self._send(index, ("step", np.ascontiguousarray(action, dtype=np.float32)))
+        return [self._recv(index) for index in indices]
+
+    def summaries(self):
+        self._send_all(("summary", None) for _ in range(self.count))
         return self._recv_all()
 
     def reset_at(self, indices, seeds):

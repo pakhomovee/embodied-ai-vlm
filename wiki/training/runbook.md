@@ -1,6 +1,6 @@
 # Train Lift and Stack on the GPU VM
 
-Use the [curated LeRobot v3 release](../data/README.md#curated-simulation-demonstrations) and the [chunk policy](../policy/README.md). Run each task independently. This experiment ends with BC evaluation. The PPO warm start requires the older single-step actor.
+Use the [curated LeRobot v3 release](../data/README.md#curated-simulation-demonstrations) and the [chunk policy](../policy/README.md). Run each task independently. After BC evaluation, use the selected checkpoint for [residual PPO](#5-train-residual-ppo-on-lift).
 
 ## 1. Prepare the GPU server
 
@@ -118,3 +118,62 @@ run=runs/stack-chunk-bc-v1-s42
 ```
 
 Check `seed_exclusions.verified`, matching settings and seed IDs, and report counts with Wilson 95% intervals. Keep the source bundle alongside the runs if using an unpacked snapshot, where `run.json` can lack a Git revision.
+
+## 5. Train residual PPO on Lift
+
+Place the selected v2 `best.pt` and its matching `dataset.json` in `runs/lift-chunk-bc-v1-s42/`. For the epoch 20 paired evaluation, compare `sha256sum` of the checkpoint with `checkpoint_sha256` in the report. A different manifest can change seed exclusions. Run from the project root with a fresh output directory.
+
+```sh
+export PYTHONPATH=src
+.venv/bin/python -u scripts/train_ppo.py --task lift --device cuda --seed 42 \
+  --bc-checkpoint runs/lift-chunk-bc-v1-s42/best.pt \
+  --output runs/lift-chunk-ppo-v1-s42
+```
+
+The checkpoint selects [chunk_ppo.yaml](../../configs/chunk_ppo.yaml) automatically. The pilot collects 78 decisions per worker across 16 simulators. Each decision runs up to five commands, so one update covers at most 6,240 controls. Append `ppo.environments=12 ppo.batch_size=117` for a lighter desktop load. For a short check use a separate run directory and append `ppo.updates=2 ppo.critic_warmup_updates=1 ppo.environments=2 ppo.rollout_steps=8 ppo.batch_size=8 ppo.evaluation_episodes=2`. Leave the Lift settings unchanged when comparing policies.
+
+Validation runs the deterministic policy before training and every 20 updates on 64 seeds starting at 600000, excluding demo seeds. It ranks checkpoints by success, one-second hold rate, height crossing by 300, pickup by 300 and grasp. Ties retain the earlier checkpoint. Use `best.pt` for the development comparison. Both `best.pt` and `latest.pt` include the base and residual head. The latter refreshes at validation intervals and the last update. The compact `training.pt` saves the head, critic, optimizer, RNG states and BC fingerprint every update. To resume, repeat the same command and overrides with `--resume` before the overrides. The simulator starts fresh episodes.
+
+### Inspect training episodes
+
+```sh
+tail -f runs/lift-chunk-ppo-v1-s42/episodes.jsonl
+PYTHONPATH=src .venv/bin/python scripts/plot_training.py runs/lift-chunk-ppo-v1-s42 --serve 8765
+```
+
+Each row records the finishing update, worker, seed, steps, termination reason, furthest stage, independent milestone flags and first event times. A pickup requires a continuous half-second grasp at 2 cm clearance. A 5 cm crossing can occur before pickup qualifies. Inspect both flags, peak clearance, longest uninterrupted hold and interruption reasons. The stage priority is success, one-second hold, height crossing, pickup, grasp, contact and no contact. Episodes cut short when the simulator pool closes for validation or the final update have `completed=false` and `reason=interrupted`.
+
+The dashboard and `metrics.jsonl` count completed episodes only. The `stages` counts are exclusive. The `milestones` counts include every stage actually reached. Training samples include exploration. The validation reports use deterministic corrections.
+
+## 6. Train success-only GRPO on Lift
+
+Start with the original v2 chunk BC checkpoint and its demonstration manifest. The [GRPO preset](../../configs/grpo.yaml) uses 16 simulator processes and collects 16 distinct reset seeds per update. Four independent trajectories per seed give 64 episodes per update, or 1,600 episodes over 25 updates.
+
+```sh
+export PYTHONPATH=src
+.venv/bin/python -u scripts/train_grpo.py --task lift --device cuda --seed 42 \
+  --bc-checkpoint runs/lift-chunk-bc-v1-s42/best.pt \
+  --output runs/lift-chunk-grpo-v1-s42
+```
+
+The default sampler draws random seeds. Validation runs before training, every five updates and at the end. It uses the same 64 deterministic seeds beginning at 600000 as the residual PPO pilot, with the same demonstration exclusions. Checkpoint selection uses the same tie-breaks. Validation milestones have no effect on policy gradients.
+
+The [learner](../../src/so101/trainer/grpo.py) freezes BC and samples one six-axis residual per decision with standard deviation 0.03 in joint slew units. A full success earns 1. Every other outcome earns 0. There is no critic, reward shaping, fall penalty or discount. The learner standardizes rewards within each seed group using the population standard deviation. Each trajectory contributes its mean clipped loss over the decisions actually taken. Only groups with both outcomes supply gradients. When every group ties, the trainer skips Adam entirely and still records the batch. Two full-batch epochs use an actor learning rate of 0.000003 and clip of 0.1. The exact Gaussian KL over the collected batch stops further epochs at 0.01.
+
+`episodes.jsonl` includes all the PPO milestones plus group and member indices within each update, the binary reward, group success count, normalized advantage and curriculum flag. `metrics.jsonl` reports success fraction as reward, counts of mixed and uniform groups, actor steps and the number of decisions used for optimization. Check `mixed_groups` alongside validation success. More sampled episodes alone cannot produce a gradient in a batch of uniform groups.
+
+For a separate curriculum experiment, use a fresh output directory and append the following overrides to the command. These choose four of the 16 groups from completed prior training episodes with at least one second of continuous hold. The other 12 groups remain random.
+
+```sh
+grpo.curriculum_groups=4 \
+grpo.curriculum_episodes=runs/lift-chunk-ppo-v1-s42/episodes.jsonl
+```
+
+Only the reset seeds are reused. The eligible list is saved to `curriculum.json` after excluding demonstration and validation seeds. Supply a training log and keep held-out episodes separate. Compare deterministic validation results across samplers since their training success rates have different denominators and reset distributions.
+
+The compact `training.pt` stores the residual head, optimizer, RNG states and BC fingerprint after every update. Repeat the command with `--resume` before any overrides, preserving the original settings. You can increase `grpo.updates`. The evaluator accepts the standalone `best.pt` and `latest.pt` files. Use a separate port for a live comparison with a running PPO viewer.
+
+```sh
+PYTHONPATH=src .venv/bin/python scripts/plot_training.py \
+  runs/lift-chunk-ppo-v1-s42 runs/lift-chunk-grpo-v1-s42 --serve 8766
+```

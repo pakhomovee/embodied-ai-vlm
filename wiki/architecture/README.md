@@ -1,6 +1,6 @@
 # Project layout
 
-The simulator supports collection and replay for Lift, Stack and Sort. The training path reads simulated LeRobot v3 demonstrations for Lift and Stack, fits separate action-chunk BC actors and scores them on fresh simulator resets. The legacy single-command model supports a separate PPO experiment. The evaluator exercises the same actor and command adapter used by the console. The dashboard reads run artifacts. [GPU training runbook](../training/runbook.md) · [Simulation specification](../simulation/README.md)
+The simulator supports collection and replay for Lift, Stack and Sort. The training path reads simulated LeRobot v3 demonstrations for Lift and Stack, fits separate action-chunk BC actors and scores them on fresh simulator resets. PPO trains residual corrections on frozen chunks or fine-tunes a single-command model. The evaluator exercises the same actor and command adapter used by the console. The dashboard reads run artifacts. [GPU training runbook](../training/runbook.md) · [Simulation specification](../simulation/README.md)
 
 ## Repository tree
 
@@ -48,7 +48,7 @@ runs/                         # Checkpoints, metrics, and rollout videos
 | `src/so101/simulator/` | Own the SAPIEN scene, cameras, task resets, physics stepping, and success predicates. |
 | `src/so101/actuator/` | Define joint order, normalize demonstration labels, limit target changes and translate console units into simulator drive targets. |
 | `src/so101/policy/` | Preprocess RGB and joint history, predict single-arm targets and load portable actor checkpoints. |
-| `src/so101/trainer/` | Fit chunks by masked L1 or a single action by likelihood, collect legacy PPO rollouts and save the run configuration and checkpoints. |
+| `src/so101/trainer/` | Fit chunks by masked L1 or a single action by likelihood, collect PPO rollouts and save the run configuration and checkpoints. |
 | `src/so101/data/` | Record episodes, export LeRobot v3, filter eligible demonstrations and split BC data by reset seed. |
 | `src/so101/evaluation/` | Run seeded rollouts and record binary outcomes, uncertainty and physical diagnostics per task. |
 | `src/so101/visualization/` | Read run artifacts and render the progress dashboard. [Dashboard design](../training/progress.md) |

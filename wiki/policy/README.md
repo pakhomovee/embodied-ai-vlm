@@ -15,4 +15,8 @@ The default [ChunkActor](../../src/so101/policy/actor.py) is a deterministic tra
 
 ## Single-command baseline (checkpoint v1)
 
-`bc.architecture=single` selects the adjacent-frame, pooled ResNet-18 and squashed Gaussian head. It includes the previous issued target, learns per-joint scales by negative log-likelihood and uses the squashed location at inference. The existing PPO implementation expects this version. Both checkpoint versions load in the evaluator and console. Keep v2 out of the PPO warm start.
+`bc.architecture=single` selects the adjacent-frame, pooled ResNet-18 and squashed Gaussian head. It includes the previous issued target, learns per-joint scales by negative log-likelihood and uses the squashed location at inference. PPO fine-tunes v1 directly.
+
+## Residual PPO (checkpoint v3)
+
+The [trainer](../training/runbook.md#5-train-residual-ppo-on-lift) freezes v2 in evaluation mode. The residual head consumes the first decoded token and the same joint features as the base. Its zero-initialized final layer preserves the BC commands before learning. At inference the six outputs specify a correction in fractions of each joint's slew. The adapter adds this correction to each proposed absolute target before clipping and limiting it against the last command. All three versions load through the same evaluator and console entry points.

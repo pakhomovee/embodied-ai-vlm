@@ -11,7 +11,7 @@ let observerList = [];
 const theme = getComputedStyle(document.documentElement);
 const color = name => theme.getPropertyValue("--" + name).trim();
 const outcomeColors = {success: color("teal"), timeout: color("slate"), fall: color("red")};
-const labels = {bc: "Behavior cloning", ppo: "PPO", lift: "Lift", stack: "Stack"};
+const labels = {bc: "Behavior cloning", ppo: "PPO", grpo: "GRPO", lift: "Lift", stack: "Stack"};
 const numeric = new Intl.NumberFormat(undefined, {maximumSignificantDigits: 3});
 const percent = new Intl.NumberFormat(undefined, {style: "percent", maximumFractionDigits: 1});
 const fmt = value => Number.isFinite(value) ? numeric.format(value) : "—";
@@ -400,22 +400,49 @@ function diagnostics(run) {
     metricPanel(parent, run, "Behavior cloning loss", "Lower means higher demonstrated-action likelihood.",
       [series("train_nll", "Train", "teal"), series("validation_nll", "Validation", "violet", true)], {full: true});
   } else {
-    metricPanel(parent, run, "Shaped reward", "Mean reward per collected transition.",
-      [series("reward", "Reward", "teal")]);
-    metricPanel(parent, run, "Approximate KL", Number.isFinite(run.target_kl)
+    if (run.stage === "grpo") {
+      metricPanel(parent, run, "Training success", "Fraction of sampled trajectories completing the task.",
+        [series("reward", "Success", "teal")], {yFormat: pct});
+      metricPanel(parent, run, "Group outcomes", "Only groups with both successes and failures contribute gradients.",
+        [series("mixed_groups", "Mixed", "violet"), series("all_success_groups", "All succeeded", "teal"),
+         series("all_failed_groups", "All failed", "slate")], {stacked: true});
+    } else {
+      metricPanel(parent, run, "Shaped reward", "Mean reward per collected transition.",
+        [series("reward", "Reward", "teal")]);
+    }
+    metricPanel(parent, run, "Policy KL", Number.isFinite(run.target_kl)
       ? "Configured target " + fmt(run.target_kl) + " (dashed)." : "Mean estimate per optimizer update.",
       [series("kl", "KL", "violet")],
       {threshold: Number.isFinite(run.target_kl) ? {value: run.target_kl} : null});
-    metricPanel(parent, run, "Collection throughput", "Collected transitions per second.",
+    metricPanel(parent, run, "Collection throughput", "Physical control steps per second.",
       [series("collection_steps_s", "Steps/s", "teal")]);
-    metricPanel(parent, run, "PPO loss", "Combined policy and value loss.",
-      [series("loss", "Loss", "violet")]);
+    if (run.stage === "grpo") {
+      metricPanel(parent, run, "Actor steps", "Updates with no mixed groups skip optimization.",
+        [series("actor_steps", "Optimizer steps", "violet")]);
+    } else {
+      metricPanel(parent, run, "PPO loss", "Combined policy and value loss.",
+        [series("loss", "Loss", "violet")]);
+    }
+    const milestones = run.metrics.filter(row => Number.isFinite(row.milestones?.grasped))
+      .map(row => ({step: row.step, ...row.milestones}));
+    if (milestones.length) {
+      const keys = [series("contact", "Contact", "slate"), series("grasped", "Grasp", "violet"),
+        series("pickup", "Pickup", "orange")];
+      if (run.task === "lift") {
+        keys.push(series("height_crossing", "5 cm crossing", "red", true),
+          series("hold_1s", "1 s hold", "violet", true));
+      }
+      keys.push(series("success", "Success", "teal"));
+      metricPanel(parent, run, "Training milestones",
+        "Completed episodes reaching each milestone per update. An episode can count toward several milestones.",
+        keys, {rows: milestones, full: true});
+    }
     const outcomes = run.metrics.map(row => ({
       step: row.step, success: row.outcomes.success || 0,
       timeout: row.outcomes.timeout || 0, fall: row.outcomes.fall || 0,
     }));
     if (outcomes.some(row => row.success + row.timeout + row.fall > 0)) {
-      metricPanel(parent, run, "Completed training episodes", "Episode outcomes by PPO update.",
+      metricPanel(parent, run, "Completed training episodes", "Episode outcomes by training update.",
         [series("success", "Success", "teal"), series("timeout", "Timeout", "slate"), series("fall", "Fall", "red")],
         {rows: outcomes, stacked: true, full: true});
     }
@@ -434,18 +461,21 @@ function compare(runs) {
     return;
   }
   if (tested.length === 2 && tested[0].stage !== tested[1].stage) {
-    const [bc, ppo] = [tested.find(run => run.stage === "bc").test, tested.find(run => run.stage === "ppo").test];
+    const [first, second] = [...tested].sort((a, b) =>
+      ["bc", "ppo", "grpo"].indexOf(a.stage) - ["bc", "ppo", "grpo"].indexOf(b.stage));
+    const baseline = first.test;
+    const candidate = second.test;
     const seeds = record => [...new Set(record.episodes.map(row => row.seed))].sort();
-    const bcSeeds = seeds(bc);
-    const ppoSeeds = seeds(ppo);
-    if (!bc.protocol || !ppo.protocol) context.textContent = "Evaluation settings could not be verified.";
-    else if (bc.protocol !== ppo.protocol || bcSeeds.length !== bc.total || ppoSeeds.length !== ppo.total ||
-             JSON.stringify(bcSeeds) !== JSON.stringify(ppoSeeds)) {
+    const baselineSeeds = seeds(baseline);
+    const candidateSeeds = seeds(candidate);
+    if (!baseline.protocol || !candidate.protocol) context.textContent = "Evaluation settings could not be verified.";
+    else if (baseline.protocol !== candidate.protocol || baselineSeeds.length !== baseline.total ||
+             candidateSeeds.length !== candidate.total || JSON.stringify(baselineSeeds) !== JSON.stringify(candidateSeeds)) {
       context.textContent = "Evaluation settings or seed sets differ.";
     } else {
-      const difference = (ppo.rate - bc.rate) * 100;
-      context.textContent = "PPO minus BC  " + (difference > 0 ? "+" : "") + fmt(difference) +
-        " pp  ·  same settings and seeds";
+      const difference = (candidate.rate - baseline.rate) * 100;
+      context.textContent = labels[second.stage] + " minus " + labels[first.stage] + "  " +
+        (difference > 0 ? "+" : "") + fmt(difference) + " pp  ·  same settings and seeds";
     }
   }
   section.append(table(["Run", "Stage", "Checkpoint", "Successes", "Success rate", "95% Wilson interval"],
@@ -470,7 +500,7 @@ function render() {
   if (!hasRuns) return;
   if (!tasks.includes(task)) task = tasks[0];
   const candidates = data.runs.filter(run => run.task === task);
-  const run = candidates.find(row => row.id === runId) || candidates.findLast(row => row.stage === "ppo") ||
+  const run = candidates.find(row => row.id === runId) || candidates.findLast(row => row.stage !== "bc") ||
     candidates[candidates.length - 1];
   runId = run.id;
 
@@ -509,7 +539,7 @@ function render() {
       ? bestInfo + " · " + label.toLowerCase() + " " + best.step
       : "Awaiting seeded evaluation"),
     stat(label + " progress", position + (run.budget ? " / " + run.budget : ""),
-      run.stage === "ppo" ? Number(count).toLocaleString() + " transitions collected" : "Completed epochs",
+      run.stage !== "bc" ? Number(count).toLocaleString() + " transitions collected" : "Completed epochs",
       run.budget ? [position, run.budget] : null),
   );
   const lead = byId("validation-chart");

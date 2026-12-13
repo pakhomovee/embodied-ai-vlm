@@ -142,5 +142,6 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
                "pickup_rate_by_225": sum(row["pickup_by_225"] for row in episodes) / total,
                "wilson_95": [max(0.0, center - radius), min(1.0, center + radius)], "episodes": episodes}
     if policy.task == "lift":
+        summary["hold_1s_rate"] = sum(row["longest_hold_s"] >= 1 for row in episodes) / total
         summary["height_success_rate_by_300"] = sum(row["height_success_by_300"] for row in episodes) / total
     return summary
