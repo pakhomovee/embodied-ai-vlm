@@ -1,0 +1,5730 @@
+[
+  {
+    "round": 1,
+    "elapsed_seconds": 121.62198108399753,
+    "training": {
+      "kl": 1.5822458426103863,
+      "agreement": 0.30799196293106984,
+      "frames": 24387
+    },
+    "teacher_replay_episodes": 14,
+    "student_replay_episodes": 66,
+    "validation": {
+      "kl": 1.531021010488049,
+      "agreement": 0.33932538881034136,
+      "frames": 4951
+    },
+    "gameplay_reward": 1.199999985595544,
+    "gameplay_rewards": [
+      1.099999986588955,
+      1.9999999850988388,
+      0.9999999850988388,
+      1.9999999850988388,
+      1.099999986588955,
+      -1.4901161193847656e-08
+    ]
+  },
+  {
+    "round": 2,
+    "elapsed_seconds": 225.59807914530393,
+    "training": {
+      "kl": 1.3584209832085417,
+      "agreement": 0.37093089663049683,
+      "frames": 24514
+    },
+    "teacher_replay_episodes": 16,
+    "student_replay_episodes": 72
+  },
+  {
+    "round": 3,
+    "elapsed_seconds": 270.8823602703633,
+    "training": {
+      "kl": 1.1776381466623664,
+      "agreement": 0.4711381765159962,
+      "frames": 23318
+    },
+    "teacher_replay_episodes": 18,
+    "student_replay_episodes": 78
+  },
+  {
+    "round": 4,
+    "elapsed_seconds": 324.36406481137965,
+    "training": {
+      "kl": 1.0543122859489464,
+      "agreement": 0.5407979510984834,
+      "frames": 24989
+    },
+    "teacher_replay_episodes": 20,
+    "student_replay_episodes": 84
+  },
+  {
+    "round": 5,
+    "elapsed_seconds": 361.6312541454099,
+    "training": {
+      "kl": 1.0256205928041908,
+      "agreement": 0.53053083768027,
+      "frames": 22813
+    },
+    "teacher_replay_episodes": 22,
+    "student_replay_episodes": 90
+  },
+  {
+    "round": 6,
+    "elapsed_seconds": 396.3045194783481,
+    "training": {
+      "kl": 0.8387919170732939,
+      "agreement": 0.6090329731227487,
+      "frames": 21654
+    },
+    "teacher_replay_episodes": 24,
+    "student_replay_episodes": 96
+  },
+  {
+    "round": 7,
+    "elapsed_seconds": 439.74141552031506,
+    "training": {
+      "kl": 0.8732346771756552,
+      "agreement": 0.5723511334788224,
+      "frames": 22453
+    },
+    "teacher_replay_episodes": 26,
+    "student_replay_episodes": 102,
+    "validation": {
+      "kl": 0.9432745180366449,
+      "agreement": 0.5588769945465563,
+      "frames": 4951
+    },
+    "gameplay_reward": 2.966666664928198,
+    "gameplay_rewards": [
+      3.100000001490116,
+      2.999999985098839,
+      0.09999998658895493,
+      8.600000031292439,
+      -1.4901161193847656e-08,
+      3.0
+    ]
+  },
+  {
+    "round": 8,
+    "elapsed_seconds": 504.6504385203589,
+    "training": {
+      "kl": 0.8017762800052617,
+      "agreement": 0.591571038954356,
+      "frames": 19433
+    },
+    "teacher_replay_episodes": 28,
+    "student_replay_episodes": 108
+  },
+  {
+    "round": 9,
+    "elapsed_seconds": 538.597741186386,
+    "training": {
+      "kl": 0.727886442021419,
+      "agreement": 0.6190590957292972,
+      "frames": 20746
+    },
+    "teacher_replay_episodes": 30,
+    "student_replay_episodes": 114
+  },
+  {
+    "round": 10,
+    "elapsed_seconds": 583.8502173533197,
+    "training": {
+      "kl": 0.7154038824673622,
+      "agreement": 0.6437184329071302,
+      "frames": 21977
+    },
+    "teacher_replay_episodes": 32,
+    "student_replay_episodes": 120
+  },
+  {
+    "round": 11,
+    "elapsed_seconds": 638.9424461453455,
+    "training": {
+      "kl": 0.6702260271872595,
+      "agreement": 0.6563475660700937,
+      "frames": 22741
+    },
+    "teacher_replay_episodes": 34,
+    "student_replay_episodes": 126
+  },
+  {
+    "round": 12,
+    "elapsed_seconds": 698.0152515203226,
+    "training": {
+      "kl": 0.6412119279274549,
+      "agreement": 0.6505032862986625,
+      "frames": 21757
+    },
+    "teacher_replay_episodes": 36,
+    "student_replay_episodes": 132
+  },
+  {
+    "round": 13,
+    "elapsed_seconds": 754.9939650613815,
+    "training": {
+      "kl": 0.6156047778142195,
+      "agreement": 0.6607176760964496,
+      "frames": 21068
+    },
+    "teacher_replay_episodes": 38,
+    "student_replay_episodes": 138,
+    "validation": {
+      "kl": 0.7948856810455827,
+      "agreement": 0.5956372450010099,
+      "frames": 4951
+    },
+    "gameplay_reward": 4.599999989072482,
+    "gameplay_rewards": [
+      5.099999986588955,
+      4.099999986588955,
+      6.099999986588955,
+      5.099999986588955,
+      2.099999986588955,
+      5.100000001490116
+    ]
+  },
+  {
+    "round": 14,
+    "elapsed_seconds": 820.4420141034061,
+    "training": {
+      "kl": 0.5954306808202762,
+      "agreement": 0.6772097250624858,
+      "frames": 22005
+    },
+    "teacher_replay_episodes": 40,
+    "student_replay_episodes": 144
+  },
+  {
+    "round": 15,
+    "elapsed_seconds": 864.0991446863627,
+    "training": {
+      "kl": 0.5423980859974266,
+      "agreement": 0.7052971106669089,
+      "frames": 22012
+    },
+    "teacher_replay_episodes": 42,
+    "student_replay_episodes": 150
+  },
+  {
+    "round": 16,
+    "elapsed_seconds": 925.8753239783691,
+    "training": {
+      "kl": 0.5313115469871073,
+      "agreement": 0.7030701154144428,
+      "frames": 21921
+    },
+    "teacher_replay_episodes": 44,
+    "student_replay_episodes": 156
+  },
+  {
+    "round": 17,
+    "elapsed_seconds": 986.0229390613968,
+    "training": {
+      "kl": 0.5619687156621388,
+      "agreement": 0.6840117142735878,
+      "frames": 23561
+    },
+    "teacher_replay_episodes": 46,
+    "student_replay_episodes": 162
+  },
+  {
+    "round": 18,
+    "elapsed_seconds": 1016.084158228361,
+    "training": {
+      "kl": 0.5448416872298548,
+      "agreement": 0.6706436558950427,
+      "frames": 22714
+    },
+    "teacher_replay_episodes": 48,
+    "student_replay_episodes": 168
+  },
+  {
+    "round": 19,
+    "elapsed_seconds": 1063.3036998113384,
+    "training": {
+      "kl": 0.5712354713906256,
+      "agreement": 0.6744164925983108,
+      "frames": 22022
+    },
+    "teacher_replay_episodes": 50,
+    "student_replay_episodes": 174,
+    "validation": {
+      "kl": 0.7663728433037209,
+      "agreement": 0.5901838012522723,
+      "frames": 4951
+    },
+    "gameplay_reward": 6.716666652510564,
+    "gameplay_rewards": [
+      4.099999986588955,
+      8.099999979138374,
+      9.099999979138374,
+      6.099999986588955,
+      9.100000001490116,
+      3.7999999821186066
+    ]
+  },
+  {
+    "round": 20,
+    "elapsed_seconds": 1122.61419385334,
+    "training": {
+      "kl": 0.6052993996274328,
+      "agreement": 0.6464333185644661,
+      "frames": 22570
+    },
+    "teacher_replay_episodes": 52,
+    "student_replay_episodes": 180
+  },
+  {
+    "round": 21,
+    "elapsed_seconds": 1168.677225228399,
+    "training": {
+      "kl": 0.5578603484132355,
+      "agreement": 0.667584940312213,
+      "frames": 22869
+    },
+    "teacher_replay_episodes": 54,
+    "student_replay_episodes": 186
+  },
+  {
+    "round": 22,
+    "elapsed_seconds": 1226.8275911863893,
+    "training": {
+      "kl": 0.5418545441162445,
+      "agreement": 0.6802144022372407,
+      "frames": 21455
+    },
+    "teacher_replay_episodes": 56,
+    "student_replay_episodes": 192
+  },
+  {
+    "round": 23,
+    "elapsed_seconds": 1271.1086643533781,
+    "training": {
+      "kl": 0.4842484521092215,
+      "agreement": 0.7139823008849557,
+      "frames": 16950
+    },
+    "teacher_replay_episodes": 58,
+    "student_replay_episodes": 198
+  },
+  {
+    "round": 24,
+    "elapsed_seconds": 1326.5302908953745,
+    "training": {
+      "kl": 0.5597313215824491,
+      "agreement": 0.6691780547429167,
+      "frames": 24953
+    },
+    "teacher_replay_episodes": 60,
+    "student_replay_episodes": 204
+  },
+  {
+    "round": 25,
+    "elapsed_seconds": 1388.1265253534075,
+    "training": {
+      "kl": 0.4873830990376457,
+      "agreement": 0.6970569280343717,
+      "frames": 23275
+    },
+    "teacher_replay_episodes": 62,
+    "student_replay_episodes": 210,
+    "validation": {
+      "kl": 0.7087789518234586,
+      "agreement": 0.6360331246212886,
+      "frames": 4951
+    },
+    "gameplay_reward": 8.549999993294477,
+    "gameplay_rewards": [
+      8.999999985098839,
+      8.100000008940697,
+      9.999999985098839,
+      6.099999986588955,
+      9.099999986588955,
+      9.00000000745058
+    ]
+  },
+  {
+    "round": 26,
+    "elapsed_seconds": 1434.267679478391,
+    "training": {
+      "kl": 0.5117546806797082,
+      "agreement": 0.6764369333685415,
+      "frames": 22722
+    },
+    "teacher_replay_episodes": 64,
+    "student_replay_episodes": 216
+  },
+  {
+    "round": 27,
+    "elapsed_seconds": 1493.1381032284116,
+    "training": {
+      "kl": 0.527230066352854,
+      "agreement": 0.686184020767234,
+      "frames": 20802
+    },
+    "teacher_replay_episodes": 66,
+    "student_replay_episodes": 222
+  },
+  {
+    "round": 28,
+    "elapsed_seconds": 1551.4912529363064,
+    "training": {
+      "kl": 0.5212113806820056,
+      "agreement": 0.6873054502235554,
+      "frames": 17669
+    },
+    "teacher_replay_episodes": 68,
+    "student_replay_episodes": 228
+  },
+  {
+    "round": 29,
+    "elapsed_seconds": 1602.279564978322,
+    "training": {
+      "kl": 0.5057146280926762,
+      "agreement": 0.6884111121298249,
+      "frames": 21814
+    },
+    "teacher_replay_episodes": 70,
+    "student_replay_episodes": 234
+  },
+  {
+    "round": 30,
+    "elapsed_seconds": 1643.3157577703241,
+    "training": {
+      "kl": 0.46803489050177866,
+      "agreement": 0.7187961985216473,
+      "frames": 18940
+    },
+    "teacher_replay_episodes": 72,
+    "student_replay_episodes": 240
+  },
+  {
+    "round": 31,
+    "elapsed_seconds": 1692.2374098113505,
+    "training": {
+      "kl": 0.4715167826827732,
+      "agreement": 0.7078331726978008,
+      "frames": 22826
+    },
+    "teacher_replay_episodes": 74,
+    "student_replay_episodes": 246,
+    "validation": {
+      "kl": 0.6683115809373339,
+      "agreement": 0.6412845889719249,
+      "frames": 4951
+    },
+    "gameplay_reward": 10.316666660209497,
+    "gameplay_rewards": [
+      13.0,
+      6.999999985098839,
+      11.200000010430813,
+      12.49999999254942,
+      9.099999986588955,
+      9.099999986588955
+    ]
+  },
+  {
+    "round": 32,
+    "elapsed_seconds": 1753.6661906864028,
+    "training": {
+      "kl": 0.4822221459434544,
+      "agreement": 0.7070036772475591,
+      "frames": 23659
+    },
+    "teacher_replay_episodes": 76,
+    "student_replay_episodes": 252
+  },
+  {
+    "round": 33,
+    "elapsed_seconds": 1815.0654378953623,
+    "training": {
+      "kl": 0.4762009961010872,
+      "agreement": 0.7001191327138432,
+      "frames": 20985
+    },
+    "teacher_replay_episodes": 78,
+    "student_replay_episodes": 258
+  },
+  {
+    "round": 34,
+    "elapsed_seconds": 1880.5125203953357,
+    "training": {
+      "kl": 0.4729699329008901,
+      "agreement": 0.7022530200844882,
+      "frames": 26986
+    },
+    "teacher_replay_episodes": 80,
+    "student_replay_episodes": 264
+  },
+  {
+    "round": 35,
+    "elapsed_seconds": 1931.1971444364171,
+    "training": {
+      "kl": 0.47355754001267686,
+      "agreement": 0.6966413418026322,
+      "frames": 24087
+    },
+    "teacher_replay_episodes": 82,
+    "student_replay_episodes": 270
+  },
+  {
+    "round": 36,
+    "elapsed_seconds": 1994.072150645312,
+    "training": {
+      "kl": 0.447099804502448,
+      "agreement": 0.7227476103315029,
+      "frames": 19668
+    },
+    "teacher_replay_episodes": 84,
+    "student_replay_episodes": 276
+  },
+  {
+    "round": 37,
+    "elapsed_seconds": 2065.2852184784133,
+    "training": {
+      "kl": 0.44803488555652216,
+      "agreement": 0.7120271303018724,
+      "frames": 20936
+    },
+    "teacher_replay_episodes": 86,
+    "student_replay_episodes": 282,
+    "validation": {
+      "kl": 0.7247969801047671,
+      "agreement": 0.6370430216117956,
+      "frames": 4951
+    },
+    "gameplay_reward": 7.566666658967733,
+    "gameplay_rewards": [
+      4.099999986588955,
+      11.00000000745058,
+      5.099999979138374,
+      10.099999986588955,
+      10.999999985098839,
+      4.100000008940697
+    ]
+  },
+  {
+    "round": 38,
+    "elapsed_seconds": 2126.806422561407,
+    "training": {
+      "kl": 0.472523592878269,
+      "agreement": 0.7056345664595237,
+      "frames": 23977
+    },
+    "teacher_replay_episodes": 88,
+    "student_replay_episodes": 288
+  },
+  {
+    "round": 39,
+    "elapsed_seconds": 2179.3608063113643,
+    "training": {
+      "kl": 0.4523351102284092,
+      "agreement": 0.7055867573159917,
+      "frames": 20298
+    },
+    "teacher_replay_episodes": 90,
+    "student_replay_episodes": 294
+  },
+  {
+    "round": 40,
+    "elapsed_seconds": 2231.687189020333,
+    "training": {
+      "kl": 0.40519692834169974,
+      "agreement": 0.7285216425071973,
+      "frames": 19799
+    },
+    "teacher_replay_episodes": 92,
+    "student_replay_episodes": 300
+  },
+  {
+    "round": 41,
+    "elapsed_seconds": 2287.408332728315,
+    "training": {
+      "kl": 0.4345262041133362,
+      "agreement": 0.7226993865030675,
+      "frames": 24450
+    },
+    "teacher_replay_episodes": 94,
+    "student_replay_episodes": 306
+  },
+  {
+    "round": 42,
+    "elapsed_seconds": 2342.36424264533,
+    "training": {
+      "kl": 0.4504460271774906,
+      "agreement": 0.7212840528915087,
+      "frames": 25108
+    },
+    "teacher_replay_episodes": 96,
+    "student_replay_episodes": 312
+  },
+  {
+    "round": 43,
+    "elapsed_seconds": 2392.034266561386,
+    "training": {
+      "kl": 0.4217890020039607,
+      "agreement": 0.7312363601859759,
+      "frames": 21078
+    },
+    "teacher_replay_episodes": 98,
+    "student_replay_episodes": 318,
+    "validation": {
+      "kl": 0.6828008144221097,
+      "agreement": 0.6580488790143405,
+      "frames": 4951
+    },
+    "gameplay_reward": 8.166666648040215,
+    "gameplay_rewards": [
+      13.099999986588955,
+      7.999999962747097,
+      4.999999985098839,
+      9.099999986588955,
+      6.899999998509884,
+      6.8999999687075615
+    ]
+  },
+  {
+    "round": 44,
+    "elapsed_seconds": 2457.8264785204083,
+    "training": {
+      "kl": 0.4049256272892802,
+      "agreement": 0.7360450692578044,
+      "frames": 19348
+    },
+    "teacher_replay_episodes": 100,
+    "student_replay_episodes": 324
+  },
+  {
+    "round": 45,
+    "elapsed_seconds": 2515.498055603355,
+    "training": {
+      "kl": 0.4618602218192561,
+      "agreement": 0.6972419928825623,
+      "frames": 22480
+    },
+    "teacher_replay_episodes": 102,
+    "student_replay_episodes": 330
+  },
+  {
+    "round": 46,
+    "elapsed_seconds": 2582.0792768113315,
+    "training": {
+      "kl": 0.4181367999541476,
+      "agreement": 0.7300099472033056,
+      "frames": 26138
+    },
+    "teacher_replay_episodes": 104,
+    "student_replay_episodes": 336
+  },
+  {
+    "round": 47,
+    "elapsed_seconds": 2625.02260110341,
+    "training": {
+      "kl": 0.4574860740605089,
+      "agreement": 0.7126185567010309,
+      "frames": 24250
+    },
+    "teacher_replay_episodes": 106,
+    "student_replay_episodes": 342
+  },
+  {
+    "round": 48,
+    "elapsed_seconds": 2686.824828895391,
+    "training": {
+      "kl": 0.42192633758001186,
+      "agreement": 0.7252144564758825,
+      "frames": 21333
+    },
+    "teacher_replay_episodes": 108,
+    "student_replay_episodes": 348
+  },
+  {
+    "round": 49,
+    "elapsed_seconds": 2736.506380353356,
+    "training": {
+      "kl": 0.44436715785070535,
+      "agreement": 0.717928599450765,
+      "frames": 20392
+    },
+    "teacher_replay_episodes": 110,
+    "student_replay_episodes": 354,
+    "validation": {
+      "kl": 0.5245500094413613,
+      "agreement": 0.6853160977580287,
+      "frames": 4951
+    },
+    "gameplay_reward": 8.083333318432173,
+    "gameplay_rewards": [
+      6.099999986588955,
+      3.999999985098839,
+      5.099999979138374,
+      10.099999986588955,
+      16.099999986588955,
+      7.099999986588955
+    ]
+  },
+  {
+    "round": 50,
+    "elapsed_seconds": 2804.0798895203043,
+    "training": {
+      "kl": 0.4297411978199196,
+      "agreement": 0.7238617959330574,
+      "frames": 22228
+    },
+    "teacher_replay_episodes": 112,
+    "student_replay_episodes": 360
+  },
+  {
+    "round": 51,
+    "elapsed_seconds": 2849.7196763533866,
+    "training": {
+      "kl": 0.4137140352310541,
+      "agreement": 0.7238187545432517,
+      "frames": 20635
+    },
+    "teacher_replay_episodes": 114,
+    "student_replay_episodes": 366
+  },
+  {
+    "round": 52,
+    "elapsed_seconds": 2912.641712436336,
+    "training": {
+      "kl": 0.43232765035713955,
+      "agreement": 0.7275211127670144,
+      "frames": 20130
+    },
+    "teacher_replay_episodes": 116,
+    "student_replay_episodes": 372
+  },
+  {
+    "round": 53,
+    "elapsed_seconds": 2979.3938091453165,
+    "training": {
+      "kl": 0.4254567214489669,
+      "agreement": 0.7200998434657528,
+      "frames": 23637
+    },
+    "teacher_replay_episodes": 118,
+    "student_replay_episodes": 378
+  },
+  {
+    "round": 54,
+    "elapsed_seconds": 3048.1527811454143,
+    "training": {
+      "kl": 0.3993875444300366,
+      "agreement": 0.7202019257735813,
+      "frames": 21394
+    },
+    "teacher_replay_episodes": 120,
+    "student_replay_episodes": 384,
+    "validation": {
+      "kl": 0.558541755911871,
+      "agreement": 0.6707735810947283,
+      "frames": 4951
+    },
+    "gameplay_reward": 8.299999989569187,
+    "gameplay_rewards": [
+      6.099999986588955,
+      11.49999999254942,
+      4.999999985098839,
+      12.099999979138374,
+      4.100000008940697,
+      10.999999985098839
+    ]
+  },
+  {
+    "round": 55,
+    "elapsed_seconds": 3118.0651545613073,
+    "training": {
+      "kl": 0.41496513168908333,
+      "agreement": 0.7256309640595737,
+      "frames": 22426
+    },
+    "teacher_replay_episodes": 122,
+    "student_replay_episodes": 390
+  },
+  {
+    "round": 56,
+    "elapsed_seconds": 3180.085631645401,
+    "training": {
+      "kl": 0.4342258509529607,
+      "agreement": 0.7084017633330452,
+      "frames": 23138
+    },
+    "teacher_replay_episodes": 124,
+    "student_replay_episodes": 396
+  },
+  {
+    "round": 57,
+    "elapsed_seconds": 3248.8172212283826,
+    "training": {
+      "kl": 0.35520437244302777,
+      "agreement": 0.7616023204640928,
+      "frames": 19996
+    },
+    "teacher_replay_episodes": 126,
+    "student_replay_episodes": 402
+  },
+  {
+    "round": 58,
+    "elapsed_seconds": 3303.1584402703447,
+    "training": {
+      "kl": 0.4235480632709944,
+      "agreement": 0.7268371563753968,
+      "frames": 16697
+    },
+    "teacher_replay_episodes": 128,
+    "student_replay_episodes": 408
+  },
+  {
+    "round": 59,
+    "elapsed_seconds": 3350.94864835334,
+    "training": {
+      "kl": 0.399312275398642,
+      "agreement": 0.7314979891371948,
+      "frames": 24119
+    },
+    "teacher_replay_episodes": 130,
+    "student_replay_episodes": 414
+  },
+  {
+    "round": 60,
+    "elapsed_seconds": 3412.1300690614153,
+    "training": {
+      "kl": 0.44168150542838075,
+      "agreement": 0.6964216150036173,
+      "frames": 17969
+    },
+    "teacher_replay_episodes": 132,
+    "student_replay_episodes": 420,
+    "validation": {
+      "kl": 0.60075140713598,
+      "agreement": 0.6893556857200566,
+      "frames": 4951
+    },
+    "gameplay_reward": 8.433333319922289,
+    "gameplay_rewards": [
+      9.999999985098839,
+      10.199999988079071,
+      12.099999986588955,
+      7.099999986588955,
+      1.099999986588955,
+      10.099999986588955
+    ]
+  },
+  {
+    "round": 61,
+    "elapsed_seconds": 3479.8033514363924,
+    "training": {
+      "kl": 0.39097292381563864,
+      "agreement": 0.7443006513541309,
+      "frames": 23336
+    },
+    "teacher_replay_episodes": 134,
+    "student_replay_episodes": 426
+  },
+  {
+    "round": 62,
+    "elapsed_seconds": 3543.822328061331,
+    "training": {
+      "kl": 0.40350851746152205,
+      "agreement": 0.7294233381739823,
+      "frames": 21347
+    },
+    "teacher_replay_episodes": 136,
+    "student_replay_episodes": 432
+  },
+  {
+    "round": 63,
+    "elapsed_seconds": 3599.802046061377,
+    "training": {
+      "kl": 0.4018855819370579,
+      "agreement": 0.7306634177016192,
+      "frames": 25444
+    },
+    "teacher_replay_episodes": 138,
+    "student_replay_episodes": 438
+  },
+  {
+    "round": 64,
+    "elapsed_seconds": 3654.8823118533473,
+    "training": {
+      "kl": 0.4019789187391444,
+      "agreement": 0.728366334460201,
+      "frames": 22777
+    },
+    "teacher_replay_episodes": 140,
+    "student_replay_episodes": 444
+  },
+  {
+    "round": 65,
+    "elapsed_seconds": 3691.68929477036,
+    "training": {
+      "kl": 0.4225710041391178,
+      "agreement": 0.7226508109735446,
+      "frames": 26573
+    },
+    "teacher_replay_episodes": 142,
+    "student_replay_episodes": 450
+  },
+  {
+    "round": 66,
+    "elapsed_seconds": 3742.839312103344,
+    "training": {
+      "kl": 0.42359386841816965,
+      "agreement": 0.7208029197080292,
+      "frames": 23564
+    },
+    "teacher_replay_episodes": 144,
+    "student_replay_episodes": 456,
+    "validation": {
+      "kl": 0.5542640994742913,
+      "agreement": 0.6715814986871339,
+      "frames": 4951
+    },
+    "gameplay_reward": 11.616666664679846,
+    "gameplay_rewards": [
+      10.100000016391277,
+      14.599999971687794,
+      8.700000017881393,
+      17.099999986588955,
+      6.100000008940697,
+      13.099999986588955
+    ]
+  },
+  {
+    "round": 67,
+    "elapsed_seconds": 3812.524217228405,
+    "training": {
+      "kl": 0.4035232669093333,
+      "agreement": 0.7183922665988298,
+      "frames": 23586
+    },
+    "teacher_replay_episodes": 146,
+    "student_replay_episodes": 462
+  },
+  {
+    "round": 68,
+    "elapsed_seconds": 3867.3106870203046,
+    "training": {
+      "kl": 0.42814372710531706,
+      "agreement": 0.7102743061191366,
+      "frames": 24644
+    },
+    "teacher_replay_episodes": 148,
+    "student_replay_episodes": 468
+  },
+  {
+    "round": 69,
+    "elapsed_seconds": 3926.117033853312,
+    "training": {
+      "kl": 0.3579093095749584,
+      "agreement": 0.7545268760990447,
+      "frames": 21041
+    },
+    "teacher_replay_episodes": 150,
+    "student_replay_episodes": 474
+  },
+  {
+    "round": 70,
+    "elapsed_seconds": 3980.35464597831,
+    "training": {
+      "kl": 0.3730518470443892,
+      "agreement": 0.7529291274068005,
+      "frames": 24410
+    },
+    "teacher_replay_episodes": 152,
+    "student_replay_episodes": 480
+  },
+  {
+    "round": 71,
+    "elapsed_seconds": 4047.614763186313,
+    "training": {
+      "kl": 0.34262397066546724,
+      "agreement": 0.7476543841692255,
+      "frames": 23448
+    },
+    "teacher_replay_episodes": 154,
+    "student_replay_episodes": 486,
+    "validation": {
+      "kl": 0.5188289128531353,
+      "agreement": 0.6911735003029691,
+      "frames": 4951
+    },
+    "gameplay_reward": 8.533333323895931,
+    "gameplay_rewards": [
+      6.099999979138374,
+      7.0,
+      4.999999985098839,
+      10.999999985098839,
+      11.099999986588955,
+      11.00000000745058
+    ]
+  },
+  {
+    "round": 72,
+    "elapsed_seconds": 4105.425298686372,
+    "training": {
+      "kl": 0.3899929231786793,
+      "agreement": 0.73727442969016,
+      "frames": 23496
+    },
+    "teacher_replay_episodes": 156,
+    "student_replay_episodes": 492
+  },
+  {
+    "round": 73,
+    "elapsed_seconds": 4169.860880853375,
+    "training": {
+      "kl": 0.3790773985684175,
+      "agreement": 0.7330697565176544,
+      "frames": 25546
+    },
+    "teacher_replay_episodes": 158,
+    "student_replay_episodes": 498
+  },
+  {
+    "round": 74,
+    "elapsed_seconds": 4221.641828478314,
+    "training": {
+      "kl": 0.3729272342783314,
+      "agreement": 0.7392971498596671,
+      "frames": 25297
+    },
+    "teacher_replay_episodes": 160,
+    "student_replay_episodes": 504
+  },
+  {
+    "round": 75,
+    "elapsed_seconds": 4283.861453103367,
+    "training": {
+      "kl": 0.3646455596939989,
+      "agreement": 0.7485549132947977,
+      "frames": 22144
+    },
+    "teacher_replay_episodes": 162,
+    "student_replay_episodes": 510
+  },
+  {
+    "round": 76,
+    "elapsed_seconds": 4347.758044770337,
+    "training": {
+      "kl": 0.3677586519412874,
+      "agreement": 0.7392245620940759,
+      "frames": 20324
+    },
+    "teacher_replay_episodes": 164,
+    "student_replay_episodes": 516
+  },
+  {
+    "round": 77,
+    "elapsed_seconds": 4410.993760811398,
+    "training": {
+      "kl": 0.4020757325890153,
+      "agreement": 0.7207224798633146,
+      "frames": 20485
+    },
+    "teacher_replay_episodes": 166,
+    "student_replay_episodes": 522,
+    "validation": {
+      "kl": 0.5376705828218166,
+      "agreement": 0.6780448394263785,
+      "frames": 4951
+    },
+    "gameplay_reward": 8.966666654994091,
+    "gameplay_rewards": [
+      2.0999999791383743,
+      8.099999986588955,
+      11.0,
+      6.999999985098839,
+      11.499999970197678,
+      14.100000008940697
+    ]
+  },
+  {
+    "round": 78,
+    "elapsed_seconds": 4462.824129645363,
+    "training": {
+      "kl": 0.37363122558732687,
+      "agreement": 0.7507871610508012,
+      "frames": 21279
+    },
+    "teacher_replay_episodes": 168,
+    "student_replay_episodes": 528
+  },
+  {
+    "round": 79,
+    "elapsed_seconds": 4516.3294590613805,
+    "training": {
+      "kl": 0.36067192822782357,
+      "agreement": 0.7594458438287154,
+      "frames": 23820
+    },
+    "teacher_replay_episodes": 170,
+    "student_replay_episodes": 534
+  },
+  {
+    "round": 80,
+    "elapsed_seconds": 4559.274592270376,
+    "training": {
+      "kl": 0.4068304552134099,
+      "agreement": 0.7332690349890157,
+      "frames": 18663
+    },
+    "teacher_replay_episodes": 172,
+    "student_replay_episodes": 540
+  },
+  {
+    "round": 81,
+    "elapsed_seconds": 4625.82652814535,
+    "training": {
+      "kl": 0.3402763474780625,
+      "agreement": 0.7593991528754203,
+      "frames": 22901
+    },
+    "teacher_replay_episodes": 174,
+    "student_replay_episodes": 546
+  },
+  {
+    "round": 82,
+    "elapsed_seconds": 4711.618994270335,
+    "training": {
+      "kl": 0.31396279720842624,
+      "agreement": 0.7733024563725085,
+      "frames": 24182
+    },
+    "teacher_replay_episodes": 176,
+    "student_replay_episodes": 552
+  },
+  {
+    "round": 83,
+    "elapsed_seconds": 4781.36192664539,
+    "training": {
+      "kl": 0.37604621685051554,
+      "agreement": 0.735910637124207,
+      "frames": 21754
+    },
+    "teacher_replay_episodes": 178,
+    "student_replay_episodes": 558,
+    "validation": {
+      "kl": 0.5396795482304187,
+      "agreement": 0.6744092102605534,
+      "frames": 4951
+    },
+    "gameplay_reward": 11.499999991307655,
+    "gameplay_rewards": [
+      12.099999986588955,
+      9.700000002980232,
+      9.0,
+      12.099999986588955,
+      12.999999985098839,
+      13.099999986588955
+    ]
+  },
+  {
+    "round": 84,
+    "elapsed_seconds": 4846.697153770365,
+    "training": {
+      "kl": 0.3437886166910314,
+      "agreement": 0.763027445290775,
+      "frames": 24813
+    },
+    "teacher_replay_episodes": 180,
+    "student_replay_episodes": 564
+  },
+  {
+    "round": 85,
+    "elapsed_seconds": 4894.470111061353,
+    "training": {
+      "kl": 0.3787447725737582,
+      "agreement": 0.7451279748540638,
+      "frames": 22270
+    },
+    "teacher_replay_episodes": 182,
+    "student_replay_episodes": 570
+  },
+  {
+    "round": 86,
+    "elapsed_seconds": 4949.315532520413,
+    "training": {
+      "kl": 0.3543315903070506,
+      "agreement": 0.7562530894710825,
+      "frames": 20230
+    },
+    "teacher_replay_episodes": 184,
+    "student_replay_episodes": 576
+  },
+  {
+    "round": 87,
+    "elapsed_seconds": 5008.382095436333,
+    "training": {
+      "kl": 0.36452645918288135,
+      "agreement": 0.7541025379675874,
+      "frames": 19622
+    },
+    "teacher_replay_episodes": 186,
+    "student_replay_episodes": 582
+  },
+  {
+    "round": 88,
+    "elapsed_seconds": 5078.942558728391,
+    "training": {
+      "kl": 0.35790514885549896,
+      "agreement": 0.738912166969721,
+      "frames": 25298
+    },
+    "teacher_replay_episodes": 188,
+    "student_replay_episodes": 588
+  },
+  {
+    "round": 89,
+    "elapsed_seconds": 5147.020812436356,
+    "training": {
+      "kl": 0.3611455805515241,
+      "agreement": 0.7372013651877133,
+      "frames": 23733
+    },
+    "teacher_replay_episodes": 190,
+    "student_replay_episodes": 594,
+    "validation": {
+      "kl": 0.4745132172500165,
+      "agreement": 0.679862654009291,
+      "frames": 4951
+    },
+    "gameplay_reward": 7.716666653752327,
+    "gameplay_rewards": [
+      3.099999986588955,
+      14.099999986588955,
+      4.999999985098839,
+      9.500000014901161,
+      8.099999979138374,
+      6.499999970197678
+    ]
+  },
+  {
+    "round": 90,
+    "elapsed_seconds": 5216.417958936305,
+    "training": {
+      "kl": 0.383969469045115,
+      "agreement": 0.7412522161052534,
+      "frames": 21434
+    },
+    "teacher_replay_episodes": 192,
+    "student_replay_episodes": 600
+  },
+  {
+    "round": 91,
+    "elapsed_seconds": 5283.26905343635,
+    "training": {
+      "kl": 0.432598304194646,
+      "agreement": 0.7045940968592902,
+      "frames": 20091
+    },
+    "teacher_replay_episodes": 194,
+    "student_replay_episodes": 606
+  },
+  {
+    "round": 92,
+    "elapsed_seconds": 5331.839715895359,
+    "training": {
+      "kl": 0.425862785831128,
+      "agreement": 0.714018214316112,
+      "frames": 23498
+    },
+    "teacher_replay_episodes": 196,
+    "student_replay_episodes": 612
+  },
+  {
+    "round": 93,
+    "elapsed_seconds": 5396.598663645331,
+    "training": {
+      "kl": 0.34489601921732016,
+      "agreement": 0.7542684462352053,
+      "frames": 19855
+    },
+    "teacher_replay_episodes": 198,
+    "student_replay_episodes": 618
+  },
+  {
+    "round": 94,
+    "elapsed_seconds": 5455.325280561345,
+    "training": {
+      "kl": 0.32968762795801015,
+      "agreement": 0.7635077666860647,
+      "frames": 22339
+    },
+    "teacher_replay_episodes": 200,
+    "student_replay_episodes": 624,
+    "validation": {
+      "kl": 0.5068280459010127,
+      "agreement": 0.6778428600282771,
+      "frames": 4951
+    },
+    "gameplay_reward": 11.916666646798452,
+    "gameplay_rewards": [
+      13.099999986588955,
+      15.099999979138374,
+      10.099999979138374,
+      14.099999986588955,
+      10.099999964237213,
+      8.999999985098839
+    ]
+  },
+  {
+    "round": 95,
+    "elapsed_seconds": 5514.626375270309,
+    "training": {
+      "kl": 0.3608584478845131,
+      "agreement": 0.7327717907428052,
+      "frames": 24219
+    },
+    "teacher_replay_episodes": 202,
+    "student_replay_episodes": 630
+  },
+  {
+    "round": 96,
+    "elapsed_seconds": 5584.935583936283,
+    "training": {
+      "kl": 0.37868609143244847,
+      "agreement": 0.7395828072124855,
+      "frames": 19799
+    },
+    "teacher_replay_episodes": 204,
+    "student_replay_episodes": 636
+  },
+  {
+    "round": 97,
+    "elapsed_seconds": 5627.084815936396,
+    "training": {
+      "kl": 0.3520240536021039,
+      "agreement": 0.7469495394788632,
+      "frames": 25406
+    },
+    "teacher_replay_episodes": 206,
+    "student_replay_episodes": 642
+  },
+  {
+    "round": 98,
+    "elapsed_seconds": 5687.0115660203155,
+    "training": {
+      "kl": 0.3330554360875731,
+      "agreement": 0.7666733028070875,
+      "frames": 20092
+    },
+    "teacher_replay_episodes": 208,
+    "student_replay_episodes": 648
+  },
+  {
+    "round": 99,
+    "elapsed_seconds": 5740.470550895436,
+    "training": {
+      "kl": 0.33374387385200216,
+      "agreement": 0.7491723081484409,
+      "frames": 20237
+    },
+    "teacher_replay_episodes": 210,
+    "student_replay_episodes": 654
+  },
+  {
+    "round": 100,
+    "elapsed_seconds": 5795.938588353572,
+    "training": {
+      "kl": 0.33168680192747535,
+      "agreement": 0.7569113012156686,
+      "frames": 22210
+    },
+    "teacher_replay_episodes": 212,
+    "student_replay_episodes": 660,
+    "validation": {
+      "kl": 0.51081308678554,
+      "agreement": 0.6824883861846092,
+      "frames": 4951
+    },
+    "gameplay_reward": 7.466666650027037,
+    "gameplay_rewards": [
+      5.999999985098839,
+      7.0,
+      5.099999986588955,
+      11.69999997317791,
+      9.099999979138374,
+      5.899999976158142
+    ]
+  },
+  {
+    "round": 101,
+    "elapsed_seconds": 5856.289648811566,
+    "training": {
+      "kl": 0.39659378058625827,
+      "agreement": 0.7215403963745175,
+      "frames": 23059
+    },
+    "teacher_replay_episodes": 214,
+    "student_replay_episodes": 666
+  },
+  {
+    "round": 102,
+    "elapsed_seconds": 5919.541039811214,
+    "training": {
+      "kl": 0.32930439705858067,
+      "agreement": 0.7451173074560865,
+      "frames": 24423
+    },
+    "teacher_replay_episodes": 216,
+    "student_replay_episodes": 672
+  },
+  {
+    "round": 103,
+    "elapsed_seconds": 5973.771290811477,
+    "training": {
+      "kl": 0.32184589245147743,
+      "agreement": 0.773529089514627,
+      "frames": 18254
+    },
+    "teacher_replay_episodes": 218,
+    "student_replay_episodes": 678
+  },
+  {
+    "round": 104,
+    "elapsed_seconds": 6039.641886978177,
+    "training": {
+      "kl": 0.3679214346418632,
+      "agreement": 0.7365287899004413,
+      "frames": 19486
+    },
+    "teacher_replay_episodes": 220,
+    "student_replay_episodes": 684
+  },
+  {
+    "round": 105,
+    "elapsed_seconds": 6103.051775811473,
+    "training": {
+      "kl": 0.3514298756691243,
+      "agreement": 0.7504197967300045,
+      "frames": 22630
+    },
+    "teacher_replay_episodes": 222,
+    "student_replay_episodes": 690,
+    "validation": {
+      "kl": 0.44287466780750756,
+      "agreement": 0.6990506968289234,
+      "frames": 4951
+    },
+    "gameplay_reward": 11.466666661202908,
+    "gameplay_rewards": [
+      14.699999995529652,
+      9.099999986588955,
+      9.700000010430813,
+      7.099999986588955,
+      12.100000001490116,
+      16.099999986588955
+    ]
+  },
+  {
+    "round": 106,
+    "elapsed_seconds": 6160.817834061338,
+    "training": {
+      "kl": 0.32414251915830555,
+      "agreement": 0.773769696969697,
+      "frames": 20625
+    },
+    "teacher_replay_episodes": 224,
+    "student_replay_episodes": 696
+  },
+  {
+    "round": 107,
+    "elapsed_seconds": 6209.1384365612175,
+    "training": {
+      "kl": 0.29459490471127425,
+      "agreement": 0.7869146314138472,
+      "frames": 22315
+    },
+    "teacher_replay_episodes": 226,
+    "student_replay_episodes": 702
+  },
+  {
+    "round": 108,
+    "elapsed_seconds": 6261.800499811536,
+    "training": {
+      "kl": 0.3724826227607628,
+      "agreement": 0.7318817618034493,
+      "frames": 22091
+    },
+    "teacher_replay_episodes": 228,
+    "student_replay_episodes": 708
+  },
+  {
+    "round": 109,
+    "elapsed_seconds": 6321.341677228222,
+    "training": {
+      "kl": 0.3021683338823139,
+      "agreement": 0.7740362103948806,
+      "frames": 25628
+    },
+    "teacher_replay_episodes": 230,
+    "student_replay_episodes": 714
+  },
+  {
+    "round": 110,
+    "elapsed_seconds": 6386.901056645205,
+    "training": {
+      "kl": 0.3515899692491636,
+      "agreement": 0.7555808656036447,
+      "frames": 26340
+    },
+    "teacher_replay_episodes": 232,
+    "student_replay_episodes": 720
+  },
+  {
+    "round": 111,
+    "elapsed_seconds": 6453.585658978438,
+    "training": {
+      "kl": 0.29380353550084787,
+      "agreement": 0.7726661392405063,
+      "frames": 25280
+    },
+    "teacher_replay_episodes": 234,
+    "student_replay_episodes": 726,
+    "validation": {
+      "kl": 0.46153872031692156,
+      "agreement": 0.6966269440517068,
+      "frames": 4951
+    },
+    "gameplay_reward": 13.566666647791862,
+    "gameplay_rewards": [
+      13.999999985098839,
+      15.099999986588955,
+      13.099999986588955,
+      15.099999986588955,
+      12.099999941885471,
+      12.0
+    ]
+  },
+  {
+    "round": 112,
+    "elapsed_seconds": 6526.364223311422,
+    "training": {
+      "kl": 0.3429158078069817,
+      "agreement": 0.7475499474237645,
+      "frames": 23775
+    },
+    "teacher_replay_episodes": 236,
+    "student_replay_episodes": 732
+  },
+  {
+    "round": 113,
+    "elapsed_seconds": 6582.56968556135,
+    "training": {
+      "kl": 0.32569961038136835,
+      "agreement": 0.7585636764456504,
+      "frames": 23588
+    },
+    "teacher_replay_episodes": 238,
+    "student_replay_episodes": 738
+  },
+  {
+    "round": 114,
+    "elapsed_seconds": 6650.470085603418,
+    "training": {
+      "kl": 0.32509920332830294,
+      "agreement": 0.7414342955270259,
+      "frames": 24458
+    },
+    "teacher_replay_episodes": 240,
+    "student_replay_episodes": 744
+  },
+  {
+    "round": 115,
+    "elapsed_seconds": 6714.421465520514,
+    "training": {
+      "kl": 0.3371934287608775,
+      "agreement": 0.764411660688122,
+      "frames": 19793
+    },
+    "teacher_replay_episodes": 242,
+    "student_replay_episodes": 750
+  },
+  {
+    "round": 116,
+    "elapsed_seconds": 6764.136971561471,
+    "training": {
+      "kl": 0.33509052713977144,
+      "agreement": 0.7612024273600451,
+      "frames": 24883
+    },
+    "teacher_replay_episodes": 244,
+    "student_replay_episodes": 756,
+    "validation": {
+      "kl": 0.47085356107988013,
+      "agreement": 0.6960210058574026,
+      "frames": 4951
+    },
+    "gameplay_reward": 10.34999999155601,
+    "gameplay_rewards": [
+      7.899999976158142,
+      12.600000001490116,
+      9.099999986588955,
+      10.800000004470348,
+      7.5999999940395355,
+      14.099999986588955
+    ]
+  },
+  {
+    "round": 117,
+    "elapsed_seconds": 6810.424085770501,
+    "training": {
+      "kl": 0.32297549940667647,
+      "agreement": 0.7673250892190223,
+      "frames": 24098
+    },
+    "teacher_replay_episodes": 246,
+    "student_replay_episodes": 762
+  },
+  {
+    "round": 118,
+    "elapsed_seconds": 6872.141862853197,
+    "training": {
+      "kl": 0.34092328113180737,
+      "agreement": 0.7535927388856206,
+      "frames": 23798
+    },
+    "teacher_replay_episodes": 248,
+    "student_replay_episodes": 768
+  },
+  {
+    "round": 119,
+    "elapsed_seconds": 6933.908485311316,
+    "training": {
+      "kl": 0.3706652314714192,
+      "agreement": 0.7245079024470763,
+      "frames": 24233
+    },
+    "teacher_replay_episodes": 250,
+    "student_replay_episodes": 774
+  },
+  {
+    "round": 120,
+    "elapsed_seconds": 6981.237854936393,
+    "training": {
+      "kl": 0.32636553650105127,
+      "agreement": 0.7550477239353891,
+      "frames": 21792
+    },
+    "teacher_replay_episodes": 252,
+    "student_replay_episodes": 780
+  },
+  {
+    "round": 121,
+    "elapsed_seconds": 7037.192864645505,
+    "training": {
+      "kl": 0.35052146201655093,
+      "agreement": 0.7527455529775715,
+      "frames": 25860
+    },
+    "teacher_replay_episodes": 254,
+    "student_replay_episodes": 786
+  },
+  {
+    "round": 122,
+    "elapsed_seconds": 7091.109832061222,
+    "training": {
+      "kl": 0.30541374644981384,
+      "agreement": 0.7641121985319819,
+      "frames": 22888
+    },
+    "teacher_replay_episodes": 256,
+    "student_replay_episodes": 792,
+    "validation": {
+      "kl": 0.4869004912603698,
+      "agreement": 0.7107655019188043,
+      "frames": 4951
+    },
+    "gameplay_reward": 12.549999987085661,
+    "gameplay_rewards": [
+      10.0,
+      15.099999986588955,
+      14.099999986588955,
+      12.099999986588955,
+      11.899999976158142,
+      12.099999986588955
+    ]
+  },
+  {
+    "round": 123,
+    "elapsed_seconds": 7164.679254520452,
+    "training": {
+      "kl": 0.3284320132050256,
+      "agreement": 0.7598629220996322,
+      "frames": 23928
+    },
+    "teacher_replay_episodes": 258,
+    "student_replay_episodes": 798
+  },
+  {
+    "round": 124,
+    "elapsed_seconds": 7216.634647645289,
+    "training": {
+      "kl": 0.34248214461370147,
+      "agreement": 0.7605473204104903,
+      "frames": 18417
+    },
+    "teacher_replay_episodes": 260,
+    "student_replay_episodes": 804
+  },
+  {
+    "round": 125,
+    "elapsed_seconds": 7286.2026761032175,
+    "training": {
+      "kl": 0.3657482414722521,
+      "agreement": 0.745299892682539,
+      "frames": 25159
+    },
+    "teacher_replay_episodes": 262,
+    "student_replay_episodes": 810
+  },
+  {
+    "round": 126,
+    "elapsed_seconds": 7378.687725895317,
+    "training": {
+      "kl": 0.31231383992307515,
+      "agreement": 0.7728516694033936,
+      "frames": 23751
+    },
+    "teacher_replay_episodes": 264,
+    "student_replay_episodes": 816
+  },
+  {
+    "round": 127,
+    "elapsed_seconds": 7444.224535103189,
+    "training": {
+      "kl": 0.3470894673254214,
+      "agreement": 0.7501863045458309,
+      "frames": 24154
+    },
+    "teacher_replay_episodes": 266,
+    "student_replay_episodes": 822,
+    "validation": {
+      "kl": 0.47113427451778433,
+      "agreement": 0.6944051706725914,
+      "frames": 4951
+    },
+    "gameplay_reward": 11.416666655490795,
+    "gameplay_rewards": [
+      15.100000008940697,
+      10.099999986588955,
+      7.099999986588955,
+      11.999999985098839,
+      7.099999979138374,
+      17.099999986588955
+    ]
+  },
+  {
+    "round": 128,
+    "elapsed_seconds": 7517.703459478216,
+    "training": {
+      "kl": 0.34409920713906744,
+      "agreement": 0.7521210914160525,
+      "frames": 25105
+    },
+    "teacher_replay_episodes": 268,
+    "student_replay_episodes": 828
+  },
+  {
+    "round": 129,
+    "elapsed_seconds": 7565.560789520154,
+    "training": {
+      "kl": 0.32822413252401916,
+      "agreement": 0.7484778320898722,
+      "frames": 23322
+    },
+    "teacher_replay_episodes": 270,
+    "student_replay_episodes": 834
+  },
+  {
+    "round": 130,
+    "elapsed_seconds": 7622.715106645366,
+    "training": {
+      "kl": 0.29533338050578223,
+      "agreement": 0.7711894586894587,
+      "frames": 22464
+    },
+    "teacher_replay_episodes": 272,
+    "student_replay_episodes": 840
+  },
+  {
+    "round": 131,
+    "elapsed_seconds": 7673.192000728333,
+    "training": {
+      "kl": 0.2935630432338468,
+      "agreement": 0.7687881229140292,
+      "frames": 26067
+    },
+    "teacher_replay_episodes": 274,
+    "student_replay_episodes": 846
+  },
+  {
+    "round": 132,
+    "elapsed_seconds": 7721.691795520252,
+    "training": {
+      "kl": 0.34948352290979207,
+      "agreement": 0.7442769402568398,
+      "frames": 21492
+    },
+    "teacher_replay_episodes": 276,
+    "student_replay_episodes": 852
+  },
+  {
+    "round": 133,
+    "elapsed_seconds": 7769.391153561184,
+    "training": {
+      "kl": 0.3336244911383639,
+      "agreement": 0.7563349247153874,
+      "frames": 21784
+    },
+    "teacher_replay_episodes": 278,
+    "student_replay_episodes": 858,
+    "validation": {
+      "kl": 0.46563431951065926,
+      "agreement": 0.6940012118763886,
+      "frames": 4951
+    },
+    "gameplay_reward": 11.183333314955235,
+    "gameplay_rewards": [
+      9.099999986588955,
+      11.69999997317791,
+      10.099999964237213,
+      15.99999999254942,
+      6.099999986588955,
+      14.099999986588955
+    ]
+  },
+  {
+    "round": 134,
+    "elapsed_seconds": 7850.404454603558,
+    "training": {
+      "kl": 0.3160915284640293,
+      "agreement": 0.755440259788735,
+      "frames": 26791
+    },
+    "teacher_replay_episodes": 280,
+    "student_replay_episodes": 864
+  },
+  {
+    "round": 135,
+    "elapsed_seconds": 7886.328363603214,
+    "training": {
+      "kl": 0.3092222890980136,
+      "agreement": 0.777149509396308,
+      "frames": 18039
+    },
+    "teacher_replay_episodes": 282,
+    "student_replay_episodes": 870
+  },
+  {
+    "round": 136,
+    "elapsed_seconds": 7935.824589728145,
+    "training": {
+      "kl": 0.3469820842002476,
+      "agreement": 0.7497010432559482,
+      "frames": 24251
+    },
+    "teacher_replay_episodes": 284,
+    "student_replay_episodes": 876
+  },
+  {
+    "round": 137,
+    "elapsed_seconds": 8001.4833407283295,
+    "training": {
+      "kl": 0.35480862195752766,
+      "agreement": 0.7377848756906077,
+      "frames": 23168
+    },
+    "teacher_replay_episodes": 286,
+    "student_replay_episodes": 882
+  },
+  {
+    "round": 138,
+    "elapsed_seconds": 8060.715223936131,
+    "training": {
+      "kl": 0.3211489137985197,
+      "agreement": 0.7594027594027594,
+      "frames": 26455
+    },
+    "teacher_replay_episodes": 288,
+    "student_replay_episodes": 888
+  },
+  {
+    "round": 139,
+    "elapsed_seconds": 8130.609038020251,
+    "training": {
+      "kl": 0.31271036168511185,
+      "agreement": 0.7595412220756904,
+      "frames": 25023
+    },
+    "teacher_replay_episodes": 290,
+    "student_replay_episodes": 894,
+    "validation": {
+      "kl": 0.4377087948208408,
+      "agreement": 0.7087457079377903,
+      "frames": 4951
+    },
+    "gameplay_reward": 13.849999986588955,
+    "gameplay_rewards": [
+      11.099999986588955,
+      13.599999971687794,
+      16.100000008940697,
+      11.099999986588955,
+      13.099999979138374,
+      18.099999986588955
+    ]
+  },
+  {
+    "round": 140,
+    "elapsed_seconds": 8188.928657145472,
+    "training": {
+      "kl": 0.31338595500450656,
+      "agreement": 0.7634608725761773,
+      "frames": 23104
+    },
+    "teacher_replay_episodes": 292,
+    "student_replay_episodes": 900
+  },
+  {
+    "round": 141,
+    "elapsed_seconds": 8244.059878311353,
+    "training": {
+      "kl": 0.2899492025466691,
+      "agreement": 0.7845668121459746,
+      "frames": 21538
+    },
+    "teacher_replay_episodes": 294,
+    "student_replay_episodes": 906
+  },
+  {
+    "round": 142,
+    "elapsed_seconds": 8294.245175728342,
+    "training": {
+      "kl": 0.32706212758696634,
+      "agreement": 0.7561899840675192,
+      "frames": 23223
+    },
+    "teacher_replay_episodes": 296,
+    "student_replay_episodes": 912
+  },
+  {
+    "round": 143,
+    "elapsed_seconds": 8357.690412561176,
+    "training": {
+      "kl": 0.34764036330500964,
+      "agreement": 0.7450627515983897,
+      "frames": 21115
+    },
+    "teacher_replay_episodes": 298,
+    "student_replay_episodes": 918
+  },
+  {
+    "round": 144,
+    "elapsed_seconds": 8409.951188520296,
+    "training": {
+      "kl": 0.3217976400161517,
+      "agreement": 0.7569164346986309,
+      "frames": 17603
+    },
+    "teacher_replay_episodes": 300,
+    "student_replay_episodes": 924
+  },
+  {
+    "round": 145,
+    "elapsed_seconds": 8467.623060520506,
+    "training": {
+      "kl": 0.34293568083493975,
+      "agreement": 0.7593926812390606,
+      "frames": 24567
+    },
+    "teacher_replay_episodes": 302,
+    "student_replay_episodes": 930,
+    "validation": {
+      "kl": 0.47123796255197026,
+      "agreement": 0.7012724702080387,
+      "frames": 4951
+    },
+    "gameplay_reward": 13.366666653503975,
+    "gameplay_rewards": [
+      14.0,
+      16.099999979138374,
+      13.000000014901161,
+      11.099999964237213,
+      12.899999976158142,
+      13.099999986588955
+    ]
+  },
+  {
+    "round": 146,
+    "elapsed_seconds": 8523.723492353456,
+    "training": {
+      "kl": 0.2651528723064652,
+      "agreement": 0.7821746720981243,
+      "frames": 22339
+    },
+    "teacher_replay_episodes": 304,
+    "student_replay_episodes": 936
+  },
+  {
+    "round": 147,
+    "elapsed_seconds": 8584.05111960345,
+    "training": {
+      "kl": 0.3372370013086403,
+      "agreement": 0.7583296491298581,
+      "frames": 24881
+    },
+    "teacher_replay_episodes": 306,
+    "student_replay_episodes": 942
+  },
+  {
+    "round": 148,
+    "elapsed_seconds": 8646.57803481142,
+    "training": {
+      "kl": 0.32035744850958425,
+      "agreement": 0.7625752056644702,
+      "frames": 24433
+    },
+    "teacher_replay_episodes": 308,
+    "student_replay_episodes": 948
+  },
+  {
+    "round": 149,
+    "elapsed_seconds": 8699.465724103386,
+    "training": {
+      "kl": 0.32598784685825255,
+      "agreement": 0.7637876812150034,
+      "frames": 26074
+    },
+    "teacher_replay_episodes": 310,
+    "student_replay_episodes": 954
+  },
+  {
+    "round": 150,
+    "elapsed_seconds": 8771.279592311243,
+    "training": {
+      "kl": 0.3531662404267245,
+      "agreement": 0.7507396786380809,
+      "frames": 21969
+    },
+    "teacher_replay_episodes": 312,
+    "student_replay_episodes": 960
+  },
+  {
+    "round": 151,
+    "elapsed_seconds": 8835.37739302055,
+    "training": {
+      "kl": 0.3218917449982467,
+      "agreement": 0.7540927360062739,
+      "frames": 20402
+    },
+    "teacher_replay_episodes": 314,
+    "student_replay_episodes": 966,
+    "validation": {
+      "kl": 0.47850750535094505,
+      "agreement": 0.696222985255504,
+      "frames": 4951
+    },
+    "gameplay_reward": 11.38333331545194,
+    "gameplay_rewards": [
+      12.099999986588955,
+      13.099999979138374,
+      8.799999974668026,
+      12.099999986588955,
+      3.0999999791383743,
+      19.099999986588955
+    ]
+  },
+  {
+    "round": 152,
+    "elapsed_seconds": 8902.566833145218,
+    "training": {
+      "kl": 0.3166890751420188,
+      "agreement": 0.7546435907521525,
+      "frames": 22881
+    },
+    "teacher_replay_episodes": 316,
+    "student_replay_episodes": 972
+  },
+  {
+    "round": 153,
+    "elapsed_seconds": 8949.774047145387,
+    "training": {
+      "kl": 0.3150063493672739,
+      "agreement": 0.7607606467774994,
+      "frames": 17564
+    },
+    "teacher_replay_episodes": 318,
+    "student_replay_episodes": 978
+  },
+  {
+    "round": 154,
+    "elapsed_seconds": 9027.053715728223,
+    "training": {
+      "kl": 0.4105234575179207,
+      "embedding_mse": 3.6194083870873754,
+      "agreement": 0.7138048503528267,
+      "frames": 24658
+    },
+    "teacher_replay_episodes": 320,
+    "student_replay_episodes": 984
+  },
+  {
+    "round": 155,
+    "elapsed_seconds": 9090.508505603299,
+    "training": {
+      "kl": 0.37247306547548253,
+      "embedding_mse": 3.5796038630816316,
+      "agreement": 0.7403136756730346,
+      "frames": 20467
+    },
+    "teacher_replay_episodes": 322,
+    "student_replay_episodes": 990
+  },
+  {
+    "round": 156,
+    "elapsed_seconds": 9169.442321686307,
+    "training": {
+      "kl": 0.4100185656548718,
+      "embedding_mse": 3.5610182751507438,
+      "agreement": 0.7290284534866578,
+      "frames": 20349
+    },
+    "teacher_replay_episodes": 324,
+    "student_replay_episodes": 996,
+    "validation": {
+      "kl": 0.4928295991079322,
+      "embedding_mse": 3.5630774949685753,
+      "agreement": 0.6822864067865078,
+      "frames": 4951
+    },
+    "gameplay_reward": 8.716666662444672,
+    "gameplay_rewards": [
+      0.9999999850988388,
+      14.900000005960464,
+      14.099999986588955,
+      8.100000001490116,
+      7.099999986588955,
+      7.100000008940697
+    ]
+  },
+  {
+    "round": 157,
+    "elapsed_seconds": 9246.853601061273,
+    "training": {
+      "kl": 0.3561026554215726,
+      "embedding_mse": 3.508524334883272,
+      "agreement": 0.7488856440209037,
+      "frames": 26024
+    },
+    "teacher_replay_episodes": 326,
+    "student_replay_episodes": 1002
+  },
+  {
+    "round": 158,
+    "elapsed_seconds": 9321.712930145208,
+    "training": {
+      "kl": 0.6022921351142994,
+      "embedding_mse": 3.091008007015824,
+      "agreement": 0.6484696948650276,
+      "frames": 21597
+    },
+    "teacher_replay_episodes": 328,
+    "student_replay_episodes": 1008
+  },
+  {
+    "round": 159,
+    "elapsed_seconds": 9392.056068436243,
+    "training": {
+      "kl": 0.7463652789607311,
+      "embedding_mse": 2.1018288001150784,
+      "agreement": 0.610353424255756,
+      "frames": 20457
+    },
+    "teacher_replay_episodes": 330,
+    "student_replay_episodes": 1014
+  },
+  {
+    "round": 160,
+    "elapsed_seconds": 9454.173956895247,
+    "training": {
+      "kl": 0.715129097869267,
+      "embedding_mse": 2.0133632323499495,
+      "agreement": 0.5997127529252735,
+      "frames": 23673
+    },
+    "teacher_replay_episodes": 332,
+    "student_replay_episodes": 1020
+  },
+  {
+    "round": 161,
+    "elapsed_seconds": 9520.655611978378,
+    "training": {
+      "kl": 0.6181639593746509,
+      "embedding_mse": 1.8844548145546285,
+      "agreement": 0.6585682396303795,
+      "frames": 19263
+    },
+    "teacher_replay_episodes": 334,
+    "student_replay_episodes": 1026,
+    "validation": {
+      "kl": 0.6588294091693706,
+      "embedding_mse": 1.9070520040796781,
+      "agreement": 0.624924257725712,
+      "frames": 4951
+    },
+    "gameplay_reward": 6.249999988824129,
+    "gameplay_rewards": [
+      4.099999986588955,
+      11.099999986588955,
+      6.099999986588955,
+      5.099999986588955,
+      5.100000001490116,
+      5.999999985098839
+    ]
+  },
+  {
+    "round": 162,
+    "elapsed_seconds": 9576.854538645362,
+    "training": {
+      "kl": 0.641877362619756,
+      "embedding_mse": 1.8974361851299328,
+      "agreement": 0.6289758676558369,
+      "frames": 23454
+    },
+    "teacher_replay_episodes": 336,
+    "student_replay_episodes": 1032
+  },
+  {
+    "round": 163,
+    "elapsed_seconds": 9630.417017520173,
+    "training": {
+      "kl": 0.6179689351849167,
+      "embedding_mse": 1.8248903489405626,
+      "agreement": 0.6541911372130272,
+      "frames": 18730
+    },
+    "teacher_replay_episodes": 338,
+    "student_replay_episodes": 1038
+  },
+  {
+    "round": 164,
+    "elapsed_seconds": 9704.841757020215,
+    "training": {
+      "kl": 0.5925218398249873,
+      "embedding_mse": 1.7827301363377275,
+      "agreement": 0.639356584485869,
+      "frames": 26608
+    },
+    "teacher_replay_episodes": 340,
+    "student_replay_episodes": 1044
+  },
+  {
+    "round": 165,
+    "elapsed_seconds": 9813.01025997824,
+    "training": {
+      "kl": 0.5762482416085188,
+      "embedding_mse": 1.6892736139916684,
+      "agreement": 0.6499180386287506,
+      "frames": 28062
+    },
+    "teacher_replay_episodes": 342,
+    "student_replay_episodes": 1050
+  },
+  {
+    "round": 166,
+    "elapsed_seconds": 9881.309604895301,
+    "training": {
+      "kl": 0.5324812786281041,
+      "embedding_mse": 1.6116448436620021,
+      "agreement": 0.682707514346392,
+      "frames": 22131
+    },
+    "teacher_replay_episodes": 344,
+    "student_replay_episodes": 1056,
+    "validation": {
+      "kl": 0.597149615449343,
+      "embedding_mse": 1.559124264614049,
+      "agreement": 0.6437083417491416,
+      "frames": 4951
+    },
+    "gameplay_reward": 8.066666651517153,
+    "gameplay_rewards": [
+      6.099999986588955,
+      9.099999986588955,
+      2.999999977648258,
+      13.099999986588955,
+      8.099999964237213,
+      9.00000000745058
+    ]
+  },
+  {
+    "round": 167,
+    "elapsed_seconds": 9939.10392968636,
+    "training": {
+      "kl": 0.5658347768001252,
+      "embedding_mse": 1.5389597132754755,
+      "agreement": 0.6527852569855801,
+      "frames": 16713
+    },
+    "teacher_replay_episodes": 346,
+    "student_replay_episodes": 1062
+  },
+  {
+    "round": 168,
+    "elapsed_seconds": 10008.799324395368,
+    "training": {
+      "kl": 0.5167897449729839,
+      "embedding_mse": 1.4967161127848527,
+      "agreement": 0.662620700352891,
+      "frames": 25787
+    },
+    "teacher_replay_episodes": 348,
+    "student_replay_episodes": 1068
+  },
+  {
+    "round": 169,
+    "elapsed_seconds": 10077.211561728269,
+    "training": {
+      "kl": 0.5172097764360751,
+      "embedding_mse": 1.4496603035442495,
+      "agreement": 0.6858281707727033,
+      "frames": 20823
+    },
+    "teacher_replay_episodes": 350,
+    "student_replay_episodes": 1074
+  },
+  {
+    "round": 170,
+    "elapsed_seconds": 10119.208870061208,
+    "training": {
+      "kl": 0.5075319608131775,
+      "embedding_mse": 1.3728979090568385,
+      "agreement": 0.6772971895555112,
+      "frames": 20068
+    },
+    "teacher_replay_episodes": 352,
+    "student_replay_episodes": 1080
+  },
+  {
+    "round": 171,
+    "elapsed_seconds": 10193.898761103163,
+    "training": {
+      "kl": 0.48470151842706494,
+      "embedding_mse": 1.3379652983571286,
+      "agreement": 0.6954704510108864,
+      "frames": 20576
+    },
+    "teacher_replay_episodes": 354,
+    "student_replay_episodes": 1086,
+    "validation": {
+      "kl": 0.6016680399255785,
+      "embedding_mse": 1.2931726105500654,
+      "agreement": 0.6398707331852151,
+      "frames": 4951
+    },
+    "gameplay_reward": 7.783333326379458,
+    "gameplay_rewards": [
+      2.099999986588955,
+      14.199999988079071,
+      6.0999999940395355,
+      9.099999994039536,
+      5.100000008940697,
+      10.099999986588955
+    ]
+  },
+  {
+    "round": 172,
+    "elapsed_seconds": 10272.108651103219,
+    "training": {
+      "kl": 0.46895917852093727,
+      "embedding_mse": 1.2446779937432388,
+      "agreement": 0.692142628863626,
+      "frames": 21903
+    },
+    "teacher_replay_episodes": 356,
+    "student_replay_episodes": 1092
+  },
+  {
+    "round": 173,
+    "elapsed_seconds": 10338.282909270376,
+    "training": {
+      "kl": 0.46290410188735776,
+      "embedding_mse": 1.1990880901268153,
+      "agreement": 0.6949479209382432,
+      "frames": 24386
+    },
+    "teacher_replay_episodes": 358,
+    "student_replay_episodes": 1098
+  },
+  {
+    "round": 174,
+    "elapsed_seconds": 10414.135645561153,
+    "training": {
+      "kl": 0.4731114399146182,
+      "embedding_mse": 1.2059216369485144,
+      "agreement": 0.6909378063391788,
+      "frames": 18362
+    },
+    "teacher_replay_episodes": 360,
+    "student_replay_episodes": 1104
+  },
+  {
+    "round": 175,
+    "elapsed_seconds": 10477.120093145175,
+    "training": {
+      "kl": 0.4609781754573055,
+      "embedding_mse": 1.1415224481779804,
+      "agreement": 0.6866226259289843,
+      "frames": 26642
+    },
+    "teacher_replay_episodes": 362,
+    "student_replay_episodes": 1110
+  },
+  {
+    "round": 176,
+    "elapsed_seconds": 10554.425599686336,
+    "training": {
+      "kl": 0.4605217055096778,
+      "embedding_mse": 1.1306245956839753,
+      "agreement": 0.6972304162569649,
+      "frames": 24408
+    },
+    "teacher_replay_episodes": 364,
+    "student_replay_episodes": 1116,
+    "validation": {
+      "kl": 0.4833156614683055,
+      "embedding_mse": 1.119227181393988,
+      "agreement": 0.6919814178953747,
+      "frames": 4951
+    },
+    "gameplay_reward": 11.200000002980232,
+    "gameplay_rewards": [
+      12.500000014901161,
+      12.899999998509884,
+      9.100000008940697,
+      8.700000025331974,
+      7.9000000059604645,
+      16.099999964237213
+    ]
+  },
+  {
+    "round": 177,
+    "elapsed_seconds": 10655.592297686264,
+    "training": {
+      "kl": 0.4361791252443698,
+      "embedding_mse": 1.1004065573612742,
+      "agreement": 0.703723451524038,
+      "frames": 22506
+    },
+    "teacher_replay_episodes": 366,
+    "student_replay_episodes": 1122
+  },
+  {
+    "round": 178,
+    "elapsed_seconds": 10725.73310606135,
+    "training": {
+      "kl": 0.4172947840888233,
+      "embedding_mse": 1.0898761761612206,
+      "agreement": 0.7134776411900944,
+      "frames": 22452
+    },
+    "teacher_replay_episodes": 368,
+    "student_replay_episodes": 1128
+  },
+  {
+    "round": 179,
+    "elapsed_seconds": 10791.684954645345,
+    "training": {
+      "kl": 0.4383087074276206,
+      "embedding_mse": 1.0917027622709308,
+      "agreement": 0.7109234785446239,
+      "frames": 24516
+    },
+    "teacher_replay_episodes": 370,
+    "student_replay_episodes": 1134
+  },
+  {
+    "round": 180,
+    "elapsed_seconds": 10969.337994323258,
+    "training": {
+      "kl": 0.451997640929329,
+      "embedding_mse": 1.0358376681104922,
+      "agreement": 0.6844983991462114,
+      "frames": 7496
+    },
+    "teacher_replay_episodes": 4,
+    "student_replay_episodes": 201,
+    "validation": {
+      "kl": 0.4774367159852123,
+      "embedding_mse": 1.1173220859138018,
+      "agreement": 0.6784630940343782,
+      "frames": 4945
+    },
+    "gameplay_reward": 7.466666659961144,
+    "gameplay_rewards": [
+      5.100000001490116,
+      10.999999985098839,
+      7.100000008940697,
+      9.099999986588955,
+      8.099999986588955,
+      4.399999991059303
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 181,
+    "elapsed_seconds": 11127.030680688244,
+    "training": {
+      "kl": 0.4354239910320213,
+      "embedding_mse": 1.0401281687702666,
+      "agreement": 0.692938209331652,
+      "frames": 11102
+    },
+    "teacher_replay_episodes": 6,
+    "student_replay_episodes": 207
+  },
+  {
+    "round": 182,
+    "elapsed_seconds": 11163.620030189253,
+    "training": {
+      "kl": 0.3657234309482661,
+      "embedding_mse": 1.024063234856641,
+      "agreement": 0.7221214868540344,
+      "frames": 13236
+    },
+    "teacher_replay_episodes": 8,
+    "student_replay_episodes": 213
+  },
+  {
+    "round": 183,
+    "elapsed_seconds": 11206.463867996237,
+    "training": {
+      "kl": 0.35828949725099113,
+      "embedding_mse": 1.02612534744168,
+      "agreement": 0.7267869455297633,
+      "frames": 17404
+    },
+    "teacher_replay_episodes": 10,
+    "student_replay_episodes": 219
+  },
+  {
+    "round": 184,
+    "elapsed_seconds": 11238.93397769425,
+    "training": {
+      "kl": 0.3751177923600065,
+      "embedding_mse": 1.0304157203795297,
+      "agreement": 0.7290351444052294,
+      "frames": 20117
+    },
+    "teacher_replay_episodes": 12,
+    "student_replay_episodes": 225
+  },
+  {
+    "round": 185,
+    "elapsed_seconds": 11270.577922469238,
+    "training": {
+      "kl": 0.32909523122032774,
+      "embedding_mse": 0.9938428055924243,
+      "agreement": 0.7426616978916739,
+      "frames": 19589
+    },
+    "teacher_replay_episodes": 14,
+    "student_replay_episodes": 231
+  },
+  {
+    "round": 186,
+    "elapsed_seconds": 11301.987077908241,
+    "training": {
+      "kl": 0.30048665781503214,
+      "embedding_mse": 1.0001051659130116,
+      "agreement": 0.7637095509435935,
+      "frames": 19129
+    },
+    "teacher_replay_episodes": 16,
+    "student_replay_episodes": 237
+  },
+  {
+    "round": 187,
+    "elapsed_seconds": 11334.218318035244,
+    "training": {
+      "kl": 0.3408932103778486,
+      "embedding_mse": 0.9975979499392921,
+      "agreement": 0.7365742037919119,
+      "frames": 21414
+    },
+    "teacher_replay_episodes": 18,
+    "student_replay_episodes": 243
+  },
+  {
+    "round": 188,
+    "elapsed_seconds": 11372.42353750026,
+    "training": {
+      "kl": 0.37278135953185226,
+      "embedding_mse": 0.9709754655269177,
+      "agreement": 0.7259943241983989,
+      "frames": 23609
+    },
+    "teacher_replay_episodes": 20,
+    "student_replay_episodes": 249
+  },
+  {
+    "round": 189,
+    "elapsed_seconds": 11399.714162061253,
+    "training": {
+      "kl": 0.29606925406915646,
+      "embedding_mse": 0.9250519529589571,
+      "agreement": 0.7634251168941577,
+      "frames": 21173
+    },
+    "teacher_replay_episodes": 22,
+    "student_replay_episodes": 255,
+    "validation": {
+      "kl": 0.44881494288738627,
+      "embedding_mse": 1.0293216593465622,
+      "agreement": 0.6865520728008089,
+      "frames": 4945
+    },
+    "gameplay_reward": 9.99999999627471,
+    "gameplay_rewards": [
+      3.1000000089406967,
+      9.099999986588955,
+      9.500000022351742,
+      13.099999986588955,
+      13.099999986588955,
+      12.099999986588955
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 190,
+    "elapsed_seconds": 11532.874376958236,
+    "training": {
+      "kl": 0.3626790674487995,
+      "embedding_mse": 0.9465214002925741,
+      "agreement": 0.7336646078112664,
+      "frames": 21533
+    },
+    "teacher_replay_episodes": 24,
+    "student_replay_episodes": 261
+  },
+  {
+    "round": 191,
+    "elapsed_seconds": 11569.001962894254,
+    "training": {
+      "kl": 0.3290203137621163,
+      "embedding_mse": 0.93959835602338,
+      "agreement": 0.7561479088134985,
+      "frames": 22284
+    },
+    "teacher_replay_episodes": 26,
+    "student_replay_episodes": 267
+  },
+  {
+    "round": 192,
+    "elapsed_seconds": 11608.476910313242,
+    "training": {
+      "kl": 0.314501924310561,
+      "embedding_mse": 0.927398069333797,
+      "agreement": 0.7626032709492497,
+      "frames": 23724
+    },
+    "teacher_replay_episodes": 28,
+    "student_replay_episodes": 273
+  },
+  {
+    "round": 193,
+    "elapsed_seconds": 11645.512034275249,
+    "training": {
+      "kl": 0.2961278990841798,
+      "embedding_mse": 0.9167326291333477,
+      "agreement": 0.762481089258699,
+      "frames": 23135
+    },
+    "teacher_replay_episodes": 30,
+    "student_replay_episodes": 279
+  },
+  {
+    "round": 194,
+    "elapsed_seconds": 11677.406347389246,
+    "training": {
+      "kl": 0.2899468642842264,
+      "embedding_mse": 0.9190581035283938,
+      "agreement": 0.7664401999743623,
+      "frames": 23403
+    },
+    "teacher_replay_episodes": 32,
+    "student_replay_episodes": 285
+  },
+  {
+    "round": 195,
+    "elapsed_seconds": 11716.12064934324,
+    "training": {
+      "kl": 0.2765124273075971,
+      "embedding_mse": 0.9181073843365916,
+      "agreement": 0.7858615854161511,
+      "frames": 24246
+    },
+    "teacher_replay_episodes": 34,
+    "student_replay_episodes": 291
+  },
+  {
+    "round": 196,
+    "elapsed_seconds": 11750.043207390234,
+    "training": {
+      "kl": 0.28985481320171363,
+      "embedding_mse": 0.8890090470939558,
+      "agreement": 0.7691203781867297,
+      "frames": 23692
+    },
+    "teacher_replay_episodes": 36,
+    "student_replay_episodes": 297
+  },
+  {
+    "round": 197,
+    "elapsed_seconds": 11780.242326785257,
+    "training": {
+      "kl": 0.331427509134466,
+      "embedding_mse": 0.9072188464078036,
+      "agreement": 0.7518199573863636,
+      "frames": 22528
+    },
+    "teacher_replay_episodes": 38,
+    "student_replay_episodes": 303
+  },
+  {
+    "round": 198,
+    "elapsed_seconds": 11811.917365429254,
+    "training": {
+      "kl": 0.25850552199183624,
+      "embedding_mse": 0.8800264699430115,
+      "agreement": 0.7750039438397224,
+      "frames": 25356
+    },
+    "teacher_replay_episodes": 40,
+    "student_replay_episodes": 309,
+    "validation": {
+      "kl": 0.43030903414117794,
+      "embedding_mse": 0.9393087635869565,
+      "agreement": 0.693427704752275,
+      "frames": 4945
+    },
+    "gameplay_reward": 13.41666665673256,
+    "gameplay_rewards": [
+      15.099999986588955,
+      12.0,
+      14.100000008940697,
+      14.099999979138374,
+      12.100000001490116,
+      13.099999964237213
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 199,
+    "elapsed_seconds": 11945.799987795239,
+    "training": {
+      "kl": 0.2719921659472849,
+      "embedding_mse": 0.9011449700273576,
+      "agreement": 0.7919904363419008,
+      "frames": 21749
+    },
+    "teacher_replay_episodes": 42,
+    "student_replay_episodes": 315
+  },
+  {
+    "round": 200,
+    "elapsed_seconds": 11980.158074129256,
+    "training": {
+      "kl": 0.2846536408981844,
+      "embedding_mse": 0.8857007561284999,
+      "agreement": 0.7754004156987406,
+      "frames": 24537
+    },
+    "teacher_replay_episodes": 44,
+    "student_replay_episodes": 321
+  },
+  {
+    "round": 201,
+    "elapsed_seconds": 12019.83815538924,
+    "training": {
+      "kl": 0.3169185314746345,
+      "embedding_mse": 0.8408389529906747,
+      "agreement": 0.7651172956433047,
+      "frames": 20589
+    },
+    "teacher_replay_episodes": 46,
+    "student_replay_episodes": 327
+  },
+  {
+    "round": 202,
+    "elapsed_seconds": 12054.695542355243,
+    "training": {
+      "kl": 0.27648096101371344,
+      "embedding_mse": 0.8628336523468735,
+      "agreement": 0.7794658563889333,
+      "frames": 25012
+    },
+    "teacher_replay_episodes": 48,
+    "student_replay_episodes": 333
+  },
+  {
+    "round": 203,
+    "elapsed_seconds": 12091.479431886255,
+    "training": {
+      "kl": 0.2736231091898359,
+      "embedding_mse": 0.8246177523629036,
+      "agreement": 0.7666362807657247,
+      "frames": 20843
+    },
+    "teacher_replay_episodes": 50,
+    "student_replay_episodes": 339
+  },
+  {
+    "round": 204,
+    "elapsed_seconds": 12110.25554557325,
+    "training": {
+      "kl": 0.2767964101678708,
+      "embedding_mse": 0.8437462647418189,
+      "agreement": 0.7717382065448364,
+      "frames": 23530
+    },
+    "teacher_replay_episodes": 52,
+    "student_replay_episodes": 345
+  },
+  {
+    "round": 205,
+    "elapsed_seconds": 12135.531298038259,
+    "training": {
+      "kl": 0.2517650158104269,
+      "embedding_mse": 0.8273264522266952,
+      "agreement": 0.7874365748312157,
+      "frames": 23847
+    },
+    "teacher_replay_episodes": 54,
+    "student_replay_episodes": 351
+  },
+  {
+    "round": 206,
+    "elapsed_seconds": 12167.472668223258,
+    "training": {
+      "kl": 0.3202881419609897,
+      "embedding_mse": 0.844515621882171,
+      "agreement": 0.7456350394093585,
+      "frames": 20046
+    },
+    "teacher_replay_episodes": 56,
+    "student_replay_episodes": 357
+  },
+  {
+    "round": 207,
+    "elapsed_seconds": 12198.048115793237,
+    "training": {
+      "kl": 0.26629355197126736,
+      "embedding_mse": 0.8320659289447214,
+      "agreement": 0.7815533980582524,
+      "frames": 22866
+    },
+    "teacher_replay_episodes": 58,
+    "student_replay_episodes": 363
+  },
+  {
+    "round": 208,
+    "elapsed_seconds": 12232.343504629243,
+    "training": {
+      "kl": 0.27739648786757404,
+      "embedding_mse": 0.8244951290234452,
+      "agreement": 0.7684879793363799,
+      "frames": 25165
+    },
+    "teacher_replay_episodes": 60,
+    "student_replay_episodes": 369,
+    "validation": {
+      "kl": 0.41195511465969414,
+      "embedding_mse": 0.8903551369754803,
+      "agreement": 0.6938321536905966,
+      "frames": 4945
+    },
+    "gameplay_reward": 11.266666665673256,
+    "gameplay_rewards": [
+      12.099999986588955,
+      12.100000008940697,
+      9.600000001490116,
+      12.099999986588955,
+      13.800000004470348,
+      7.9000000059604645
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 209,
+    "elapsed_seconds": 12358.07742894825,
+    "training": {
+      "kl": 0.2930849188273455,
+      "embedding_mse": 0.8387447878752194,
+      "agreement": 0.7671819466449706,
+      "frames": 23353
+    },
+    "teacher_replay_episodes": 62,
+    "student_replay_episodes": 375
+  },
+  {
+    "round": 210,
+    "elapsed_seconds": 12390.876625868259,
+    "training": {
+      "kl": 0.27992145056669165,
+      "embedding_mse": 0.8228412234718728,
+      "agreement": 0.7891130974682867,
+      "frames": 18683
+    },
+    "teacher_replay_episodes": 64,
+    "student_replay_episodes": 381
+  },
+  {
+    "round": 211,
+    "elapsed_seconds": 12436.556918089249,
+    "training": {
+      "kl": 0.2629109967412139,
+      "embedding_mse": 0.8068603126107959,
+      "agreement": 0.7844353837971991,
+      "frames": 22564
+    },
+    "teacher_replay_episodes": 66,
+    "student_replay_episodes": 387
+  },
+  {
+    "round": 212,
+    "elapsed_seconds": 12466.909397561249,
+    "training": {
+      "kl": 0.24522373592938365,
+      "embedding_mse": 0.8019229103463704,
+      "agreement": 0.7876816971495919,
+      "frames": 22909
+    },
+    "teacher_replay_episodes": 68,
+    "student_replay_episodes": 393
+  },
+  {
+    "round": 213,
+    "elapsed_seconds": 12502.92765387526,
+    "training": {
+      "kl": 0.25264955405266354,
+      "embedding_mse": 0.8092210835521931,
+      "agreement": 0.771745521539728,
+      "frames": 25511
+    },
+    "teacher_replay_episodes": 70,
+    "student_replay_episodes": 399
+  },
+  {
+    "round": 214,
+    "elapsed_seconds": 12534.944208088244,
+    "training": {
+      "kl": 0.27750741732558803,
+      "embedding_mse": 0.8045168524491894,
+      "agreement": 0.7755651975336835,
+      "frames": 21895
+    },
+    "teacher_replay_episodes": 72,
+    "student_replay_episodes": 405
+  },
+  {
+    "round": 215,
+    "elapsed_seconds": 12567.129486315243,
+    "training": {
+      "kl": 0.24810738009417646,
+      "embedding_mse": 0.7920942164179104,
+      "agreement": 0.780781232377157,
+      "frames": 26599
+    },
+    "teacher_replay_episodes": 74,
+    "student_replay_episodes": 411
+  },
+  {
+    "round": 216,
+    "elapsed_seconds": 12598.903457791253,
+    "training": {
+      "kl": 0.313980391037666,
+      "embedding_mse": 0.8113813666263514,
+      "agreement": 0.7634397985881424,
+      "frames": 20257
+    },
+    "teacher_replay_episodes": 76,
+    "student_replay_episodes": 417
+  },
+  {
+    "round": 217,
+    "elapsed_seconds": 12632.400998799247,
+    "training": {
+      "kl": 0.2638008593286167,
+      "embedding_mse": 0.7979082661290322,
+      "agreement": 0.7868988719572532,
+      "frames": 25265
+    },
+    "teacher_replay_episodes": 78,
+    "student_replay_episodes": 423,
+    "validation": {
+      "kl": 0.3771184938621714,
+      "embedding_mse": 0.8472316576086957,
+      "agreement": 0.7195146612740142,
+      "frames": 4945
+    },
+    "gameplay_reward": 13.299999999503294,
+    "gameplay_rewards": [
+      12.600000001490116,
+      12.5,
+      11.00000000745058,
+      13.5,
+      15.100000001490116,
+      15.099999986588955
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 218,
+    "elapsed_seconds": 12750.827704996249,
+    "training": {
+      "kl": 0.27565621561833953,
+      "embedding_mse": 0.8144543584227976,
+      "agreement": 0.7712740764130092,
+      "frames": 25336
+    },
+    "teacher_replay_episodes": 80,
+    "student_replay_episodes": 429
+  },
+  {
+    "round": 219,
+    "elapsed_seconds": 12787.311631307239,
+    "training": {
+      "kl": 0.27135535042907516,
+      "embedding_mse": 0.7979054541133863,
+      "agreement": 0.7822337397510515,
+      "frames": 23539
+    },
+    "teacher_replay_episodes": 82,
+    "student_replay_episodes": 435
+  },
+  {
+    "round": 220,
+    "elapsed_seconds": 12804.215756480262,
+    "training": {
+      "kl": 0.262787022068627,
+      "embedding_mse": 0.7979643411228546,
+      "agreement": 0.7764956850576942,
+      "frames": 20626
+    },
+    "teacher_replay_episodes": 84,
+    "student_replay_episodes": 441
+  },
+  {
+    "round": 221,
+    "elapsed_seconds": 12834.67773782424,
+    "training": {
+      "kl": 0.2892439347176925,
+      "embedding_mse": 0.8131765214709817,
+      "agreement": 0.7612755756258014,
+      "frames": 17937
+    },
+    "teacher_replay_episodes": 86,
+    "student_replay_episodes": 447
+  },
+  {
+    "round": 222,
+    "elapsed_seconds": 12869.504941893247,
+    "training": {
+      "kl": 0.24939017155202295,
+      "embedding_mse": 0.7885816449247962,
+      "agreement": 0.7775817158221998,
+      "frames": 23802
+    },
+    "teacher_replay_episodes": 88,
+    "student_replay_episodes": 453
+  },
+  {
+    "round": 223,
+    "elapsed_seconds": 12901.568007555237,
+    "training": {
+      "kl": 0.22931948616883507,
+      "embedding_mse": 0.7732030748052443,
+      "agreement": 0.7905874794201502,
+      "frames": 24903
+    },
+    "teacher_replay_episodes": 90,
+    "student_replay_episodes": 459
+  },
+  {
+    "round": 224,
+    "elapsed_seconds": 12953.896577992244,
+    "training": {
+      "kl": 0.2536353218598729,
+      "embedding_mse": 0.7885554280960064,
+      "agreement": 0.7750302541347317,
+      "frames": 24790
+    },
+    "teacher_replay_episodes": 92,
+    "student_replay_episodes": 465
+  },
+  {
+    "round": 225,
+    "elapsed_seconds": 12984.631884639239,
+    "training": {
+      "kl": 0.23789600263688232,
+      "embedding_mse": 0.7612064227386934,
+      "agreement": 0.7935929648241206,
+      "frames": 23880
+    },
+    "teacher_replay_episodes": 94,
+    "student_replay_episodes": 471
+  },
+  {
+    "round": 226,
+    "elapsed_seconds": 13031.48698797726,
+    "training": {
+      "kl": 0.2577828508360408,
+      "embedding_mse": 0.7657166388920009,
+      "agreement": 0.7744566435133319,
+      "frames": 22315
+    },
+    "teacher_replay_episodes": 96,
+    "student_replay_episodes": 477,
+    "validation": {
+      "kl": 0.3696544558502907,
+      "embedding_mse": 0.7865660942239636,
+      "agreement": 0.7267947421638018,
+      "frames": 4945
+    },
+    "gameplay_reward": 12.683333322405815,
+    "gameplay_rewards": [
+      10.099999986588955,
+      14.800000004470348,
+      9.999999977648258,
+      16.100000001490116,
+      11.999999985098839,
+      13.099999979138374
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 227,
+    "elapsed_seconds": 13158.01962075624,
+    "training": {
+      "kl": 0.24216351122329205,
+      "embedding_mse": 0.7392223277167257,
+      "agreement": 0.789330430048993,
+      "frames": 22044
+    },
+    "teacher_replay_episodes": 98,
+    "student_replay_episodes": 483
+  },
+  {
+    "round": 228,
+    "elapsed_seconds": 13185.017132667243,
+    "training": {
+      "kl": 0.23830951182648738,
+      "embedding_mse": 0.7354139732318755,
+      "agreement": 0.7957052797478329,
+      "frames": 25380
+    },
+    "teacher_replay_episodes": 100,
+    "student_replay_episodes": 489
+  },
+  {
+    "round": 229,
+    "elapsed_seconds": 13215.841599045234,
+    "training": {
+      "kl": 0.24307602025626324,
+      "embedding_mse": 0.726540446365561,
+      "agreement": 0.789892574296244,
+      "frames": 25506
+    },
+    "teacher_replay_episodes": 102,
+    "student_replay_episodes": 495
+  },
+  {
+    "round": 230,
+    "elapsed_seconds": 13234.191391342261,
+    "training": {
+      "kl": 0.21995436370619373,
+      "embedding_mse": 0.7301479824521376,
+      "agreement": 0.8008436764825181,
+      "frames": 24654
+    },
+    "teacher_replay_episodes": 104,
+    "student_replay_episodes": 501
+  },
+  {
+    "round": 231,
+    "elapsed_seconds": 13264.80597213126,
+    "training": {
+      "kl": 0.24124510530304677,
+      "embedding_mse": 0.7193638320095185,
+      "agreement": 0.7888125869262865,
+      "frames": 23008
+    },
+    "teacher_replay_episodes": 106,
+    "student_replay_episodes": 507
+  },
+  {
+    "round": 232,
+    "elapsed_seconds": 13293.384570042253,
+    "training": {
+      "kl": 0.232928224593874,
+      "embedding_mse": 0.7261602976965525,
+      "agreement": 0.7911210317460318,
+      "frames": 20160
+    },
+    "teacher_replay_episodes": 108,
+    "student_replay_episodes": 513
+  },
+  {
+    "round": 233,
+    "elapsed_seconds": 13310.430652743235,
+    "training": {
+      "kl": 0.2531557065638823,
+      "embedding_mse": 0.7438903999554968,
+      "agreement": 0.789243715611177,
+      "frames": 18538
+    },
+    "teacher_replay_episodes": 110,
+    "student_replay_episodes": 519
+  },
+  {
+    "round": 234,
+    "elapsed_seconds": 13342.14854479226,
+    "training": {
+      "kl": 0.23793183953736716,
+      "embedding_mse": 0.7286936476271357,
+      "agreement": 0.7812009507152787,
+      "frames": 22299
+    },
+    "teacher_replay_episodes": 112,
+    "student_replay_episodes": 525
+  },
+  {
+    "round": 235,
+    "elapsed_seconds": 13375.269658637233,
+    "training": {
+      "kl": 0.24765487541399298,
+      "embedding_mse": 0.7171446452597806,
+      "agreement": 0.7874974125439868,
+      "frames": 24155
+    },
+    "teacher_replay_episodes": 114,
+    "student_replay_episodes": 531
+  },
+  {
+    "round": 236,
+    "elapsed_seconds": 13404.520280891244,
+    "training": {
+      "kl": 0.2407279876250062,
+      "embedding_mse": 0.6977997803085761,
+      "agreement": 0.7805350141446226,
+      "frames": 20149
+    },
+    "teacher_replay_episodes": 116,
+    "student_replay_episodes": 537
+  },
+  {
+    "round": 237,
+    "elapsed_seconds": 13443.703102960251,
+    "training": {
+      "kl": 0.2534972666449086,
+      "embedding_mse": 0.6978153093846428,
+      "agreement": 0.7759316401614051,
+      "frames": 21065
+    },
+    "teacher_replay_episodes": 118,
+    "student_replay_episodes": 543,
+    "validation": {
+      "kl": 0.34415538699127907,
+      "embedding_mse": 0.734093732226365,
+      "agreement": 0.7304347826086957,
+      "frames": 4945
+    },
+    "gameplay_reward": 14.566666658967733,
+    "gameplay_rewards": [
+      13.099999986588955,
+      16.99999998509884,
+      9.899999998509884,
+      17.900000005960464,
+      15.999999985098839,
+      13.49999999254942
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ],
+    "best": true
+  },
+  {
+    "round": 238,
+    "elapsed_seconds": 13574.024792809243,
+    "training": {
+      "kl": 0.24999282803358783,
+      "embedding_mse": 0.7051142684691507,
+      "agreement": 0.788639475540434,
+      "frames": 24101
+    },
+    "teacher_replay_episodes": 120,
+    "student_replay_episodes": 549
+  },
+  {
+    "round": 239,
+    "elapsed_seconds": 13603.821512437251,
+    "training": {
+      "kl": 0.233885435094258,
+      "embedding_mse": 0.6975340374156552,
+      "agreement": 0.7927529246812426,
+      "frames": 22823
+    },
+    "teacher_replay_episodes": 122,
+    "student_replay_episodes": 555
+  },
+  {
+    "round": 240,
+    "elapsed_seconds": 13633.850393032248,
+    "training": {
+      "kl": 0.22155561622836178,
+      "embedding_mse": 0.6918443124879116,
+      "agreement": 0.8010734490595233,
+      "frames": 20681
+    },
+    "teacher_replay_episodes": 124,
+    "student_replay_episodes": 561
+  },
+  {
+    "round": 241,
+    "elapsed_seconds": 13664.86516723124,
+    "training": {
+      "kl": 0.2661314665623743,
+      "embedding_mse": 0.6968401784944537,
+      "agreement": 0.7909649979883902,
+      "frames": 17399
+    },
+    "teacher_replay_episodes": 126,
+    "student_replay_episodes": 567
+  },
+  {
+    "round": 242,
+    "elapsed_seconds": 13695.661740931246,
+    "training": {
+      "kl": 0.23871325582822392,
+      "embedding_mse": 0.6910263322012503,
+      "agreement": 0.7882904544361625,
+      "frames": 24954
+    },
+    "teacher_replay_episodes": 128,
+    "student_replay_episodes": 573
+  },
+  {
+    "round": 243,
+    "elapsed_seconds": 13733.643065135257,
+    "training": {
+      "kl": 0.2547971627529135,
+      "embedding_mse": 0.7015584432382601,
+      "agreement": 0.7877354433645825,
+      "frames": 23254
+    },
+    "teacher_replay_episodes": 130,
+    "student_replay_episodes": 579
+  },
+  {
+    "round": 244,
+    "elapsed_seconds": 13763.172557994258,
+    "training": {
+      "kl": 0.2135057277468575,
+      "embedding_mse": 0.6899687671560276,
+      "agreement": 0.7984628199303347,
+      "frames": 26412
+    },
+    "teacher_replay_episodes": 132,
+    "student_replay_episodes": 585
+  },
+  {
+    "round": 245,
+    "elapsed_seconds": 13801.872272251261,
+    "training": {
+      "kl": 0.237226663059801,
+      "embedding_mse": 0.6756193124826059,
+      "agreement": 0.7990630363189387,
+      "frames": 21559
+    },
+    "teacher_replay_episodes": 134,
+    "student_replay_episodes": 591
+  },
+  {
+    "round": 246,
+    "elapsed_seconds": 13834.448616561247,
+    "training": {
+      "kl": 0.23773555806226554,
+      "embedding_mse": 0.6866733307742017,
+      "agreement": 0.7943544697593559,
+      "frames": 21858
+    },
+    "teacher_replay_episodes": 136,
+    "student_replay_episodes": 597
+  },
+  {
+    "round": 247,
+    "elapsed_seconds": 13863.406848340237,
+    "training": {
+      "kl": 0.22404043284942549,
+      "embedding_mse": 0.6868101914309639,
+      "agreement": 0.8034983252698177,
+      "frames": 21496
+    },
+    "teacher_replay_episodes": 138,
+    "student_replay_episodes": 603,
+    "validation": {
+      "kl": 0.3566222095393074,
+      "embedding_mse": 0.7089675394179727,
+      "agreement": 0.7340748230535895,
+      "frames": 4945
+    },
+    "gameplay_reward": 12.39999999354283,
+    "gameplay_rewards": [
+      14.999999985098839,
+      15.099999986588955,
+      8.100000008940697,
+      16.00000000745058,
+      13.099999986588955,
+      7.099999986588955
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 248,
+    "elapsed_seconds": 13992.945852417237,
+    "training": {
+      "kl": 0.23706766909291432,
+      "embedding_mse": 0.6925841174867969,
+      "agreement": 0.7975521837538772,
+      "frames": 23858
+    },
+    "teacher_replay_episodes": 140,
+    "student_replay_episodes": 609
+  },
+  {
+    "round": 249,
+    "elapsed_seconds": 14024.145800547238,
+    "training": {
+      "kl": 0.2517682953742938,
+      "embedding_mse": 0.6778851959745763,
+      "agreement": 0.7796610169491526,
+      "frames": 22125
+    },
+    "teacher_replay_episodes": 142,
+    "student_replay_episodes": 615
+  },
+  {
+    "round": 250,
+    "elapsed_seconds": 14055.244774564257,
+    "training": {
+      "kl": 0.28411621118819635,
+      "embedding_mse": 0.6864991700948555,
+      "agreement": 0.7760948811418596,
+      "frames": 19477
+    },
+    "teacher_replay_episodes": 144,
+    "student_replay_episodes": 621
+  },
+  {
+    "round": 251,
+    "elapsed_seconds": 14088.572188993247,
+    "training": {
+      "kl": 0.2738934579389594,
+      "embedding_mse": 0.6926587229546871,
+      "agreement": 0.7840058943550215,
+      "frames": 17644
+    },
+    "teacher_replay_episodes": 146,
+    "student_replay_episodes": 627
+  },
+  {
+    "round": 252,
+    "elapsed_seconds": 14119.759261100262,
+    "training": {
+      "kl": 0.2320566658947451,
+      "embedding_mse": 0.6568416703376944,
+      "agreement": 0.7981558366322294,
+      "frames": 20714
+    },
+    "teacher_replay_episodes": 148,
+    "student_replay_episodes": 633
+  },
+  {
+    "round": 253,
+    "elapsed_seconds": 14150.13259827526,
+    "training": {
+      "kl": 0.2163330078125,
+      "embedding_mse": 0.6387074902244405,
+      "agreement": 0.8079857578840285,
+      "frames": 19660
+    },
+    "teacher_replay_episodes": 150,
+    "student_replay_episodes": 639
+  },
+  {
+    "round": 254,
+    "elapsed_seconds": 14201.44180930825,
+    "training": {
+      "kl": 0.23396252541439036,
+      "embedding_mse": 0.6539937938446735,
+      "agreement": 0.784454929227713,
+      "frames": 20135
+    },
+    "teacher_replay_episodes": 152,
+    "student_replay_episodes": 645
+  },
+  {
+    "round": 255,
+    "elapsed_seconds": 14216.12486745324,
+    "training": {
+      "kl": 0.2088737465623703,
+      "embedding_mse": 0.6480290787800955,
+      "agreement": 0.8055209630552096,
+      "frames": 24090
+    },
+    "teacher_replay_episodes": 154,
+    "student_replay_episodes": 651
+  },
+  {
+    "round": 256,
+    "elapsed_seconds": 14251.597350720258,
+    "training": {
+      "kl": 0.23092164829799108,
+      "embedding_mse": 0.5075680803571428,
+      "agreement": 0.7976785714285715,
+      "frames": 28000
+    },
+    "teacher_replay_episodes": 156,
+    "student_replay_episodes": 657
+  },
+  {
+    "round": 257,
+    "elapsed_seconds": 14292.313360025233,
+    "training": {
+      "kl": 0.24437741038351685,
+      "embedding_mse": 0.5102868437393951,
+      "agreement": 0.8044568455186456,
+      "frames": 26521
+    },
+    "teacher_replay_episodes": 158,
+    "student_replay_episodes": 663,
+    "validation": {
+      "kl": 0.3783149063526921,
+      "embedding_mse": 0.5726485480915066,
+      "agreement": 0.7213346814964611,
+      "frames": 4945
+    },
+    "gameplay_reward": 15.733333326876163,
+    "gameplay_rewards": [
+      15.400000013411045,
+      14.099999986588955,
+      14.099999986588955,
+      18.600000001490116,
+      14.099999986588955,
+      18.099999986588955
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ],
+    "best": true
+  },
+  {
+    "round": 258,
+    "elapsed_seconds": 14428.266362484253,
+    "training": {
+      "kl": 0.22972817300528495,
+      "embedding_mse": 0.49704862134717637,
+      "agreement": 0.7830281720337893,
+      "frames": 23321
+    },
+    "teacher_replay_episodes": 160,
+    "student_replay_episodes": 669
+  },
+  {
+    "round": 259,
+    "elapsed_seconds": 14464.24945140924,
+    "training": {
+      "kl": 0.2663504258216396,
+      "embedding_mse": 0.4865845027080256,
+      "agreement": 0.7773510585918267,
+      "frames": 20310
+    },
+    "teacher_replay_episodes": 162,
+    "student_replay_episodes": 675
+  },
+  {
+    "round": 260,
+    "elapsed_seconds": 14495.493792655237,
+    "training": {
+      "kl": 0.24341670564793044,
+      "embedding_mse": 0.4996270711600242,
+      "agreement": 0.7855014433373685,
+      "frames": 21478
+    },
+    "teacher_replay_episodes": 164,
+    "student_replay_episodes": 681
+  },
+  {
+    "round": 261,
+    "elapsed_seconds": 14538.193626982247,
+    "training": {
+      "kl": 0.23398001266936594,
+      "embedding_mse": 0.4818201938280671,
+      "agreement": 0.8070286863554568,
+      "frames": 18894
+    },
+    "teacher_replay_episodes": 166,
+    "student_replay_episodes": 687
+  },
+  {
+    "round": 262,
+    "elapsed_seconds": 14568.91741140926,
+    "training": {
+      "kl": 0.2542736214920853,
+      "embedding_mse": 0.4862353748914145,
+      "agreement": 0.7823946720718112,
+      "frames": 20721
+    },
+    "teacher_replay_episodes": 168,
+    "student_replay_episodes": 693
+  },
+  {
+    "round": 263,
+    "elapsed_seconds": 14606.989079539257,
+    "training": {
+      "kl": 0.2190364895417957,
+      "embedding_mse": 0.4982524365799856,
+      "agreement": 0.8017647308361261,
+      "frames": 23573
+    },
+    "teacher_replay_episodes": 170,
+    "student_replay_episodes": 699
+  },
+  {
+    "round": 264,
+    "elapsed_seconds": 14636.798675874248,
+    "training": {
+      "kl": 0.2134853872331868,
+      "embedding_mse": 0.49362477199084565,
+      "agreement": 0.8069881265295024,
+      "frames": 22066
+    },
+    "teacher_replay_episodes": 172,
+    "student_replay_episodes": 705
+  },
+  {
+    "round": 265,
+    "elapsed_seconds": 14677.790355083242,
+    "training": {
+      "kl": 0.23902048561016864,
+      "embedding_mse": 0.497409420318019,
+      "agreement": 0.7990647231481021,
+      "frames": 20101
+    },
+    "teacher_replay_episodes": 174,
+    "student_replay_episodes": 711
+  },
+  {
+    "round": 266,
+    "elapsed_seconds": 14714.458411157248,
+    "training": {
+      "kl": 0.21862613156296304,
+      "embedding_mse": 0.47318572851749763,
+      "agreement": 0.7969580754815654,
+      "frames": 22946
+    },
+    "teacher_replay_episodes": 176,
+    "student_replay_episodes": 717,
+    "validation": {
+      "kl": 0.31030947354493177,
+      "embedding_mse": 0.5012011521265167,
+      "agreement": 0.7492416582406471,
+      "frames": 4945
+    },
+    "gameplay_reward": 12.766666653255621,
+    "gameplay_rewards": [
+      14.099999986588955,
+      14.099999986588955,
+      10.099999986588955,
+      14.099999986588955,
+      8.099999986588955,
+      16.099999986588955
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 267,
+    "elapsed_seconds": 14846.393746379239,
+    "training": {
+      "kl": 0.20430420284987766,
+      "embedding_mse": 0.46548971589682386,
+      "agreement": 0.8118792880103632,
+      "frames": 20843
+    },
+    "teacher_replay_episodes": 178,
+    "student_replay_episodes": 723
+  },
+  {
+    "round": 268,
+    "elapsed_seconds": 14881.974045143259,
+    "training": {
+      "kl": 0.23627419548751652,
+      "embedding_mse": 0.48701738956738666,
+      "agreement": 0.7893640043281369,
+      "frames": 24953
+    },
+    "teacher_replay_episodes": 180,
+    "student_replay_episodes": 729
+  },
+  {
+    "round": 269,
+    "elapsed_seconds": 14917.335622039245,
+    "training": {
+      "kl": 0.23402521096486145,
+      "embedding_mse": 0.47947126403481666,
+      "agreement": 0.8069118252987227,
+      "frames": 19416
+    },
+    "teacher_replay_episodes": 182,
+    "student_replay_episodes": 735
+  },
+  {
+    "round": 270,
+    "elapsed_seconds": 14952.227925154235,
+    "training": {
+      "kl": 0.21610306708145627,
+      "embedding_mse": 0.4704389242452992,
+      "agreement": 0.8048672999706199,
+      "frames": 20422
+    },
+    "teacher_replay_episodes": 184,
+    "student_replay_episodes": 741
+  },
+  {
+    "round": 271,
+    "elapsed_seconds": 14988.106896481244,
+    "training": {
+      "kl": 0.25557758872054054,
+      "embedding_mse": 0.5031658712025802,
+      "agreement": 0.7859207990187489,
+      "frames": 22828
+    },
+    "teacher_replay_episodes": 186,
+    "student_replay_episodes": 747
+  },
+  {
+    "round": 272,
+    "elapsed_seconds": 15012.960064456245,
+    "training": {
+      "kl": 0.25079897311931487,
+      "embedding_mse": 0.485471292653927,
+      "agreement": 0.7963125978090767,
+      "frames": 20448
+    },
+    "teacher_replay_episodes": 188,
+    "student_replay_episodes": 753
+  },
+  {
+    "round": 273,
+    "elapsed_seconds": 15043.285583997262,
+    "training": {
+      "kl": 0.20799065214491583,
+      "embedding_mse": 0.44857573338020584,
+      "agreement": 0.8086803893409925,
+      "frames": 25068
+    },
+    "teacher_replay_episodes": 190,
+    "student_replay_episodes": 759
+  },
+  {
+    "round": 274,
+    "elapsed_seconds": 15079.660250981251,
+    "training": {
+      "kl": 0.22587313880513238,
+      "embedding_mse": 0.4838580422426764,
+      "agreement": 0.8084356044576104,
+      "frames": 21267
+    },
+    "teacher_replay_episodes": 192,
+    "student_replay_episodes": 765
+  },
+  {
+    "round": 275,
+    "elapsed_seconds": 15109.795562519255,
+    "training": {
+      "kl": 0.2330217491532894,
+      "embedding_mse": 0.4715462562778371,
+      "agreement": 0.8030991927252482,
+      "frames": 21554
+    },
+    "teacher_replay_episodes": 194,
+    "student_replay_episodes": 771,
+    "validation": {
+      "kl": 0.32198448065438573,
+      "embedding_mse": 0.4844598691070526,
+      "agreement": 0.7393326592517695,
+      "frames": 4945
+    },
+    "gameplay_reward": 14.533333332588276,
+    "gameplay_rewards": [
+      14.800000004470348,
+      19.099999986588955,
+      7.999999985098839,
+      15.100000008940697,
+      15.099999986588955,
+      15.100000023841858
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 276,
+    "elapsed_seconds": 15255.870496625255,
+    "training": {
+      "kl": 0.21810573241457631,
+      "embedding_mse": 0.46590360861009905,
+      "agreement": 0.804745889387145,
+      "frames": 21408
+    },
+    "teacher_replay_episodes": 196,
+    "student_replay_episodes": 777
+  },
+  {
+    "round": 277,
+    "elapsed_seconds": 15285.619388821244,
+    "training": {
+      "kl": 0.23903402413652772,
+      "embedding_mse": 0.4708883500454022,
+      "agreement": 0.7848157335223246,
+      "frames": 22576
+    },
+    "teacher_replay_episodes": 198,
+    "student_replay_episodes": 783
+  },
+  {
+    "round": 278,
+    "elapsed_seconds": 15315.09016195024,
+    "training": {
+      "kl": 0.21148978230898338,
+      "embedding_mse": 0.4563554404438406,
+      "agreement": 0.808343989769821,
+      "frames": 18768
+    },
+    "teacher_replay_episodes": 200,
+    "student_replay_episodes": 789
+  },
+  {
+    "round": 279,
+    "elapsed_seconds": 15348.127602995257,
+    "training": {
+      "kl": 0.24858059292125204,
+      "embedding_mse": 0.4712261312127909,
+      "agreement": 0.7881291719285586,
+      "frames": 27715
+    },
+    "teacher_replay_episodes": 202,
+    "student_replay_episodes": 795
+  },
+  {
+    "round": 280,
+    "elapsed_seconds": 15377.761115835252,
+    "training": {
+      "kl": 0.28078039972447133,
+      "embedding_mse": 0.48706537391336757,
+      "agreement": 0.7773751089499519,
+      "frames": 21799
+    },
+    "teacher_replay_episodes": 204,
+    "student_replay_episodes": 801
+  },
+  {
+    "round": 281,
+    "elapsed_seconds": 15422.522942339245,
+    "training": {
+      "kl": 0.2127873494014591,
+      "embedding_mse": 0.46032808165073985,
+      "agreement": 0.8017262638717633,
+      "frames": 24330
+    },
+    "teacher_replay_episodes": 206,
+    "student_replay_episodes": 807
+  },
+  {
+    "round": 282,
+    "elapsed_seconds": 15461.55559169926,
+    "training": {
+      "kl": 0.21850834332006633,
+      "embedding_mse": 0.4626791175804259,
+      "agreement": 0.80800757919018,
+      "frames": 24277
+    },
+    "teacher_replay_episodes": 208,
+    "student_replay_episodes": 813
+  },
+  {
+    "round": 283,
+    "elapsed_seconds": 15489.730552982248,
+    "training": {
+      "kl": 0.22300162583870034,
+      "embedding_mse": 0.45386560013808025,
+      "agreement": 0.7962593715106078,
+      "frames": 25076
+    },
+    "teacher_replay_episodes": 210,
+    "student_replay_episodes": 819
+  },
+  {
+    "round": 284,
+    "elapsed_seconds": 15519.80387605424,
+    "training": {
+      "kl": 0.23210413142176495,
+      "embedding_mse": 0.4594107753734521,
+      "agreement": 0.8052755144317083,
+      "frames": 21723
+    },
+    "teacher_replay_episodes": 212,
+    "student_replay_episodes": 825,
+    "validation": {
+      "kl": 0.2995997969855915,
+      "embedding_mse": 0.4829147477723711,
+      "agreement": 0.7514661274014156,
+      "frames": 4945
+    },
+    "gameplay_reward": 15.14999999354283,
+    "gameplay_rewards": [
+      18.099999986588955,
+      12.5,
+      7.100000001490116,
+      15.099999986588955,
+      17.099999986588955,
+      21.0
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 285,
+    "elapsed_seconds": 15671.228243346239,
+    "training": {
+      "kl": 0.27019416599340385,
+      "embedding_mse": 0.4817421418472487,
+      "agreement": 0.7522688033998849,
+      "frames": 22589
+    },
+    "teacher_replay_episodes": 214,
+    "student_replay_episodes": 831
+  },
+  {
+    "round": 286,
+    "elapsed_seconds": 15719.044890575256,
+    "training": {
+      "kl": 0.2376145494324762,
+      "embedding_mse": 0.46097490543503905,
+      "agreement": 0.792528094707043,
+      "frames": 23314
+    },
+    "teacher_replay_episodes": 216,
+    "student_replay_episodes": 837
+  },
+  {
+    "round": 287,
+    "elapsed_seconds": 15763.770720538247,
+    "training": {
+      "kl": 0.22980867719769332,
+      "embedding_mse": 0.44996981794469104,
+      "agreement": 0.7859379334945107,
+      "frames": 25231
+    },
+    "teacher_replay_episodes": 218,
+    "student_replay_episodes": 843
+  },
+  {
+    "round": 288,
+    "elapsed_seconds": 15794.442716417252,
+    "training": {
+      "kl": 0.23213259770782183,
+      "embedding_mse": 0.4490466176836754,
+      "agreement": 0.7986288043730023,
+      "frames": 21587
+    },
+    "teacher_replay_episodes": 220,
+    "student_replay_episodes": 849
+  },
+  {
+    "round": 289,
+    "elapsed_seconds": 15829.976983814238,
+    "training": {
+      "kl": 0.2023148651493815,
+      "embedding_mse": 0.4418983494864148,
+      "agreement": 0.8086149768058317,
+      "frames": 22635
+    },
+    "teacher_replay_episodes": 222,
+    "student_replay_episodes": 855
+  },
+  {
+    "round": 290,
+    "elapsed_seconds": 15866.11224002624,
+    "training": {
+      "kl": 0.2177074702993526,
+      "embedding_mse": 0.4348421859132453,
+      "agreement": 0.8000870448280865,
+      "frames": 27572
+    },
+    "teacher_replay_episodes": 224,
+    "student_replay_episodes": 861
+  },
+  {
+    "round": 291,
+    "elapsed_seconds": 15902.334111619246,
+    "training": {
+      "kl": 0.19030630641562166,
+      "embedding_mse": 0.4414543740532482,
+      "agreement": 0.8199877281791685,
+      "frames": 26076
+    },
+    "teacher_replay_episodes": 226,
+    "student_replay_episodes": 867
+  },
+  {
+    "round": 292,
+    "elapsed_seconds": 15932.636646675237,
+    "training": {
+      "kl": 0.20270073500391983,
+      "embedding_mse": 0.44031956779715625,
+      "agreement": 0.8113750590661111,
+      "frames": 23279
+    },
+    "teacher_replay_episodes": 228,
+    "student_replay_episodes": 873,
+    "validation": {
+      "kl": 0.2929054067397624,
+      "embedding_mse": 0.4638721246208291,
+      "agreement": 0.7532861476238625,
+      "frames": 4945
+    },
+    "gameplay_reward": 15.66666666418314,
+    "gameplay_rewards": [
+      15.699999995529652,
+      14.100000001490116,
+      14.900000028312206,
+      16.099999986588955,
+      16.099999986588955,
+      17.099999986588955
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 293,
+    "elapsed_seconds": 16069.407358382246,
+    "training": {
+      "kl": 0.20188242959641148,
+      "embedding_mse": 0.44593443556482126,
+      "agreement": 0.802640722724114,
+      "frames": 25902
+    },
+    "teacher_replay_episodes": 230,
+    "student_replay_episodes": 879
+  },
+  {
+    "round": 294,
+    "elapsed_seconds": 16109.418207073235,
+    "training": {
+      "kl": 0.22171721409525047,
+      "embedding_mse": 0.44843647412789256,
+      "agreement": 0.7956989247311828,
+      "frames": 20181
+    },
+    "teacher_replay_episodes": 232,
+    "student_replay_episodes": 885
+  },
+  {
+    "round": 295,
+    "elapsed_seconds": 16144.990232365235,
+    "training": {
+      "kl": 0.23110009809388496,
+      "embedding_mse": 0.4622540252867066,
+      "agreement": 0.7920231402265134,
+      "frames": 24546
+    },
+    "teacher_replay_episodes": 234,
+    "student_replay_episodes": 891
+  },
+  {
+    "round": 296,
+    "elapsed_seconds": 16170.727222209243,
+    "training": {
+      "kl": 0.22339337683982946,
+      "embedding_mse": 0.44624596502216224,
+      "agreement": 0.7970225476970515,
+      "frames": 20756
+    },
+    "teacher_replay_episodes": 236,
+    "student_replay_episodes": 897
+  },
+  {
+    "round": 297,
+    "elapsed_seconds": 16221.133157191245,
+    "training": {
+      "kl": 0.22118917011248945,
+      "embedding_mse": 0.46885759512138186,
+      "agreement": 0.797474545373705,
+      "frames": 22491
+    },
+    "teacher_replay_episodes": 238,
+    "student_replay_episodes": 903
+  },
+  {
+    "round": 298,
+    "elapsed_seconds": 16261.059454488248,
+    "training": {
+      "kl": 0.21520560242525097,
+      "embedding_mse": 0.4612685764267787,
+      "agreement": 0.8103011785246618,
+      "frames": 22910
+    },
+    "teacher_replay_episodes": 240,
+    "student_replay_episodes": 909
+  },
+  {
+    "round": 299,
+    "elapsed_seconds": 16297.419063900248,
+    "training": {
+      "kl": 0.2169041085683185,
+      "embedding_mse": 0.4414304666442049,
+      "agreement": 0.8038979888036492,
+      "frames": 24115
+    },
+    "teacher_replay_episodes": 242,
+    "student_replay_episodes": 915
+  },
+  {
+    "round": 300,
+    "elapsed_seconds": 16337.465250953246,
+    "training": {
+      "kl": 0.20780930182424692,
+      "embedding_mse": 0.4424708788848045,
+      "agreement": 0.8022628538692892,
+      "frames": 20947
+    },
+    "teacher_replay_episodes": 244,
+    "student_replay_episodes": 921,
+    "validation": {
+      "kl": 0.3023869004360465,
+      "embedding_mse": 0.4646284915318504,
+      "agreement": 0.7577350859453994,
+      "frames": 4945
+    },
+    "gameplay_reward": 13.583333319673935,
+    "gameplay_rewards": [
+      10.100000008940697,
+      14.099999986588955,
+      14.099999964237213,
+      16.99999998509884,
+      13.099999986588955,
+      13.099999986588955
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 301,
+    "elapsed_seconds": 16477.971086739242,
+    "training": {
+      "kl": 0.23692123925991249,
+      "embedding_mse": 0.4535301848332516,
+      "agreement": 0.799260572678915,
+      "frames": 26507
+    },
+    "teacher_replay_episodes": 246,
+    "student_replay_episodes": 927
+  },
+  {
+    "round": 302,
+    "elapsed_seconds": 16504.353402637236,
+    "training": {
+      "kl": 0.2370422176696525,
+      "embedding_mse": 0.463153687511239,
+      "agreement": 0.7983276389138644,
+      "frames": 22244
+    },
+    "teacher_replay_episodes": 248,
+    "student_replay_episodes": 933
+  },
+  {
+    "round": 303,
+    "elapsed_seconds": 16535.424511227262,
+    "training": {
+      "kl": 0.21463428328035708,
+      "embedding_mse": 0.437152043661067,
+      "agreement": 0.8047021823342154,
+      "frames": 26073
+    },
+    "teacher_replay_episodes": 250,
+    "student_replay_episodes": 939
+  },
+  {
+    "round": 304,
+    "elapsed_seconds": 16576.73547740825,
+    "training": {
+      "kl": 0.20984877488514547,
+      "embedding_mse": 0.44216788756563113,
+      "agreement": 0.8024064756070881,
+      "frames": 22855
+    },
+    "teacher_replay_episodes": 252,
+    "student_replay_episodes": 945
+  },
+  {
+    "round": 305,
+    "elapsed_seconds": 16624.89822042224,
+    "training": {
+      "kl": 0.23718894044228556,
+      "embedding_mse": 0.44085294340193704,
+      "agreement": 0.7970467987139285,
+      "frames": 25193
+    },
+    "teacher_replay_episodes": 254,
+    "student_replay_episodes": 951
+  },
+  {
+    "round": 306,
+    "elapsed_seconds": 16655.875353149255,
+    "training": {
+      "kl": 0.2195488427822963,
+      "embedding_mse": 0.4434379767648029,
+      "agreement": 0.7995216889328716,
+      "frames": 24252
+    },
+    "teacher_replay_episodes": 256,
+    "student_replay_episodes": 957
+  },
+  {
+    "round": 307,
+    "elapsed_seconds": 16694.187277855235,
+    "training": {
+      "kl": 0.2036965357424777,
+      "embedding_mse": 0.44062895413493686,
+      "agreement": 0.8109212481426449,
+      "frames": 26920
+    },
+    "teacher_replay_episodes": 258,
+    "student_replay_episodes": 963
+  },
+  {
+    "round": 308,
+    "elapsed_seconds": 16746.525609125238,
+    "training": {
+      "kl": 0.24154671967793795,
+      "embedding_mse": 0.442952979664025,
+      "agreement": 0.7797136789113506,
+      "frames": 25426
+    },
+    "teacher_replay_episodes": 260,
+    "student_replay_episodes": 969,
+    "validation": {
+      "kl": 0.2882319034773129,
+      "embedding_mse": 0.4497496386027553,
+      "agreement": 0.7547017189079879,
+      "frames": 4945
+    },
+    "gameplay_reward": 14.049999988327423,
+    "gameplay_rewards": [
+      8.799999997019768,
+      14.099999986588955,
+      14.099999986588955,
+      14.099999986588955,
+      15.099999986588955,
+      18.099999986588955
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 309,
+    "elapsed_seconds": 16890.402200223238,
+    "training": {
+      "kl": 0.22518870051215542,
+      "embedding_mse": 0.4409991024263481,
+      "agreement": 0.793850348379279,
+      "frames": 26408
+    },
+    "teacher_replay_episodes": 262,
+    "student_replay_episodes": 975
+  },
+  {
+    "round": 310,
+    "elapsed_seconds": 16929.20038099226,
+    "training": {
+      "kl": 0.22086551955568315,
+      "embedding_mse": 0.4454213515960956,
+      "agreement": 0.8012607505863957,
+      "frames": 20464
+    },
+    "teacher_replay_episodes": 264,
+    "student_replay_episodes": 981
+  },
+  {
+    "round": 311,
+    "elapsed_seconds": 16948.360337324237,
+    "training": {
+      "kl": 0.20134110211842943,
+      "embedding_mse": 0.44531409080863366,
+      "agreement": 0.807858874011681,
+      "frames": 25169
+    },
+    "teacher_replay_episodes": 266,
+    "student_replay_episodes": 987
+  },
+  {
+    "round": 312,
+    "elapsed_seconds": 16983.696384152252,
+    "training": {
+      "kl": 0.22773567885126725,
+      "embedding_mse": 0.45213371945010183,
+      "agreement": 0.8068341253677302,
+      "frames": 22095
+    },
+    "teacher_replay_episodes": 268,
+    "student_replay_episodes": 993
+  },
+  {
+    "round": 313,
+    "elapsed_seconds": 17019.185423551244,
+    "training": {
+      "kl": 0.22676623592598552,
+      "embedding_mse": 0.4451092192771686,
+      "agreement": 0.7950812394566279,
+      "frames": 22526
+    },
+    "teacher_replay_episodes": 270,
+    "student_replay_episodes": 999
+  },
+  {
+    "round": 314,
+    "elapsed_seconds": 17053.78850341824,
+    "training": {
+      "kl": 0.2118659025675849,
+      "embedding_mse": 0.44140409329770874,
+      "agreement": 0.8023031115668258,
+      "frames": 25357
+    },
+    "teacher_replay_episodes": 272,
+    "student_replay_episodes": 1005
+  },
+  {
+    "round": 315,
+    "elapsed_seconds": 17090.607392688253,
+    "training": {
+      "kl": 0.23840245587002787,
+      "embedding_mse": 0.44245410141536085,
+      "agreement": 0.8005876148862437,
+      "frames": 26548
+    },
+    "teacher_replay_episodes": 274,
+    "student_replay_episodes": 1011
+  },
+  {
+    "round": 316,
+    "elapsed_seconds": 17121.464028905233,
+    "training": {
+      "kl": 0.19853033234078096,
+      "embedding_mse": 0.42337884311184265,
+      "agreement": 0.796932902310179,
+      "frames": 25366
+    },
+    "teacher_replay_episodes": 276,
+    "student_replay_episodes": 1017
+  },
+  {
+    "round": 317,
+    "elapsed_seconds": 17159.08964773224,
+    "training": {
+      "kl": 0.23339893495430744,
+      "embedding_mse": 0.44491278551489466,
+      "agreement": 0.7968947389869188,
+      "frames": 24539
+    },
+    "teacher_replay_episodes": 278,
+    "student_replay_episodes": 1023,
+    "validation": {
+      "kl": 0.2726582989051441,
+      "embedding_mse": 0.4426347044047017,
+      "agreement": 0.7733063700707785,
+      "frames": 4945
+    },
+    "gameplay_reward": 14.649999987334013,
+    "gameplay_rewards": [
+      14.5,
+      18.099999986588955,
+      13.099999986588955,
+      15.100000008940697,
+      15.099999986588955,
+      11.999999955296516
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 318,
+    "elapsed_seconds": 17297.288932990254,
+    "training": {
+      "kl": 0.22538115899263536,
+      "embedding_mse": 0.43474001624699504,
+      "agreement": 0.7918754838446808,
+      "frames": 24543
+    },
+    "teacher_replay_episodes": 280,
+    "student_replay_episodes": 1029
+  },
+  {
+    "round": 319,
+    "elapsed_seconds": 17340.641748810245,
+    "training": {
+      "kl": 0.20250562413642012,
+      "embedding_mse": 0.43388039041924775,
+      "agreement": 0.8061871731147298,
+      "frames": 26959
+    },
+    "teacher_replay_episodes": 282,
+    "student_replay_episodes": 1035
+  },
+  {
+    "round": 320,
+    "elapsed_seconds": 17373.18329734524,
+    "training": {
+      "kl": 0.21022678584926807,
+      "embedding_mse": 0.4222137708263825,
+      "agreement": 0.8048627908916507,
+      "frames": 23978
+    },
+    "teacher_replay_episodes": 284,
+    "student_replay_episodes": 1041
+  },
+  {
+    "round": 321,
+    "elapsed_seconds": 17408.81502705824,
+    "training": {
+      "kl": 0.22703216832414663,
+      "embedding_mse": 0.4487832377999513,
+      "agreement": 0.8031611103732236,
+      "frames": 22587
+    },
+    "teacher_replay_episodes": 286,
+    "student_replay_episodes": 1047
+  },
+  {
+    "round": 322,
+    "elapsed_seconds": 17452.766718339233,
+    "training": {
+      "kl": 0.22316206615919326,
+      "embedding_mse": 0.43403745777853925,
+      "agreement": 0.8035245741139613,
+      "frames": 25535
+    },
+    "teacher_replay_episodes": 288,
+    "student_replay_episodes": 1053
+  },
+  {
+    "round": 323,
+    "elapsed_seconds": 17493.323936727247,
+    "training": {
+      "kl": 0.22571219199489,
+      "embedding_mse": 0.44119501809784667,
+      "agreement": 0.786642553728393,
+      "frames": 23777
+    },
+    "teacher_replay_episodes": 290,
+    "student_replay_episodes": 1059
+  },
+  {
+    "round": 324,
+    "elapsed_seconds": 17527.986668950238,
+    "training": {
+      "kl": 0.2226237037297982,
+      "embedding_mse": 0.42650140980066076,
+      "agreement": 0.7846332425554712,
+      "frames": 22399
+    },
+    "teacher_replay_episodes": 292,
+    "student_replay_episodes": 1065
+  },
+  {
+    "round": 325,
+    "elapsed_seconds": 17559.53125897626,
+    "training": {
+      "kl": 0.18391071339392728,
+      "embedding_mse": 0.42205501835297643,
+      "agreement": 0.8217738713543747,
+      "frames": 25030
+    },
+    "teacher_replay_episodes": 294,
+    "student_replay_episodes": 1071
+  },
+  {
+    "round": 326,
+    "elapsed_seconds": 17611.423850274237,
+    "training": {
+      "kl": 0.1878751191009247,
+      "embedding_mse": 0.41369498741304983,
+      "agreement": 0.8140203265578141,
+      "frames": 24008
+    },
+    "teacher_replay_episodes": 296,
+    "student_replay_episodes": 1077,
+    "validation": {
+      "kl": 0.2811663158019464,
+      "embedding_mse": 0.4512942168541456,
+      "agreement": 0.7779575328614763,
+      "frames": 4945
+    },
+    "gameplay_reward": 16.6333333303531,
+    "gameplay_rewards": [
+      17.899999998509884,
+      15.600000001490116,
+      14.600000001490116,
+      20.099999979138374,
+      17.5,
+      14.100000001490116
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ],
+    "best": true
+  },
+  {
+    "round": 327,
+    "elapsed_seconds": 17758.670437040244,
+    "training": {
+      "kl": 0.21625902915934117,
+      "embedding_mse": 0.42853635447510874,
+      "agreement": 0.806884426760433,
+      "frames": 21614
+    },
+    "teacher_replay_episodes": 298,
+    "student_replay_episodes": 1083
+  },
+  {
+    "round": 328,
+    "elapsed_seconds": 17794.934164948238,
+    "training": {
+      "kl": 0.22116677885322814,
+      "embedding_mse": 0.42267315757006385,
+      "agreement": 0.8016480282519128,
+      "frames": 22087
+    },
+    "teacher_replay_episodes": 300,
+    "student_replay_episodes": 1089
+  },
+  {
+    "round": 329,
+    "elapsed_seconds": 17826.78231115025,
+    "training": {
+      "kl": 0.20964919660759,
+      "embedding_mse": 0.4394345903002069,
+      "agreement": 0.8077732617215851,
+      "frames": 27556
+    },
+    "teacher_replay_episodes": 302,
+    "student_replay_episodes": 1095
+  },
+  {
+    "round": 330,
+    "elapsed_seconds": 17860.978986455244,
+    "training": {
+      "kl": 0.2263061684802887,
+      "embedding_mse": 0.44498822844708114,
+      "agreement": 0.7888789390644322,
+      "frames": 23451
+    },
+    "teacher_replay_episodes": 304,
+    "student_replay_episodes": 1101
+  },
+  {
+    "round": 331,
+    "elapsed_seconds": 17898.94876221026,
+    "training": {
+      "kl": 0.20614816384412124,
+      "embedding_mse": 0.43535674899545773,
+      "agreement": 0.8060447239692523,
+      "frames": 28620
+    },
+    "teacher_replay_episodes": 306,
+    "student_replay_episodes": 1107
+  },
+  {
+    "round": 332,
+    "elapsed_seconds": 17939.712128039246,
+    "training": {
+      "kl": 0.20455769995553233,
+      "embedding_mse": 0.4382518961794477,
+      "agreement": 0.8108336083910954,
+      "frames": 27267
+    },
+    "teacher_replay_episodes": 308,
+    "student_replay_episodes": 1113
+  },
+  {
+    "round": 333,
+    "elapsed_seconds": 17974.357176705234,
+    "training": {
+      "kl": 0.23538405624909187,
+      "embedding_mse": 0.4343702418178186,
+      "agreement": 0.796144718361021,
+      "frames": 20647
+    },
+    "teacher_replay_episodes": 310,
+    "student_replay_episodes": 1119
+  },
+  {
+    "round": 334,
+    "elapsed_seconds": 18010.961118940235,
+    "training": {
+      "kl": 0.19522502827226898,
+      "embedding_mse": 0.41925001301087006,
+      "agreement": 0.8211729756492776,
+      "frames": 22217
+    },
+    "teacher_replay_episodes": 312,
+    "student_replay_episodes": 1125
+  },
+  {
+    "round": 335,
+    "elapsed_seconds": 18048.873138167255,
+    "training": {
+      "kl": 0.183278211916475,
+      "embedding_mse": 0.42140606032775363,
+      "agreement": 0.8258369537439305,
+      "frames": 23478
+    },
+    "teacher_replay_episodes": 314,
+    "student_replay_episodes": 1131,
+    "validation": {
+      "kl": 0.2734669499257457,
+      "embedding_mse": 0.42754148168920625,
+      "agreement": 0.777350859453994,
+      "frames": 4945
+    },
+    "gameplay_reward": 14.049999987085661,
+    "gameplay_rewards": [
+      13.099999986588955,
+      19.00000000745058,
+      11.999999985098839,
+      16.099999986588955,
+      13.099999956786633,
+      11.0
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 336,
+    "elapsed_seconds": 18189.877742204233,
+    "training": {
+      "kl": 0.21741430168998482,
+      "embedding_mse": 0.42583293936112887,
+      "agreement": 0.7996167970621109,
+      "frames": 18789
+    },
+    "teacher_replay_episodes": 316,
+    "student_replay_episodes": 1137
+  },
+  {
+    "round": 337,
+    "elapsed_seconds": 18228.534404140257,
+    "training": {
+      "kl": 0.19148701849636846,
+      "embedding_mse": 0.4277632418002075,
+      "agreement": 0.8105602951348858,
+      "frames": 21685
+    },
+    "teacher_replay_episodes": 318,
+    "student_replay_episodes": 1143
+  },
+  {
+    "round": 338,
+    "elapsed_seconds": 18262.399415583233,
+    "training": {
+      "kl": 0.2068074524489548,
+      "embedding_mse": 0.4238196744348566,
+      "agreement": 0.8024793388429752,
+      "frames": 20570
+    },
+    "teacher_replay_episodes": 320,
+    "student_replay_episodes": 1149
+  },
+  {
+    "round": 339,
+    "elapsed_seconds": 18303.27202013225,
+    "training": {
+      "kl": 0.19106568356654427,
+      "embedding_mse": 0.41130375524988394,
+      "agreement": 0.8081127854459499,
+      "frames": 23691
+    },
+    "teacher_replay_episodes": 322,
+    "student_replay_episodes": 1155
+  },
+  {
+    "round": 340,
+    "elapsed_seconds": 18339.137308456236,
+    "training": {
+      "kl": 0.1933569368177926,
+      "embedding_mse": 0.40525179611412593,
+      "agreement": 0.8137999339716078,
+      "frames": 24232
+    },
+    "teacher_replay_episodes": 324,
+    "student_replay_episodes": 1161
+  },
+  {
+    "round": 341,
+    "elapsed_seconds": 18392.30675632626,
+    "training": {
+      "kl": 0.21553122704773037,
+      "embedding_mse": 0.4202929905708197,
+      "agreement": 0.7986510530889229,
+      "frames": 24167
+    },
+    "teacher_replay_episodes": 326,
+    "student_replay_episodes": 1167
+  },
+  {
+    "round": 342,
+    "elapsed_seconds": 18427.339230784244,
+    "training": {
+      "kl": 0.2040208117998133,
+      "embedding_mse": 0.42439194722759405,
+      "agreement": 0.8222459322485997,
+      "frames": 18745
+    },
+    "teacher_replay_episodes": 328,
+    "student_replay_episodes": 1173
+  },
+  {
+    "round": 343,
+    "elapsed_seconds": 18459.239274375257,
+    "training": {
+      "kl": 0.20006164539179813,
+      "embedding_mse": 0.4140061448631439,
+      "agreement": 0.8183235126401824,
+      "frames": 26305
+    },
+    "teacher_replay_episodes": 330,
+    "student_replay_episodes": 1179,
+    "validation": {
+      "kl": 0.280426537616911,
+      "embedding_mse": 0.4368821193282356,
+      "agreement": 0.7745197168857432,
+      "frames": 4945
+    },
+    "gameplay_reward": 17.89999998236696,
+    "gameplay_rewards": [
+      17.099999986588955,
+      20.099999964237213,
+      17.00000000745058,
+      19.099999964237213,
+      14.399999976158142,
+      19.69999999552965
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ],
+    "best": true
+  },
+  {
+    "round": 344,
+    "elapsed_seconds": 18617.757433832245,
+    "training": {
+      "kl": 0.20632021483907276,
+      "embedding_mse": 0.4276936361745055,
+      "agreement": 0.8138320800804636,
+      "frames": 20879
+    },
+    "teacher_replay_episodes": 332,
+    "student_replay_episodes": 1185
+  },
+  {
+    "round": 345,
+    "elapsed_seconds": 18648.708008127258,
+    "training": {
+      "kl": 0.19807713163093593,
+      "embedding_mse": 0.4167237158821934,
+      "agreement": 0.8169041865969723,
+      "frames": 20279
+    },
+    "teacher_replay_episodes": 334,
+    "student_replay_episodes": 1191
+  },
+  {
+    "round": 346,
+    "elapsed_seconds": 18700.46404582626,
+    "training": {
+      "kl": 0.1922173148715866,
+      "embedding_mse": 0.41723604818288956,
+      "agreement": 0.8207839639869198,
+      "frames": 23547
+    },
+    "teacher_replay_episodes": 336,
+    "student_replay_episodes": 1197
+  },
+  {
+    "round": 347,
+    "elapsed_seconds": 18738.617388509243,
+    "training": {
+      "kl": 0.195003973829069,
+      "embedding_mse": 0.41327043135524955,
+      "agreement": 0.8245042003912694,
+      "frames": 26069
+    },
+    "teacher_replay_episodes": 338,
+    "student_replay_episodes": 1203
+  },
+  {
+    "round": 348,
+    "elapsed_seconds": 18781.99302649626,
+    "training": {
+      "kl": 0.20500300350533113,
+      "embedding_mse": 0.41876655821992026,
+      "agreement": 0.8096740638002774,
+      "frames": 28840
+    },
+    "teacher_replay_episodes": 340,
+    "student_replay_episodes": 1209
+  },
+  {
+    "round": 349,
+    "elapsed_seconds": 18816.71342239325,
+    "training": {
+      "kl": 0.1940366406903219,
+      "embedding_mse": 0.41125676081730766,
+      "agreement": 0.8182692307692307,
+      "frames": 23920
+    },
+    "teacher_replay_episodes": 342,
+    "student_replay_episodes": 1215
+  },
+  {
+    "round": 350,
+    "elapsed_seconds": 18852.965166838258,
+    "training": {
+      "kl": 0.206758335734322,
+      "embedding_mse": 0.41340446488757937,
+      "agreement": 0.8027311472558059,
+      "frames": 22994
+    },
+    "teacher_replay_episodes": 344,
+    "student_replay_episodes": 1221
+  },
+  {
+    "round": 351,
+    "elapsed_seconds": 18888.183965619246,
+    "training": {
+      "kl": 0.19551132668061222,
+      "embedding_mse": 0.4155589304263714,
+      "agreement": 0.8147371631151603,
+      "frames": 26233
+    },
+    "teacher_replay_episodes": 346,
+    "student_replay_episodes": 1227,
+    "validation": {
+      "kl": 0.25799912316734075,
+      "embedding_mse": 0.42322066165318506,
+      "agreement": 0.7848331648129424,
+      "frames": 4945
+    },
+    "gameplay_reward": 17.599999981621902,
+    "gameplay_rewards": [
+      16.099999986588955,
+      18.099999979138374,
+      18.099999964237213,
+      19.099999986588955,
+      15.099999986588955,
+      19.099999986588955
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 352,
+    "elapsed_seconds": 19035.349244806246,
+    "training": {
+      "kl": 0.20477247621297484,
+      "embedding_mse": 0.40023276294988824,
+      "agreement": 0.8057338468121523,
+      "frames": 21033
+    },
+    "teacher_replay_episodes": 348,
+    "student_replay_episodes": 1233
+  },
+  {
+    "round": 353,
+    "elapsed_seconds": 19073.585807105235,
+    "training": {
+      "kl": 0.20772041378187725,
+      "embedding_mse": 0.41654528868006113,
+      "agreement": 0.8058002493865895,
+      "frames": 24861
+    },
+    "teacher_replay_episodes": 350,
+    "student_replay_episodes": 1239
+  },
+  {
+    "round": 354,
+    "elapsed_seconds": 19111.262327356235,
+    "training": {
+      "kl": 0.19394354571431754,
+      "embedding_mse": 0.39422241064068003,
+      "agreement": 0.810748184127267,
+      "frames": 22441
+    },
+    "teacher_replay_episodes": 352,
+    "student_replay_episodes": 1245
+  },
+  {
+    "round": 355,
+    "elapsed_seconds": 19151.383677673235,
+    "training": {
+      "kl": 0.20098194305003003,
+      "embedding_mse": 0.39636969011550444,
+      "agreement": 0.8100510433868788,
+      "frames": 26644
+    },
+    "teacher_replay_episodes": 354,
+    "student_replay_episodes": 1251
+  },
+  {
+    "round": 356,
+    "elapsed_seconds": 19201.912309684238,
+    "training": {
+      "kl": 0.1712654303410313,
+      "embedding_mse": 0.40011749559333176,
+      "agreement": 0.8188814531548757,
+      "frames": 20920
+    },
+    "teacher_replay_episodes": 356,
+    "student_replay_episodes": 1257
+  },
+  {
+    "round": 357,
+    "elapsed_seconds": 19230.68634494624,
+    "training": {
+      "kl": 0.20998710225962647,
+      "embedding_mse": 0.41827336004150334,
+      "agreement": 0.7983398662670048,
+      "frames": 21685
+    },
+    "teacher_replay_episodes": 358,
+    "student_replay_episodes": 1263
+  },
+  {
+    "round": 358,
+    "elapsed_seconds": 19278.049490127247,
+    "training": {
+      "kl": 0.18230761417910019,
+      "embedding_mse": 0.41980360447606785,
+      "agreement": 0.8246356154305945,
+      "frames": 21749
+    },
+    "teacher_replay_episodes": 360,
+    "student_replay_episodes": 1269
+  },
+  {
+    "round": 359,
+    "elapsed_seconds": 19312.593406565255,
+    "training": {
+      "kl": 0.20649217070564416,
+      "embedding_mse": 0.4122160484521072,
+      "agreement": 0.8076288556716492,
+      "frames": 20003
+    },
+    "teacher_replay_episodes": 362,
+    "student_replay_episodes": 1275,
+    "validation": {
+      "kl": 0.300513880221499,
+      "embedding_mse": 0.42159866934719414,
+      "agreement": 0.7654196157735086,
+      "frames": 4945
+    },
+    "gameplay_reward": 15.316666658967733,
+    "gameplay_rewards": [
+      12.099999986588955,
+      20.00000000745058,
+      13.5,
+      16.099999986588955,
+      15.099999986588955,
+      15.099999986588955
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 360,
+    "elapsed_seconds": 19455.098412060237,
+    "training": {
+      "kl": 0.17289626278421652,
+      "embedding_mse": 0.40411194255150995,
+      "agreement": 0.8310120705663882,
+      "frames": 22617
+    },
+    "teacher_replay_episodes": 364,
+    "student_replay_episodes": 1281
+  },
+  {
+    "round": 361,
+    "elapsed_seconds": 19486.388502712245,
+    "training": {
+      "kl": 0.21024733344147922,
+      "embedding_mse": 0.4071216661952615,
+      "agreement": 0.808820267092595,
+      "frames": 22539
+    },
+    "teacher_replay_episodes": 366,
+    "student_replay_episodes": 1287
+  },
+  {
+    "round": 362,
+    "elapsed_seconds": 19529.430679820245,
+    "training": {
+      "kl": 0.19932534977586908,
+      "embedding_mse": 0.3998382490574554,
+      "agreement": 0.8147125460209572,
+      "frames": 28248
+    },
+    "teacher_replay_episodes": 368,
+    "student_replay_episodes": 1293
+  },
+  {
+    "round": 363,
+    "elapsed_seconds": 19577.98085451426,
+    "training": {
+      "kl": 0.19753297088982907,
+      "embedding_mse": 0.4142036729661535,
+      "agreement": 0.8091208753865498,
+      "frames": 29427
+    },
+    "teacher_replay_episodes": 370,
+    "student_replay_episodes": 1299
+  },
+  {
+    "round": 364,
+    "elapsed_seconds": 19609.98756296825,
+    "training": {
+      "kl": 0.19008571989057355,
+      "embedding_mse": 0.39888458706582247,
+      "agreement": 0.8131958601223146,
+      "frames": 25508
+    },
+    "teacher_replay_episodes": 372,
+    "student_replay_episodes": 1305
+  },
+  {
+    "round": 365,
+    "elapsed_seconds": 19650.585260066262,
+    "training": {
+      "kl": 0.2123076178366252,
+      "embedding_mse": 0.4116675989340993,
+      "agreement": 0.8036748646852151,
+      "frames": 21062
+    },
+    "teacher_replay_episodes": 374,
+    "student_replay_episodes": 1311
+  },
+  {
+    "round": 366,
+    "elapsed_seconds": 19687.71906549824,
+    "training": {
+      "kl": 0.219273090300404,
+      "embedding_mse": 0.41323505853859854,
+      "agreement": 0.805117511620835,
+      "frames": 23019
+    },
+    "teacher_replay_episodes": 376,
+    "student_replay_episodes": 1317
+  },
+  {
+    "round": 367,
+    "elapsed_seconds": 19738.275175739254,
+    "training": {
+      "kl": 0.20389004202021843,
+      "embedding_mse": 0.4140847423597296,
+      "agreement": 0.8032154601924404,
+      "frames": 24631
+    },
+    "teacher_replay_episodes": 378,
+    "student_replay_episodes": 1323,
+    "validation": {
+      "kl": 0.2531000428542088,
+      "embedding_mse": 0.4253922048786653,
+      "agreement": 0.7846309403437816,
+      "frames": 4945
+    },
+    "gameplay_reward": 17.36666665474574,
+    "gameplay_rewards": [
+      20.00000000745058,
+      18.099999986588955,
+      14.999999962747097,
+      17.899999998509884,
+      15.099999986588955,
+      18.099999986588955
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 368,
+    "elapsed_seconds": 19899.117835582234,
+    "training": {
+      "kl": 0.1984474637106998,
+      "embedding_mse": 0.399698236244929,
+      "agreement": 0.8092494929006085,
+      "frames": 24650
+    },
+    "teacher_replay_episodes": 380,
+    "student_replay_episodes": 1329
+  },
+  {
+    "round": 369,
+    "elapsed_seconds": 19949.57109690926,
+    "training": {
+      "kl": 0.21793354310434965,
+      "embedding_mse": 0.4129723115328314,
+      "agreement": 0.8009619406106232,
+      "frames": 23910
+    },
+    "teacher_replay_episodes": 382,
+    "student_replay_episodes": 1335
+  },
+  {
+    "round": 370,
+    "elapsed_seconds": 19997.098406106234,
+    "training": {
+      "kl": 0.18259437201053816,
+      "embedding_mse": 0.3914432311914018,
+      "agreement": 0.819155423431664,
+      "frames": 26238
+    },
+    "teacher_replay_episodes": 384,
+    "student_replay_episodes": 1341
+  },
+  {
+    "round": 371,
+    "elapsed_seconds": 20020.11241507926,
+    "training": {
+      "kl": 0.19548628221947106,
+      "embedding_mse": 0.38702619955259315,
+      "agreement": 0.8228419198212521,
+      "frames": 23273
+    },
+    "teacher_replay_episodes": 386,
+    "student_replay_episodes": 1347
+  },
+  {
+    "round": 372,
+    "elapsed_seconds": 20049.082693925244,
+    "training": {
+      "kl": 0.19546715347464858,
+      "embedding_mse": 0.3952407198393191,
+      "agreement": 0.8183554074916715,
+      "frames": 24614
+    },
+    "teacher_replay_episodes": 388,
+    "student_replay_episodes": 1353
+  },
+  {
+    "round": 373,
+    "elapsed_seconds": 20075.741964973247,
+    "training": {
+      "kl": 0.1963153848188953,
+      "embedding_mse": 0.4025137054817637,
+      "agreement": 0.8204283360790774,
+      "frames": 21852
+    },
+    "teacher_replay_episodes": 390,
+    "student_replay_episodes": 1359
+  },
+  {
+    "round": 374,
+    "elapsed_seconds": 20110.836652105238,
+    "training": {
+      "kl": 0.20172439907697767,
+      "embedding_mse": 0.3999591653457471,
+      "agreement": 0.8180736128914118,
+      "frames": 21844
+    },
+    "teacher_replay_episodes": 392,
+    "student_replay_episodes": 1365
+  },
+  {
+    "round": 375,
+    "elapsed_seconds": 20147.700065733254,
+    "training": {
+      "kl": 0.19083731206110682,
+      "embedding_mse": 0.39589863882714854,
+      "agreement": 0.8068118369625907,
+      "frames": 23283
+    },
+    "teacher_replay_episodes": 394,
+    "student_replay_episodes": 1371
+  },
+  {
+    "round": 376,
+    "elapsed_seconds": 20194.445372103248,
+    "training": {
+      "kl": 0.1757525598043107,
+      "embedding_mse": 0.40281142000823705,
+      "agreement": 0.8348295291758189,
+      "frames": 20942
+    },
+    "teacher_replay_episodes": 396,
+    "student_replay_episodes": 1377,
+    "validation": {
+      "kl": 0.2540884050729904,
+      "embedding_mse": 0.4057595957880435,
+      "agreement": 0.7840242669362993,
+      "frames": 4945
+    },
+    "gameplay_reward": 17.233333323150873,
+    "gameplay_rewards": [
+      20.099999986588955,
+      20.099999964237213,
+      13.099999986588955,
+      16.099999986588955,
+      16.099999986588955,
+      17.900000028312206
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 377,
+    "elapsed_seconds": 20342.164961745235,
+    "training": {
+      "kl": 0.1793753230717948,
+      "embedding_mse": 0.4030977099946537,
+      "agreement": 0.8300010306090899,
+      "frames": 19406
+    },
+    "teacher_replay_episodes": 398,
+    "student_replay_episodes": 1383
+  },
+  {
+    "round": 378,
+    "elapsed_seconds": 20387.796216751245,
+    "training": {
+      "kl": 0.18826334565532418,
+      "embedding_mse": 0.39872757554207816,
+      "agreement": 0.8170459424645771,
+      "frames": 23290
+    },
+    "teacher_replay_episodes": 400,
+    "student_replay_episodes": 1389
+  },
+  {
+    "round": 379,
+    "elapsed_seconds": 20422.64401531825,
+    "training": {
+      "kl": 0.1885088253303714,
+      "embedding_mse": 0.3953821432131465,
+      "agreement": 0.8199134199134199,
+      "frames": 21945
+    },
+    "teacher_replay_episodes": 402,
+    "student_replay_episodes": 1395
+  },
+  {
+    "round": 380,
+    "elapsed_seconds": 20458.115176528256,
+    "training": {
+      "kl": 0.2027569841181722,
+      "embedding_mse": 0.40547475012561013,
+      "agreement": 0.8163221360895779,
+      "frames": 27864
+    },
+    "teacher_replay_episodes": 404,
+    "student_replay_episodes": 1401
+  },
+  {
+    "round": 381,
+    "elapsed_seconds": 20495.702898575255,
+    "training": {
+      "kl": 0.23839197184470684,
+      "embedding_mse": 0.40867487095379423,
+      "agreement": 0.7902378613827561,
+      "frames": 23417
+    },
+    "teacher_replay_episodes": 406,
+    "student_replay_episodes": 1407
+  },
+  {
+    "round": 382,
+    "elapsed_seconds": 20533.55406966526,
+    "training": {
+      "kl": 0.20484873947365956,
+      "embedding_mse": 0.3874509614799168,
+      "agreement": 0.8056502679006332,
+      "frames": 26689
+    },
+    "teacher_replay_episodes": 408,
+    "student_replay_episodes": 1413
+  },
+  {
+    "round": 383,
+    "elapsed_seconds": 20564.485227053257,
+    "training": {
+      "kl": 0.214928864866971,
+      "embedding_mse": 0.40700963153078873,
+      "agreement": 0.8012307444797491,
+      "frames": 24863
+    },
+    "teacher_replay_episodes": 410,
+    "student_replay_episodes": 1419
+  },
+  {
+    "round": 384,
+    "elapsed_seconds": 20601.08542949625,
+    "training": {
+      "kl": 0.18411862703228088,
+      "embedding_mse": 0.39078680931903864,
+      "agreement": 0.8168143261074458,
+      "frames": 26525
+    },
+    "teacher_replay_episodes": 412,
+    "student_replay_episodes": 1425
+  },
+  {
+    "round": 385,
+    "elapsed_seconds": 20636.963519356243,
+    "training": {
+      "kl": 0.19125913787381219,
+      "embedding_mse": 0.39457979049318487,
+      "agreement": 0.8127015522208367,
+      "frames": 23257
+    },
+    "teacher_replay_episodes": 414,
+    "student_replay_episodes": 1431,
+    "validation": {
+      "kl": 0.24218251350796258,
+      "embedding_mse": 0.39910455439522247,
+      "agreement": 0.7850353892821031,
+      "frames": 4945
+    },
+    "gameplay_reward": 13.599999984105429,
+    "gameplay_rewards": [
+      11.100000008940697,
+      16.099999986588955,
+      15.099999979138374,
+      16.099999986588955,
+      10.099999986588955,
+      13.099999956786633
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 386,
+    "elapsed_seconds": 20778.374321726238,
+    "training": {
+      "kl": 0.19596460326022114,
+      "embedding_mse": 0.4018545754578627,
+      "agreement": 0.8216274260260897,
+      "frames": 25144
+    },
+    "teacher_replay_episodes": 416,
+    "student_replay_episodes": 1437
+  },
+  {
+    "round": 387,
+    "elapsed_seconds": 20820.852811883262,
+    "training": {
+      "kl": 0.1936652042130507,
+      "embedding_mse": 0.3918748242094979,
+      "agreement": 0.8147323543344387,
+      "frames": 21110
+    },
+    "teacher_replay_episodes": 418,
+    "student_replay_episodes": 1443
+  },
+  {
+    "round": 388,
+    "elapsed_seconds": 20864.220007209253,
+    "training": {
+      "kl": 0.18081424028871335,
+      "embedding_mse": 0.37013914205453713,
+      "agreement": 0.8176994762261071,
+      "frames": 29402
+    },
+    "teacher_replay_episodes": 420,
+    "student_replay_episodes": 1449
+  },
+  {
+    "round": 389,
+    "elapsed_seconds": 20916.71655129126,
+    "training": {
+      "kl": 0.19431360368287054,
+      "embedding_mse": 0.3793624930624075,
+      "agreement": 0.8100993727535415,
+      "frames": 28378
+    },
+    "teacher_replay_episodes": 422,
+    "student_replay_episodes": 1455
+  },
+  {
+    "round": 390,
+    "elapsed_seconds": 20969.63145137424,
+    "training": {
+      "kl": 0.19215316641514862,
+      "embedding_mse": 0.3834891912252301,
+      "agreement": 0.8104618505227025,
+      "frames": 25636
+    },
+    "teacher_replay_episodes": 424,
+    "student_replay_episodes": 1461
+  },
+  {
+    "round": 391,
+    "elapsed_seconds": 20992.25716190625,
+    "training": {
+      "kl": 0.17981527909280318,
+      "embedding_mse": 0.3716721616685986,
+      "agreement": 0.8113358381964986,
+      "frames": 25018
+    },
+    "teacher_replay_episodes": 426,
+    "student_replay_episodes": 1467
+  },
+  {
+    "round": 392,
+    "elapsed_seconds": 21028.86180814926,
+    "training": {
+      "kl": 0.18327921056338678,
+      "embedding_mse": 0.38383521323298475,
+      "agreement": 0.8219775347324859,
+      "frames": 27064
+    },
+    "teacher_replay_episodes": 428,
+    "student_replay_episodes": 1473
+  },
+  {
+    "round": 393,
+    "elapsed_seconds": 21069.32984935926,
+    "training": {
+      "kl": 0.16890944393382354,
+      "embedding_mse": 0.3897421415441176,
+      "agreement": 0.8230588235294117,
+      "frames": 21250
+    },
+    "teacher_replay_episodes": 430,
+    "student_replay_episodes": 1479,
+    "validation": {
+      "kl": 0.24678734141967898,
+      "embedding_mse": 0.4022036591964737,
+      "agreement": 0.7771486349848332,
+      "frames": 4945
+    },
+    "gameplay_reward": 16.366666674613953,
+    "gameplay_rewards": [
+      17.100000001490116,
+      13.099999986588955,
+      20.100000008940697,
+      18.100000008940697,
+      9.0,
+      20.80000004172325
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  },
+  {
+    "round": 394,
+    "elapsed_seconds": 21243.772729502234,
+    "training": {
+      "kl": 0.17828946953829655,
+      "embedding_mse": 0.37313535068884285,
+      "agreement": 0.8182151499596686,
+      "frames": 27274
+    },
+    "teacher_replay_episodes": 432,
+    "student_replay_episodes": 1485
+  },
+  {
+    "round": 395,
+    "elapsed_seconds": 21274.915059705236,
+    "training": {
+      "kl": 0.19719214423859935,
+      "embedding_mse": 0.39063698171145494,
+      "agreement": 0.8129569308722403,
+      "frames": 27630
+    },
+    "teacher_replay_episodes": 434,
+    "student_replay_episodes": 1491
+  },
+  {
+    "round": 396,
+    "elapsed_seconds": 21318.581275568256,
+    "training": {
+      "kl": 0.20011541116174048,
+      "embedding_mse": 0.40961076930270635,
+      "agreement": 0.8068699310404649,
+      "frames": 23057
+    },
+    "teacher_replay_episodes": 436,
+    "student_replay_episodes": 1497
+  },
+  {
+    "round": 397,
+    "elapsed_seconds": 21372.009341021243,
+    "training": {
+      "kl": 0.18210528766674675,
+      "embedding_mse": 0.3992462074409665,
+      "agreement": 0.8245927146256635,
+      "frames": 21852
+    },
+    "teacher_replay_episodes": 438,
+    "student_replay_episodes": 1503
+  },
+  {
+    "round": 398,
+    "elapsed_seconds": 21421.117150638252,
+    "training": {
+      "kl": 0.18082671142420179,
+      "embedding_mse": 0.3907887452667732,
+      "agreement": 0.8216310842181376,
+      "frames": 26277
+    },
+    "teacher_replay_episodes": 440,
+    "student_replay_episodes": 1509
+  },
+  {
+    "round": 399,
+    "elapsed_seconds": 21458.613639186253,
+    "training": {
+      "kl": 0.20129912142215223,
+      "embedding_mse": 0.3869139794557613,
+      "agreement": 0.805805728421785,
+      "frames": 25871
+    },
+    "teacher_replay_episodes": 442,
+    "student_replay_episodes": 1515
+  },
+  {
+    "round": 400,
+    "elapsed_seconds": 21493.143100545247,
+    "training": {
+      "kl": 0.19571849128612107,
+      "embedding_mse": 0.38813578523781905,
+      "agreement": 0.8167897068129086,
+      "frames": 23705
+    },
+    "teacher_replay_episodes": 444,
+    "student_replay_episodes": 1521,
+    "validation": {
+      "kl": 0.2483956579009732,
+      "embedding_mse": 0.40268374482589736,
+      "agreement": 0.7852376137512639,
+      "frames": 4945
+    },
+    "gameplay_reward": 14.49999999627471,
+    "gameplay_rewards": [
+      17.100000008940697,
+      17.099999986588955,
+      9.800000004470348,
+      18.099999986588955,
+      18.099999986588955,
+      6.800000004470348
+    ],
+    "teacher_gameplay_reward": 19.550000000745058,
+    "teacher_gameplay_rewards": [
+      21.599999994039536,
+      20.80000001937151,
+      20.899999998509884,
+      17.099999986588955,
+      17.100000008940697,
+      19.799999997019768
+    ]
+  }
+]

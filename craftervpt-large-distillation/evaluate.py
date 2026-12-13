@@ -1,6 +1,7 @@
 """Evaluate the image teacher, the best student, and the last student on the established seeds."""
 
 import json
+import os
 import platform
 from pathlib import Path
 
@@ -11,9 +12,10 @@ from crafterdojo.env.craftax import _render_state
 from model import WEIGHTS, encode_state, load_policy, load_tiny
 from benchmark import episode, summarize
 
-BEST_CHECKPOINT = Path('artifacts/best.pt')
-LAST_CHECKPOINT = Path('artifacts/last.pt')
-OUTPUT = Path('artifacts/benchmark.json')
+ARTIFACTS = Path(os.environ.get('DISTILL_ARTIFACTS', 'artifacts'))
+BEST_CHECKPOINT = ARTIFACTS / 'best.pt'
+LAST_CHECKPOINT = ARTIFACTS / 'last.pt'
+OUTPUT = Path(os.environ.get('DISTILL_BENCHMARK_OUTPUT', str(ARTIFACTS / 'benchmark.json')))
 
 
 def main():
