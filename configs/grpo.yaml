@@ -10,6 +10,7 @@ grpo:
   curriculum_episodes: null
   curriculum_criterion: hold_1s  # hold_1s or height_crossing
   residual_std: 0.03  # per joint, in units of command slew
+  standardize_features: false  # fit once on the first collection with a zero residual
   epochs: 2          # full batch of mixed-outcome groups
   actor_learning_rate: 0.000003
   clip: 0.1

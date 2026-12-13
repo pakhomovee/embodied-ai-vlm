@@ -84,6 +84,8 @@ def prepare(batch, episodes, size):
     curriculum = torch.tensor([row.get("curriculum", False) for row in episodes[::size]], dtype=torch.bool)
     stats["curriculum_groups"] = int(curriculum.sum())
     stats["mixed_curriculum_groups"] = int((mixed & curriculum).sum())
+    stats["curriculum_successes"] = int(counts[curriculum].sum())
+    stats["random_successes"] = int(counts[~curriculum].sum())
     if not stats["mixed_groups"]:
         return None, stats
 
@@ -99,12 +101,23 @@ def prepare(batch, episodes, size):
     return train, stats
 
 
+@torch.no_grad()
+def correction_stats(mean, std):
+    """Separate deterministic policy movement from the sampled exploration noise."""
+    energy = mean.square().mean()
+    centered = mean.var(dim=0, unbiased=False).mean()
+    return {"correction_rms_slew": float(energy.sqrt()),
+            "correction_centered_fraction": float(centered / energy.clamp_min(1e-20)),
+            "kl_from_zero_mean": float(0.5 * mean.shape[-1] * energy / std**2)}
+
+
 def update(batch, episodes, actor, optimizer, config):
     train, stats = prepare(batch, episodes, config.group_size)
     stats.update(actor_steps=0, loss=0.0, kl=0.0, clip_fraction=0.0, training_decisions=0,
                  residual_abs_slew=float(batch["action"].abs().mean()))
     if train is None:
         # Even a step with a zero gradient can move Adam's parameters through momentum.
+        stats.update(correction_stats(batch["old_mean"], config.residual_std))
         return stats
 
     losses = []
@@ -116,6 +129,7 @@ def update(batch, episodes, actor, optimizer, config):
         if stats["kl"] >= config.target_kl:
             break
     with torch.no_grad():
+        stats.update(correction_stats(actor.head(batch["features"]), config.residual_std))
         mean = actor.head(train["features"])
         log_prob = residual.log_prob(train["action"], mean, config.residual_std)
         ratio = (log_prob - train["action_log_prob"]).exp()

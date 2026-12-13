@@ -92,17 +92,37 @@ class ChunkActor(nn.Module):
         return self.output(self.decode(rgb, joints)).tanh()
 
 
+class FeatureStandardizer(nn.Module):
+    """Fixed statistics from the initial rollout, shared by training and inference."""
+
+    def __init__(self, width):
+        super().__init__()
+        self.register_buffer("center", torch.zeros(width))
+        self.register_buffer("scale", torch.ones(width))
+
+    @torch.no_grad()
+    def fit(self, features):
+        std, mean = torch.std_mean(features, dim=0, unbiased=False)
+        self.center.copy_(mean)
+        self.scale.copy_(std.clamp_min(1e-3))
+
+    def forward(self, features):
+        return ((features - self.center) / self.scale).clamp(-5, 5)
+
+
 class ResidualActor(nn.Module):
     """One correction in joint slew units shared by all proposals in a decision."""
 
-    def __init__(self, base, targets):
+    def __init__(self, base, targets, *, standardize_features=False):
         super().__init__()
         self.base = base.requires_grad_(False).eval()
         limits = JointTargets(**targets)
         self.register_buffer("units", torch.from_numpy(2 * limits.slew / limits.span))
         joint_features = 18 if base.previous_command else 12
-        self.head = nn.Sequential(nn.Linear(base.output.in_features + joint_features, 128),
-                                  nn.Tanh(), nn.Linear(128, 6))
+        width = base.output.in_features + joint_features
+        self.standardize_features = standardize_features
+        layers = [FeatureStandardizer(width)] if standardize_features else []
+        self.head = nn.Sequential(*layers, nn.Linear(width, 128), nn.Tanh(), nn.Linear(128, 6))
         nn.init.zeros_(self.head[-1].weight)
         nn.init.zeros_(self.head[-1].bias)
 
@@ -134,18 +154,21 @@ def save_checkpoint(path, payload):
 
 
 def save_actor(path, actor, task, model_config, target_config):
-    version = 3 if isinstance(actor, ResidualActor) else 2 if isinstance(actor, ChunkActor) else 1
+    if isinstance(actor, ResidualActor):
+        version = 4 if actor.standardize_features else 3
+    else:
+        version = 2 if isinstance(actor, ChunkActor) else 1
     save_checkpoint(path, {"version": version, "task": task, "model": model_config, "targets": target_config,
                            "actor": {key: value.detach().cpu() for key, value in actor.state_dict().items()}})
 
 
 def load_actor(path, device):
     payload = torch.load(path, map_location="cpu", weights_only=True)
-    if payload.get("version") not in (1, 2, 3) or payload.get("task") not in PROMPTS:
+    if payload.get("version") not in (1, 2, 3, 4) or payload.get("task") not in PROMPTS:
         raise ValueError("Invalid SO-101 actor checkpoint")
     actor = (ChunkActor if payload["version"] >= 2 else RGBActor)(**payload["model"])
-    if payload["version"] == 3:
-        actor = ResidualActor(actor, payload["targets"])
+    if payload["version"] in (3, 4):
+        actor = ResidualActor(actor, payload["targets"], standardize_features=payload["version"] == 4)
     actor.load_state_dict(payload["actor"])
     return actor.to(device).eval(), payload
 

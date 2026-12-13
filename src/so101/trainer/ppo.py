@@ -206,7 +206,8 @@ def main(argv=None, *, algorithm="ppo"):
     if chunk and (config.residual_std <= 0 or config.target_kl <= 0):
         parser.error("Residual training requires positive residual_std and target_kl")
 
-    actor = (ResidualActor(base, targets) if chunk else base).to(device).eval()
+    standardize = grouped and config.standardize_features
+    actor = (ResidualActor(base, targets, standardize_features=standardize) if chunk else base).to(device).eval()
     trainable = actor.head if chunk else actor
     inference = InferencePolicy(actor, args.task, model, targets, device)
     with Path(args.bc_checkpoint).open("rb") as stream:
@@ -236,6 +237,7 @@ def main(argv=None, *, algorithm="ppo"):
             metadata = json.loads((output / "run.json").read_text())
             previous = metadata["training"]["grpo"]
             previous.setdefault("curriculum_criterion", "hold_1s")
+            previous.setdefault("standardize_features", False)
             if (any(previous.get(k) != v for k, v in config.items() if k != "updates")
                     or metadata["arguments"]["env_override"] != args.env_override
                     or metadata["seed"] != args.seed):
@@ -325,6 +327,10 @@ def main(argv=None, *, algorithm="ppo"):
                 batch, episodes, controls, limited = grpo.collect(
                     pool, actor, config, device, next_seed, model["execute"], curriculum=selected)
                 collection_s = perf_counter() - start
+                if iteration == 1 and standardize:
+                    # The last layer is still zero, so fitting cannot change the
+                    # behavior policy. Resume always restores these frozen buffers.
+                    actor.head[0].fit(batch["features"])
                 stats = grpo.update(batch, episodes, actor, optimizer, config)
             else:
                 rollout, episodes = collect(pool, policy, config, device, next_seed,

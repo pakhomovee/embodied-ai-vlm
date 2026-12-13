@@ -26,6 +26,47 @@ class GRPOTest(unittest.TestCase):
         self.assertEqual(self.cfg.evaluation_seed_start, ppo.evaluation_seed_start)
         self.assertEqual(self.cfg.evaluation_episodes, ppo.evaluation_episodes)
 
+    def test_correction_statistics_separate_bias_from_variation(self):
+        import torch
+        from so101.trainer.grpo import correction_stats
+
+        mean = torch.full((2, 6), .03)
+        stats = correction_stats(mean, .03)
+        self.assertAlmostEqual(stats["correction_rms_slew"], .03)
+        self.assertAlmostEqual(stats["kl_from_zero_mean"], 3., places=5)
+        self.assertEqual(stats["correction_centered_fraction"], 0.)
+        mean[0].neg_()
+        self.assertAlmostEqual(correction_stats(mean, .03)["correction_centered_fraction"], 1., places=6)
+        self.assertEqual(correction_stats(mean.zero_(), .03)["correction_centered_fraction"], 0.)
+
+    def test_standardization_is_frozen_and_portable(self):
+        import torch
+        from omegaconf import OmegaConf
+        from so101.policy.actor import ChunkActor, ResidualActor, load_actor, save_actor
+
+        model = dict(width=32, height=32, horizon=6, execute=5, history_stride=5,
+                     previous_command=False, hidden=32, heads=4, layers=1, dropout=.1)
+        targets = OmegaConf.to_container(compose_run("chunk_ppo").targets)
+        actor = ResidualActor(ChunkActor(**model), targets, standardize_features=True).eval()
+        rgb = torch.randint(256, (4, 2, 2, 3, 32, 32), dtype=torch.uint8)
+        joints = torch.rand(4, 3, 6)
+        joints[:, :, 0] = 0
+        baseline, features = actor.plan(rgb, joints)
+        actor.head[0].fit(features)
+        torch.testing.assert_close(actor(rgb, joints), baseline, rtol=0, atol=0)
+        self.assertTrue(torch.isfinite(actor.head[0](features)).all())
+        self.assertLess(float(actor.head[0](features).mean(0).abs().max()), 1e-4)
+        torch.nn.init.normal_(actor.head[-1].weight, std=.01)
+        resumed = ResidualActor(ChunkActor(**model), targets, standardize_features=True)
+        resumed.head.load_state_dict(actor.head.state_dict())
+        torch.testing.assert_close(actor.head(features), resumed.head(features), rtol=0, atol=0)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "policy.pt"
+            save_actor(path, actor, "lift", model, targets)
+            loaded, payload = load_actor(path, "cpu")
+            self.assertEqual(payload["version"], 4)
+            torch.testing.assert_close(loaded(rgb, joints), actor(rgb, joints), rtol=0, atol=0)
+
     def test_mixed_group_and_ties_with_unequal_lengths(self):
         import torch
         from tensordict import TensorDict
