@@ -62,7 +62,7 @@ Run four conditioned rollouts per eligible branch and outcome. Each update sampl
 HPC job `1993546` completed all 21 rounds in 1h 34m. The conditioned policy reached **46.5% (93/200)** first-outcome success on matched held-out trials at round 21, up from 12.5% at round 3. The frozen neutral policy scored **10% (20/200)** on the same trials. The best checkpoint came from round 21.
 
 ![Learning curves](results/learning_curves_1993546.png) · 
-[Run metrics](results/metrics_1993546.jsonl) · [Action analysis](ACTION_ANALYSIS_V3.md)
+[Run metrics](results/metrics_1993546.jsonl) · [Outcome analysis](OUTCOME_ANALYSIS_V3.md)
 
 ## Gameplay viewer
 

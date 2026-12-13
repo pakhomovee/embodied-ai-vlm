@@ -76,3 +76,5 @@ Use the rolling success rate over the most recent 100 feasible training attempts
 ## HPC comparison
 
 Run 141 rounds with seed 0 for the fresh-start comparison. Each run uses 2,820 base episode IDs, with 282 held out. The shared budget targets five hours from the A100 pilot timings. Evaluate at round zero and every three rounds.
+
+Slurm pilot `1993586` and full run `1993588` used the A100 configuration. The full run uses commit `93ede16`. Metrics and checkpoints are in `/work/ullmann4/embodied-ai-vlm/ppo-rnn-goal-v4/runs/1993588`. The log is `/work/ullmann4/embodied-ai-vlm/ppo-rnn-goal-v4/logs/slurm-1993588.out`.
