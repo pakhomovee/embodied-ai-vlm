@@ -2,6 +2,8 @@
 
 Train separate Lift and Stack [action-chunk policies](../policy/README.md) with masked L1 on the [curated LeRobot v3 data](../data/README.md#curated-simulation-demonstrations). Evaluate the deployable actor on fresh resets. The single-command likelihood baseline remains available through `bc.architecture=single`. Only its version 1 checkpoints support the existing PPO handoff.
 
+For the simulation teacher and student corrections, see [Lift DAgger](dagger.md).
+
 Start with the [BC study](bc-study.md) for action representations, ACT, supervision and staged comparisons. Read the [measured results](bc-results.md) before selecting follow-ups. See the [training progress dashboard](progress.md) for the visualization design and artifact contract.
 
 ## Run the pipeline

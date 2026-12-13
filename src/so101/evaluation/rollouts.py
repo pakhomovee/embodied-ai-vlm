@@ -30,12 +30,21 @@ def seed_sequence(start, count, exclude=()):
 
 
 def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), *, video_dir=None,
-             prefixes=None, handoff=None):
+             prefixes=None, handoff=None, decision_frames=False):
     from omegaconf import OmegaConf
 
     from so101.data.recording import EpisodeRecorder
     from so101.simulator.pickup import PICKUP_DEADLINE_STEPS, PickupTracker
 
+    if decision_frames:
+        from copy import copy
+        from so101.policy.observation import ObservationHistory
+
+        if (policy.execute != policy.history.stride or policy.ensemble or handoff or
+                record_dir is not None or video_dir is not None):
+            raise ValueError("Decision-only rendering requires matching stride and execution without recording")
+        policy = copy(policy)
+        policy.history = ObservationHistory(policy.history.targets, policy.history.size, 1)
     env = make_env(policy.task, env_overrides)
     environment = OmegaConf.to_container(env.config, resolve=True)
     episodes = []
@@ -44,6 +53,7 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
     record_seeds = set(record_seeds)
     try:
         for seed in seeds:
+            env.capture_images = True
             obs, reset = env.reset(seed=seed)
             policy.history.targets.validate_drive(env.drives["right"])
             policy.reset()
@@ -93,7 +103,12 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
                     artifacts["video"] = str(video_path)
                 while not env.done:
                     start = perf_counter()
-                    action = policy.get_actions(obs)
+                    if decision_frames and policy.pending:
+                        policy.proposal = policy.pending.popleft()
+                        action = policy.history.command(policy.proposal)
+                    else:
+                        action = policy.get_actions(obs)
+                    env.capture_images = not decision_frames or not policy.pending
                     latencies.append(1000 * (perf_counter() - start))
                     adapter = policy.history.targets
                     raw = adapter.lower + adapter.span * (policy.proposal + 1) / 2

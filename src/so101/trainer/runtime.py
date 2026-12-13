@@ -36,8 +36,8 @@ def runtime_info(device):
                 cudnn_tf32=torch.backends.cudnn.allow_tf32 if gpu else None)
 
 
-def start_run(args):
-    settings = compose_run("training", args.overrides)
+def start_run(args, *, preset="training"):
+    settings = compose_run(preset, args.overrides)
     device = pick_device([args.device]) if args.device else pick_device()
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
@@ -46,10 +46,11 @@ def start_run(args):
     if (output / "run.json").exists() and not getattr(args, "resume", False):
         raise FileExistsError(f"Run already exists in {output}. Choose a new output directory.")
     revision = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+    stage = "dagger" if preset == "dagger" else ("ppo" if hasattr(args, "bc_checkpoint") else "bc")
     preset = "lift_hold_env" if args.task == "lift" else "stack_env"
     metadata = {
         "commit": revision.stdout.strip() or None, "task": args.task, "seed": args.seed, "device": device,
-        "stage": "ppo" if hasattr(args, "bc_checkpoint") else "bc",
+        "stage": stage,
         "arguments": {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()},
         "training": OmegaConf.to_container(settings, resolve=True),
         "environment": OmegaConf.to_container(compose_run(preset, args.env_override), resolve=True),

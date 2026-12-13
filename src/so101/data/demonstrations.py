@@ -119,7 +119,7 @@ def sampling_weights(demo, start, keyframes):
 class DemonstrationDataset(Dataset):
     def __init__(self, demos, targets, size, augment=False, balance_pickup=False, *,
                  horizon=None, history_stride=1, phase_balance=False, keyframes=False,
-                 auxiliary=False, strong_augmentation=False):
+                 auxiliary=False, strong_augmentation=False, video_cache_size=5):
         self.demos = demos
         self.targets = targets
         self.size = size
@@ -153,6 +153,7 @@ class DemonstrationDataset(Dataset):
                 self.index.extend((i, t) for t in np.linspace(start, length - 1, extra, dtype=int))
             self.episode_offsets.append(len(self.index))
         self.video_cache = OrderedDict()
+        self.video_cache_size = video_cache_size
 
     def __len__(self):
         return len(self.index)
@@ -168,7 +169,7 @@ class DemonstrationDataset(Dataset):
         else:
             frames = self.decode_video(demo)
         self.video_cache[key] = frames
-        if len(self.video_cache) > 5:
+        if len(self.video_cache) > self.video_cache_size:
             self.video_cache.popitem(last=False)
         return frames
 

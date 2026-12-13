@@ -23,6 +23,40 @@ uv run --locked --extra leader python scripts/record_lift.py --input leader \
 
 Space engages the current leader pose relative to the simulated arm's held target. Move the leader to command the arm. Pause, reposition and re-engage to pick up control at the same target. The recorder retries incomplete or corrupt USB replies up to twice. If a complete fresh reading still cannot be obtained, or a servo reports a hardware error, it pauses before issuing another command. After reconnecting on the same port, press Space to take a new reference. The optional driver reads the six STS3215 position registers at 1 Mbaud using the Feetech SDK. The motor firmware applies its saved homing offsets. The adapter converts encoder motion to joint angles and the calibrated gripper range to percent. [STS3215 register table](https://github.com/huggingface/lerobot/blob/v0.4.4/src/lerobot/motors/feetech/tables.py)
 
+### Privileged Lift expert
+
+The [simulation teacher](../../../src/so101/expert/lift.py) solves the SO-101 arm geometry from the red cube's collision center and orientation. It tracks the cube through approach and descent, checks joint motion before closing and uses opposing contacts to decide when to lift. Distant grasps move inward to leave room for another attempt if the cube slips. During the hold the teacher can ease grip pressure if the cube keeps rotating. The student never receives these measurements.
+
+Call `expert.reset()` at the start of each independent teacher rollout. For a takeover, pass the last command actually issued by the student, keeping the simulator and clock intact. At episode start use the first measured joint vector. Every teacher command goes through `JointTargets.demonstration` so it can be decoded from a BC label under the same slew limits. Each call advances the controller's internal phase. To label a chunk, follow the teacher in a separate rollout from the decision state. The evaluator below measures takeovers and does not collect DAgger labels.
+
+Run the [expert evaluator](../../../scripts/evaluate_lift_expert.py) from the repository root with the simulator dependencies. The student prefix also needs the policy dependencies and a local checkpoint.
+
+```sh
+python scripts/evaluate_lift_expert.py --workers 6 --episodes 200 --output runs/lift-expert/nominal.json
+python scripts/evaluate_lift_expert.py --workers 4 --episodes 100 --force-release --output runs/lift-expert/release.json
+python scripts/evaluate_lift_expert.py --workers 4 --episodes 100 \
+  --env-override setup.arm.jaw_material.static_friction=0.7 \
+  --env-override setup.arm.jaw_material.dynamic_friction=0.63 --output runs/lift-expert/friction.json
+python scripts/evaluate_lift_expert.py --workers 3 --episodes 50 --prefix 150 \
+  --checkpoint runs/lift-chunk-bc-v1-s42/best.pt --output runs/lift-expert/takeover.json
+python scripts/evaluate_lift_expert.py --workers 3 --episodes 25 --prefix 200 \
+  --checkpoint runs/lift-chunk-bc-v1-s42/best.pt --output runs/lift-expert/late.json
+```
+
+The default seed range starts at 810000, separate from the student evaluation suite. The shorter runs repeat the first seeds for paired comparisons. The forced release requests 55% opening for six actions during the first elevated hold. The report tracks actual loss of grasp and subsequent success. The takeover run charges all student commands to the same 390-action horizon. Each worker loads its own student when a checkpoint is supplied.
+
+Results on the course resets with the three-second hold scorer follow. These describe the privileged teacher and the specified handoffs. They do not measure the standalone student's success.
+
+| Condition | Full holds | Median actions to success |
+|---|---:|---:|
+| From reset | 200/200 | 213 |
+| Jaw friction coefficients reduced 30% | 100/100 | 212 |
+| Forced release, all 100 lost grasp | 100/100 | 291 |
+| Student for 150 actions | 50/50 | 339 |
+| Student for 200 actions | 17/25 | 382 |
+
+The student checkpoint SHA-256 was `8e2c4203af057d7bfcb1a83ab96b1316918e37773b965702df216218aba91e4e`. At action 150, 46 of 50 handoffs lacked an opposing grasp. At action 200, all 25 episodes reached the height threshold by action 300, but eight timed out. Six of those eight held for at least 2.6 seconds. Favor earlier interventions for full recovery demonstrations. Keep the teacher's internal phase and the simulator state synchronized throughout each continuation.
+
 ### Reference demonstration and replay
 
 ```sh
