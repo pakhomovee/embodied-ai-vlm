@@ -64,7 +64,12 @@ function plot(parent, options) {
   canvas.setAttribute("aria-label", title + ". Latest values. " + values(latest).join(", "));
   canvas.setAttribute("role", "img");
   canvas.tabIndex = 0;
-  chart.append(canvas, readout);
+  const tools = element("div", "plot-actions");
+  tools.append(saveChartButton(canvas, title, () => {
+    const run = data.runs.find(r => r.id === runId);
+    return [labels[task] + "  /  " + run.name, lines.map(line => line.label).join("  ·  ")];
+  }, lines));
+  chart.append(canvas, readout, tools);
   parent.append(chart);
 
   const context = canvas.getContext("2d");
@@ -96,7 +101,7 @@ function plot(parent, options) {
   function draw() {
     const {width, height} = canvas.getBoundingClientRect();
     if (!width || !height) return;
-    const ratio = window.devicePixelRatio || 1;
+    const ratio = Math.max(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -296,6 +301,7 @@ function inspect(run) {
   const options = run.validation.map(record => ({id: String(record.step),
     label: "Validation " + axisName(run).toLowerCase() + " " + record.step, record}));
   if (run.development) options.push({id: "development", label: "Development", record: run.development});
+  if (run.pickup_development) options.push({id: "pickup_development", label: "Development · pickup checkpoint", record: run.pickup_development});
   if (run.confirmation) options.push({id: "confirmation", label: "Confirmation", record: run.confirmation});
   if (run.test) options.push({id: "test", label: "Held-out test", record: run.test});
   const picker = byId("report");
@@ -443,47 +449,6 @@ function diagnostics(run) {
   if (!parent.childElementCount) parent.append(element("p", "panel empty", "Waiting for the first training metrics."));
 }
 
-function compare(runs) {
-  const context = byId("comparison-context");
-  const section = byId("comparison");
-  section.replaceChildren();
-  for (const stage of ["development", "pickup_development", "confirmation"]) {
-    const records = runs.filter(run => run[stage]);
-    if (!records.length) continue;
-    const name = stage === "pickup_development" ? "development (pickup checkpoint)" : stage;
-    section.append(table(["Run · " + name, "Contact", "Grasp", "Pickup ≤300", "Completion", "Clipping", "Grip gap (pp)"],
-      records.map(run => {
-        const r = run[stage];
-        return [run.name, pct(r.contact_rate), pct(r.grasp_rate), pct(r.pickup_rate), pct(r.rate),
-                pct(r.clip_rate), fmt(r.gap)];
-      })));
-  }
-  const tested = runs.filter(run => run.test);
-  context.textContent = "Final test reports for " + labels[task];
-  if (!tested.length) {
-    section.append(element("p", "empty", "Waiting for a held-out test report."));
-    return;
-  }
-  if (tested.length === 2 && tested[0].stage !== tested[1].stage) {
-    const [bc, ppo] = [tested.find(run => run.stage === "bc").test, tested.find(run => run.stage === "ppo").test];
-    const seeds = record => [...new Set(record.episodes.map(row => row.seed))].sort();
-    const bcSeeds = seeds(bc);
-    const ppoSeeds = seeds(ppo);
-    if (!bc.protocol || !ppo.protocol) context.textContent = "Evaluation settings could not be verified.";
-    else if (bc.protocol !== ppo.protocol || bcSeeds.length !== bc.total || ppoSeeds.length !== ppo.total ||
-             JSON.stringify(bcSeeds) !== JSON.stringify(ppoSeeds)) {
-      context.textContent = "Evaluation settings or seed sets differ.";
-    } else {
-      const difference = (ppo.rate - bc.rate) * 100;
-      context.textContent = "PPO minus BC  " + (difference > 0 ? "+" : "") + fmt(difference) +
-        " pp  ·  same settings and seeds";
-    }
-  }
-  section.append(table(["Run", "Stage", "Checkpoint", "Successes", "Success rate", "95% Wilson interval"],
-    tested.map(run => [run.name, labels[run.stage], run.test.checkpoint || "—", run.test.successes + " / " + run.test.total,
-                      pct(run.test.rate), interval(run.test.interval)])));
-}
-
 function render() {
   for (const observer of observerList) observer.disconnect();
   observerList = [];
@@ -493,17 +458,17 @@ function render() {
   warnings.hidden = !data.warnings.length;
   warnings.textContent = data.warnings.join("\n");
 
-  const tasks = ["lift", "stack"].filter(name => data.runs.some(run => run.task === name));
+  const sources = [...data.runs, ...data.evaluations, ...data.offline, ...data.checks, ...data.replays, ...data.swaps];
+  const tasks = ["lift", "stack"].filter(name => sources.some(row => row.task === name));
   const hasRuns = tasks.length > 0;
-  byId("controls").hidden = byId("dashboard").hidden = !hasRuns;
+  byId("controls").hidden = !hasRuns;
+  byId("dashboard").hidden = byId("training-controls").hidden = byId("results").hidden = true;
   byId("empty").hidden = hasRuns;
   byId("summary").replaceChildren();
   if (!hasRuns) return;
   if (!tasks.includes(task)) task = tasks[0];
   const candidates = data.runs.filter(run => run.task === task);
-  const run = candidates.find(row => row.id === runId) || candidates.findLast(row => row.stage === "ppo") ||
-    candidates[candidates.length - 1];
-  runId = run.id;
+
 
   byId("tasks").replaceChildren(...tasks.map(name => {
     const button = element("button", "", labels[name]);
@@ -512,6 +477,12 @@ function render() {
     button.dataset.task = name;
     return button;
   }));
+  if (showStudy(candidates)) return;
+  byId("dashboard").hidden = byId("training-controls").hidden = false;
+  const current = candidates.find(row => row.id === runId) || candidates.findLast(row => row.stage === "ppo") ||
+    candidates[candidates.length - 1];
+  runId = current.id;
+  const run = trainingRun(current);
   const runSelect = byId("run");
   runSelect.replaceChildren(...candidates.map(row => new Option(row.name, row.id)));
   runSelect.value = runId;
@@ -568,9 +539,11 @@ function render() {
   }
   inspect(run);
   diagnostics(run);
-  compare(candidates);
+
 }
 
+byId("zip").hidden = !live;
+byId("json").onclick = () => download(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}), "results.json");
 byId("mode").textContent = live ? "Live · 5 s" : "Snapshot";
 byId("tasks").addEventListener("click", event => {
   if (event.target.dataset.task && task !== event.target.dataset.task) {
@@ -587,7 +560,7 @@ byId("run").addEventListener("change", event => {
 });
 byId("report").addEventListener("change", event => {
   reportId = event.target.value;
-  inspect(data.runs.find(run => run.id === runId));
+  inspect(trainingRun(data.runs.find(run => run.id === runId)));
 });
 render();
 
@@ -597,7 +570,7 @@ if (live) {
       const response = await fetch("/data.json", {cache: "no-store"});
       if (!response.ok) throw new Error("Unable to read run data");
       const updated = await response.json();
-      const changed = JSON.stringify([updated.runs, updated.warnings]) !== JSON.stringify([data.runs, data.warnings]);
+      const changed = JSON.stringify({...updated, as_of: null}) !== JSON.stringify({...data, as_of: null});
       data = updated;
       if (changed) render();
       byId("mode").textContent = "Live · 5 s";

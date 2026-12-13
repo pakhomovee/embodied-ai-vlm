@@ -1,50 +1,59 @@
-# Training progress dashboard
+# Study results and training progress
 
-The dashboard answers three questions in order. Is the policy succeeding on seeded evaluation? Is the learner making progress? What physical condition fails when the policy misses? Use it for Lift and Stack behavior cloning (BC), including legacy PPO comparisons when available.
+The [one-VM launcher](runbook.md) creates `runs/bc-v3/dashboard.html` and **`runs/bc-v3/results.zip`** after development evaluation. Share the ZIP. Unzip it and open `dashboard.html` locally in a modern browser. All chart logic, styles and data are embedded. The snapshot works without a server or Python.
 
-## Placement
+## Export or refresh
 
-The report reader, standalone dashboard template and local viewer live in `src/so101/visualization/`, with `scripts/plot_training.py` as the entry point. The viewer reads trainer and evaluator artifacts under `runs/<run>/` and works with Python alone. To view a run on a laptop, copy the JSON and JSONL files or forward the GPU server's loopback port. Use a single HTML snapshot for sharing and the loopback viewer for live refresh as logs arrive. [Server dashboard commands](runbook.md#4-review-the-run)
+From the checkout containing the updated launcher, this command rebuilds both files using the currently available results, including the two original baseline folders. It runs no simulation or training.
 
-## Run it
-
-From the repository root, render a snapshot or start the local viewer. Pass as many run directories as needed.
-
-```sh
-PYTHONPATH=src python3 scripts/plot_training.py runs/lift-chunk-bc-v1-s42 runs/stack-chunk-bc-v1-s42
-PYTHONPATH=src python3 scripts/plot_training.py runs/lift-chunk-bc-v1-s42 runs/stack-chunk-bc-v1-s42 --serve 8765
+```bash
+bash scripts/run_bc_vm.sh --export-only
 ```
 
-Open `runs/training-progress.html` for the snapshot or the local viewer for five-second refresh. Use `--output` to choose another snapshot path. Sync updated JSON and JSONL files into the directories the viewer reads. Save standalone held-out evaluation in each run as `test.json`. Filter by task and run, then use the checkpoint picker or the validation plot to inspect evaluation seeds. On a focused plot, use the arrow keys to inspect points and Enter to select a validation checkpoint. [Local viewer](http://127.0.0.1:8765) · [Training and evaluation commands](runbook.md#3-train-lift-then-stack)
+Keep the same `STUDY`, `BC_BASELINES` and `PYTHON_BIN` overrides if used during training. A partial export is a snapshot of the finished reports and metric rows at that time. A study already running on an earlier Git revision should finish on that revision before updating its checkout. Changing commits invalidates resume fingerprints.
+
+### Other studies and individual runs
+
+The [viewer](../../scripts/plot_training.py) uses the Python standard library. Pass one or more study roots, individual run directories or evaluator JSON files. A study root includes its immediate children. It does not recursively read recording trees. To limit an export to specific experiments, list those folders.
+
+```bash
+python3 scripts/plot_training.py runs/bc-v3 --export runs/bc-v3/study-only.zip
+python3 scripts/plot_training.py runs/bc-v3/lift-A1-5-s42-base runs/bc-v3/lift-A2-5-s42-base \
+  --output runs/lift-comparison.html --export runs/lift-comparison.zip
+```
+
+### Live monitoring
+
+On the VM, open a second shell in the project root and run the following command. The viewer binds only to loopback and checks for new runs and reports every five seconds.
+
+```bash
+python3 scripts/plot_training.py runs/{lift,stack}-chunk-bc-v1-s42 runs/bc-v3 --serve 8765
+```
+
+Forward with `ssh -N -L 8765:127.0.0.1:8765 user@gpu-server` from the laptop. Open [the viewer](http://127.0.0.1:8765). **Download ZIP** saves a fresh snapshot through the tunnel. A live response can include newer rows than the last screen refresh.
+
+## Read the dashboard
+
+- **Results** compares a single task and evaluation group at a time. Choose the reference run and metric. Run labels, episode counts and Wilson intervals appear on the chart. The tables cover acquisition, completion and command quality. Use the coloured seed grid to see the last recorded stage and select one reset for its timing. Missing measurements appear as dashes. A recorded zero remains zero.
+- **Training** retains BC, ACT and legacy PPO plots. Select a run, inspect the validation history and choose a checkpoint. BC uses epoch numbers and PPO uses update numbers. The validation plot supports pointer selection and the arrow keys followed by Enter. Training and validation losses, clipping, grip discrepancy, phase errors and latent diagnostics appear when recorded.
+- **Checks** covers the one-demo learning check, replay differences, historical disagreements, offline horizon errors and held-out camera or command swaps. Select a diagnostic report to compare train and validation. The offline tables in the ZIP also include per-phase and per-source errors.
+- **Save PNG** downloads an individual chart with a title and identifying context. **Summary CSV** and **Episodes CSV** export the selected task and evaluation group. **Save JSON** downloads all data loaded into the dashboard.
+
+The [evaluation protocol](../evaluation/README.md#bc-study-protocol) separates development, checkpoint selection, confirmation and test. Execution sweeps and diagnostic seeds have their own groups. Expert handoffs have separate groups by event. Their prefixes contain expert actions. The paired columns require matching environment hashes, identical unique seed sets, verified demonstration exclusions and complete episode outcomes. A gain is a reset where the candidate succeeded and the reference failed. A loss is the reverse. Changing the reference updates the displayed differences. Wilson intervals apply to individual episode rates. They do not measure variation across training seeds.
 
 ## Data contract
 
-| Input per run | Use |
+The [artifact reader](../../src/so101/visualization/artifacts.py) selects fields for a common data model. The [archive writer](../../src/so101/visualization/export.py) uses that model for the offline viewer, JSON and CSV files. The archive contains tables only when data is available.
+
+| Export | Contents |
 |---|---|
-| `run.json` | Task, stage, planned epochs or updates, seed, device, and configured scoring parameters. Infer the stage for older runs from the trainer arguments or metric rows. |
-| `metrics.jsonl` | BC training and validation masked L1 plus the previous-command copy L1 per epoch. Legacy runs show negative log-likelihood. PPO shaped reward per transition, loss, approximate KL, collection throughput and completed rollout outcomes per update. Sum `transitions` for the samples collected by PPO. |
-| `validation-<step>.json` | The headline closed-loop success curve, successes / trials, Wilson 95% intervals, and each seed's outcome. Lift also shows the original 5 cm crossing rate. Use the actual epoch or update in the filename and leave unevaluated steps blank. |
-| `development.json` | Standalone report for model decisions. Inspect separately from the dashboard's final test panel. |
-| `test.json` | Optional standalone held-out report for the checkpoint comparison and per-seed inspection. Shows the checkpoint filename when available. Group comparisons by task. Check recorded evaluation environment and seed sets before showing a BC-to-PPO difference. |
-| `dataset.json` | Counts of training and validation demos by split, skipping rows with zero `used_steps`. |
-| `best.json` | BC epoch and metric selected for `best.pt`. For older runs the dashboard reconstructs the selection using full success or pickup by action 300, then lower validation negative log-likelihood. Historical chunk runs used full success, pickup by 300, grasp, contact and lower validation L1 in order. V3 saves [independent task and pickup selections](../evaluation/README.md#bc-study-protocol). With simulator validation disabled, lower validation loss wins. Pickup runs show both rates. |
+| `dashboard.html`, `results.json` | Interactive snapshot and its versioned data, with a UTC generation time and read warnings |
+| `runs.csv`, `metrics.csv` | Run identifiers, settings, split counts, checkpoint choices and per-epoch or per-update metrics |
+| `summary.csv`, `episodes.csv` | Report-level scores, execution settings and per-seed outcomes, errors, conditional progress and timing |
+| `paired.csv` | Saved paired gains, losses and differences from `compare_bc.py`, with the original reference for each comparison |
+| `offline.csv`, `swaps.csv` | Per-joint errors at each horizon and intervention L1 by phase |
+| `checks.csv`, `replays.csv`, `history.csv` | Preflight losses, first divergent steps, maximum absolute errors and historical disagreement seeds |
 
-Always show the validation sample count and expose confidence intervals. Keep BC epochs and PPO updates on their native axes. Use a separate comparison for held-out BC and PPO results. PPO rollout outcomes and shaped reward describe training behavior. The validation and test views use the binary task scorer.
+Use `run_id` for training joins. Use the task, run name, group, checkpoint, step and execution settings to identify trials. Keep the seed column as text for large reset IDs. Rates are fractions. Grip errors use percentage points, arm errors degrees, distances metres and durations seconds unless labelled in milliseconds. Use `results.json` for the nested representation and exact seed strings.
 
-For v3, the acquisition panel shows contact, grasp and pickup by 225 and 300. Inspect clipping, jitter, stalls and command versus measured opening together. Phase errors use the first limited prediction on unaugmented validation probes, with separate arm and gripper plots. The ACT panel shows posterior KL and latent variance during training. Compare `development.json`, `development-pickup.json` and `confirmation.json` separately from final tests. Use `scripts/compare_bc.py` for paired differences and repeat statistics.
-
-## Dashboard layout
-
-1. Select the task and run. Show the latest and best seeded validation results and the run's progress against its configured budget.
-2. Lead with the validation success curve and its uncertainty band. Use a second dashed trace for Lift's height crossing to reveal the gap between reaching 5 cm and holding for three seconds.
-3. Give each training stage its own diagnostics. For BC, plot train and validation losses with the copy baseline for chunk BC. For PPO, plot shaped reward, combined loss, approximate KL with its configured target, collection speed, and completed rollout outcomes.
-4. Inspect a validation checkpoint or the final test by seed. Show pass, timeout and fall counts with an exact-values table. For Lift, show the longest continuous hold and which conditions interrupted holds. For Stack, show final center offset and final stable dwell. Use the configured hold, offset and dwell thresholds as references. Describe endpoint measurements as endpoint measurements.
-5. Show final test scores with trial counts and intervals. Show the PPO minus BC difference in percentage points when both reports use verified matching evaluation settings and seed sets. Leave missing metrics blank. Surface malformed artifacts with their names and skip any unfinished trailing JSONL row while a run is writing.
-
-Validation reports from older runs can use the environment stored in `run.json`. Treat an older final test with no evaluation environment in the report as unverified, since evaluation can override the task settings. A smoke run or live snapshot may have training rows before a validation report is available.
-
-## Acceptance checks
-
-- Load existing recorder outputs for both tasks without a simulator. Confirm that a real 0% result displays as zero and absent validation displays as waiting.
-- Switch between BC and PPO runs and inspect a report by seed. Verify Lift duration, Stack millimeters and Wilson bounds against the input reports.
-- Refresh a live view after a JSONL append and keep the selected run and report. Check the standalone snapshot offline and test the layout on narrow screens.
+The ZIP excludes weights, optimizer state, raw observations, videos, source manifests, shell commands and full runtime configurations. It retains experiment names, checkpoint filenames and hashes, revision IDs and seeds. Review experiment names before sharing externally. Keep the original run directories for reproducibility and resume.

@@ -20,6 +20,8 @@ The script stops on failed commands. Numerical and outcome differences are recor
 
 Use `bash scripts/run_bc_vm.sh --dry-run` to preview the study. Monitor `tail -f runs/bc-v3/vm.log`. After interruption run `bash scripts/run_bc_vm.sh` again at the same revision. Environment checks and tests repeat, finished study jobs are reused, and training resumes at the last committed epoch. Open `runs/bc-v3/dashboard.html` after completion. For a separate run set `STUDY` to a new directory.
 
+Share **`runs/bc-v3/results.zip`** for the [offline dashboard, CSV tables and JSON](progress.md). The launcher builds it automatically. Run `bash scripts/run_bc_vm.sh --export-only` to refresh it at any point without launching training or evaluation.
+
 ## 1. Prepare the GPU server
 
 From the existing GitHub checkout on the branch containing this change, fast-forward a clean tree and keep the working Python 3.12 CUDA environment. Run in one shell, including inside tmux. A fresh install can use `uv sync --locked --extra training --extra data` with a compatible driver. SAPIEN requires NVIDIA Vulkan support. Torchvision needs cached ImageNet ResNet-18 weights or access to download them.
@@ -161,7 +163,7 @@ done
 ## 4. Review the run
 
 ```sh
-"$PYTHON_BIN" scripts/plot_training.py "$STUDY"/{lift,stack}-{A1,A2}-5-s42-base --serve 8765
+"$PYTHON_BIN" scripts/plot_training.py runs/{lift,stack}-chunk-bc-v1-s42 "$STUDY" --serve 8765
 ```
 
 Forward with `ssh -N -L 8765:127.0.0.1:8765 user@gpu-server`. Inspect the [dashboard](progress.md), `offline-*.json` and per-seed reports. Save [representative videos](../evaluation/README.md#record-a-third-person-checkpoint-video) from development. Handoff results stay separate. If required after A and B, use the [correction workflow](../data/README.md#targeted-interventions).

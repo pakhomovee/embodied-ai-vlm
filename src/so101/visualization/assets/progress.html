@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'">
-  <title>SO-101 Training progress</title>
+  <title>SO-101 · Experiment results</title>
   <style>/* DASHBOARD_CSS */</style>
 </head>
 <body>
@@ -12,18 +12,28 @@
     <div class="shell masthead-inner">
       <div>
         <div class="brand"><span class="brand-mark" aria-hidden="true"></span> SO-101</div>
-        <h1>Training progress</h1>
+        <h1>Experiment results</h1>
       </div>
-      <div class="connection"><span id="mode" class="mode"></span><span id="as-of"></span></div>
+      <div class="head-tools">
+        <div class="connection"><span id="mode" class="mode"></span><span id="as-of"></span></div>
+        <div class="actions">
+          <button type="button" class="action" id="json">Save JSON</button>
+          <a class="action primary" id="zip" href="/results.zip" download="so101-results.zip">Download ZIP ↓</a>
+        </div>
+      </div>
     </div>
   </header>
   <main class="shell">
     <div id="warnings" class="warnings" role="status" hidden></div>
-    <nav id="controls" class="controls" aria-label="Training run">
+    <nav id="controls" class="controls" aria-label="Experiment">
       <div id="tasks" class="tasks" role="group" aria-label="Task"></div>
+      <div id="pages" class="tasks" role="group" aria-label="View"></div>
+    </nav>
+    <div id="results" hidden></div>
+    <div id="training-controls" class="controls" hidden>
       <label class="picker">Run <select id="run"></select></label>
       <p id="run-meta" class="run-meta"></p>
-    </nav>
+    </div>
     <section id="summary" class="summary-grid" aria-label="Run summary"></section>
     <div id="dashboard" hidden>
       <div class="evaluation-grid">
@@ -45,14 +55,11 @@
         <div class="section-heading"><h2 id="training-title">Learner diagnostics</h2><p id="diagnostics-context"></p></div>
         <div id="diagnostics" class="diagnostics"></div>
       </section>
-      <section class="section" aria-labelledby="comparison-title">
-        <div class="section-heading"><h2 id="comparison-title">Held-out comparison</h2><p id="comparison-context"></p></div>
-        <div id="comparison" class="panel table-panel"></div>
-      </section>
     </div>
     <div id="empty" class="panel empty" hidden>Waiting for a Lift or Stack run.</div>
   </main>
   <script id="payload" type="application/json">DASHBOARD_DATA</script>
-  <script>/* DASHBOARD_JS */</script>
+  <script>/* RESULTS_JS */
+  /* DASHBOARD_JS */</script>
 </body>
 </html>

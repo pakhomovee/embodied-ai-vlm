@@ -11,17 +11,6 @@ baselines=${BC_BASELINES:-runs}
 tasks=(lift stack)
 flags=(--study "$study" --data "$data")
 dry=false
-if [[ $# == 1 && $1 == --dry-run ]]; then
-  flags+=(--dry-run)
-  dry=true
-elif [[ $# != 0 ]]; then
-  echo "Usage: bash scripts/run_bc_vm.sh [--dry-run]" >&2
-  exit 2
-fi
-
-stage() {
-  "$python_bin" scripts/run_bc_study.py "$@" "${flags[@]}"
-}
 
 # Non-study commands (tests, comparisons and dashboard) are cheap to repeat.
 invoke() {
@@ -31,6 +20,27 @@ invoke() {
   else
     "$@"
   fi
+}
+
+export_study() {
+  invoke "$python_bin" scripts/plot_training.py "$baselines"/{lift,stack}-chunk-bc-v1-s42 "$study" \
+    --output "$study/dashboard.html" --export "$study/results.zip"
+}
+
+if [[ $# == 1 && $1 == --export-only ]]; then
+  # Standalone exports can run while the GPU process writes other files.
+  export_study
+  exit
+elif [[ $# == 1 && $1 == --dry-run ]]; then
+  flags+=(--dry-run)
+  dry=true
+elif [[ $# != 0 ]]; then
+  echo "Usage: bash scripts/run_bc_vm.sh [--dry-run | --export-only]" >&2
+  exit 2
+fi
+
+stage() {
+  "$python_bin" scripts/run_bc_study.py "$@" "${flags[@]}"
 }
 
 check_vm() {
@@ -92,12 +102,10 @@ run_pipeline() {
 
   echo "Training Lift A1, Lift A2, Stack A1 and Stack A2 sequentially"
   stage actions --mode 5 --train-seeds 42
-  runs=()
   for task in "${tasks[@]}"; do
     original="$baselines/$task-chunk-bc-v1-s42/development.json"
     for variant in A1 A2; do
       run="$study/$task-$variant-5-s42-base"
-      runs+=("$run")
       for role in pickup task; do
         stage development --task "$task" --checkpoint "$run/best_$role.pt"
       done
@@ -110,7 +118,7 @@ run_pipeline() {
       invoke "$python_bin" scripts/compare_bc.py "${reports[@]}" --output "$study/$task-$report-comparison.json"
     done
   done
-  invoke "$python_bin" scripts/plot_training.py "${runs[@]}" --output "$study/dashboard.html"
+  export_study
 }
 
 if "$dry"; then
@@ -123,5 +131,5 @@ else
     flock -n 9 || { echo "Another VM run is using $study" >&2; exit 1; }
   fi
   run_pipeline 2>&1 | tee -a "$study/vm.log"
-  echo "BC pipeline complete. Reports and dashboard are under $study"
+  echo "BC pipeline complete. Share $study/results.zip or open $study/dashboard.html"
 fi
