@@ -1,6 +1,6 @@
 # SO-101 project wiki
 
-Start with the [GPU training runbook](training/runbook.md) to stage LeRobot v3, train the Lift and Stack policies, and compare BC and PPO. The dataset loader and simulator preflight have been checked locally. The first dedicated-server run is pending.
+Start with the [GPU training runbook](training/runbook.md) to stage LeRobot v3, train the Lift and Stack policies, and compare BC and PPO. The [first run analysis](first_bc_failure_analysis.md) documents the dedicated-server results, replay traces, and next training experiment.
 
 | Component | Start here |
 |---|---|
