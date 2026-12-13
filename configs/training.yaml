@@ -18,6 +18,8 @@ bc:
   validation_fraction: 0.2
   workers: 4
   evaluation_episodes: 12
+  evaluation_seed_start: 300000
+  pickup_only: false
 ppo:
   updates: 50
   environments: 2

@@ -30,6 +30,7 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
     from omegaconf import OmegaConf
 
     from so101.data.recording import EpisodeRecorder
+    from so101.simulator.pickup import PICKUP_DEADLINE_STEPS, PickupTracker
 
     env = make_env(policy.task, env_overrides)
     environment = OmegaConf.to_container(env.config, resolve=True)
@@ -40,6 +41,9 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
             obs, reset = env.reset(seed=seed)
             policy.history.targets.validate_drive(env.drives["right"])
             policy.reset()
+            initial, _ = env.measure()
+            physics_hz = env.station.scene.physics_hz
+            pickup = PickupTracker(physics_hz, initial)
             interrupts = Counter()
             artifacts = {}
             with ExitStack() as cleanup:
@@ -52,11 +56,11 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
 
                     video_path = Path(video_dir) / f"{env.task}-{seed}.mp4"
                     capture = cleanup.enter_context(overview_video(env, seed, video_path))
-                    capture(obs, env.measure()[0])
+                    capture(obs, initial)
                     artifacts["video"] = str(video_path)
                 while not env.done:
                     action = policy.get_actions(obs)
-                    next_obs, reward, terminated, truncated, info = env.step(action)
+                    next_obs, reward, terminated, truncated, info = env.step(action, observe_tick=pickup.observe)
                     if recorder is not None:
                         recorder.transition(obs, reward, terminated, truncated, info)
                     obs = next_obs
@@ -66,6 +70,12 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
                 if recorder is not None:
                     artifacts["recording"] = str(recorder.finish(obs, info["reason"]))
             result = {"seed": seed, "reason": info["reason"], "steps": info["step"], **artifacts}
+            for name in ("first_contact", "first_grasp", "first_pickup"):
+                tick = getattr(pickup, f"{name}_tick")
+                result[f"{name}_s"] = None if tick is None else tick / physics_hz
+            first_pickup = pickup.first_pickup_tick
+            result.update(pickup_by_300=first_pickup is not None and first_pickup <= PICKUP_DEADLINE_STEPS * env.substeps,
+                          peak_red_height_m=pickup.peak_red_height_m)
             if policy.task == "lift":
                 first = info.get("first_crossing_tick", info["physics_ticks"] if terminated and reward else None)
                 result.update(first_crossing_s=None if first is None else first / env.station.scene.physics_hz,
@@ -75,7 +85,8 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
                               hold_interruptions=dict(interrupts))
             else:
                 result.update(center_offset_m=info["center_offset_m"],
-                              stable_s=info["stable_ticks"] / env.station.scene.physics_hz)
+                              stable_s=info["stable_ticks"] / physics_hz,
+                              pre_pickup_green_displacement_m=pickup.green_displacement_m)
             episodes.append(result)
     finally:
         env.close()
@@ -88,6 +99,9 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
     radius = z * (rate * (1 - rate) / total + z**2 / (4 * total**2))**0.5 / denominator
     summary = {"task": policy.task, "environment": environment,
                "total": total, "successes": successes, "success_rate": rate,
+               "grasp_rate": sum(row["first_grasp_s"] is not None for row in episodes) / total,
+               "pickup_rate": sum(row["first_pickup_s"] is not None for row in episodes) / total,
+               "pickup_rate_by_300": sum(row["pickup_by_300"] for row in episodes) / total,
                "wilson_95": [max(0.0, center - radius), min(1.0, center + radius)], "episodes": episodes}
     if policy.task == "lift":
         summary["height_success_rate_by_300"] = sum(row["height_success_by_300"] for row in episodes) / total

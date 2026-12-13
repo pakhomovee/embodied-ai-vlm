@@ -1,8 +1,48 @@
 """Regression checks for the likelihood checkpoint and PPO handoff."""
 from importlib.util import find_spec
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+
+
+class PickupTest(unittest.TestCase):
+    def test_pickup_requires_continuous_ticks(self):
+        from so101.simulator.pickup import PickupTracker
+
+        row = {"grasped": True, "contact_jaws": ["fixed", "moving"], "bottom_height_m": 0.02}
+        tracker = PickupTracker(240, row)
+        for tick in range(1, 120):
+            tracker.observe(row, tick)
+        self.assertIsNone(tracker.first_pickup_tick)
+        tracker.observe({**row, "grasped": False}, 120)
+        for tick in range(121, 241):
+            tracker.observe(row, tick)
+        self.assertEqual(tracker.first_pickup_tick, 240)
+        tracker.observe({**row, "grasped": False}, 241)
+        self.assertEqual(tracker.first_pickup_tick, 240)
+
+    def test_pickup_prefix_and_balanced_batches_use_aligned_frame_indices(self):
+        import numpy as np
+
+        from so101.data.demonstrations import Demonstration, DemonstrationDataset, VideoBatches, stack_pickup_prefixes
+
+        with TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            rows = [{"frame": frame, "grasped": frame >= 70, "bottom_heights_m": {"red": .03 if frame >= 75 else 0}}
+                    for frame in range(100)]
+            (folder / "steps.jsonl").write_text("\n".join(json.dumps(row) for row in rows))
+            array = np.zeros((100, 6), dtype=np.float32)
+            demo = Demonstration(folder, {"config": {"control_hz": 30}}, array, array, "test")
+            self.assertEqual(stack_pickup_prefixes([demo], 89), [])
+            prefix, = stack_pickup_prefixes([demo], 90)
+        self.assertEqual(len(prefix.actions), 90)
+        self.assertEqual(prefix.pickup_phase_start, 55)
+        dataset = DemonstrationDataset([prefix], None, (32, 32), balance_pickup=True)
+        self.assertEqual(len(dataset), 110)
+        self.assertEqual(sum(frame >= 55 for _, frame in dataset.index), 55)
+        batches = VideoBatches(dataset, batch_size=16, seed=42)
+        self.assertEqual(sorted(index for batch in batches for index in batch), list(range(110)))
 
 
 @unittest.skipUnless(find_spec("torchrl"), "install the training extra")

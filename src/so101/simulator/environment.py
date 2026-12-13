@@ -48,7 +48,7 @@ class TabletopEnv:
     def measure_tick(self):
         return self.measure()
 
-    def step(self, action):
+    def step(self, action, *, observe_tick=None):
         if self.done:
             raise RuntimeError("Call reset before stepping a finished or new environment")
         action = np.asarray(action, dtype=np.float64)
@@ -61,6 +61,8 @@ class TabletopEnv:
             self.world.scene.step()
             self.physics_ticks += 1
             metrics, reason = self.measure_tick()
+            if observe_tick is not None:
+                observe_tick(metrics, self.physics_ticks)
             hold_interruptions.update(metrics.get("hold_interruptions", ()))
             if reason:
                 break

@@ -65,6 +65,24 @@ All BC epochs scored zero full successes on the fixed 12 validation seeds. The v
 2. **Compare five BC epochs with the original checkpoint on 20 fresh seeds.** Use 14/20 pickups as a first gate, then confirm on 100 fresh seeds. If the policy still misses red or closes in free space, add expert corrections starting from those policy-generated situations. For Lift, extend or recollect verified hold trajectories. For full Stack, collect faster transport, release, and dwell demonstrations that fit 390 actions.
 3. **Use reliable pickup as the entry criterion for PPO.** Score BC as the update-zero candidate, lower the actor learning rate initially, and log the realized KL and the optimizer steps completed. Compare the early PPO checkpoints against BC on matched seeds and track the pickup rate alongside full task success.
 
+### Run the Stack pickup BC comparison
+
+The opt-in `bc.pickup_only=true` setting uses the existing per-step diagnostics to cut each demonstration at its first sustained pickup. It balances early approach with the final approach, closure, and lift within each training prefix. The split is assigned before trimming, and `dataset.json` records how many steps each episode contributes. The original seed-42 split yields 38 training prefixes and 10 validation prefixes. Checkpoint selection uses the physics-tick pickup rate by action 300, with offline validation likelihood as the tie-break. Full-task validation still uses the normal Stack scorer.
+
+From the GPU VM repository root, run the five-epoch candidate and score the original actor on the same development seeds.
+
+```bash
+run=runs/stack-pickup-bc-s42
+.venv/bin/python scripts/train_bc.py --task stack --device cuda --seed 42 \
+  --data dataset/lerobot-v3/sim/stack --output "$run" \
+  bc.pickup_only=true bc.epochs=5 bc.evaluation_episodes=20 bc.evaluation_seed_start=600000 &&
+.venv/bin/python scripts/evaluate_policy.py --device cuda \
+  --checkpoint runs/stack-bc-v3-cu126-s42/best.pt \
+  --episodes 20 --seed-start 600000 --output "$run/baseline.json"
+```
+
+Compare `pickup_rate_by_300` in `baseline.json` and the candidate validation reports. Also check `first_contact_s`, `first_grasp_s`, `first_pickup_s`, `peak_red_height_m`, and `pre_pickup_green_displacement_m` in the per-seed records. Confirm a candidate that reaches the first gate on 100 fresh seeds before advancing to PPO.
+
 ## Material for an independent analysis
 
 | Archive | What it contains | What it supports |
