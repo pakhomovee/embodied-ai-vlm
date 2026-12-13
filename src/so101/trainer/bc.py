@@ -6,6 +6,7 @@ from omegaconf import OmegaConf
 import torch
 from torch.utils.data import DataLoader
 from torchrl.modules import TanhNormal
+from torchvision.models import ResNet18_Weights
 
 from so101.actuator.targets import JointTargets
 from so101.config import compose_run
@@ -56,6 +57,7 @@ def main(argv=None):
     if config.pickup_only and (args.task != "stack" or not config.evaluation_episodes):
         parser.error("bc.pickup_only requires Stack and at least one evaluation episode")
     model_config = OmegaConf.to_container(settings.model, resolve=True)
+    model_config["imagenet_normalize"] = config.pretrained_encoder
     target_config = OmegaConf.to_container(settings.targets, resolve=True)
     targets = JointTargets(**target_config)
     export = Path("dataset/lerobot-v3/sim") / args.task
@@ -92,7 +94,8 @@ def main(argv=None):
         train_loader = DataLoader(training, shuffle=True, generator=torch.Generator().manual_seed(args.seed),
                                   **loader_settings)
     validation_loader = DataLoader(DemonstrationDataset(validation, targets, size), **loader_settings)
-    actor = RGBActor(**model_config).to(device)
+    weights = ResNet18_Weights.IMAGENET1K_V1 if config.pretrained_encoder else None
+    actor = RGBActor(**model_config, encoder_weights=weights).to(device)
     optimizer = torch.optim.Adam(actor.parameters(), lr=config.learning_rate)
     seeds = seed_sequence(config.evaluation_seed_start, config.evaluation_episodes, (demo.seed for demo in demos))
     policy = InferencePolicy(actor, args.task, model_config, target_config, device)

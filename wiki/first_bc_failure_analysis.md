@@ -61,6 +61,8 @@ All BC epochs scored zero full successes on the fixed 12 validation seeds. The v
 
 ## Next experiment
 
+The original BC runs trained the ResNet-18 encoder from random weights on 40 training demos per task. The next BC runs default to ImageNet-1K initialization and fine-tuning, with the input normalization saved in the checkpoint. To isolate the effect of this change, compare pretrained and scratch runs with identical pickup sampling and development seeds. `bc.pretrained_encoder=false` selects the scratch variant. [Actor training](../src/so101/trainer/bc.py) · [Torchvision ResNet-18](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html)
+
 1. **Train a Stack pickup BC variant.** Increase sampling from approach, closure, and initial lift in the existing trajectories. Use the same two views and joint-target interface. Measure a pickup when opposing jaws hold red with at least 2 cm of underside clearance for 0.5 continuous seconds. Log first contact, first grasp, pickup time, peak red height, pre-pickup green displacement, and sustained target-to-measured gripper error.
 2. **Compare five BC epochs with the original checkpoint on 20 fresh seeds.** Use 14/20 pickups as a first gate, then confirm on 100 fresh seeds. If the policy still misses red or closes in free space, add expert corrections starting from those policy-generated situations. For Lift, extend or recollect verified hold trajectories. For full Stack, collect faster transport, release, and dwell demonstrations that fit 390 actions.
 3. **Use reliable pickup as the entry criterion for PPO.** Score BC as the update-zero candidate, lower the actor learning rate initially, and log the realized KL and the optimizer steps completed. Compare the early PPO checkpoints against BC on matched seeds and track the pickup rate alongside full task success.
@@ -72,7 +74,7 @@ The opt-in `bc.pickup_only=true` setting uses the existing per-step diagnostics 
 From the GPU VM repository root, run the five-epoch candidate and score the original actor on the same development seeds.
 
 ```bash
-run=runs/stack-pickup-bc-s42
+run=runs/stack-pickup-bc-imagenet-s42
 .venv/bin/python scripts/train_bc.py --task stack --device cuda --seed 42 \
   --data dataset/lerobot-v3/sim/stack --output "$run" \
   bc.pickup_only=true bc.epochs=5 bc.evaluation_episodes=20 bc.evaluation_seed_start=600000 &&

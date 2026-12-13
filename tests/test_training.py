@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 
 class PickupTest(unittest.TestCase):
@@ -47,6 +48,35 @@ class PickupTest(unittest.TestCase):
 
 @unittest.skipUnless(find_spec("torchrl"), "install the training extra")
 class TrainingTest(unittest.TestCase):
+    def test_checkpoint_roundtrip_preserves_rgb_normalization(self):
+        import torch
+        from torchvision.models import resnet18
+
+        from so101.config import compose_run
+        from so101.policy.actor import RGBActor, load_actor, save_actor
+
+        torch.set_num_threads(2)
+        model = {**compose_run("training").model, "width": 32, "height": 32}
+        pixel = torch.tensor([0, 127, 255], dtype=torch.uint8)
+        inputs = {"rgb": pixel.reshape(1, 1, 1, 3, 1, 1).expand(1, 2, 2, 3, 32, 32),
+                  "joints": torch.zeros((1, 3, 6))}
+        imagenet_model = {**model, "imagenet_normalize": True}
+        cases = ((model, pixel.float() / 127.5 - 1),
+                 (imagenet_model, (pixel.float() / 255 - torch.tensor([.485, .456, .406])) /
+                  torch.tensor([.229, .224, .225])))
+        with TemporaryDirectory() as temporary, torch.no_grad():
+            path = Path(temporary) / "actor.pt"
+            for settings, expected in cases:
+                actor = RGBActor(**settings).eval()
+                save_actor(path, actor, "lift", settings, {})
+                with patch("so101.policy.actor.resnet18", wraps=resnet18) as build:
+                    loaded, _ = load_actor(path, "cpu")
+                build.assert_called_once_with(weights=None)
+                captured = []
+                loaded.encoder.register_forward_pre_hook(lambda module, args: captured.append(args[0]))
+                torch.testing.assert_close(actor(**inputs), loaded(**inputs))
+                torch.testing.assert_close(captured[0][0, :, 0, 0], expected)
+
     def test_likelihood_handoff_and_one_ppo_update(self):
         import torch
         from tensordict import TensorDict

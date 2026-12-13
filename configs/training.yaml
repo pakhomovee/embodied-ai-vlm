@@ -15,6 +15,7 @@ bc:
   epochs: 20
   batch_size: 64
   learning_rate: 0.0003
+  pretrained_encoder: true
   validation_fraction: 0.2
   workers: 4
   evaluation_episodes: 12
