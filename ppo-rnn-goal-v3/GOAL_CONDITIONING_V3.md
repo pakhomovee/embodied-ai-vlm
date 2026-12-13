@@ -56,3 +56,20 @@ Use the rolling success rate over the most recent 100 training attempts per outc
 - **Evaluation:** Every three rounds, compare conditioned and neutral policies on 200 matched held-out trials for up to 30 steps. Success requires the requested outcome to be the first detected event, without simultaneous events. Save the checkpoint with the best conditioned success rate.
 
 Run four conditioned rollouts per eligible branch and outcome. Each update samples 64 successful trajectories uniformly with replacement from the current round, masks steps beyond each trajectory’s first outcome, and applies the speed-weighted reduction above.
+
+## Results
+
+HPC job `1993546` completed all 21 rounds in 1h 34m. The conditioned policy reached **46.5% (93/200)** first-outcome success on matched held-out trials at round 21, up from 12.5% at round 3. The frozen neutral policy scored **10% (20/200)** on the same trials. The best checkpoint came from round 21.
+
+![Learning curves](results/learning_curves_1993546.png) · 
+[Run metrics](results/metrics_1993546.jsonl) · [Action analysis](ACTION_ANALYSIS_V3.md)
+
+## Gameplay viewer
+
+Run this from the repository root to watch the trained agent in Craftax.
+
+```bash
+uv run --project ppo-rnn-goal-v3 --frozen python ppo-rnn-goal-v3/ppo_rnn_goal_v3_player.py
+```
+
+Open [the gameplay player](http://127.0.0.1:8768) if the browser stays closed. The viewer loads `ppo-rnn-goal-v3/artifacts/1993546/best.msgpack` if present, or `ppo-rnn-goal-v3/artifacts/best.msgpack` for a local run.

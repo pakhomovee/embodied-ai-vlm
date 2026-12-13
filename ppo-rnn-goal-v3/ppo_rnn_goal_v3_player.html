@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PPO-RNN V3 Gameplay Player</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101713;color:#e5eee7;font:15px system-ui,sans-serif}main{max-width:1050px;margin:32px auto;padding:0 20px}h1{font-size:24px}p{color:#aab8ad}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0}select,input,button{background:#1d2921;color:#e5eee7;border:1px solid #405247;border-radius:6px;padding:9px 12px;font:inherit}button{cursor:pointer}button:hover{background:#2b3b30}#world{display:block;width:min(100%,760px);image-rendering:pixelated;background:#24332a;border-radius:8px;margin:20px 0}.panel{display:grid;grid-template-columns:1fr 1fr;gap:22px}.box{background:#17211b;border:1px solid #304136;border-radius:8px;padding:16px;white-space:pre-wrap;line-height:1.55}.muted{color:#91a296;font-size:13px}@media(max-width:700px){.panel{grid-template-columns:1fr}}
+</style>
+<main><h1>PPO-RNN V3 Gameplay Player</h1><p>Run the agent continuously with no goal, or select a task. The neutral goal uses the pretrained policy.</p>
+<div class="controls"><label>Task <select id="goal"></select></label><label>Seed <input id="seed" type="number" value="0" style="width:90px"></label><button id="reset">New episode</button><button id="once">Step</button><button id="play">Run freely</button><span id="status" class="muted">Loading model…</span></div>
+<img id="world" alt="Craftax game view"><div class="panel"><section class="box" id="stats"></section><section class="box" id="nearby"></section></div></main>
+<script>
+const $=id=>document.getElementById(id);
+let running=false,locked=false;
+async function post(path,data={}){if(locked)return;locked=true;try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.error||r.statusText);draw(d);return d}catch(e){$('status').textContent=e.message;running=false;$('play').textContent='Run freely'}finally{locked=false}}
+function draw(d){const o=d.observation;if(!o)return;$('world').src=d.frame;$('stats').textContent=`Step ${d.steps}${d.action?` · Last action: ${d.action}`:''}\nHealth ${o.stats.health} · Food ${o.stats.food} · Drink ${o.stats.drink} · Energy ${o.stats.energy}\n${o.sleeping?'Sleeping':''}\n\nInventory\n`+Object.entries(o.inventory).filter(([,v])=>v).map(([k,v])=>`${k.replaceAll('_',' ')}: ${v}`).join('\n');const goal=String(d.goal||'neutral').replaceAll('_',' ');$('nearby').textContent=`Condition: ${goal}\nCheckpoint: ${d.checkpoint}\n\n${d.done?'Episode ended. Start a new episode to continue.':''}`;$('status').textContent=d.done?'Episode ended':`Step ${d.steps} · ${goal}`;if(d.done){running=false;$('play').textContent='Run freely'}}
+async function tick(){if(!running)return;await post('/step',{goal:$('goal').value});if(running&&!locked)setTimeout(tick,120)}
+fetch('/goals').then(r=>r.json()).then(d=>{for(const g of d.goals){const o=document.createElement('option');o.value=g.id;o.textContent=g.label;$('goal').append(o)}$('status').textContent='Ready';return post('/reset',{seed:0,goal:'neutral'})}).catch(e=>$('status').textContent=e.message);
+$('reset').onclick=()=>{running=false;$('play').textContent='Run freely';post('/reset',{seed:Number($('seed').value),goal:$('goal').value})};$('once').onclick=()=>post('/step',{goal:$('goal').value});$('play').onclick=()=>{running=!running;$('play').textContent=running?'Pause':'Run freely';if(running)tick()};
+</script></html>
