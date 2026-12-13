@@ -25,11 +25,20 @@ The adapter receives the frozen GRU output, the first actor activation, baseline
 
 Defaults: 20 base episodes per round, 10% held out, 100 updates per round, unlimited replay groups, 128 action examples and 128 sibling pairs per batch, AdamW at 0.001 with weight decay 0.0001, dropout 0.1, equal loss weights, action-frequency exponent 0.5, residual exponent 0, and weight clip 10. Evaluate at least 200 matched trials every three rounds, for up to 30 steps. Settings are in `train.py`; replay limit counts sibling groups. Results and the best validation checkpoint are written to `artifacts/` (or the configured HPC output directory).
 
+## Training methodology and data generation
+
+Training data is generated online from the frozen pretrained PPO-RNN. For each base episode, the collector records states, observations and GRU carries while the expert explores for up to 300 steps. Every 30 steps it checks which goals are feasible and selects a goal; from that branch point it runs one rollout per feasible goal for up to 30 steps, sampling actions from the same expert policy. The sibling branches therefore start from the same state and recurrent carry, while showing what the expert does under different requested goals. Collection uses fresh episodes each round (20 by default).
+
+The trainer uses whole base episodes for its held-out split, keeping all sibling branches from an episode together. It extracts imitation examples from every branch action. For each pair of different-goal branches, it also records the first point where their observations or actions diverge, producing a contrastive example that favors each branch's action under its own goal. The adapter is trained with action imitation plus this sibling-pair contrastive loss; action examples are sampled with goal balancing and inverse-frequency weighting. After each round, held-out branches provide validation losses, and every three rounds matched starts compare conditioned and neutral policies for up to 30 steps. Success counts only when the requested goal is the first detected event.
+
 ```sh
 (cd ppo-rnn-goal-v2 && uv sync)
 (cd ppo-rnn-goal-v2 && uv run python -m unittest -v)
 (cd ppo-rnn-goal-v2 && uv run python train.py)
 (cd ppo-rnn-goal-v2 && uv run python plot.py)
+```
+
+```sh
 (cd ppo-rnn-goal-v2 && uv run python viewer.py)
 ```
 

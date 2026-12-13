@@ -16,8 +16,6 @@ from PIL import Image
 
 from data import GOAL_IDS, NEUTRAL
 from policy import GoalPolicy
-from train import Config
-
 ROOT = Path(__file__).resolve().parent
 ADAPTER = ROOT / "checkpoints" / "1989154" / "best_adapter.msgpack"
 
@@ -33,7 +31,7 @@ class Session:
     def __init__(self):
         rollouts = load_rollouts()
         self.lock = Lock()
-        self.env, self.expert = rollouts.load_expert(Config())
+        self.env, self.expert = rollouts.load_expert(rollouts.Config())
         self.params = self.env.default_params
         self.policy = GoalPolicy(self.expert, self.env.action_space(self.params).n)
         if hasattr(renderer, "make_craftax_pixel_renderer"):
