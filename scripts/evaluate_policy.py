@@ -18,12 +18,13 @@ def main():
     parser.add_argument("--output")
     parser.add_argument("--manifest", help="Exclude demo seeds, if dataset.json is stored elsewhere")
     parser.add_argument("--record-dir", help="Write replayable RGB and actions for selected evaluation seeds")
+    parser.add_argument("--video-dir", help="Write third-person MP4s for selected evaluation seeds (requires FFmpeg)")
     parser.add_argument("--record-seed", type=int, action="append", default=[])
     args = parser.parse_args()
     if args.episodes < 1:
         parser.error("--episodes must be positive")
-    if bool(args.record_dir) != bool(args.record_seed):
-        parser.error("--record-dir and at least one --record-seed must be used together")
+    if bool(args.record_dir or args.video_dir) != bool(args.record_seed):
+        parser.error("Use --record-dir or --video-dir together with at least one --record-seed")
     device = pick_device([args.device]) if args.device else pick_device()
     actor, checkpoint = load_actor(args.checkpoint, device)
     policy = InferencePolicy(actor, checkpoint["task"], checkpoint["model"], checkpoint["targets"], device)
@@ -32,7 +33,7 @@ def main():
     seeds = seed_sequence(args.seed_start, args.episodes, excluded)
     if not set(args.record_seed).issubset(seeds):
         parser.error("Record seeds must be part of the evaluation set")
-    report = evaluate(policy, seeds, args.env_override, args.record_dir, args.record_seed)
+    report = evaluate(policy, seeds, args.env_override, args.record_dir, args.record_seed, video_dir=args.video_dir)
     report["checkpoint"] = Path(args.checkpoint).name
     if args.output:
         write_json(args.output, report)

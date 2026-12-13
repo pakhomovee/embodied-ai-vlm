@@ -16,4 +16,19 @@ The grading reference scores trajectory collection and deployable-policy evaluat
 
 The bundled recording exercises the adapter. Use a physics-based episode to measure whether actions achieve the task. [Available data](../data/README.md)
 
+## Record a third-person checkpoint video
+
+Run the evaluator from the repository root with FFmpeg on `PATH`. Use the same device, environment overrides, and seeds as the evaluation you want to inspect. Select `--video-dir` and `--record-seed` to save a third-person MP4 with the step, task measurements, and commanded and measured gripper opening.
+
+```bash
+.venv/bin/python scripts/evaluate_policy.py --device cuda \
+  --checkpoint runs/lift-bc-v3-cu126-s42/best.pt \
+  --episodes 1 --seed-start 500035 --record-seed 500035 \
+  --video-dir runs/policy-videos/lift-bc
+```
+
+The example writes `runs/policy-videos/lift-bc/lift-500035.mp4`. Add `--record-dir` to save replayable observations and actions alongside the video. For a different view, pass `--env-override operator_view.yaw_deg=-100` or adjust `operator_view.distance_m`.
+
+## Submission and real-robot evaluation
+
 The intended real evaluation host has an i9-13900H, 32 GB RAM, and an RTX 4070 with 8 GB VRAM. The handout allows about 30 minutes for the team's on-site test. The December 30, 2026 presentation requires a robot or simulation video. The January 6, 2027 final submission calls for reproducible results, code, configurations, checkpoints, assets, and run instructions.

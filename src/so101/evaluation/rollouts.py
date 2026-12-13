@@ -1,5 +1,7 @@
 """Seeded closed-loop evaluation using the console policy path."""
 from collections import Counter
+from contextlib import ExitStack
+from pathlib import Path
 
 
 def make_env(task, overrides=()):
@@ -24,7 +26,7 @@ def seed_sequence(start, count, exclude=()):
     return seeds
 
 
-def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=()):
+def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), *, video_dir=None):
     from omegaconf import OmegaConf
 
     from so101.data.recording import EpisodeRecorder
@@ -39,24 +41,31 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=()):
             policy.history.targets.validate_drive(env.drives["right"])
             policy.reset()
             interrupts = Counter()
-            recorder = EpisodeRecorder(record_dir, env, "policy", reset) if seed in record_seeds else None
-            recording = None
-            try:
+            artifacts = {}
+            with ExitStack() as cleanup:
+                recorder = capture = None
+                if seed in record_seeds and record_dir is not None:
+                    recorder = EpisodeRecorder(record_dir, env, "policy", reset)
+                    cleanup.callback(recorder.close)
+                if seed in record_seeds and video_dir is not None:
+                    from .video import overview_video
+
+                    video_path = Path(video_dir) / f"{env.task}-{seed}.mp4"
+                    capture = cleanup.enter_context(overview_video(env, seed, video_path))
+                    capture(obs, env.measure()[0])
+                    artifacts["video"] = str(video_path)
                 while not env.done:
                     action = policy.get_actions(obs)
                     next_obs, reward, terminated, truncated, info = env.step(action)
                     if recorder is not None:
                         recorder.transition(obs, reward, terminated, truncated, info)
                     obs = next_obs
+                    if capture is not None:
+                        capture(obs, info)
                     interrupts.update(info.get("hold_interruptions", ()))
                 if recorder is not None:
-                    recording = str(recorder.finish(obs, info["reason"]))
-            finally:
-                if recorder is not None:
-                    recorder.close()
-            result = {"seed": seed, "reason": info["reason"], "steps": info["step"]}
-            if recording is not None:
-                result["recording"] = recording
+                    artifacts["recording"] = str(recorder.finish(obs, info["reason"]))
+            result = {"seed": seed, "reason": info["reason"], "steps": info["step"], **artifacts}
             if policy.task == "lift":
                 first = info.get("first_crossing_tick", info["physics_ticks"] if terminated and reward else None)
                 result.update(first_crossing_s=None if first is None else first / env.station.scene.physics_hz,
