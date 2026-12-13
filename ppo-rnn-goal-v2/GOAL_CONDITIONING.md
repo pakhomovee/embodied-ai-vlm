@@ -30,7 +30,10 @@ Defaults: 20 base episodes per round, 10% held out, 100 updates per round, unlim
 (cd ppo-rnn-goal-v2 && uv run python -m unittest -v)
 (cd ppo-rnn-goal-v2 && uv run python train.py)
 (cd ppo-rnn-goal-v2 && uv run python plot.py)
+(cd ppo-rnn-goal-v2 && uv run python viewer.py)
 ```
+
+Open [http://127.0.0.1:8766](http://127.0.0.1:8766) to select a task, step once, or run freely with the pretrained policy. The viewer loads `checkpoints/1989154/best_adapter.msgpack`; edit `ADAPTER` in `viewer.py` to view another checkpoint.
 
 ## Learning curves
 
