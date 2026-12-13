@@ -4,9 +4,6 @@ import warnings
 from pathlib import Path
 
 from so101.evaluation.rollouts import evaluate, seed_sequence
-from so101.policy.actor import InferencePolicy, load_actor
-from so101.trainer.runtime import write_json
-from so101.utils.device import pick_device
 
 
 def seed_exclusions(checkpoint, manifest=None):
@@ -24,9 +21,16 @@ def seed_exclusions(checkpoint, manifest=None):
 
 
 def main():
+    # Keep spawned simulator workers free of torch imports.
+    from so101.policy.actor import InferencePolicy, load_actor
+    from so101.trainer.runtime import write_json
+    from so101.utils.device import pick_device
+
     parser = argparse.ArgumentParser(description="Evaluate a deployable actor on fixed simulation seeds")
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--episodes", type=int, default=100)
+    parser.add_argument("--workers", type=int, default=1,
+                        help="Simulator workers and fixed inference batch size. Recorded seeds run serially.")
     parser.add_argument("--seed-start", type=int, default=500_000)
     parser.add_argument("--device", choices=("cuda", "mps", "cpu"))
     parser.add_argument("--env-override", action="append", default=[])
@@ -36,8 +40,8 @@ def main():
     parser.add_argument("--video-dir", help="Write third-person MP4s for selected evaluation seeds (requires FFmpeg)")
     parser.add_argument("--record-seed", type=int, action="append", default=[])
     args = parser.parse_args()
-    if args.episodes < 1:
-        parser.error("--episodes must be positive")
+    if min(args.episodes, args.workers) < 1:
+        parser.error("--episodes and --workers must be positive")
     if bool(args.record_dir or args.video_dir) != bool(args.record_seed):
         parser.error("Use --record-dir or --video-dir together with at least one --record-seed")
     try:
@@ -50,7 +54,8 @@ def main():
     seeds = seed_sequence(args.seed_start, args.episodes, excluded)
     if not set(args.record_seed).issubset(seeds):
         parser.error("Record seeds must be part of the evaluation set")
-    report = evaluate(policy, seeds, args.env_override, args.record_dir, args.record_seed, video_dir=args.video_dir)
+    report = evaluate(policy, seeds, args.env_override, args.record_dir, args.record_seed,
+                      video_dir=args.video_dir, workers=args.workers)
     report["checkpoint"] = Path(args.checkpoint).name
     report["seed_exclusions"] = exclusions
     if args.output:

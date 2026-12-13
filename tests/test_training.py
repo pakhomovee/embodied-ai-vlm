@@ -189,7 +189,7 @@ def scripted_worker(connection, task_name, model, targets, reward, overrides):
         connection.close()
 
 
-def scripted_eval_worker(connection, task_name, overrides, targets):
+def scripted_eval_worker(connection, task_name, overrides, targets, size):
     import time
     import traceback
 
@@ -197,9 +197,8 @@ def scripted_eval_worker(connection, task_name, overrides, targets):
 
     from so101.evaluation.parallel import WorkerFailure
 
-    image = np.zeros((480, 640, 3), np.uint8)
-    observation = {"prompt": "lift the cube", "images": {"front": image, "wrist": image},
-                   "state": {"right_arm": np.zeros(6, np.float32)}}
+    observation = {"prompt": "lift the cube", "rgb": np.zeros((2, 3, size[1], size[0]), np.uint8),
+                   "right_arm": np.zeros(6, np.float32)}
     seed = None
     try:
         while True:
@@ -309,18 +308,22 @@ class ParallelEnvironmentTest(unittest.TestCase):
         from so101.evaluation.parallel import evaluate_parallel
         from so101.policy.actor import InferencePolicy
 
+        batch_sizes = []
+
         class ZeroActor(torch.nn.Module):
             def forward(self, rgb, joints):
                 batch = rgb.shape[0]
+                batch_sizes.append(batch)
                 return torch.zeros(batch, 6), torch.full((batch, 6), 0.15)
 
         settings = compose_run("training")
         policy = InferencePolicy(ZeroActor(), "lift", OmegaConf.to_container(settings.model, resolve=True),
                                  OmegaConf.to_container(settings.targets, resolve=True), "cpu")
         started = perf_counter()
-        episodes = evaluate_parallel(policy, [3, 5, 7, 9], [], 2, worker=scripted_eval_worker, context="fork")
+        episodes = evaluate_parallel(policy, [3, 5, 7], [], 2, worker=scripted_eval_worker, context="fork")
         self.assertLess(perf_counter() - started, 0.95)
-        self.assertEqual([episode["seed"] for episode in episodes], [3, 5, 7, 9])
+        self.assertEqual([episode["seed"] for episode in episodes], [3, 5, 7])
+        self.assertEqual(batch_sizes, [2, 2])
 
     @unittest.skipUnless(find_spec("torch"), "install the policy extra")
     def test_parallel_validation_matches_one_step_serial(self):

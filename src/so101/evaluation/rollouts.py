@@ -116,7 +116,7 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
     recorded_seeds = set(recorded)
     plain = [seed for seed in seeds if seed not in recorded_seeds]
     episodes = []
-    if len(plain) > 1 and workers > 1:
+    if plain and workers > 1:
         from so101.evaluation.parallel import evaluate_parallel
 
         episodes.extend(evaluate_parallel(policy, plain, env_overrides, workers))
@@ -134,6 +134,7 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
     center = (rate + z**2 / (2 * total)) / denominator
     radius = z * (rate * (1 - rate) / total + z**2 / (4 * total**2))**0.5 / denominator
     summary = {"task": policy.task, "environment": environment,
+               "inference_batch_size": workers if plain else 1, "serial_recorded_seeds": recorded,
                "total": total, "successes": successes, "success_rate": rate,
                "contact_rate": sum(row["first_contact_s"] is not None for row in episodes) / total,
                "grasp_rate": sum(row["first_grasp_s"] is not None for row in episodes) / total,

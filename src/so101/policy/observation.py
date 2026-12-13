@@ -41,8 +41,11 @@ class ObservationHistory:
         self.previous_target = None
 
     def encode(self, observation):
-        state = vector(observation["state"]["right_arm"])
-        current = (resize_views(observation["images"], self.size), state)
+        return self.encode_frame(resize_views(observation["images"], self.size), observation["state"]["right_arm"])
+
+    def encode_frame(self, rgb, right_arm):
+        state = vector(right_arm)
+        current = (rgb, state)
         if not self.previous:
             self.previous_target = state
         encoded = stack_input(self.previous[0] if self.previous else current, current, self.previous_target, self.targets)

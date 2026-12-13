@@ -16,14 +16,21 @@ class WorkerFailure:
         self.text = text
 
 
-def evaluation_worker(connection, task_name, overrides, targets):
+def evaluation_worker(connection, task_name, overrides, targets, size):
     from collections import Counter
 
     import cv2
 
     from so101.actuator.targets import JointTargets
     from so101.evaluation.rollouts import episode_metrics, make_env
+    from so101.policy.observation import resize_views
     from so101.simulator.pickup import PickupTracker
+
+    def send_observation(obs):
+        # Resize before IPC, sharing exactly the same preprocessing as serial inference.
+        frame = {"prompt": obs["prompt"], "rgb": resize_views(obs["images"], size),
+                 "right_arm": obs["state"]["right_arm"]}
+        connection.send({"done": False, "observation": frame})
 
     cv2.setNumThreads(1)
     env = None
@@ -52,7 +59,7 @@ def evaluation_worker(connection, task_name, overrides, targets):
                     pickup = PickupTracker(env.station.scene.physics_hz, initial)
                     observe_tick = pickup.observe
                 interrupts = Counter()
-                connection.send({"done": False, "observation": obs})
+                send_observation(obs)
             elif command == "step":
                 block = np.atleast_2d(payload)
                 for index, command in enumerate(block):
@@ -65,7 +72,7 @@ def evaluation_worker(connection, task_name, overrides, targets):
                     result = episode_metrics(env, seed, info, reward, terminated, pickup, interrupts)
                     connection.send({"done": True, "result": result})
                 else:
-                    connection.send({"done": False, "observation": obs})
+                    send_observation(obs)
             else:
                 raise ValueError(f"Unknown evaluation command {command}")
     except Exception:
@@ -82,7 +89,7 @@ def evaluation_worker(connection, task_name, overrides, targets):
 class EvaluationPool:
     """One simulator process per active validation episode."""
 
-    def __init__(self, count, task_name, overrides, targets, *, worker=evaluation_worker, context="spawn"):
+    def __init__(self, count, task_name, overrides, targets, size, *, worker=evaluation_worker, context="spawn"):
         if count < 1:
             raise ValueError("Evaluation workers must be positive")
         self.count = count
@@ -95,7 +102,7 @@ class EvaluationPool:
             for index in range(count):
                 parent, child = ctx.Pipe(duplex=True)
                 process = ctx.Process(target=worker, name=f"eval-{index}", daemon=True,
-                                      args=(child, task_name, overrides, targets))
+                                      args=(child, task_name, overrides, targets, size))
                 process.start()
                 child.close()
                 self.processes.append(process)
@@ -179,7 +186,7 @@ class EvaluationPool:
         return message
 
 
-def batched_actions(policy, histories, observations, queues):
+def batched_actions(policy, histories, observations, queues, batch_size):
     import torch
 
     from so101.policy.observation import PROMPTS
@@ -190,17 +197,20 @@ def batched_actions(policy, histories, observations, queues):
     for history, observation, queue in zip(histories, observations, queues, strict=True):
         if observation["prompt"] != PROMPTS[policy.task]:
             raise ValueError(f"Checkpoint expects the {policy.task} prompt")
-        item = history.encode(observation)
+        item = history.encode_frame(observation["rgb"], observation["right_arm"])
         if not queue:
             encoded.append(item)
             ready.append(queue)
     if ready:
+        # Changing CUDA kernel shapes when another episode ends can change a
+        # contact-sensitive rollout. Pad inference only, never step dummy slots.
+        encoded.extend([encoded[-1]] * (batch_size - len(ready)))
         batch = {key: torch.as_tensor(np.stack([item[key] for item in encoded]), device=policy.device)
                  for key in encoded[0]}
         with torch.inference_mode():
             result = policy.actor(**batch)
             plans = result[:, :policy.execute] if policy.execute else result[0].tanh().unsqueeze(1)
-        for queue, plan in zip(ready, plans.cpu().numpy(), strict=True):
+        for queue, plan in zip(ready, plans[:len(ready)].cpu().numpy(), strict=True):
             queue.extend(plan)
     if block:
         return [np.stack([history.command(queue.popleft()) for _ in range(policy.execute)])
@@ -215,7 +225,8 @@ def evaluate_parallel(policy, seeds, overrides, workers, *, worker=evaluation_wo
     limits = policy.history.targets
     targets = {"lower": limits.lower.tolist(), "upper": limits.upper.tolist(),
                "slew": limits.slew.tolist(), "label_epsilon": limits.epsilon}
-    pool = EvaluationPool(count, policy.task, list(overrides), targets, worker=worker, context=context)
+    pool = EvaluationPool(count, policy.task, list(overrides), targets, policy.history.size,
+                          worker=worker, context=context)
     try:
         pending = list(seeds)
         initial = pending[:count]
@@ -229,7 +240,8 @@ def evaluate_parallel(policy, seeds, overrides, workers, *, worker=evaluation_wo
         while any(seed is not None for seed in slot_seeds):
             live = [index for index, seed in enumerate(slot_seeds) if seed is not None]
             actions = batched_actions(policy, [histories[index] for index in live],
-                                      [observations[index] for index in live], [queues[index] for index in live])
+                                      [observations[index] for index in live], [queues[index] for index in live],
+                                      int(workers))
             replies = pool.step_at(live, actions)
             restart_indices, restart_seeds = [], []
             for index, reply in zip(live, replies, strict=True):
