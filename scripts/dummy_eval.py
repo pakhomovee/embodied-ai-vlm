@@ -34,7 +34,7 @@ class DummyPolicy:
         if task is None:
             raise ValueError(f"Unrecognized task prompt: {observation['prompt']!r}")
         if self.policy is None or self.policy.task != task:
-            actor, checkpoint = load_actor(self.directory / f"{task}.pt", self.device)
+            actor, checkpoint = load_actor(self.directory / f"{task}.pt", self.device, freeze=True)
             if checkpoint["task"] != task:
                 raise ValueError(f"Wrong task in {task}.pt")
             self.policy = InferencePolicy(actor, task, checkpoint["model"], checkpoint["targets"], self.device)

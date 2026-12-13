@@ -162,7 +162,7 @@ def save_actor(path, actor, task, model_config, target_config):
                            "actor": {key: value.detach().cpu() for key, value in actor.state_dict().items()}})
 
 
-def load_actor(path, device):
+def load_actor(path, device, *, freeze=False):
     payload = torch.load(path, map_location="cpu", weights_only=True)
     if payload.get("version") not in (1, 2, 3, 4) or payload.get("task") not in PROMPTS:
         raise ValueError("Invalid SO-101 actor checkpoint")
@@ -170,6 +170,10 @@ def load_actor(path, device):
     if payload["version"] in (3, 4):
         actor = ResidualActor(actor, payload["targets"], standardize_features=payload["version"] == 4)
     actor.load_state_dict(payload["actor"])
+    if freeze:
+        # Align the standalone decoder with the frozen base inside ResidualActor.
+        # CUDA dispatch can depend on requires_grad even in inference mode.
+        actor.requires_grad_(False)
     return actor.to(device).eval(), payload
 
 

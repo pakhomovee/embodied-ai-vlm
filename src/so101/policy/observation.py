@@ -11,13 +11,16 @@ PROMPTS = {"lift": "lift the cube", "stack": "stack the red cube on the green cu
 
 
 def resize_views(images, size):
-    views = []
-    for role in VIEWS:
+    # Match the contiguous CHW layout sent by simulator workers, even in
+    # serial inference where there is no serialization to enforce it.
+    width, height = size
+    views = np.empty((len(VIEWS), 3, height, width), dtype=np.uint8)
+    for index, role in enumerate(VIEWS):
         rgb = images[role]
         if rgb.shape != (480, 640, 3) or rgb.dtype != np.uint8:
             raise ValueError(f"{role} requires 480 × 640 RGB uint8")
-        views.append(cv2.resize(rgb, size, interpolation=cv2.INTER_AREA).transpose(2, 0, 1))
-    return np.stack(views)
+        views[index] = cv2.resize(rgb, size, interpolation=cv2.INTER_AREA).transpose(2, 0, 1)
+    return views
 
 
 def stack_input(previous, current, previous_target, targets):

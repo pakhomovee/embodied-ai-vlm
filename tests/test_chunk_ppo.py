@@ -68,6 +68,34 @@ class ChunkPPOTest(unittest.TestCase):
             self.assertEqual(payload["version"], 3)
             torch.testing.assert_close(loaded(rgb, joints), policy(rgb, joints))
 
+    def test_frozen_standalone_matches_zero_head(self):
+        import torch
+        from so101.policy.actor import ChunkActor, ResidualActor, load_actor, save_actor
+
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        actor = ChunkActor(**self.model)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "base.pt"
+            save_actor(path, actor, "lift", self.model, self.targets)
+            frozen, _ = load_actor(path, device, freeze=True)
+        self.assertFalse(any(p.requires_grad for p in frozen.parameters()))
+        policy = ResidualActor(actor, self.targets).to(device).eval()
+        rgb = torch.randint(256, (4, 2, 2, 3, 32, 32), dtype=torch.uint8, device=device)
+        joints = torch.rand(4, 3, 6, device=device)
+        with torch.inference_mode():
+            torch.testing.assert_close(frozen(rgb, joints), policy(rgb, joints), rtol=0, atol=0)
+
+    def test_rgb_layout_survives_worker_transfer(self):
+        import pickle
+        from so101.policy.observation import resize_views
+
+        image = np.zeros((480, 640, 3), dtype=np.uint8)
+        image[:, :, 1] = 17
+        views = resize_views({"front": image, "wrist": image}, (192, 144))
+        self.assertEqual(views.strides, pickle.loads(pickle.dumps(views)).strides)
+        self.assertTrue(views.flags.c_contiguous)
+        self.assertTrue((views[:, 1] == 17).all())
+
     def test_partial_timeout_bootstrap_and_terminal(self):
         import torch
         from tensordict import TensorDict

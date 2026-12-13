@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import warnings
 from pathlib import Path
@@ -49,7 +50,9 @@ def main():
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))
     device = pick_device([args.device]) if args.device else pick_device()
-    actor, checkpoint = load_actor(args.checkpoint, device)
+    with Path(args.checkpoint).open("rb") as stream:
+        fingerprint = hashlib.file_digest(stream, "sha256").hexdigest()
+    actor, checkpoint = load_actor(args.checkpoint, device, freeze=True)
     policy = InferencePolicy(actor, checkpoint["task"], checkpoint["model"], checkpoint["targets"], device)
     seeds = seed_sequence(args.seed_start, args.episodes, excluded)
     if not set(args.record_seed).issubset(seeds):
@@ -57,6 +60,8 @@ def main():
     report = evaluate(policy, seeds, args.env_override, args.record_dir, args.record_seed,
                       video_dir=args.video_dir, workers=args.workers)
     report["checkpoint"] = Path(args.checkpoint).name
+    report["checkpoint_sha256"] = fingerprint
+    report["device"] = str(device)
     report["seed_exclusions"] = exclusions
     if args.output:
         write_json(args.output, report)
