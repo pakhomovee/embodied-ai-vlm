@@ -8,6 +8,7 @@ import shutil
 from omegaconf import OmegaConf
 
 from so101.config import compose_run
+from so101.actuator.targets import JointTargets
 from so101.data.recording import EpisodeRecorder, sampled_poses
 from so101.simulator.lift_env import LiftEnv
 
@@ -24,12 +25,18 @@ def extend(episode, root, hold):
     recorder = None
     try:
         obs, reset = env.reset(seed=meta["reset"]["seed"])
+        targets = JointTargets(**compose_run("training").targets)
+        targets.validate_drive(env.drives["right"])
+        previous = obs["state"]["right_arm"]
         if sampled_poses(reset["spawn"]) != sampled_poses(meta["reset"]["spawn"]):
             raise ValueError(f"Reset differs from {episode.name}")
         recorder = EpisodeRecorder(root, env, "hold_replay", reset)
         recorder.meta["parent_episode"] = episode.name
-        for action in chain(actions, repeat(actions[-1])):
+        for requested in chain(actions, repeat(actions[-1])):
+            action = targets.demonstration(requested, previous)
             following, reward, terminated, truncated, info = env.step(action)
+            info["requested_action"] = requested
+            previous = info["applied_action"]
             recorder.transition(obs, reward, terminated, truncated, info)
             obs = following
             if terminated or truncated:

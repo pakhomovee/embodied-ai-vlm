@@ -55,8 +55,7 @@ class SortEnv(CubeEnv):
             low, high = cube.bounds()
             zone_low, zone_high = self.zones[self.destinations[role]]
             inside = bool(np.all(low[:2] >= zone_low) and np.all(high[:2] <= zone_high))
-            released = not any(other in self.arm_links and any(p.separation <= 1e-5 for p in points)
-                               for other, points, _ in contacts)
+            released = self.released(contacts)
             linear = float(np.linalg.norm(cube.body.linear_velocity))
             angular = float(np.linalg.norm(cube.body.angular_velocity))
             stable = linear <= self.config.stable_linear_m_s and angular <= self.config.stable_angular_rad_s

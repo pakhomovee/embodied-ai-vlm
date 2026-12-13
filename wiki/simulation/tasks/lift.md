@@ -46,7 +46,7 @@ On each physics tick the scorer measures the lowest transformed collision corner
 
 BC closed-loop validation, PPO and final evaluation use `lift_hold_env` with a 390-action horizon. The scorer requires the clearance and opposing grasp to persist for three continuous seconds. The cube must stay within 10 mm of the position where the hold started, with filtered linear speed at most 0.02 m/s and angular speed at most 0.25 rad/s. A broken condition restarts the hold. Reports retain the original crossing within 300 actions and the longest uninterrupted hold so a successful lift and a successful hold can be measured independently. [Hold preset](../../../configs/lift_hold_env.yaml) · [Scoring details](../../training/README.md#2-define-lift-success-as-a-three-second-hold)
 
-The current LeRobot v3 simulation release has 50 BC-eligible Lift demonstrations collected with the original height criterion. A separate export can include successful physical hold replays derived from the raw recordings. [Hold replay and export](../../training/runbook.md#lift-hold-coverage)
+The [curated LeRobot v3 release](../../data/README.md#curated-simulation-demonstrations) retains 40 of 50 original Lift candidates after command verification. Of these, 22 include a verified hold, while 18 terminate at the height crossing. The original seed split gives 14 training holds and 8 validation holds. [Hold coverage](../../training/runbook.md#lift-hold-coverage)
 
 ## Reconstructed Lift scene
 

@@ -79,3 +79,20 @@ class LiftHoldTest(unittest.TestCase):
         self.assertGreaterEqual(info["physics_ticks"] - cross, 720)
         self.assertTrue(info["grasped"])
         self.assertGreaterEqual(info["bottom_height_m"], .05)
+
+    def test_oscillation_cannot_cancel_out_in_hold_filter(self):
+        env = LiftEnv(compose_run("lift_hold_env"))
+        self.addCleanup(env.close)
+        body = SimpleNamespace(entity=SimpleNamespace(pose=sapien.Pose()))
+        cube = SimpleNamespace(body=body, bounds=lambda: (cube.pose.p - .015, cube.pose.p + .015))
+        env.cubes = {"red": cube}
+        env.contacts = lambda: ()
+        env.grasp = lambda _: (["fixed", "moving"], True)
+        for tick in range(1, 722):
+            env.physics_ticks = tick
+            x = .0015 * np.sin(2 * np.pi * 10 * (tick - 1) / 240)
+            cube.pose = sapien.Pose([.25 + x, .1, .075])
+            info, reason = env.measure_tick()
+            self.assertIsNone(reason)
+        self.assertGreater(info["linear_m_s"], env.config.hold_linear_m_s)
+        self.assertEqual(info["hold_ticks"], 0)

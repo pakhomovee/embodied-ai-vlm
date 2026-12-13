@@ -31,9 +31,17 @@ def main(argv=None, *, default_domain=None):
     cfg = compose_run("download_dataset", args.overrides)
     dataset = ROOT / cfg.root
     bucket = args.bucket or cfg.bucket
-    tasks = args.task or cfg.tasks
-    if not bucket or any(task not in cfg.tasks or not re.fullmatch(r"[a-zA-Z0-9_-]+", task) for task in tasks):
-        parser.error(f"Supply a bucket and one of the configured tasks: {list(cfg.tasks)}")
+    # The simulation shortcut stages exactly the datasets consumed by the BC launcher.
+    use_bc = (default_domain == "sim" and args.domain != "real" and
+              all(t in cfg.bc_release.tasks + cfg.bc_release.optional for t in (args.task or ())))
+    prefix = (args.prefix or (cfg.bc_release.prefix if use_bc else cfg.prefix)).rstrip("/")
+    curated = not args.version and prefix == cfg.bc_release.prefix
+    if curated and args.domain == "real":
+        parser.error("The BC release contains simulation only")
+    allowed = cfg.bc_release.tasks + cfg.bc_release.optional if curated else cfg.tasks
+    tasks = args.task or (cfg.bc_release.tasks if curated else cfg.tasks)
+    if not bucket or any(task not in allowed or not re.fullmatch(r"[a-zA-Z0-9_-]+", task) for task in tasks):
+        parser.error(f"Supply a bucket and one of the configured tasks: {list(allowed)}")
 
     if args.version:
         if not args.task or len(args.task) != 1 or args.domain or args.prefix or default_domain:
@@ -46,7 +54,6 @@ def main(argv=None, *, default_domain=None):
             parser.error(f"Missing release manifest: {manifest}")
         destination = args.output or dataset / "real" / task / args.version
     else:
-        prefix = (args.prefix or cfg.prefix).rstrip("/")
         path = PurePosixPath(prefix)
         if not path.name or path.is_absolute() or path.as_posix() != prefix or ".." in path.parts or "\\" in prefix:
             parser.error("Use a relative S3 prefix such as lerobot-v3.")
@@ -63,7 +70,7 @@ def main(argv=None, *, default_domain=None):
         download_release(client, bucket, files, destination)
         count = len(files)
     else:
-        domain = args.domain or default_domain
+        domain = args.domain or default_domain or ("sim" if curated else None)
         domains = (domain,) if domain else ("real", "sim")
         collections = [(item, task) for item in domains for task in tasks]
         print(f"Staging {', '.join('/'.join(item) for item in collections)} from s3://{bucket}/{prefix}/", flush=True)
@@ -73,7 +80,8 @@ def main(argv=None, *, default_domain=None):
                 print(f"Verified {done}/{total} files", flush=True)
 
         count = download_lerobot_release(client, bucket, prefix, destination, collections,
-                                         workers=cfg.workers, progress=progress)
+                                         workers=cfg.workers, progress=progress,
+                                         checksums_sha256=cfg.bc_release.checksums_sha256 if curated else None)
     print(f"Verified {count} files in {destination}")
 
 

@@ -5,6 +5,7 @@ import numpy as np
 
 from so101.config import compose_run
 from .cube_env import CubeEnv, pose_list
+from .pickup import PickupTracker
 
 
 class StackEnv(CubeEnv):
@@ -27,15 +28,16 @@ class StackEnv(CubeEnv):
         self.had_grasp = False
         self.stable_ticks = 0
         self.arm_links = set(self.world.right.links + self.world.left.links)
-        return super().spawn(seed)
+        manifest = super().spawn(seed)
+        self.pickup = PickupTracker(self.station.scene.physics_hz, self.measure()[0])
+        return manifest
 
     def _evaluate(self, advance):
         red, green = self.cubes["red"], self.cubes["green"]
         red_contacts = list(self.contacts(red))
         green_contacts = list(self.contacts(green))
         jaws, grasped = self.grasp(red_contacts)
-        released = not any(other in self.arm_links and any(p.separation <= 1e-5 for p in points)
-                           for other, points, _ in red_contacts + green_contacts)
+        released = self.released(red_contacts + green_contacts)
         red_supported = self.supports(red_contacts, green.body, green)
         green_supported = self.supports(green_contacts, self.table_body)
         delta = red.pose.p - green.pose.p
@@ -57,6 +59,7 @@ class StackEnv(CubeEnv):
         elif self.stable_ticks >= self.required_ticks:
             reason = "success"
         return {"object_poses": {r: pose_list(c.body.entity.pose) for r, c in self.cubes.items()},
+                "object_centers_m": {r: c.pose.p.tolist() for r, c in self.cubes.items()},
                 "contact_jaws": jaws, "grasped": grasped, "had_red_grasp": self.had_grasp,
                 "released": released, "red_supported_by_green": red_supported,
                 "green_supported_by_table": green_supported, "center_offset_m": offset,
@@ -68,4 +71,8 @@ class StackEnv(CubeEnv):
         return self._evaluate(False)
 
     def measure_tick(self):
-        return self._evaluate(True)
+        info, reason = self._evaluate(True)
+        self.pickup.observe(info, self.physics_ticks)
+        info["first_pickup_tick"] = self.pickup.first_pickup_tick
+        info["grasp_start_tick"] = self.pickup.grasp_start_tick
+        return info, reason

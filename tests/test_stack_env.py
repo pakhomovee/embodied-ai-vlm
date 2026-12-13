@@ -117,3 +117,37 @@ class StackScoringTest(unittest.TestCase):
         place([.70, .14, -.05], base)
         _, reward, term, trunc, info = env.step(hold)
         self.assertEqual((reward, term, trunc, info["reason"]), (0, True, False, "fall"))
+
+
+class ContactTest(unittest.TestCase):
+    def test_predictive_contacts_block_release_in_both_tasks(self):
+        from types import SimpleNamespace
+        from so101.simulator.sort_env import SortEnv
+
+        for cls in (StackEnv, SortEnv):
+            env = cls()
+            self.addCleanup(env.close)
+            env.arm_links = {"a", "b"}
+            env.jaws_by_arm = {"right": {"a": "gripper_link", "b": "moving_jaw_so101_v1_link"}}
+            contacts = [(key, [SimpleNamespace(normal=np.array([1., 0, 0]), impulse=np.array([.01, 0, 0]),
+                                               separation=.0001)], sign) for key, sign in (("a", 1), ("b", -1))]
+            self.assertTrue(env.grasp(contacts)[1])
+            self.assertFalse(env.released(contacts))
+            for _, points, _ in contacts:
+                points[0].impulse[:] = 0
+            self.assertTrue(env.released(contacts))
+            contacts[0][1][0].separation = 0
+            self.assertFalse(env.released(contacts))
+
+    def test_green_motion_uses_collision_center(self):
+        from so101.simulator.pickup import PickupTracker
+
+        row = {"bottom_heights_m": {"red": 0.}, "grasped": False, "contact_jaws": [],
+               "object_poses": {"green": [.015, 0]}, "object_centers_m": {"green": [0., 0., .015]}}
+        tracker = PickupTracker(240, row)
+        row["object_poses"]["green"] = [0., .015]
+        tracker.observe(row, 1)
+        self.assertEqual(tracker.green_displacement_m, 0)
+        row["object_centers_m"]["green"] = [.003, .004, .015]
+        tracker.observe(row, 2)
+        self.assertAlmostEqual(tracker.green_displacement_m, .005)

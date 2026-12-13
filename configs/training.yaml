@@ -12,6 +12,11 @@ model:
   max_scale: 0.5
   initial_scale: 0.15
 bc:
+  architecture: chunk
+  phase_balance: true
+  encoder_lr_ratio: 0.1
+  evaluation_interval: 1
+  include_corrections: true
   epochs: 20
   batch_size: 64
   learning_rate: 0.0003
@@ -21,6 +26,15 @@ bc:
   evaluation_episodes: 12
   evaluation_seed_start: 300000
   pickup_only: false
+chunk:
+  horizon: 30
+  execute: 5
+  history_stride: 5
+  previous_command: false
+  hidden: 192
+  heads: 6
+  layers: 3
+  dropout: 0.1
 ppo:
   updates: 50
   environments: 2

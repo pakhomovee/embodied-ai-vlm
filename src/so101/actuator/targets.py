@@ -36,6 +36,18 @@ class JointTargets:
         limited = np.clip(target, previous - self.slew, previous + self.slew)
         return np.clip(limited, self.lower, self.upper)
 
+    def demonstration(self, requested, previous):
+        """Issue a target whose float32 BC label decodes to exactly that command."""
+        target = np.clip(vector(requested), self.lower, self.upper)
+        # Clipping to the slew boundary and rounding through normalized space
+        # can each move the result by a few ULPs. Resolve this BEFORE simulation.
+        for _ in range(8):
+            issued = self.command(self.label(target), previous)
+            if np.array_equal(issued, target):
+                return issued
+            target = issued
+        raise ValueError("Cannot represent this demonstration command with the configured adapter")
+
     def validate_drive(self, drive):
         if tuple(drive.names) != JOINTS or np.any(self.lower < drive.limits[:, 0]) or np.any(
             self.upper > drive.limits[:, 1]

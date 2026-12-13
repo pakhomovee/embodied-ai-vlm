@@ -1,5 +1,7 @@
 # First Lift and Stack training failure analysis
 
+> Historical single-command experiment. The [current runbook](training/runbook.md) uses verified LeRobot v3 replays, action chunks and separate evaluation seeds. The pickup experiment below remains a diagnostic.
+
 The first behavior cloning (BC) and PPO runs exposed an early manipulation failure. Lift BC occasionally acquired and held the red cube. Its selected PPO successor failed before contact on the same successful seed. Both Stack policies failed to grasp red in the three paired diagnostic replays. The lower final center distance on one Stack seed came from moving the green cube across the table.
 
 ## Run and evidence
@@ -69,7 +71,7 @@ The original BC runs trained the ResNet-18 encoder from random weights on 40 tra
 
 ### Run the Stack pickup BC comparison
 
-The opt-in `bc.pickup_only=true` setting uses the existing per-step diagnostics to cut each demonstration at its first sustained pickup. It balances early approach with the final approach, closure, and lift within each training prefix. The split is assigned before trimming, and `dataset.json` records how many steps each episode contributes. The original seed-42 split yields 38 training prefixes and 10 validation prefixes. Checkpoint selection uses the physics-tick pickup rate by action 300, with offline validation likelihood as the tie-break. Full-task validation still uses the normal Stack scorer.
+The original seed-42 split gave 38 training prefixes and 10 validation prefixes using 30 Hz diagnostics. The current `bc.pickup_only=true` setting requires a physics-confirmed pickup by action 300 and includes the action containing the confirmation tick. After [command verification and replay](training/runbook.md#verify-commands-and-observations), the local split yielded 22 training prefixes and 7 validation prefixes. BC balances early approach with final approach, closure and lift within each prefix. The split is assigned before trimming, and `dataset.json` records how many steps each episode contributes. Checkpoint selection uses the physics-tick pickup rate by action 300, with offline validation likelihood as the tie-break. Full-task validation still uses the normal Stack scorer.
 
 From the GPU VM repository root, run the five-epoch candidate and score the original actor on the same development seeds.
 
@@ -77,7 +79,7 @@ From the GPU VM repository root, run the five-epoch candidate and score the orig
 run=runs/stack-pickup-bc-imagenet-s42
 .venv/bin/python scripts/train_bc.py --task stack --device cuda --seed 42 \
   --data dataset/lerobot-v3/sim/stack --output "$run" \
-  bc.pickup_only=true bc.epochs=5 bc.evaluation_episodes=20 bc.evaluation_seed_start=600000 &&
+  bc.architecture=single bc.pickup_only=true bc.epochs=5 bc.evaluation_episodes=20 bc.evaluation_seed_start=600000 &&
 .venv/bin/python scripts/evaluate_policy.py --device cuda \
   --checkpoint runs/stack-bc-v3-cu126-s42/best.pt \
   --episodes 20 --seed-start 600000 --output "$run/baseline.json"

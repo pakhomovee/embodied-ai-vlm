@@ -1,6 +1,6 @@
 # SO-101 project wiki
 
-Start with the [GPU training runbook](training/runbook.md) to stage LeRobot v3, train the Lift and Stack policies, and compare BC and PPO. The [first run analysis](first_bc_failure_analysis.md) documents the dedicated-server results, replay traces, and next training experiment.
+Start with the [GPU training runbook](training/runbook.md) to sync `lerobot-v3-bc-v1` with `scripts/download_sim_demos.py` and train separate Lift and Stack [action-chunk policies](policy/README.md). Read [how recovery works](data/README.md#how-the-replays-were-produced) for the distinction between demonstration replay and learned success. The [first run analysis](first_bc_failure_analysis.md) covers the earlier single-command model.
 
 | Component | Start here |
 |---|---|

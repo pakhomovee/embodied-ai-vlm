@@ -13,7 +13,8 @@ from tempfile import NamedTemporaryFile
 
 ASSETS = Path(__file__).with_name("assets")
 VALIDATION = re.compile(r"validation-(\d+)\.json")
-METRICS = ("train_nll", "validation_nll", "reward", "loss", "kl", "collection_steps_s", "transitions")
+METRICS = ("train_nll", "validation_nll", "train_l1", "validation_l1", "copy_l1",
+           "reward", "loss", "kl", "collection_steps_s", "transitions")
 EPISODE_METRICS = ("steps", "first_crossing_s", "bottom_height_m", "longest_hold_s",
                    "center_offset_m", "stable_s")
 
@@ -110,10 +111,45 @@ def report(path, warnings, task, environment=None):
         settings = {}
     return {"successes": successes, "total": total, "rate": successes / total, "interval": interval,
             "height_rate": number(value.get("height_success_rate_by_300")),
+            "pickup_rate": number(value.get("pickup_rate_by_300")),
+            "grasp_rate": number(value.get("grasp_rate")), "contact_rate": number(value.get("contact_rate")),
             "protocol": protocol_id(settings), "checkpoint": value.get("checkpoint"),
             "thresholds": {key: number(settings.get(key)) for key in
                            ("hold_s", "dwell_s", "center_tolerance_m")},
             "episodes": episodes}
+
+
+def best_validation(directory, warnings, stage, options, validations, metrics):
+    """Prefer the trainer's saved decision. Reconstruct older runs using the same tie-break."""
+    chunk = stage == "bc" and options.get("architecture") == "chunk"
+    loss_key = "validation_l1" if chunk else "validation_nll"
+    if stage == "bc":
+        saved = read_object(directory / "best.json", warnings)
+        if saved and type(saved.get("epoch")) is int and number(saved.get("value")) is not None:
+            return {"step": saved["epoch"], "metric": saved.get("metric"), "value": saved["value"]}
+        if options.get("evaluation_episodes") == 0:
+            losses = [(row[loss_key], step) for step, row in metrics.items() if row[loss_key] is not None]
+            if not losses:
+                return None
+            loss, step = min(losses)
+            return {"step": step, "metric": loss_key, "value": loss}
+    pickup = stage == "bc" and options.get("pickup_only")
+    field = "pickup_rate" if pickup else "rate"
+    candidates = [row for row in validations if row[field] is not None]
+    if not candidates:
+        return None
+
+    def score(row):
+        loss = metrics.get(row["step"], {}).get(loss_key)
+        tie = ()
+        if chunk:
+            names = (["pickup_rate"] if not pickup else []) + ["grasp_rate", "contact_rate"]
+            tie = tuple(row[k] if row[k] is not None else -math.inf for k in names)
+        return (row[field], *tie, -loss if stage == "bc" and loss is not None else -math.inf)
+
+    best = max(candidates, key=score)
+    return {"step": best["step"], "metric": "pickup_rate_by_300" if pickup else "success_rate",
+            "value": best[field]}
 
 
 def load_run(directory, run_id, warnings):
@@ -138,7 +174,8 @@ def load_run(directory, run_id, warnings):
     validations.sort(key=lambda result: result["step"])
     dataset = read_object(directory / "dataset.json", warnings).get("episodes")
     split = Counter(row.get("split") for row in dataset if isinstance(row, dict)
-                    and row.get("split") in ("train", "validation")) if isinstance(dataset, list) else {}
+                    and row.get("split") in ("train", "validation")
+                    and row.get("used_steps", row.get("pickup_prefix_steps", 1))) if isinstance(dataset, list) else {}
     stages = run.get("training")
     options = stages.get(stage) if isinstance(stages, dict) else None
     if not isinstance(options, dict):
@@ -148,6 +185,7 @@ def load_run(directory, run_id, warnings):
         "seed": run.get("seed"), "device": run.get("device"),
         "budget": number(options.get("updates" if stage == "ppo" else "epochs")),
         "target_kl": number(options.get("target_kl")), "dataset": dict(split),
+        "best": best_validation(directory, warnings, stage, options, validations, latest),
         "metrics": [{"step": step, **latest[step]} for step in sorted(latest)],
         "validation": validations, "test": report(directory / "test.json", warnings, task),
     }

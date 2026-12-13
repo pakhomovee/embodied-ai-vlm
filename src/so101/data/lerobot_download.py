@@ -1,5 +1,6 @@
 """Download and verify the exported LeRobot v3 release on object storage."""
 
+import hashlib
 from io import BytesIO
 from pathlib import Path, PurePosixPath
 import re
@@ -9,16 +10,30 @@ from so101.utils.s3 import download_release
 
 
 def download_lerobot_release(client, bucket: str, prefix: str, destination: Path, collections, *,
-                             workers=1, progress=None) -> int:
+                             workers=1, progress=None, checksums_sha256=None) -> int:
     """Fetch the release metadata and the requested (domain, task) collections."""
     checksums = BytesIO()
     client.download_fileobj(bucket, f"{prefix}/SHA256SUMS", checksums)
+
+    files = collection_files(checksums.getvalue(), prefix, collections, checksums_sha256)
+    download_release(client, bucket, files, destination, workers=workers, progress=progress)
+    with NamedTemporaryFile(dir=destination, delete_on_close=False) as stream:
+        stream.write(checksums.getvalue())
+        stream.close()
+        Path(stream.name).replace(destination / "SHA256SUMS")
+    return len(files)
+
+
+def collection_files(checksums, prefix, collections, checksums_sha256):
+    """Select the same pinned file set for download and offline training checks."""
+    if checksums_sha256 and hashlib.sha256(checksums).hexdigest() != checksums_sha256:
+        raise ValueError(f"{prefix}/SHA256SUMS differs from the pinned release")
 
     selected = set(collections)
     found = set()
     paths = set()
     files = []
-    for line in checksums.getvalue().decode("utf-8").splitlines():
+    for line in checksums.decode("utf-8").splitlines():
         match = re.fullmatch(r"([0-9a-f]{64})  (.+)", line)
         if match is None:
             raise ValueError(f"Invalid SHA256SUMS entry: {line!r}")
@@ -40,9 +55,23 @@ def download_lerobot_release(client, bucket: str, prefix: str, destination: Path
         names = ", ".join("/".join(parts) for parts in sorted(missing))
         raise ValueError(f"Requested collections missing from SHA256SUMS: {names}")
 
-    download_release(client, bucket, files, destination, workers=workers, progress=progress)
-    with NamedTemporaryFile(dir=destination, delete_on_close=False) as stream:
-        stream.write(checksums.getvalue())
-        stream.close()
-        Path(stream.name).replace(destination / "SHA256SUMS")
+    return files
+
+
+def verify_bc_release(root, tasks):
+    """Fail before allocating a GPU or a run directory if local files are stale or incomplete."""
+    from so101.config import compose_run
+
+    cfg = compose_run("download_dataset").bc_release
+    root = Path(root).resolve()
+    selected = [("sim", task) for task in tasks]
+    checksums = (root / "SHA256SUMS").read_bytes()
+    files = collection_files(checksums, cfg.prefix, selected, cfg.checksums_sha256)
+    for entry in files:
+        path = (root / entry["path"]).resolve()
+        if root not in path.parents or not path.is_file():
+            raise ValueError(f"Missing or invalid LeRobot file: {path}")
+        with path.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != entry["sha256"]:
+                raise ValueError(f"LeRobot checksum mismatch: {path}")
     return len(files)

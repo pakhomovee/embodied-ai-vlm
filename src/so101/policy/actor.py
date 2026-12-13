@@ -1,4 +1,5 @@
 """Compact RGB actor and portable checkpoint format."""
+from collections import deque
 from pathlib import Path
 import tempfile
 
@@ -45,6 +46,49 @@ class RGBActor(nn.Module):
         return loc, scale
 
 
+class ChunkActor(nn.Module):
+    """Deterministic action decoder with one learned query per future control step."""
+
+    def __init__(self, width, height, horizon, execute, history_stride, previous_command,
+                 hidden, heads, layers, dropout, imagenet_normalize=False, encoder_weights=None):
+        super().__init__()
+        if (min(width, height) < 32 or not 1 <= execute <= horizon or history_stride < 1
+                or min(heads, layers, hidden) < 1 or hidden % heads):
+            raise ValueError("Invalid image, chunk or transformer dimensions")
+        self.previous_command = previous_command
+        backbone = resnet18(weights=encoder_weights)
+        self.encoder = nn.Sequential(*list(backbone.children())[:-2])
+        self.project = nn.Conv2d(512, hidden, 1)
+        # ResNet downsamples by 32 with rounding up. Preserve every spatial location.
+        tokens = 4 * ((height + 31) // 32) * ((width + 31) // 32)
+        self.position = nn.Parameter(torch.randn(1, tokens, hidden) * .02)
+        self.state = nn.Sequential(nn.Linear(18 if previous_command else 12, hidden), nn.GELU(),
+                                   nn.Linear(hidden, hidden))
+        self.queries = nn.Parameter(torch.randn(1, horizon, hidden) * .1)
+        layer = nn.TransformerDecoderLayer(hidden, heads, hidden * 4, dropout,
+                                           activation="gelu", batch_first=True, norm_first=True)
+        self.decoder = nn.TransformerDecoder(layer, layers, norm=nn.LayerNorm(hidden))
+        for param in self.decoder.parameters():
+            if param.ndim > 1:
+                nn.init.xavier_uniform_(param)
+        self.output = nn.Linear(hidden, 6)
+        preprocess = ResNet18_Weights.IMAGENET1K_V1.transforms()
+        mean = preprocess.mean if imagenet_normalize else [.5] * 3
+        std = preprocess.std if imagenet_normalize else [.5] * 3
+        self.register_buffer("mean", torch.tensor(mean).view(1, 3, 1, 1))
+        self.register_buffer("std", torch.tensor(std).view(1, 3, 1, 1))
+
+    def forward(self, rgb, joints):
+        batch = rgb.shape[0]
+        images = (rgb.flatten(0, 2).float() / 255 - self.mean) / self.std
+        visual = self.project(self.encoder(images)).flatten(2).transpose(1, 2)
+        visual = visual.reshape(batch, -1, visual.shape[-1]) + self.position
+        measured = joints if self.previous_command else joints[:, :2]
+        state = self.state(measured.flatten(1)).unsqueeze(1)
+        memory = torch.cat((state, visual), dim=1)
+        return self.output(self.decoder(self.queries.expand(batch, -1, -1), memory)).tanh()
+
+
 def save_checkpoint(path, payload):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -58,15 +102,16 @@ def save_checkpoint(path, payload):
 
 
 def save_actor(path, actor, task, model_config, target_config):
-    save_checkpoint(path, {"version": 1, "task": task, "model": model_config, "targets": target_config,
+    version = 2 if isinstance(actor, ChunkActor) else 1
+    save_checkpoint(path, {"version": version, "task": task, "model": model_config, "targets": target_config,
                            "actor": {key: value.detach().cpu() for key, value in actor.state_dict().items()}})
 
 
 def load_actor(path, device):
     payload = torch.load(path, map_location="cpu", weights_only=True)
-    if payload.get("version") != 1 or payload.get("task") not in PROMPTS:
+    if payload.get("version") not in (1, 2) or payload.get("task") not in PROMPTS:
         raise ValueError("Invalid SO-101 actor checkpoint")
-    actor = RGBActor(**payload["model"])
+    actor = (ChunkActor if payload["version"] == 2 else RGBActor)(**payload["model"])
     actor.load_state_dict(payload["actor"])
     return actor.to(device).eval(), payload
 
@@ -76,17 +121,26 @@ class InferencePolicy:
         self.actor = actor.eval()
         self.task = task
         self.device = device
-        self.history = ObservationHistory(JointTargets(**targets), (model["width"], model["height"]))
+        self.history = ObservationHistory(JointTargets(**targets), (model["width"], model["height"]),
+                                          model.get("history_stride", 1))
+        self.execute = model.get("execute")
+        self.pending = deque()
 
     def reset(self):
         self.history.reset()
+        self.pending.clear()
 
     @torch.inference_mode()
     def get_actions(self, observation):
         if observation["prompt"] != PROMPTS[self.task]:
             raise ValueError(f"Checkpoint expects the {self.task} prompt")
         encoded = self.history.encode(observation)
+        if self.pending:
+            return self.history.command(self.pending.popleft())
         inputs = {key: torch.as_tensor(value, device=self.device).unsqueeze(0)
                   for key, value in encoded.items()}
+        if self.execute is not None:
+            self.pending.extend(self.actor(**inputs)[0, :self.execute].cpu().numpy())
+            return self.history.command(self.pending.popleft())
         loc, _ = self.actor(**inputs)
         return self.history.command(loc[0].tanh().cpu().numpy())

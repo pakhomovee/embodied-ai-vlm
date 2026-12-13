@@ -1,11 +1,26 @@
 import argparse
 import json
+import warnings
 from pathlib import Path
 
 from so101.evaluation.rollouts import evaluate, seed_sequence
 from so101.policy.actor import InferencePolicy, load_actor
 from so101.trainer.runtime import write_json
 from so101.utils.device import pick_device
+
+
+def seed_exclusions(checkpoint, manifest=None):
+    path = Path(manifest) if manifest is not None else Path(checkpoint).with_name("dataset.json")
+    if not path.is_file():
+        if manifest is not None:
+            raise FileNotFoundError(f"Missing demonstration manifest: {path}")
+        warnings.warn(f"No {path}. Demonstration seed exclusions are unverified.", stacklevel=2)
+        return [], {"verified": False, "manifest": None}
+    episodes = json.loads(path.read_text())["episodes"]
+    seeds = {row["seed"] for row in episodes}
+    if not seeds or any(type(seed) is not int or seed < 0 for seed in seeds):
+        raise ValueError(f"Invalid demonstration seeds in {path}")
+    return sorted(seeds), {"verified": True, "manifest": str(path), "count": len(seeds)}
 
 
 def main():
@@ -25,16 +40,19 @@ def main():
         parser.error("--episodes must be positive")
     if bool(args.record_dir or args.video_dir) != bool(args.record_seed):
         parser.error("Use --record-dir or --video-dir together with at least one --record-seed")
+    try:
+        excluded, exclusions = seed_exclusions(args.checkpoint, args.manifest)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        parser.error(str(error))
     device = pick_device([args.device]) if args.device else pick_device()
     actor, checkpoint = load_actor(args.checkpoint, device)
     policy = InferencePolicy(actor, checkpoint["task"], checkpoint["model"], checkpoint["targets"], device)
-    manifest = Path(args.manifest) if args.manifest else Path(args.checkpoint).with_name("dataset.json")
-    excluded = [row["seed"] for row in json.loads(manifest.read_text())["episodes"]] if manifest.exists() else []
     seeds = seed_sequence(args.seed_start, args.episodes, excluded)
     if not set(args.record_seed).issubset(seeds):
         parser.error("Record seeds must be part of the evaluation set")
     report = evaluate(policy, seeds, args.env_override, args.record_dir, args.record_seed, video_dir=args.video_dir)
     report["checkpoint"] = Path(args.checkpoint).name
+    report["seed_exclusions"] = exclusions
     if args.output:
         write_json(args.output, report)
     print(json.dumps({key: value for key, value in report.items() if key not in {"episodes", "environment"}}, indent=2))
