@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from omegaconf import OmegaConf
 from torch.utils.data import ConcatDataset, DataLoader, Subset
 
 from so101.actuator.targets import JointTargets
@@ -160,6 +161,20 @@ def train_epoch(actor, optimizer, corrections, originals, config, rng, device):
     return total / len(mixed)
 
 
+def round_schedule(cfg, excluded):
+    """Preserve student seeds across paired runs, drawing optional demos after them."""
+    n = cfg.episodes_per_round
+    groups = cfg.rounds * n
+    seeds = seed_sequence(cfg.seed_start, groups + cfg.initial_expert_episodes, excluded)
+    if cfg.initial_expert_episodes:
+        if not cfg.recovery_per_phase:
+            raise ValueError("Expert pretraining requires positive recovery_per_phase")
+        warmup = OmegaConf.merge(cfg, {"queries_per_episode": 1, "max_query_step": 0})
+        yield "expert", seeds[groups:], warmup
+    for start in range(0, groups, n):
+        yield "student", seeds[start:start+n], cfg
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     add_run_options(parser)
@@ -180,12 +195,13 @@ def main(argv=None):
     cfg = settings.dagger
     if (min(cfg.rounds, cfg.episodes_per_round, cfg.queries_per_episode, cfg.workers,
             cfg.epochs, cfg.batch_size, cfg.learning_rate, cfg.evaluation_episodes) <= 0
-            or min(cfg.max_query_step, cfg.seed_start, cfg.evaluation_seed_start, cfg.recovery_per_phase) < 0):
+            or min(cfg.initial_expert_episodes, cfg.max_query_step, cfg.seed_start,
+                   cfg.evaluation_seed_start, cfg.recovery_per_phase) < 0):
         parser.error("Use positive counts and learning rate, nonnegative steps and seeds")
     rng = np.random.default_rng(args.seed)
     excluded = {row["seed"] for row in manifest["episodes"]}
     validation = seed_sequence(cfg.evaluation_seed_start, cfg.evaluation_episodes, excluded)
-    training = seed_sequence(cfg.seed_start, cfg.rounds * cfg.episodes_per_round, excluded.union(validation))
+    schedule = list(round_schedule(cfg, excluded.union(validation)))
     manifest.update(data_root=str(args.data.resolve()), validation_seeds=validation,
                     bc_checkpoint_sha256=hashlib.sha256(args.bc_checkpoint.read_bytes()).hexdigest())
     write_json(output / "dataset.json", manifest)
@@ -196,13 +212,16 @@ def main(argv=None):
                                   lr=cfg.learning_rate, weight_decay=1e-4)
     policy = InferencePolicy(actor, "lift", model, targets, device)
     corrections, best = [], None
-    for iteration in range(cfg.rounds + 1):
+    for iteration in range(len(schedule) + 1):
         entry = {"round": iteration}
         if iteration:
-            start = (iteration - 1) * cfg.episodes_per_round
-            seeds = training[start:start + cfg.episodes_per_round]
-            new, rows = collect(policy, checkpoint, seeds, cfg, args.env_override, rng,
+            stage, seeds, collection_cfg = schedule[iteration - 1]
+            entry["stage"] = stage
+            new, rows = collect(policy, checkpoint, seeds, collection_cfg, args.env_override, rng,
                                 output / f"round-{iteration:03}")
+            if stage == "expert":
+                for row in rows:
+                    row["source"] = "expert_reset"
             corrections.extend(new)
             manifest["episodes"].extend(rows)
             write_json(output / "dataset.json", manifest)

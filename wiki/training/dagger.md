@@ -16,6 +16,8 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/train_dagger.py \
 
 Omit the Hydra overrides for the [default schedule](../../configs/dagger.yaml). Each round uses fresh seeds from 900000, skipping all demonstration and validation seeds. Fixed validation seeds start at 920000. Reserve separate seeds for comparisons after checkpoint selection.
 
+With `dagger.initial_expert_episodes=N` the first update uses N full teacher rollouts from reset. It takes the initial action chunk and samples phase windows from successful continuations. The next updates use student-state queries as usual and retain these initial examples. The additional seeds follow the original student seed range. The manifest marks these rows as `expert_reset` and the metric log labels this stage `expert`. A value of zero preserves the original schedule.
+
 ## How labels are generated
 
 1. The student drives the simulator alone up to the last sampled query. Queries are spread over decision boundaries through action 180. With the current checkpoint the student replans every five commands, using the current and previous decision's front and wrist images and measured joints.

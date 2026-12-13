@@ -23,6 +23,22 @@ class DaggerTest(unittest.TestCase):
         self.actor = ChunkActor(**self.model)
         self.policy = InferencePolicy(self.actor, "lift", self.model, self.targets, "cpu")
 
+    def test_expert_warmup_preserves_student_seeds(self):
+        from so101.trainer.dagger import round_schedule
+
+        cfg = compose_run("dagger").dagger
+        excluded = {cfg.seed_start}
+        original = list(round_schedule(cfg, excluded))
+        cfg.initial_expert_episodes = 5
+        first, *rest = round_schedule(cfg, excluded)
+        self.assertEqual(first[0], "expert")
+        self.assertEqual(len(first[1]), 5)
+        self.assertEqual((first[2].max_query_step, first[2].queries_per_episode), (0, 1))
+        self.assertEqual([r[1] for r in rest], [r[1] for r in original])
+        train = {seed for _, seeds, _ in rest for seed in seeds}
+        self.assertFalse(set(first[1]) & (train | excluded))
+        self.assertFalse(train & excluded)
+
     def test_queries_from_distinct_execution_boundaries(self):
         from so101.trainer.dagger import query_steps
 
