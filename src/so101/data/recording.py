@@ -35,7 +35,7 @@ class EpisodeRecorder:
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
         self.directory = Path(mkdtemp(prefix=f"{env.task}-{reset['seed']}-", suffix=".partial", dir=root))
-        self.meta = {"format_version": 1, "task": env.task, "source": source, "reset": reset,
+        self.meta = {"format_version": 2, "task": env.task, "source": source, "reset": reset,
                      "joint_order": env.drives["right"].names,
                      "config": OmegaConf.to_container(env.config, resolve=True)}
         if len(env.arms) > 1:
@@ -54,6 +54,9 @@ class EpisodeRecorder:
         return {key: value.tolist() for key, value in obs["state"].items()}
 
     def transition(self, observation, reward, terminated, truncated, info):
+        if info.get("first_pickup_tick") is not None and "first_pickup_tick" not in self.meta:
+            self.meta["first_pickup_tick"] = info["first_pickup_tick"]
+            self.meta["pickup_grasp_tick"] = info["grasp_start_tick"]
         row = {"frame": self.index, "state": self.observation(observation),
                "reward": reward, "terminated": terminated, "truncated": truncated, **info}
         self.rows.write(json.dumps(row, allow_nan=False) + "\n")

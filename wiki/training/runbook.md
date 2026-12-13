@@ -1,116 +1,120 @@
-# Full simulation training run
+# Train Lift and Stack on the GPU VM
 
-The current LeRobot v3 release is ready for the first Lift and Stack baseline. Use the simulated recordings for behavior cloning (BC), initialize PPO from the best BC actor, and compare the two actors in seeded SAPIEN evaluation. Keep the real collections for calibration, an independent real-data baseline, and later transfer experiments. [Dataset layout](../data/README.md#unified-lerobot-v3-release) · [Training design](README.md)
-
-The local release passed the simulation checksums and loader checks. The local simulator preflight also passed. Cloud staging, the dedicated-server CUDA preflight and the full training run are pending.
+Use the [curated LeRobot v3 release](../data/README.md#curated-simulation-demonstrations) and the [chunk policy](../policy/README.md). Run each task independently. This experiment ends with BC evaluation. The PPO warm start requires the older single-step actor.
 
 ## 1. Prepare the GPU server
 
-Use the project checkout that contains the LeRobot exporter, trainer, evaluator and current `uv.lock`. Transfer any local work that is still absent from the upstream branch. The datasets and run artifacts are local to each checkout. Run all commands below from the repository root.
-
-The server needs Python 3.12 through `uv`, an NVIDIA driver compatible with the locked CUDA build, and the NVIDIA Vulkan graphics driver for offscreen SAPIEN rendering. Run both the CUDA calculation and the physics tests. They check independent parts of the pipeline. [Pinned dependencies](../../uv.lock) · [NVIDIA CUDA compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/)
+Use a checkout containing the current changes or the source bundle from this handoff. From the workstation, replace `user@gpu-server` with the VM login.
 
 ```sh
-uv sync --locked --extra training
-nvidia-smi
-uv run --locked --extra training python - <<'PY'
-import torch
-assert torch.cuda.is_available(), "CUDA unavailable"
-print(torch.cuda.get_device_name(0), "CUDA build", torch.version.cuda)
-x = torch.rand((64, 64), device="cuda", requires_grad=True)
-(x @ x).mean().backward()
-torch.cuda.synchronize()
-PY
-uv run --locked --extra training python -m unittest -v \
-  tests.test_simulation tests.test_lift_hold \
-  tests.test_stack_env.StackScoringTest.test_physical_pick_transfer_release_and_dwell
+scp runs/so101-chunk-bc-v1.tar.gz user@gpu-server:~/
 ```
 
-In a container, expose the NVIDIA graphics capability in addition to CUDA. Check that the renderer is visible to the container if CUDA passes and SAPIEN aborts creating a scene. [NVIDIA Container Toolkit driver capabilities](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/docker-specialized.html#driver-capabilities)
+On the VM, start in the existing project directory with the working Python 3.12 CUDA environment. Extract the bundle in a fresh sibling directory so the previous checkout and runs stay intact.
+
+```sh
+export PYTHON_BIN="$PWD/.venv/bin/python"
+mkdir ../so101-chunk-bc-v1 && cd ../so101-chunk-bc-v1
+tar -xzf ~/so101-chunk-bc-v1.tar.gz
+export PYTHONPATH="$PWD/src"
+nvidia-smi
+"$PYTHON_BIN" - <<'PY'
+import cv2, duckdb, sapien, torch, torchrl, torchvision, so101
+print(so101.__file__, torch.__version__, torch.version.cuda)
+assert torch.cuda.is_available()
+x = torch.rand((64,64), device="cuda", requires_grad=True)
+(x @ x).mean().backward()
+torch.cuda.synchronize()
+print(torch.cuda.get_device_name())
+PY
+"$PYTHON_BIN" -m unittest -v tests.test_simulation tests.test_chunk_bc tests.test_lerobot_export
+```
+
+Check that the printed module path belongs to the new source tree. The shell variables must be present in the training shell, including inside tmux. The launcher accepts `BC_DATA` for a different local copy of the same pinned release. For a different release, use `train_bc.py --data` directly. If using a current checkout directly, skip extraction and set `PYTHON_BIN` and `PYTHONPATH` there. For a fresh server with a compatible driver, `uv sync --locked --extra training --extra data` provisions a new environment. Preserve the working CUDA build when reusing an existing server. SAPIEN also needs NVIDIA Vulkan graphics support for rollouts. Torchvision downloads the ResNet-18 ImageNet weights once unless already cached.
 
 ## 2. Stage and verify the simulation subset
 
-BC reads the simulated Lift and Stack subdirectories. Staging only `sim/` downloads about 208 MiB. Export the Yandex Object Storage keys on the GPU server and run the download in the same terminal.
+Use the VM's existing Yandex S3 credentials. Append `--profile yc` if that is the configured profile. The downloader accepts standard AWS environment credentials. Keep keys out of code, logs and shell history.
 
 ```sh
-export AWS_ACCESS_KEY_ID='your-access-key-id'
-export AWS_SECRET_ACCESS_KEY='your-secret-access-key'
-uv run --locked --extra training --extra data python scripts/download_sim_demos.py
+"$PYTHON_BIN" scripts/download_sim_demos.py
 ```
 
-The downloader verifies all 358 simulation files and the release-level `manifest.json`. Rerun it after an interrupted transfer to reuse verified local files. If you have a copy of the export's original `SHA256SUMS`, compare it with the downloaded list using `cmp`. For verification before cloud cleanup, use a fresh directory and verify both domains. [Whole-release verification](../data/README.md#upload-and-validate-the-release)
+If the training interpreter lacks boto3, use a temporary downloader environment with `PYTHONPATH` still set to the current source tree.
 
-| Sim collection | Release contents | Eligible for the current BC loader |
-|---|---:|---:|
-| Lift | 55 episodes | 50, all collected under the original height-only criterion |
-| Stack | 57 episodes | 50, after filtering failures, timeouts, aborts and the scripted reference |
-| Sort | 1 scripted reference | Sort needs its own dual-arm training path and simulator demonstrations |
+```sh
+uv run --no-project --python 3.12 --with boto3 --with hydra-core python scripts/download_sim_demos.py
+```
 
-BC expects a task directory such as `dataset/lerobot-v3/sim/lift` with `meta/info.json` and `provenance.json`. It filters by outcome and source and groups train/validation by original reset seed. At seed 42, each task has 40 training and 10 validation demos. The explicit `--data` paths below pin the intended release when several copies exist. [LeRobot BC loader](../../src/so101/data/lerobot_demos.py) · [Demo filter and split](../../src/so101/data/demonstrations.py)
+Expect **283 verified files** including `manifest.json`, plus `SHA256SUMS`, about 100 MiB. The [download configuration](../../configs/download_dataset.yaml) pins the SHA-256 of that list. Each selected file is verified and reused on retry. The full list includes optional files omitted by this command. No manual extraction or conversion is needed. The default shortcut selects the curated release. Use `--prefix lerobot-v3` only for a comparison against the original data.
+
+### Verify commands and observations
+
+The training directories are `dataset/lerobot-v3-bc-v1/sim/lift` and `dataset/lerobot-v3-bc-v1/sim/stack`. The loader checks Parquet row indices, video ranges, state dimensions and action labels. BC checks that every command round-trips exactly through the configured adapter from the previous command. Images and measured state were regenerated for the accepted trajectories at build time. Prepared runs read the MP4s directly. A mismatch in slew limits stops training. See [recovery details](../data/README.md#how-the-replays-were-produced).
+
+| Seed 42 | Successful train / validation episodes | Train / validation steps | Coverage |
+|---|---:|---:|---|
+| Lift | 31 / 9 | 9,367 / 2,679 | 14 / 8 meet the hold requirement |
+| Stack | 40 / 10 | 11,507 / 2,681 | All finish by 390, including 8 / 3 controller-assisted cases |
+
+Inspect `dataset.json` for `alignment=prepared`, `criterion`, `used_steps`, the release checksum and any exclusions. Both tasks retain 50 parent entries. Lift has two recordings from one reset seed. Splitting before exclusions keeps all versions of that seed on one side.
 
 ### Lift hold coverage
 
-The baseline release has **zero hold-verified simulated demonstrations**. It is suitable for the first reach-and-grasp BC baseline. BC's simulator validation and PPO already use the 5 cm clearance plus three-second hold criterion. Compare the height-crossing rate and the hold-success rate to see whether PPO is learning the missing behavior. If the policy routinely reaches the height threshold and loses the grasp, build a hold-enriched simulation release and compare it as a new BC run. [Lift hold preset](../../configs/lift_hold_env.yaml)
+The 22 hold demonstrations contain a full three-second dwell. The remaining 18 end at the first qualifying 5 cm crossing. Ten of the 40 retained examples cross after action 300. Only 14 training demonstrations cover holding, so check the closed-loop hold rate and duration alongside height success. Add varied holds with active corrections if stable grasping remains rare.
 
-The optional hold-enriched recipe uses the original PNG/JSONL recordings under `dataset/sim/` and the course source under `dataset/reference/`. Run it on a checkout containing those trees with FFmpeg on `PATH`. The replay script keeps only extensions that pass the physical hold check, preserves each parent recording, and adds a new derived episode to the raw tree. Use an unused export directory and the existing simulator dependencies.
-
-```sh
-uv run --locked --extra training python scripts/extend_lift_demos.py
-uv run --locked --extra lerobot-data python scripts/export_lerobot_dataset.py \
-  --output dataset/lerobot-v3-hold-v1
-(cd dataset/lerobot-v3-hold-v1 && shasum -a 256 -c SHA256SUMS)
-```
-
-For the enriched run, transfer the new simulated collection and set `dataset_root` to that release. Successful hold replays replace their original episode in the BC sample set, with the original reset seed retained. Keep the hold-enriched and baseline runs in separate output directories. [Hold replay script](../../scripts/extend_lift_demos.py)
-
-## 3. Train Lift, then Stack
-
-Once the preflight and checksum check pass, run the following in a persistent server terminal. Use a fresh tag for each run. Keep the BC folder intact because PPO reads the dataset split next to the checkpoint.
+## 3. Train Lift then Stack
 
 ```sh
-dataset_root=${dataset_root:-dataset/lerobot-v3}
-
-train_task() {
-  local task="$1" tag="$2" seed="${3:-42}"
-  local bc="runs/$task-bc-$tag" ppo="runs/$task-ppo-$tag"
-
-  uv run --locked --extra training python scripts/train_bc.py \
-    --task "$task" --device cuda --seed "$seed" \
-    --data "$dataset_root/sim/$task" --output "$bc" &&
-  uv run --locked --extra training python scripts/train_ppo.py \
-    --task "$task" --device cuda --seed "$seed" \
-    --bc-checkpoint "$bc/best.pt" --output "$ppo" &&
-  uv run --locked --extra training python scripts/evaluate_policy.py \
-    --device cuda --episodes 100 --seed-start 500000 \
-    --checkpoint "$bc/best.pt" --output "$bc/test.json" &&
-  uv run --locked --extra training python scripts/evaluate_policy.py \
-    --device cuda --episodes 100 --seed-start 500000 \
-    --checkpoint "$ppo/best.pt" --output "$ppo/test.json"
-}
-
-train_task lift v3-s42 && train_task stack v3-s42
+bash scripts/run_chunk_bc.sh
 ```
 
-| Stage | Current defaults per task |
-|---|---|
-| BC | 20 epochs, batch size 64, four loader workers, 20% of unique demonstration seeds for offline validation, and 12 simulator validation episodes per epoch |
-| PPO | 50 updates, two environments, 128 control steps per environment per update (12,800 transitions total), and 12 validation episodes every five updates and after the last update |
-| Final evaluation | 100 held-out simulator episodes per checkpoint, with the same seeds and scoring settings for BC and PPO |
+Pass `lift` or `stack` to run a single task. The [launcher](../../scripts/run_chunk_bc.sh) checks the selected local files against the pinned checksum list before opening a run, checks CUDA, trains seed 42 for 20 epochs per task with batch size 32 and two workers, then evaluates the selected checkpoint on 100 development seeds. A new attempt requires a fresh run name. For example, use `RUN_TAG=chunk-bc-v1-small-s42 BC_BATCH_SIZE=16 BC_WORKERS=0 bash scripts/run_chunk_bc.sh stack` for lower memory use.
 
-These are the initial experiment budgets. Use the validation success curve and the measured PPO collection throughput to decide whether to run longer. Hydra overrides go after the command flags. If PyTorch worker shared-memory allocation fails, try `bc.workers=0`. If learner memory is tight, try a smaller `bc.batch_size` or `ppo.batch_size`. Keep BC, PPO and final evaluation on the same environment settings when making a comparison. [Training configuration](../../configs/training.yaml) · [Success predicates](README.md#6-fine-tune-with-ppo-and-score-the-physical-outcome)
+Each epoch logs training and validation L1 and the previous-command copy baseline. Epochs 1, 5, 10, 15 and 20 run the same 20 closed-loop seeds from 600000 with a 390-action horizon. Select by full success, then pickup by 300, grasp, contact and finally lower validation L1. The launcher writes `best.pt`, `best.json`, `latest.pt`, `training.pt`, the resolved settings, split, metrics and validation reports to `runs/<task>-chunk-bc-v1-s42/`. The standalone `development.json` starts at 610000. The evaluator excludes demonstration seeds.
 
-BC chooses `best.pt` by simulator success, using validation negative log-likelihood to break ties. PPO keeps the first checkpoint at its best validation success. `latest.pt` is the latest actor. Keep `dataset.json`, `run.json`, `metrics.jsonl`, the validation reports, `training.pt` and `test.json` for the experiment record. The current CLI starts each attempt in a new run directory. [BC checkpoint selection](../../src/so101/trainer/bc.py) · [PPO checkpoint selection](../../src/so101/trainer/ppo.py)
+### Controlled comparisons
+
+Start with both default runs. Compare the earlier single-command learner on the same curated data, then disable phase balancing on the chunk actor to measure the effect of sampling. The single-command learner uses a different loss and optimizer, so that comparison measures the combined training change. Use the same evaluation seeds and 390-action deadlines.
+
+```sh
+for task in lift stack; do
+  "$PYTHON_BIN" scripts/train_bc.py --task "$task" --device cuda --seed 42 \
+    --output "runs/$task-single-s42" bc.architecture=single \
+    bc.batch_size=32 bc.workers=2 bc.evaluation_interval=5 \
+    bc.evaluation_episodes=20 bc.evaluation_seed_start=600000 || break
+  "$PYTHON_BIN" scripts/evaluate_policy.py --device cuda --checkpoint "runs/$task-single-s42/best.pt" \
+    --episodes 100 --seed-start 610000 --output "runs/$task-single-s42/development.json" || break
+done
+```
+
+For Stack, measure sensitivity to generated tails with the following separate run. This also removes the three controller-assisted validation episodes, so compare on the shared closed-loop seeds.
+
+```sh
+"$PYTHON_BIN" scripts/train_bc.py --task stack --device cuda --seed 42 \
+  --output runs/stack-operator-s42 bc.include_corrections=false \
+  bc.batch_size=32 bc.workers=2 bc.evaluation_interval=5 \
+  bc.evaluation_episodes=20 bc.evaluation_seed_start=600000
+"$PYTHON_BIN" scripts/evaluate_policy.py --device cuda --checkpoint runs/stack-operator-s42/best.pt \
+  --episodes 100 --seed-start 610000 --output runs/stack-operator-s42/development.json
+```
+
+For the unrestricted comparison, run `"$PYTHON_BIN" scripts/download_sim_demos.py --task stack_unrestricted` and supply `--task stack --data dataset/lerobot-v3-bc-v1/sim/stack_unrestricted` to `train_bc.py`. Keep evaluation at 390. Never concatenate the variants. If grasping fails, try `bc.pickup_only=true` as a separate Stack diagnostic. Compare `bc.phase_balance=false`, `chunk.previous_command=true` or `chunk.execute=1` one at a time. Repeat promising configurations with independent training seeds before freezing the choice.
 
 ## 4. Review the run
 
-Use the dashboard on the server or copy the run JSON files to your workstation. It reads metrics and evaluation files without checkpoints or simulator dependencies.
-
 ```sh
-PYTHONPATH=src python3 scripts/plot_training.py \
-  runs/lift-bc-v3-s42 runs/lift-ppo-v3-s42 \
-  runs/stack-bc-v3-s42 runs/stack-ppo-v3-s42 --serve 8765
+"$PYTHON_BIN" scripts/plot_training.py runs/lift-chunk-bc-v1-s42 runs/stack-chunk-bc-v1-s42 --serve 8765
 ```
 
-If the dashboard is running on the GPU server, forward its loopback port from your workstation with `ssh -N -L 8765:127.0.0.1:8765 user@gpu-server`, then open `http://127.0.0.1:8765` locally.
+Forward the dashboard with `ssh -N -L 8765:127.0.0.1:8765 user@gpu-server` and open [the local viewer](http://127.0.0.1:8765). Inspect `development.json` separately. Low L1 can reward copying. Prioritize task successes, contact, grasp and pickup by actions 225 and 300. Inspect height versus hold for Lift and supported release, offset and dwell for Stack. Save representative failures with `--record-seed` and `--video-dir`. [Dashboard](progress.md) · [Evaluation](../evaluation/README.md)
 
-For Lift, read the full hold success, 5 cm crossing rate and longest hold together. For Stack, inspect release failures, offset and settled dwell. Both final test reports include the seed-level outcomes and confidence intervals. Use `--record-dir` and `--record-seed` with `evaluate_policy.py` to save a replayable example. Real-robot adaptation and gripper calibration are separate from this simulation run. [Dashboard guide](progress.md) · [Console packaging](README.md#run-the-pipeline)
+After model and hyperparameter decisions, evaluate once on the reserved 100 seeds beginning at 700000. Set `run` to each frozen model directory in turn.
+
+```sh
+run=runs/stack-chunk-bc-v1-s42
+"$PYTHON_BIN" scripts/evaluate_policy.py --device cuda --checkpoint "$run/best.pt" \
+  --episodes 100 --seed-start 700000 --output "$run/test.json"
+```
+
+Check `seed_exclusions.verified`, matching settings and seed IDs, and report counts with Wilson 95% intervals. Keep the source bundle alongside the runs if using an unpacked snapshot, where `run.json` can lack a Git revision.

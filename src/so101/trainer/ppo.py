@@ -147,6 +147,8 @@ def main(argv=None):
     actor, checkpoint = load_actor(args.bc_checkpoint, device)
     if checkpoint["task"] != args.task:
         parser.error("BC checkpoint task differs from --task")
+    if checkpoint["version"] == 2:
+        parser.error("PPO requires a single-command checkpoint trained with bc.architecture=single")
     model, targets = checkpoint["model"], checkpoint["targets"]
     manifest = Path(args.manifest) if args.manifest else Path(args.bc_checkpoint).with_name("dataset.json")
     dataset = json.loads(manifest.read_text())

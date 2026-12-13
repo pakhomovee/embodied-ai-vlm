@@ -200,13 +200,22 @@ class CubeEnv(TabletopEnv):
                     return True
         return False
 
+    def loaded(self, point):
+        return abs(np.dot(point.normal, point.impulse)) > self.config.min_normal_impulse
+
+    def released(self, contacts):
+        # A predictive contact can transmit force before geometric penetration.
+        return not any(other in self.arm_links and
+                       any(p.separation <= 1e-5 or self.loaded(p) for p in points)
+                       for other, points, _ in contacts)
+
     def grasp(self, contacts, side="right"):
         jaws = self.jaws_by_arm[side]
         normals = {}
         for other, points, sign in contacts:
             if other in jaws:
                 for point in points:
-                    if abs(np.dot(point.normal, point.impulse)) > self.config.min_normal_impulse:
+                    if self.loaded(point):
                         normals.setdefault(jaws[other], []).append(sign * point.normal)
         fixed = normals.get("gripper_link", [])
         moving = normals.get("moving_jaw_so101_v1_link", [])

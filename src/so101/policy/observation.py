@@ -1,4 +1,5 @@
 """Load identical frame and joint history in training and in the console."""
+from collections import deque
 import cv2
 import numpy as np
 
@@ -29,23 +30,23 @@ def stack_input(previous, current, previous_target, targets):
 
 
 class ObservationHistory:
-    def __init__(self, targets, size):
+    def __init__(self, targets, size, stride=1):
         self.targets = targets
         self.size = size
+        self.stride = stride
         self.reset()
 
     def reset(self):
-        self.previous = None
+        self.previous = deque(maxlen=self.stride)
         self.previous_target = None
 
     def encode(self, observation):
         state = vector(observation["state"]["right_arm"])
         current = (resize_views(observation["images"], self.size), state)
-        if self.previous is None:
-            self.previous = current
+        if not self.previous:
             self.previous_target = state
-        encoded = stack_input(self.previous, current, self.previous_target, self.targets)
-        self.previous = current
+        encoded = stack_input(self.previous[0] if self.previous else current, current, self.previous_target, self.targets)
+        self.previous.append(current)
         return encoded
 
     def command(self, proposal):

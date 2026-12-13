@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 
 from so101.actuator.leader import open_leader
+from so101.actuator.targets import JointTargets
 from so101.actuator.teleop import Operator
 from so101.config import compose_run
 from so101.data.recording import EpisodeRecorder, LIFT_DEMO_STEP_LIMIT, replay, saved_successes
@@ -198,6 +199,11 @@ def record_episode(env, args, output, leader, index, seed, waypoints, remaining=
             actions = desktop_actions(env, operator, view, title, display, events)
         writer = EpisodeRecorder(output, env, args.input, reset)
         cleanup.callback(writer.close)
+        adapter = None
+        if not reference and env.task in ("lift", "stack"):
+            adapter = JointTargets(**compose_run("training").targets)
+            adapter.validate_drive(env.drives["right"])
+            previous = obs["state"]["right_arm"]
         reason = "aborted"
         advance = False
         while True:
@@ -208,7 +214,15 @@ def record_episode(env, args, output, leader, index, seed, waypoints, remaining=
                 break
             except KeyboardInterrupt:
                 break
+            requested = action
+            if adapter is not None:
+                action = adapter.demonstration(requested, previous)
             following, reward, terminated, truncated, metrics = env.step(action)
+            if adapter is not None:
+                metrics["requested_action"] = requested.tolist()
+                previous = metrics["applied_action"]
+                # Do not keep integrating motion beyond the command actually sent.
+                operator.targets["right"] = np.asarray(previous, dtype=float)
             if len(env.arms) == 2 and not reference:
                 metrics["active_arm"] = operator.side
             writer.transition(obs, reward, terminated, truncated, metrics)

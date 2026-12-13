@@ -20,23 +20,28 @@ class PickupTest(unittest.TestCase):
         for tick in range(121, 241):
             tracker.observe(row, tick)
         self.assertEqual(tracker.first_pickup_tick, 240)
+        self.assertEqual(tracker.grasp_start_tick, 121)
         tracker.observe({**row, "grasped": False}, 241)
         self.assertEqual(tracker.first_pickup_tick, 240)
+        self.assertEqual(tracker.grasp_start_tick, 121)
 
+    @unittest.skipUnless(find_spec("torch"), "install the training extra")
     def test_pickup_prefix_and_balanced_batches_use_aligned_frame_indices(self):
         import numpy as np
 
-        from so101.data.demonstrations import Demonstration, DemonstrationDataset, VideoBatches, stack_pickup_prefixes
+        from so101.data.alignment import pickup_prefix
+        from so101.data.demonstrations import Demonstration, DemonstrationDataset, VideoBatches
 
-        with TemporaryDirectory() as temporary:
-            folder = Path(temporary)
-            rows = [{"frame": frame, "grasped": frame >= 70, "bottom_heights_m": {"red": .03 if frame >= 75 else 0}}
-                    for frame in range(100)]
-            (folder / "steps.jsonl").write_text("\n".join(json.dumps(row) for row in rows))
-            array = np.zeros((100, 6), dtype=np.float32)
-            demo = Demonstration(folder, {"config": {"control_hz": 30}}, array, array, "test")
-            self.assertEqual(stack_pickup_prefixes([demo], 89), [])
-            prefix, = stack_pickup_prefixes([demo], 90)
+        array = np.zeros((100, 6), dtype=np.float32)
+        meta = {"config": {"control_hz": 30, "setup": {"scene": {"physics_hz": 240}}},
+                "pickup_grasp_tick": 561, "first_pickup_tick": 719}
+        demo = Demonstration(Path("example"), meta, array, array, "test")
+        self.assertIsNone(pickup_prefix(demo, 89))
+        prefix = pickup_prefix(demo, 90)
+        meta["first_pickup_tick"] = 720
+        self.assertEqual(len(pickup_prefix(demo, 90).actions), 90)
+        meta["first_pickup_tick"] = None
+        self.assertIsNone(pickup_prefix(demo, 100))
         self.assertEqual(len(prefix.actions), 90)
         self.assertEqual(prefix.pickup_phase_start, 55)
         dataset = DemonstrationDataset([prefix], None, (32, 32), balance_pickup=True)

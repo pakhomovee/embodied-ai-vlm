@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
-from so101.data.lerobot_download import download_lerobot_release
+from so101.data.lerobot_download import download_lerobot_release, verify_bc_release
 from so101.utils.device import pick_device
 from so101.utils.s3 import download_release
 
@@ -49,8 +49,13 @@ class UtilsTest(unittest.TestCase):
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
+            with self.assertRaisesRegex(ValueError, "pinned release"):
+                download_lerobot_release(client, "bucket", "v3", root, [("sim", "lift")],
+                                         checksums_sha256="0" * 64)
+            self.assertEqual(list(root.iterdir()), [])
             count = download_lerobot_release(client, "bucket", "v3", root, [("sim", "lift")],
-                                             workers=2, progress=progress)
+                                             workers=2, progress=progress,
+                                             checksums_sha256=hashlib.sha256(checksums).hexdigest())
             self.assertEqual(count, 2)
             self.assertEqual(progress.call_args.args, (2, 2))
             self.assertEqual((root / "SHA256SUMS").read_bytes(), checksums)
@@ -58,8 +63,17 @@ class UtilsTest(unittest.TestCase):
             self.assertFalse((root / "sim/stack").exists())
             self.assertFalse((root / "real").exists())
 
+            with patch("so101.config.compose_run") as config:
+                cfg = config.return_value.bc_release
+                cfg.prefix = "v3"
+                cfg.checksums_sha256 = hashlib.sha256(checksums).hexdigest()
+                self.assertEqual(verify_bc_release(root, ["lift"]), 2)
+                with self.assertRaisesRegex(ValueError, "Missing or invalid"):
+                    verify_bc_release(root, ["lift", "stack"])
+                (root / "sim/lift/data.parquet").write_bytes(b"corrupted")
+                with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                    verify_bc_release(root, ["lift"])
             client.reset_mock()
-            (root / "sim/lift/data.parquet").write_bytes(b"corrupted")
             download_lerobot_release(client, "bucket", "v3", root, [("sim", "lift")], workers=2)
             self.assertEqual([call.args[1] for call in client.download_fileobj.call_args_list],
                              ["v3/SHA256SUMS", "v3/sim/lift/data.parquet"])

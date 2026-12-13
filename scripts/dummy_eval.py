@@ -27,6 +27,9 @@ class DummyPolicy:
             self.policy.reset()
 
     def get_actions(self, observation):
+        # Published v3 Lift collections used the course dataset's wording.
+        if observation["prompt"] == "lift up the red cube":
+            observation = {**observation, "prompt": PROMPTS["lift"]}
         task = next((name for name, prompt in PROMPTS.items() if prompt == observation["prompt"]), None)
         if task is None:
             raise ValueError(f"Unrecognized task prompt: {observation['prompt']!r}")

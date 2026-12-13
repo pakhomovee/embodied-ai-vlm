@@ -1,4 +1,4 @@
-"""Download the simulation collections from the LeRobot v3 release."""
+"""Download curated Lift and Stack for BC. Use --prefix lerobot-v3 for the original simulations."""
 
 from download_dataset import main
 

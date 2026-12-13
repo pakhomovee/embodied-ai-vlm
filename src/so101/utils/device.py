@@ -1,4 +1,4 @@
-from so101.config import compose_run
+from so101.config import CONFIGS, compose_run
 
 
 def pick_device(priority=None) -> str:
@@ -11,7 +11,9 @@ def pick_device(priority=None) -> str:
         raise
 
     if priority is None:
-        priority = compose_run("compute").priority
+        # A standalone policy wheel has no repository-level Hydra configuration.
+        priority = (compose_run("compute").priority if (CONFIGS / "compute.yaml").is_file()
+                    else ("cuda", "mps", "cpu"))
     for device in priority:
         if device == "cpu" or (device == "cuda" and torch.cuda.is_available()):
             return device

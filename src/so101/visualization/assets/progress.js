@@ -388,9 +388,15 @@ function metricPanel(parent, run, title, caption, keys, settings = {}) {
 function diagnostics(run) {
   const parent = byId("diagnostics");
   parent.replaceChildren();
+  const chunk = run.metrics.some(row => Number.isFinite(row.validation_l1));
   byId("diagnostics-context").textContent = run.stage === "bc"
-    ? "Negative log-likelihood per transition" : "On-policy rollouts and optimizer updates";
-  if (run.stage === "bc") {
+    ? (chunk ? "Masked L1 per action chunk" : "Negative log-likelihood per transition")
+    : "On-policy rollouts and optimizer updates";
+  if (chunk) {
+    metricPanel(parent, run, "Future command error", "Lower is better. Copy repeats the last command across the validation chunk.",
+      [series("train_l1", "Train", "teal"), series("validation_l1", "Validation", "violet"),
+       series("copy_l1", "Copy", "orange", true)], {full: true});
+  } else if (run.stage === "bc") {
     metricPanel(parent, run, "Behavior cloning loss", "Lower means higher demonstrated-action likelihood.",
       [series("train_nll", "Train", "teal"), series("validation_nll", "Validation", "violet", true)], {full: true});
   } else {
@@ -486,7 +492,12 @@ function render() {
   byId("run-meta").textContent = meta.join("  ·  ");
 
   const latest = run.validation[run.validation.length - 1];
-  const best = run.validation.reduce((winner, row) => !winner || row.rate > winner.rate ? row : winner, null);
+  const best = run.best;
+  const byPickup = best?.metric === "pickup_rate_by_300";
+  const byLoss = ["validation_nll", "validation_l1"].includes(best?.metric);
+  const bestReport = run.validation.find(row => row.step === best?.step);
+  const bestInfo = byPickup ? "Pickup by step 300" : byLoss ? (best.metric === "validation_l1" ? "Validation L1" : "Validation NLL") :
+    "95% CI " + interval(bestReport?.interval);
   const position = Math.max(run.metrics[run.metrics.length - 1]?.step ?? 0, latest?.step ?? 0);
   const count = run.metrics.reduce((sum, row) => sum + (row.transitions || 0), 0);
   const label = axisName(run);
@@ -494,8 +505,8 @@ function render() {
     stat("Latest validation", pct(latest?.rate), latest
       ? latest.successes + "/" + latest.total + " trials · " + label.toLowerCase() + " " + latest.step
       : "Awaiting seeded evaluation"),
-    stat("Best validation", pct(best?.rate), best
-      ? "95% CI " + interval(best.interval) + " · " + label.toLowerCase() + " " + best.step
+    stat("Best checkpoint", byLoss ? fmt(best.value) : pct(best?.value), best
+      ? bestInfo + " · " + label.toLowerCase() + " " + best.step
       : "Awaiting seeded evaluation"),
     stat(label + " progress", position + (run.budget ? " / " + run.budget : ""),
       run.stage === "ppo" ? Number(count).toLocaleString() + " transitions collected" : "Completed epochs",
@@ -507,11 +518,14 @@ function render() {
     "Centered, released and stable red-on-green stack";
   if (run.validation.length) {
     const keys = [series("rate", run.task === "lift" ? "Hold success" : "Stack success", "teal")];
+    if (run.validation.some(row => Number.isFinite(row.pickup_rate))) {
+      keys.push(series("pickup_rate", "Pickup by step 300", "violet", true));
+    }
     if (run.validation.some(row => Number.isFinite(row.height_rate))) {
       keys.push(series("height_rate", "5 cm crossing", "orange", true));
     }
     const hasInterval = run.validation.some(row => row.interval);
-    lead.append(legend(hasInterval ? [...keys, {label: "95% Wilson interval", band: true}] : keys));
+    lead.append(legend(hasInterval ? [...keys, {label: "Full task 95% Wilson interval", band: true}] : keys));
     plot(lead, {title: "Validation success", rows: run.validation, series: keys, yFormat: pct, range: [0, 1],
       band: hasInterval, axis: label, select: row => {
         reportId = String(row.step);

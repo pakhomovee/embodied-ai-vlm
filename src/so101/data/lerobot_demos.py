@@ -32,8 +32,16 @@ def load_sim_demos(root, task, targets, excluded=()):
             i = row["episode_index"]
             annotation = annotations[i]
             meta, name = annotation["recording"], annotation["original_episode"]
-            if name in excluded or not eligible(meta, task):
+            prepared = meta["source"] == "bc_replay"
+            if (name in excluded and not prepared) or not eligible(meta, task):
                 continue
+            if prepared:
+                if (meta["format_version"] != 2 or len(meta["phases"]) != meta["steps"]
+                        or meta["config"]["control_hz"] != 30):
+                    raise ValueError(f"{name}: inconsistent BC replay provenance")
+                meta["prepared"] = True
+                if name in excluded:
+                    meta["excluded_reason"] = "manual"
             folder = root / name
             data_file = root / info["data_path"].format(chunk_index=row["data/chunk_index"],
                                                        file_index=row["data/file_index"])
@@ -71,4 +79,13 @@ def load_sim_demos(root, task, targets, excluded=()):
             diagnostics = annotation.get("diagnostics")
             demos.append(Demonstration(folder, meta, states, actions, annotation["metadata_and_rows_sha256"], videos,
                                        diagnostics=root / diagnostics if diagnostics else None))
+    # Keep unsuccessful parents in the original seed split without publishing fake
+    # zero-length episodes in the LeRobot tables.
+    for row in provenance.get("excluded", []):
+        empty = np.empty((0, len(JOINTS)), dtype=np.float32)
+        name = row["original_episode"]
+        meta = dict(row["recording"], prepared=True, excluded_reason="replay_failed",
+                    outcome="excluded", criterion=None, original_steps=row["recording"]["steps"],
+                    source_digest=row["metadata_and_rows_sha256"])
+        demos.append(Demonstration(root / name, meta, empty, empty, meta["source_digest"]))
     return remove_replaced(demos)

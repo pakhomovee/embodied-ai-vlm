@@ -32,7 +32,7 @@ class LiftEnv(CubeEnv):
         self.hold_ticks = 0
         self.longest_hold_ticks = 0
         self.first_crossing_tick = None
-        self.hold_motion = np.zeros(4)
+        self.hold_motion = np.zeros(2)
         self.previous_cube_pose = None
 
     def spawn(self, seed):
@@ -77,11 +77,11 @@ class LiftEnv(CubeEnv):
                     previous = -previous
                 half_chord = min(1.0, np.linalg.norm(orientation - previous) / 2)
                 angular_delta = 4 * np.arcsin(half_chord)
-                motion = np.r_[linear_delta, angular_delta] / dt
+                # Filter speed, so reversals cannot cancel sustained motion.
+                motion = np.array([np.linalg.norm(linear_delta), angular_delta]) / dt
                 self.hold_motion += self.motion_alpha * (motion - self.hold_motion)
             self.previous_cube_pose = pose
-        linear = float(np.linalg.norm(self.hold_motion[:3]))
-        angular = float(self.hold_motion[3])
+        linear, angular = map(float, self.hold_motion)
         drift = float(np.linalg.norm(center - self.hold_anchor)) if self.hold_anchor is not None else 0.0
         violations = []
         if not grasped:

@@ -30,7 +30,7 @@ def evaluation_worker(connection, task_name, overrides, targets):
         env = make_env(task_name, list(overrides))
         limits = JointTargets(**targets)
         checked = False
-        pickup = interrupts = None
+        pickup = observe_tick = interrupts = None
         seed = None
         while True:
             message = connection.recv()
@@ -43,12 +43,16 @@ def evaluation_worker(connection, task_name, overrides, targets):
                 if not checked:
                     limits.validate_drive(env.drives["right"])
                     checked = True
-                initial, _ = env.measure()
-                pickup = PickupTracker(env.station.scene.physics_hz, initial)
+                if env.task == "stack":
+                    pickup, observe_tick = env.pickup, None
+                else:
+                    initial, _ = env.measure()
+                    pickup = PickupTracker(env.station.scene.physics_hz, initial)
+                    observe_tick = pickup.observe
                 interrupts = Counter()
                 connection.send({"done": False, "observation": obs})
             elif command == "step":
-                obs, reward, terminated, _, info = env.step(payload, observe_tick=pickup.observe)
+                obs, reward, terminated, _, info = env.step(payload, observe_tick=observe_tick)
                 interrupts.update(info.get("hold_interruptions", ()))
                 if env.done:
                     result = episode_metrics(env, seed, info, reward, terminated, pickup, interrupts)

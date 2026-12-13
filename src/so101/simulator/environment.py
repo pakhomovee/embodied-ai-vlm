@@ -1,4 +1,8 @@
 """Shared control clock and Gym-style episode lifecycle."""
+from contextlib import chdir, nullcontext
+from pathlib import Path
+import sys
+
 import numpy as np
 
 from so101.actuator.joints import JointDrive
@@ -21,6 +25,7 @@ class TabletopEnv:
             raise ValueError("Require positive integer control periods and episode length")
         self.world = None
         self.drives = {}
+        self.capture_images = True
         self.done = True
 
     def close(self):
@@ -33,7 +38,10 @@ class TabletopEnv:
             raise ValueError("Use the environment configuration for reset overrides")
         self.close()
         seed = int(np.random.SeedSequence().entropy) if seed is None else seed
-        self.world = TabletopScene(self.station, self.config.arm_settle_steps)
+        # On macOS, creating the first SAPIEN scene can switch the process
+        # directory to Python.app/Contents/Resources. Keep run paths stable.
+        with chdir(Path.cwd()) if sys.platform == "darwin" else nullcontext():
+            self.world = TabletopScene(self.station, self.config.arm_settle_steps)
         self.drives = {side: JointDrive(getattr(self.world, side), self.station.arm) for side in self.arms}
         manifest = self.spawn(seed)
         self.steps = 0
@@ -42,7 +50,8 @@ class TabletopEnv:
         return self.observe(), {"seed": seed, "spawn": manifest}
 
     def observe(self):
-        return {"prompt": self.prompt, "images": self.world.images(dual_arm=len(self.arms) == 2),
+        images = self.world.images(dual_arm=len(self.arms) == 2) if self.capture_images else {}
+        return {"prompt": self.prompt, "images": images,
                 "state": {side + "_arm": drive.read() for side, drive in self.drives.items()}}
 
     def measure_tick(self):

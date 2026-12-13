@@ -75,6 +75,7 @@ def write_parquet(connection, path, rows, columns, metadata=None):
 
 def load_episodes(root, task, names, cameras, fps):
     episodes = []
+    skipped = 0
     for path in sorted(root.glob(f"{task}-*/episode.json")):
         directory = path.parent
         if directory.name.endswith(".partial"):
@@ -88,8 +89,8 @@ def load_episodes(root, task, names, cameras, fps):
         if [name + ".pos" for name in expected_names] != names:
             raise ValueError(f"{directory}: joint order differs from the course schema")
         n = len(steps)
-        if metadata["task"] != task or metadata["config"]["control_hz"] != fps or not n:
-            raise ValueError(f"{directory}: incompatible task, rate, or empty episode")
+        if metadata["task"] != task or metadata["config"]["control_hz"] != fps:
+            raise ValueError(f"{directory}: incompatible task or rate")
         if metadata["steps"] != n or metadata["frames"] != n + 1 or any(
                 step.get("frame") != i for i, step in enumerate(steps)):
             raise ValueError(f"{directory}: action and frame counts disagree")
@@ -97,8 +98,15 @@ def load_episodes(root, task, names, cameras, fps):
         for camera in cameras:
             if {p.name for p in (directory / camera.rsplit(".", 1)[-1]).glob("*.png")} != expected:
                 raise ValueError(f"{directory}: incomplete frames for {camera}")
+        if not n:
+            if metadata["outcome"] != "aborted":
+                raise ValueError(f"{directory}: empty episode")
+            skipped += 1
+            continue
         digest = hashlib.sha256(meta_bytes + row_bytes).hexdigest()
         episodes.append(Episode(directory, metadata, steps, digest))
+    if skipped:
+        print(f"Sim {task}: skipped {skipped} zero-step aborted trials", flush=True)
     if not episodes:
         raise ValueError(f"No complete {task} episodes in {root}")
     return episodes
@@ -194,11 +202,9 @@ def export_sim(connection, source, reference, destination, cache, task, workers)
     names = features["action"]["names"]
     cameras = [key for key, item in features.items() if item["dtype"] == "video"]
     episodes = load_episodes(source, task, names, cameras, fps)
-    task_table = connection.execute(
-        'SELECT "__index_level_0__" FROM read_parquet(?) WHERE task_index = 0',
-        [str(reference / "meta/tasks.parquet")],
-    ).fetchone()
-    prompt, = task_table
+    prompt = episodes[0].metadata["prompt"]
+    if not prompt or any(ep.metadata["prompt"] != prompt for ep in episodes):
+        raise ValueError(f"Inconsistent simulation prompts for {task}")
     print(f"Sim {task}: {len(episodes)} episodes, {len(cameras)} views", flush=True)
 
     jobs = [(index, episode, camera) for index, episode in enumerate(episodes) for camera in cameras]
@@ -210,6 +216,18 @@ def export_sim(connection, source, reference, destination, cache, task, workers)
             if completed % 20 == 0 or completed == len(jobs):
                 print(f"  {task}: {completed}/{len(jobs)} video shards verified", flush=True)
 
+    return publish_episodes(connection, reference, destination, task, episodes, camera_stats)
+
+
+def publish_episodes(connection, reference, destination, task, episodes, camera_stats, *, excluded=None):
+    """Write v3 tables for synchronized episodes whose video shards are already encoded."""
+    info = json.loads((reference / "meta/info.json").read_text())
+    features, fps = info["features"], info["fps"]
+    names = features["action"]["names"]
+    cameras = [key for key, item in features.items() if item["dtype"] == "video"]
+    prompt = episodes[0].metadata["prompt"]
+    if not prompt or any(ep.metadata["prompt"] != prompt for ep in episodes):
+        raise ValueError(f"Inconsistent simulation prompts for {task}")
     rows, episode_rows, provenance = [], [], []
     episode_types = {"episode_index": "BIGINT", "tasks": "VARCHAR[]", "length": "BIGINT",
                      "data/chunk_index": "BIGINT", "data/file_index": "BIGINT",
@@ -267,7 +285,14 @@ def export_sim(connection, source, reference, destination, cache, task, workers)
                   rows, ROW_TYPES, metadata)
     write_parquet(connection, destination / "meta/episodes/chunk-000/file-000.parquet",
                   episode_rows, episode_types)
-    shutil.copyfile(reference / "meta/tasks.parquet", destination / "meta/tasks.parquet")
+    # Keep the reference pandas index schema, but use the actual console prompt.
+    task_metadata = {k.decode(): v.decode() for k, v in connection.execute(
+        "SELECT key, value FROM parquet_kv_metadata(?) WHERE key::VARCHAR = 'pandas'",
+        [str(reference / "meta/tasks.parquet")]
+    ).fetchall()}
+    write_parquet(connection, destination / "meta/tasks.parquet",
+                  [{"task_index": 0, "__index_level_0__": prompt}],
+                  {"task_index": "BIGINT", "__index_level_0__": "VARCHAR"}, task_metadata)
     stats = {key: measure(np.asarray([row[key] for row in rows]).reshape(len(rows), -1)) for key in ROW_TYPES}
     for camera in cameras:
         stats[camera] = merge_camera_stats([camera_stats[index, camera] for index in range(len(episodes))])
@@ -277,7 +302,7 @@ def export_sim(connection, source, reference, destination, cache, task, workers)
     json_file(destination / "meta/stats.json", stats)
     json_file(destination / "meta/info.json", info)
     json_file(destination / "provenance.json", {"domain": "sim", "task": task,
-                                                "episodes": provenance})
+                                                "episodes": provenance, "excluded": excluded or []})
     return {"episodes": len(episodes), "frames": len(rows),
             "outcomes": {name: sum(ep.metadata["outcome"] == name for ep in episodes)
                          for name in sorted({ep.metadata["outcome"] for ep in episodes})}}

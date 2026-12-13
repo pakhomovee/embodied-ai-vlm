@@ -58,3 +58,36 @@ class TrainingProgressTest(unittest.TestCase):
             path = root / "export" / "progress.html"
             write_snapshot(path, html)
             self.assertEqual(path.read_text(), html)
+
+    def test_best_checkpoint_uses_pickup_then_nll_and_persisted_epoch(self):
+        with TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "run.json").write_text(json.dumps({
+                "stage": "bc", "task": "stack", "training": {"bc": {"pickup_only": True}}}))
+            (run / "metrics.jsonl").write_text("".join(
+                json.dumps({"epoch": i, "validation_nll": loss}) + "\n"
+                for i, loss in enumerate([3., 1., 2.], 1)))
+            for epoch, rate in enumerate([.75, .25, .75], 1):
+                (run / f"validation-{epoch}.json").write_text(json.dumps(
+                    {"successes": 0, "total": 4, "pickup_rate_by_300": rate}))
+            self.assertEqual(load_progress([run])["runs"][0]["best"],
+                             {"step": 3, "metric": "pickup_rate_by_300", "value": .75})
+            (run / "run.json").write_text(json.dumps({"stage": "bc", "task": "stack"}))
+            self.assertEqual(load_progress([run])["runs"][0]["best"]["step"], 2)
+            (run / "best.json").write_text(json.dumps({"epoch": 1, "metric": "success_rate", "value": 0}))
+            self.assertEqual(load_progress([run])["runs"][0]["best"]["step"], 1)
+
+    def test_legacy_offline_selection_and_filtered_demo_counts(self):
+        with TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "run.json").write_text(json.dumps({
+                "stage": "bc", "task": "lift", "training": {"bc": {"evaluation_episodes": 0}}}))
+            (run / "metrics.jsonl").write_text("".join(
+                json.dumps({"epoch": i, "validation_nll": loss}) + "\n"
+                for i, loss in enumerate([2., -1., -1.], 1)))
+            (run / "dataset.json").write_text(json.dumps({"episodes": [
+                {"split": "train", "used_steps": 0}, {"split": "train", "used_steps": 17},
+                {"split": "validation", "pickup_prefix_steps": 0}, {"split": "validation"}]}))
+            entry, = load_progress([run])["runs"]
+            self.assertEqual(entry["dataset"], {"train": 1, "validation": 1})
+            self.assertEqual(entry["best"], {"step": 2, "metric": "validation_nll", "value": -1.})
