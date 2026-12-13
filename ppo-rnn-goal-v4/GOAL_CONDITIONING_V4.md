@@ -72,3 +72,7 @@ Use the rolling success rate over the most recent 100 feasible training attempts
 - **No replay across rounds.** Train on the current round's trajectories and discard them after the updates. Keep the outcome statistics across rounds.
 - **Optimizer** uses 100 AdamW updates per round with learning rate $3\times10^{-4}$ and weight decay $10^{-4}$. Sample 64 trajectories per update with replacement from the current round, using the loss-group reductions above.
 - **Evaluation** compares conditioned and neutral policies every three rounds on 200 matched held-out trials for up to 30 steps. Count the requested outcome if it occurs anywhere within the horizon. Save the checkpoint with the best conditioned success rate. Report this metric separately from v3's first-outcome success rate.
+
+## HPC comparison
+
+Run 141 rounds with seed 0 for the fresh-start comparison. Each run uses 2,820 base episode IDs, with 282 held out. The shared budget targets five hours from the A100 pilot timings. Evaluate at round zero and every three rounds.

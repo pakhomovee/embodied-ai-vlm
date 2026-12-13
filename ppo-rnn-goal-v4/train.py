@@ -7,7 +7,7 @@ sys.path.insert(0, str(HERE.parent / "ppo-rnn-goal-shared"))
 from policies.film import GoalPolicy
 from training import run_experiment
 
-ROUNDS = 21
+ROUNDS = 141
 
 if __name__ == "__main__":
     run_experiment(HERE, GoalPolicy, ROUNDS)
