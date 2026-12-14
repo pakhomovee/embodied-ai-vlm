@@ -52,8 +52,15 @@ def main():
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))
     device = pick_device([args.device]) if args.device else pick_device()
-    actor, checkpoint = load_actor(args.checkpoint, device)
-    policy = InferencePolicy(actor, checkpoint["task"], checkpoint["model"], checkpoint["targets"], device)
+    weights = Path(args.checkpoint)
+    if weights.is_dir():
+        from so101.policy.lerobot_act import load_h0
+
+        policy = load_h0(weights, device)
+        weights = weights / "model.safetensors"
+    else:
+        actor, checkpoint = load_actor(args.checkpoint, device)
+        policy = InferencePolicy(actor, checkpoint["task"], checkpoint["model"], checkpoint["targets"], device)
     execution = policy.execution.copy()
     if args.execute is not None or args.temporal_ensemble is not None or args.ensemble_coefficient is not None:
         if not policy.horizon:
@@ -90,7 +97,8 @@ def main():
     report = evaluate(policy, seeds, args.env_override, args.record_dir, args.record_seed, video_dir=args.video_dir,
                       prefixes=prefixes, handoff=args.handoff)
     report["runtime"] = runtime_info(device)
-    report["checkpoint_sha256"] = hashlib.sha256(Path(args.checkpoint).read_bytes()).hexdigest()
+    with weights.open("rb") as stream:
+        report["checkpoint_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
     report["config_sha256"] = digest([report["environment"], policy.execution, seeds, args.handoff])
     report["checkpoint"] = Path(args.checkpoint).name
     report["seed_exclusions"] = exclusions

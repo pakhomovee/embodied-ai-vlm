@@ -42,7 +42,7 @@ const fmt = value => Number.isFinite(value) ? numeric.format(value) : "—";
 const pct = value => Number.isFinite(value) ? percent.format(value) : "—";
 const unit = (value, units) => Number.isFinite(value) ? fmt(value) + " " + units : "—";
 const interval = bounds => bounds ? pct(bounds[0]) + "–" + pct(bounds[1]) : "—";
-const axisName = run => run.stage === "bc" ? "Epoch" : "Update";
+const axisName = run => run.architecture === "lerobot_act" ? "Block" : run.stage === "bc" ? "Epoch" : "Update";
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -318,7 +318,7 @@ function latestMetrics(parent, run) {
   const values = fields.filter(([key]) => Number.isFinite(row[key]));
   if (!values.length) return;
   const strip = element("div", "panel epoch-metrics");
-  strip.append(smallMetric("Logged epoch", row.step));
+  strip.append(smallMetric("Logged " + axisName(run).toLowerCase(), row.step));
   for (const [key, name] of values) {
     strip.append(smallMetric(name, name.endsWith("L1") ? row[key].toFixed(4) : row[key].toLocaleString()));
   }
@@ -471,7 +471,9 @@ function diagnostics(run) {
     : "On-policy rollouts and optimizer updates";
   if (chunk) {
     const mixed = Number.isFinite(run.dataset.real_fraction) || run.metrics.some(row => Number.isFinite(row.real_validation_l1));
-    metricPanel(parent, run, "Future command error", "Normalized absolute L1 after decoding, before limiting. Copy repeats the last command.",
+    metricPanel(parent, run, "Future command error", run.architecture === "lerobot_act"
+      ? "LeRobot ACT uses standardized targets. Validation uses the zero latent."
+      : "Normalized absolute L1 after decoding, before limiting. Copy repeats the last command.",
       [series("train_l1", "Train", "teal"), series("validation_l1", mixed ? "Sim validation" : "Validation", "violet"),
        series("copy_l1", mixed ? "Sim copy" : "Copy", "orange", true),
        ...(mixed ? [series("real_validation_l1", "Real validation", "red"),
@@ -592,6 +594,7 @@ function renderStudy() {
   runSelect.replaceChildren(...candidates.map(row => new Option(row.name, row.id)));
   runSelect.value = runId;
   const meta = [labels[run.stage]];
+  if (run.architecture === "lerobot_act") meta.push("LeRobot ACT");
   if (typeof run.device === "string") meta.push(run.device.toUpperCase());
   if (run.seed !== undefined && run.seed !== null) meta.push("seed " + run.seed);
   if (["D5", "D6", "D7"].includes(run.dataset.demo_variant)) {
@@ -633,7 +636,8 @@ function renderStudy() {
       ? bestInfo + " · " + label.toLowerCase() + " " + best.step
       : latest ? "Selection unavailable" : "Awaiting seeded evaluation"),
     stat(label + " progress", position + (run.budget ? " / " + run.budget : ""),
-      run.stage === "ppo" ? Number(count).toLocaleString() + " transitions collected" : "Completed epochs",
+      run.stage === "ppo" ? Number(count).toLocaleString() + " transitions collected"
+        : run.architecture === "lerobot_act" ? "Completed training blocks" : "Completed epochs",
       run.budget ? [position, run.budget] : null),
   );
   latestMetrics(byId("summary"), run);

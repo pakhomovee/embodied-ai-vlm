@@ -9,7 +9,6 @@ from pathlib import Path
 from omegaconf import OmegaConf
 import torch
 from torch.utils.data import ConcatDataset, DataLoader
-from torchrl.modules import TanhNormal
 from torchvision.models import ResNet18_Weights
 
 from so101.actuator.targets import JointTargets
@@ -33,6 +32,8 @@ from .runtime import add_run_options, digest, metrics, start_run, write_json
 
 
 def likelihood(actor, inputs, action):
+    from torchrl.modules import TanhNormal
+
     loc, scale = actor(**inputs)
     return -TanhNormal(loc, scale, event_dims=1).log_prob(action).mean()
 

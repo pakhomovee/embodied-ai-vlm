@@ -18,6 +18,7 @@ Ten full GPU training runs have saved results, all with training seed 42. Eight 
 | [Real and simulated data](mixed-bc-plan.md) | Does mixing help, and does predicting arm movement from measured pose help? | [Bounded real targets](../wiki/data/real-bc.md) prepared for 150 episodes. Reduced training, export and simulator checks passed. GPU comparisons pending. |
 | [Demonstration recovery](demonstration-recovery.md) | Can we learn from successful grasps and placement corrections? | [90 audited episodes](records/grasp-attempts.csv). Ten earlier grasp losses per training split. [Off-center support](demonstration-recovery.md#stack-placement-corrections) in 19 of 40 Stack training episodes. D0–D4 passed reduced CPU checks on both tasks. Full GPU runs pending. |
 | [Stable placement and shared pickup](stack-segmentation.md) | Should a stable off-center stack end supervision? Can we reuse new attempts and share acquisition? | D5 removes 777 commands in seven training parents. D6 locally adds six replay-verified clips. D7 pretrains on 71 acquisition prefixes and fine-tunes both tasks. Reduced CPU checks passed. GPU results pending. |
+| [H0 · Official LeRobot ACT](h0-lerobot-act.md) | How well does the full upstream ACT recipe work on the same Lift and timed Stack demonstrations as A0–A2? | Branch `codex/H0`. Both tasks passed local training, export and simulator checks. The 100,000-update GPU runs and development scores are pending. |
 
 ## Selected checkpoints
 

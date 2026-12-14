@@ -76,7 +76,8 @@ def preview(data):
                     fields = [("train_l1", "Train"), ("validation_l1", "Sim validation"),
                               ("real_validation_l1", "Real validation")]
                 last = rows[-1] if rows else {}
-                step = "Update" if run["stage"] == "ppo" else "Epoch"
+                step = ("Block" if run.get("architecture") == "lerobot_act" else
+                        "Update" if run["stage"] == "ppo" else "Epoch")
                 parts.append(f'<div class="preview-run"><strong>{label(run["name"])}</strong>'
                              f'<span>{step} {label(last.get("step", "—"))}</span></div><div class="preview-trends">')
                 for k, name in fields:

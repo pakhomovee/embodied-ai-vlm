@@ -162,7 +162,8 @@ def best_validation(directory, warnings, stage, options, validations, metrics):
     if stage == "bc":
         saved = read_object(directory / "best.json", warnings)
         if saved and type(saved.get("epoch")) is int and number(saved.get("value")) is not None:
-            return {"step": saved["epoch"], "metric": saved.get("metric"), "value": saved["value"]}
+            return {"step": saved["epoch"], "metric": saved.get("metric"), "value": saved["value"],
+                    **({"checkpoint": checkpoint_name(saved["checkpoint"])} if "checkpoint" in saved else {})}
         if options.get("evaluation_episodes") == 0:
             losses = [(row[loss_key], step) for step, row in metrics.items() if row[loss_key] is not None]
             if not losses:
@@ -276,7 +277,7 @@ def evaluation_rows(data):
                 checkpoint = row.get("checkpoint") or ""
                 role = {"best_pickup.pt": "pickup", "best_task.pt": "task"}.get(checkpoint)
                 chosen = run["selected_epochs"].get(role)
-                if checkpoint == "best.pt" and run["best"]:
+                if run["best"] and checkpoint in ("best.pt", run["best"].get("checkpoint")):
                     chosen = run["best"]["step"]
                 yield {**origin, "group": key, **row, "selected_epoch": chosen,
                        "device": row["device"] or run["device"]}
