@@ -1,0 +1,1029 @@
+{
+  "date": "2026-12-14",
+  "task": "lift",
+  "gpu": "NVIDIA GeForce RTX 4090 Laptop GPU",
+  "torch": "2.9.0+cu128",
+  "workers": 16,
+  "primary": "v3best vs bc on test",
+  "training": {
+    "ppo": {
+      "run": "lift-chunk-ppo-v1-s42",
+      "updates": 100,
+      "episodes": 1600,
+      "best_update": 0,
+      "validation_success_counts": [
+        2,
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "milestones": {
+        "contact": 937,
+        "grasped": 549,
+        "pickup": 265,
+        "height_crossing": 211,
+        "hold_1s": 21,
+        "success": 0
+      },
+      "actor_steps": 1520,
+      "median_active_kl": 0.0007583482656627893,
+      "median_controls_per_second": 1186.2576872092345
+    },
+    "v1": {
+      "run": "lift-chunk-grpo-v1-s42",
+      "updates": 25,
+      "episodes": 1600,
+      "best_update": 5,
+      "validation_success_counts": [
+        2,
+        3,
+        2,
+        1,
+        2,
+        1
+      ],
+      "milestones": {
+        "contact": 1047,
+        "grasped": 679,
+        "pickup": 396,
+        "height_crossing": 303,
+        "hold_1s": 132,
+        "success": 70
+      },
+      "actor_steps": 44,
+      "median_active_kl": 3.338341230119113e-05,
+      "median_controls_per_second": 1187.3701706417503,
+      "mixed_groups": 45,
+      "mixed_seeds": 23,
+      "curriculum_successes": 53,
+      "random_successes": 17
+    },
+    "v2": {
+      "run": "lift-chunk-grpo-v2-s42",
+      "updates": 50,
+      "episodes": 12800,
+      "best_update": 5,
+      "validation_success_counts": [
+        2,
+        2,
+        1,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      "milestones": {
+        "contact": 9958,
+        "grasped": 7447,
+        "pickup": 4785,
+        "height_crossing": 3883,
+        "hold_1s": 1700,
+        "success": 774
+      },
+      "actor_steps": 100,
+      "median_active_kl": 1.763458931236528e-05,
+      "median_controls_per_second": 1124.3222074419969,
+      "mixed_groups": 550,
+      "mixed_seeds": 227,
+      "curriculum_successes": 637,
+      "random_successes": 137
+    },
+    "v3": {
+      "run": "lift-chunk-grpo-v3-s42",
+      "updates": 50,
+      "episodes": 12800,
+      "best_update": 30,
+      "validation_success_counts": [
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        0,
+        1
+      ],
+      "milestones": {
+        "contact": 9958,
+        "grasped": 7415,
+        "pickup": 4752,
+        "height_crossing": 3864,
+        "hold_1s": 1639,
+        "success": 766
+      },
+      "actor_steps": 100,
+      "median_active_kl": 6.228545771591598e-06,
+      "median_controls_per_second": 703.9460389982851,
+      "mixed_groups": 554,
+      "mixed_seeds": 226,
+      "curriculum_successes": 631,
+      "random_successes": 135
+    },
+    "v4": {
+      "run": "lift-chunk-grpo-v4-s42",
+      "updates": 30,
+      "episodes": 7680,
+      "best_update": 20,
+      "validation_success_counts": [
+        0,
+        2,
+        1,
+        1,
+        2,
+        0,
+        1
+      ],
+      "milestones": {
+        "contact": 6005,
+        "grasped": 4503,
+        "pickup": 2824,
+        "height_crossing": 2307,
+        "hold_1s": 1007,
+        "success": 460
+      },
+      "actor_steps": 60,
+      "median_active_kl": 0.0007144776463974267,
+      "median_controls_per_second": 703.2842767070861,
+      "mixed_groups": 322,
+      "mixed_seeds": 172,
+      "curriculum_successes": 379,
+      "random_successes": 81
+    }
+  },
+  "reports": {
+    "dev": {
+      "first_seed": 610000,
+      "last_seed": 610511,
+      "total": 512,
+      "policies": {
+        "bc": {
+          "grasps": 164,
+          "pickups": 78,
+          "height_by_300": 49,
+          "hold_1s": 25,
+          "successes": 14,
+          "wilson_95": [
+            0.016356573471934845,
+            0.04537090255946704
+          ],
+          "successful_seeds": [
+            610023,
+            610066,
+            610067,
+            610099,
+            610101,
+            610212,
+            610226,
+            610273,
+            610315,
+            610339,
+            610358,
+            610411,
+            610476,
+            610501
+          ],
+          "near_misses": {
+            "held_at_least_1s": 11,
+            "held_at_least_2_5s": 3,
+            "any_speed_interruption_after_or_before_1s": 10
+          },
+          "vs_bc": {
+            "gained": 0,
+            "lost": 0,
+            "shared": 14,
+            "neither": 498,
+            "exact_two_sided_mcnemar_p": 1,
+            "difference": 0.0,
+            "paired_normal_95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "v2best": {
+          "grasps": 182,
+          "pickups": 91,
+          "height_by_300": 59,
+          "hold_1s": 32,
+          "successes": 15,
+          "wilson_95": [
+            0.017833109897570996,
+            0.04777152532378378
+          ],
+          "successful_seeds": [
+            610100,
+            610101,
+            610103,
+            610135,
+            610220,
+            610221,
+            610238,
+            610248,
+            610256,
+            610263,
+            610328,
+            610333,
+            610402,
+            610462,
+            610476
+          ],
+          "near_misses": {
+            "held_at_least_1s": 17,
+            "held_at_least_2_5s": 1,
+            "any_speed_interruption_after_or_before_1s": 15
+          },
+          "vs_bc": {
+            "gained": 13,
+            "lost": 12,
+            "shared": 2,
+            "neither": 485,
+            "exact_two_sided_mcnemar_p": 1,
+            "difference": 0.001953125,
+            "paired_normal_95": [
+              -0.01720547101561653,
+              0.02111172101561653
+            ]
+          }
+        },
+        "v2final": {
+          "grasps": 173,
+          "pickups": 86,
+          "height_by_300": 60,
+          "hold_1s": 23,
+          "successes": 10,
+          "wilson_95": [
+            0.010642806272117005,
+            0.03557603299947335
+          ],
+          "successful_seeds": [
+            610032,
+            610055,
+            610080,
+            610099,
+            610129,
+            610198,
+            610238,
+            610253,
+            610314,
+            610328
+          ],
+          "near_misses": {
+            "held_at_least_1s": 13,
+            "held_at_least_2_5s": 1,
+            "any_speed_interruption_after_or_before_1s": 10
+          },
+          "vs_bc": {
+            "gained": 9,
+            "lost": 13,
+            "shared": 1,
+            "neither": 489,
+            "exact_two_sided_mcnemar_p": 0.5234670639038086,
+            "difference": -0.0078125,
+            "paired_normal_95": [
+              -0.02577278873149018,
+              0.010147788731490179
+            ]
+          }
+        },
+        "v3best": {
+          "grasps": 170,
+          "pickups": 83,
+          "height_by_300": 57,
+          "hold_1s": 28,
+          "successes": 16,
+          "wilson_95": [
+            0.01932531608895295,
+            0.05015647832235471
+          ],
+          "successful_seeds": [
+            610023,
+            610071,
+            610080,
+            610081,
+            610099,
+            610123,
+            610129,
+            610248,
+            610314,
+            610323,
+            610327,
+            610352,
+            610373,
+            610378,
+            610476,
+            610501
+          ],
+          "near_misses": {
+            "held_at_least_1s": 12,
+            "held_at_least_2_5s": 1,
+            "any_speed_interruption_after_or_before_1s": 10
+          },
+          "vs_bc": {
+            "gained": 12,
+            "lost": 10,
+            "shared": 4,
+            "neither": 486,
+            "exact_two_sided_mcnemar_p": 0.8318119049072266,
+            "difference": 0.00390625,
+            "paired_normal_95": [
+              -0.014063616701452723,
+              0.021876116701452723
+            ]
+          }
+        },
+        "v3final": {
+          "grasps": 173,
+          "pickups": 86,
+          "height_by_300": 50,
+          "hold_1s": 21,
+          "successes": 7,
+          "wilson_95": [
+            0.006638012309140076,
+            0.02794934939259162
+          ],
+          "successful_seeds": [
+            610067,
+            610081,
+            610125,
+            610153,
+            610327,
+            610358,
+            610402
+          ],
+          "near_misses": {
+            "held_at_least_1s": 14,
+            "held_at_least_2_5s": 2,
+            "any_speed_interruption_after_or_before_1s": 10
+          },
+          "vs_bc": {
+            "gained": 5,
+            "lost": 12,
+            "shared": 2,
+            "neither": 493,
+            "exact_two_sided_mcnemar_p": 0.143463134765625,
+            "difference": -0.013671875,
+            "paired_normal_95": [
+              -0.029426540850693086,
+              0.0020827908506930864
+            ]
+          }
+        },
+        "v4best": {
+          "grasps": 166,
+          "pickups": 86,
+          "height_by_300": 47,
+          "hold_1s": 27,
+          "successes": 14,
+          "wilson_95": [
+            0.016356573471934845,
+            0.04537090255946704
+          ],
+          "successful_seeds": [
+            610005,
+            610023,
+            610071,
+            610100,
+            610101,
+            610112,
+            610203,
+            610273,
+            610299,
+            610323,
+            610352,
+            610402,
+            610473,
+            610486
+          ],
+          "near_misses": {
+            "held_at_least_1s": 13,
+            "held_at_least_2_5s": 3,
+            "any_speed_interruption_after_or_before_1s": 10
+          },
+          "vs_bc": {
+            "gained": 11,
+            "lost": 11,
+            "shared": 3,
+            "neither": 487,
+            "exact_two_sided_mcnemar_p": 1,
+            "difference": 0.0,
+            "paired_normal_95": [
+              -0.01797305822384739,
+              0.01797305822384739
+            ]
+          }
+        },
+        "v4final": {
+          "grasps": 186,
+          "pickups": 84,
+          "height_by_300": 50,
+          "hold_1s": 25,
+          "successes": 11,
+          "wilson_95": [
+            0.012037949860354398,
+            0.03805804860118883
+          ],
+          "successful_seeds": [
+            610056,
+            610101,
+            610103,
+            610117,
+            610160,
+            610212,
+            610328,
+            610358,
+            610408,
+            610442,
+            610476
+          ],
+          "near_misses": {
+            "held_at_least_1s": 14,
+            "held_at_least_2_5s": 1,
+            "any_speed_interruption_after_or_before_1s": 11
+          },
+          "vs_bc": {
+            "gained": 7,
+            "lost": 10,
+            "shared": 4,
+            "neither": 491,
+            "exact_two_sided_mcnemar_p": 0.629058837890625,
+            "difference": -0.005859375,
+            "paired_normal_95": [
+              -0.021650404813323844,
+              0.009931654813323844
+            ]
+          }
+        }
+      }
+    },
+    "test": {
+      "first_seed": 700000,
+      "last_seed": 702047,
+      "total": 2048,
+      "policies": {
+        "bc": {
+          "grasps": 677,
+          "pickups": 340,
+          "height_by_300": 208,
+          "hold_1s": 99,
+          "successes": 56,
+          "wilson_95": [
+            0.021116860051374173,
+            0.03534051950463054
+          ],
+          "successful_seeds": [
+            700022,
+            700082,
+            700114,
+            700166,
+            700181,
+            700210,
+            700279,
+            700374,
+            700425,
+            700527,
+            700551,
+            700589,
+            700616,
+            700688,
+            700700,
+            700789,
+            700811,
+            700858,
+            700897,
+            700960,
+            700968,
+            701007,
+            701036,
+            701062,
+            701066,
+            701069,
+            701099,
+            701162,
+            701179,
+            701194,
+            701217,
+            701336,
+            701353,
+            701476,
+            701595,
+            701620,
+            701628,
+            701631,
+            701637,
+            701649,
+            701688,
+            701734,
+            701743,
+            701744,
+            701769,
+            701802,
+            701823,
+            701846,
+            701866,
+            701897,
+            701913,
+            701914,
+            701929,
+            701967,
+            702002,
+            702024
+          ],
+          "near_misses": {
+            "held_at_least_1s": 43,
+            "held_at_least_2_5s": 4,
+            "any_speed_interruption_after_or_before_1s": 37
+          },
+          "vs_bc": {
+            "gained": 0,
+            "lost": 0,
+            "shared": 56,
+            "neither": 1992,
+            "exact_two_sided_mcnemar_p": 1,
+            "difference": 0.0,
+            "paired_normal_95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "v2best": {
+          "grasps": 673,
+          "pickups": 349,
+          "height_by_300": 205,
+          "hold_1s": 116,
+          "successes": 54,
+          "wilson_95": [
+            0.02026459390033228,
+            0.03424331743161459
+          ],
+          "successful_seeds": [
+            700011,
+            700052,
+            700096,
+            700150,
+            700222,
+            700386,
+            700425,
+            700442,
+            700443,
+            700480,
+            700506,
+            700541,
+            700561,
+            700594,
+            700700,
+            700732,
+            700739,
+            700783,
+            700817,
+            700841,
+            700849,
+            700860,
+            700949,
+            700964,
+            701023,
+            701086,
+            701116,
+            701119,
+            701162,
+            701189,
+            701264,
+            701320,
+            701371,
+            701494,
+            701532,
+            701590,
+            701628,
+            701630,
+            701637,
+            701662,
+            701682,
+            701710,
+            701719,
+            701759,
+            701831,
+            701846,
+            701866,
+            701913,
+            701918,
+            702006,
+            702013,
+            702018,
+            702024,
+            702025
+          ],
+          "near_misses": {
+            "held_at_least_1s": 62,
+            "held_at_least_2_5s": 11,
+            "any_speed_interruption_after_or_before_1s": 49
+          },
+          "vs_bc": {
+            "gained": 45,
+            "lost": 47,
+            "shared": 9,
+            "neither": 1947,
+            "exact_two_sided_mcnemar_p": 0.917040519652471,
+            "difference": -0.0009765625,
+            "paired_normal_95": [
+              -0.010158228227012291,
+              0.008205103227012291
+            ]
+          }
+        },
+        "v3best": {
+          "grasps": 664,
+          "pickups": 351,
+          "height_by_300": 220,
+          "hold_1s": 116,
+          "successes": 50,
+          "wilson_95": [
+            0.01856752993877204,
+            0.032041444945059144
+          ],
+          "successful_seeds": [
+            700102,
+            700158,
+            700215,
+            700222,
+            700240,
+            700252,
+            700254,
+            700356,
+            700391,
+            700392,
+            700406,
+            700443,
+            700541,
+            700594,
+            700649,
+            700679,
+            700700,
+            700817,
+            700860,
+            700891,
+            700905,
+            700960,
+            700968,
+            701022,
+            701036,
+            701072,
+            701099,
+            701118,
+            701119,
+            701179,
+            701190,
+            701233,
+            701320,
+            701428,
+            701532,
+            701543,
+            701560,
+            701569,
+            701597,
+            701603,
+            701608,
+            701637,
+            701679,
+            701701,
+            701766,
+            701854,
+            701864,
+            701887,
+            701929,
+            702006
+          ],
+          "near_misses": {
+            "held_at_least_1s": 66,
+            "held_at_least_2_5s": 19,
+            "any_speed_interruption_after_or_before_1s": 49
+          },
+          "vs_bc": {
+            "gained": 42,
+            "lost": 48,
+            "shared": 8,
+            "neither": 1950,
+            "exact_two_sided_mcnemar_p": 0.5984117182335187,
+            "difference": -0.0029296875,
+            "paired_normal_95": [
+              -0.012010213638392626,
+              0.006150838638392626
+            ]
+          }
+        },
+        "v4best": {
+          "grasps": 657,
+          "pickups": 343,
+          "height_by_300": 216,
+          "hold_1s": 111,
+          "successes": 50,
+          "wilson_95": [
+            0.01856752993877204,
+            0.032041444945059144
+          ],
+          "successful_seeds": [
+            700020,
+            700025,
+            700093,
+            700113,
+            700114,
+            700165,
+            700195,
+            700199,
+            700243,
+            700408,
+            700444,
+            700447,
+            700551,
+            700662,
+            700679,
+            700681,
+            700841,
+            700848,
+            700860,
+            700891,
+            700910,
+            700949,
+            700961,
+            700964,
+            701022,
+            701023,
+            701036,
+            701058,
+            701086,
+            701155,
+            701162,
+            701203,
+            701269,
+            701283,
+            701290,
+            701336,
+            701371,
+            701428,
+            701532,
+            701587,
+            701595,
+            701620,
+            701664,
+            701696,
+            701744,
+            701848,
+            701929,
+            701943,
+            702006,
+            702044
+          ],
+          "near_misses": {
+            "held_at_least_1s": 61,
+            "held_at_least_2_5s": 17,
+            "any_speed_interruption_after_or_before_1s": 53
+          },
+          "vs_bc": {
+            "gained": 41,
+            "lost": 47,
+            "shared": 9,
+            "neither": 1951,
+            "exact_two_sided_mcnemar_p": 0.5942882951469405,
+            "difference": -0.0029296875,
+            "paired_normal_95": [
+              -0.011908732128685458,
+              0.006049357128685458
+            ]
+          }
+        }
+      }
+    },
+    "legacy": {
+      "first_seed": 700000,
+      "last_seed": 700639,
+      "total": 640,
+      "policies": {
+        "ppofinal": {
+          "grasps": 197,
+          "pickups": 91,
+          "height_by_300": 60,
+          "hold_1s": 27,
+          "successes": 13,
+          "wilson_95": [
+            0.011908397365345753,
+            0.034440891031054854
+          ],
+          "successful_seeds": [
+            700082,
+            700088,
+            700166,
+            700397,
+            700442,
+            700457,
+            700468,
+            700506,
+            700541,
+            700551,
+            700556,
+            700632,
+            700639
+          ],
+          "near_misses": {
+            "held_at_least_1s": 14,
+            "held_at_least_2_5s": 2,
+            "any_speed_interruption_after_or_before_1s": 13
+          },
+          "vs_bc": {
+            "gained": 10,
+            "lost": 10,
+            "shared": 3,
+            "neither": 617,
+            "exact_two_sided_mcnemar_p": 1,
+            "difference": 0.0,
+            "paired_normal_95": [
+              -0.013706628852179254,
+              0.013706628852179254
+            ]
+          }
+        },
+        "v1best": {
+          "grasps": 211,
+          "pickups": 98,
+          "height_by_300": 63,
+          "hold_1s": 35,
+          "successes": 17,
+          "wilson_95": [
+            0.01664922192980653,
+            0.042125482904426
+          ],
+          "successful_seeds": [
+            700008,
+            700025,
+            700051,
+            700096,
+            700114,
+            700139,
+            700161,
+            700186,
+            700195,
+            700210,
+            700215,
+            700233,
+            700374,
+            700392,
+            700417,
+            700425,
+            700442
+          ],
+          "near_misses": {
+            "held_at_least_1s": 18,
+            "held_at_least_2_5s": 2,
+            "any_speed_interruption_after_or_before_1s": 17
+          },
+          "vs_bc": {
+            "gained": 13,
+            "lost": 9,
+            "shared": 4,
+            "neither": 614,
+            "exact_two_sided_mcnemar_p": 0.5234670639038086,
+            "difference": 0.00625,
+            "paired_normal_95": [
+              -0.008117463323336443,
+              0.020617463323336443
+            ]
+          }
+        },
+        "bc": {
+          "grasps": 199,
+          "pickups": 103,
+          "height_by_300": 58,
+          "hold_1s": 25,
+          "successes": 13,
+          "wilson_95": [
+            0.011908397365345753,
+            0.034440891031054854
+          ],
+          "successful_seeds": [
+            700022,
+            700082,
+            700114,
+            700166,
+            700181,
+            700210,
+            700279,
+            700374,
+            700425,
+            700527,
+            700551,
+            700589,
+            700616
+          ],
+          "near_misses": {
+            "held_at_least_1s": 12,
+            "held_at_least_2_5s": 1,
+            "any_speed_interruption_after_or_before_1s": 10
+          },
+          "vs_bc": {
+            "gained": 0,
+            "lost": 0,
+            "shared": 13,
+            "neither": 627,
+            "exact_two_sided_mcnemar_p": 1,
+            "difference": 0.0,
+            "paired_normal_95": [
+              0.0,
+              0.0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "checkpoints": {
+    "bc": {
+      "path": "runs/lift-chunk-bc-v1-s42/best.pt",
+      "sha256": "8e2c4203af057d7bfcb1a83ab96b1316918e37773b965702df216218aba91e4e"
+    },
+    "ppobest": {
+      "path": "runs/lift-chunk-ppo-v1-s42/best.pt",
+      "sha256": "54c7f9b41c33f098d488816977de0df2007180319e31a15787f43ce937746414"
+    },
+    "ppofinal": {
+      "path": "runs/lift-chunk-ppo-v1-s42/latest.pt",
+      "sha256": "d59e0a7946bff6d87612fea8f110751f4630b1d54fe78b05cc9cadf3e8dca109"
+    },
+    "v1best": {
+      "path": "runs/lift-chunk-grpo-v1-s42/best.pt",
+      "sha256": "81ec7d7a565ca6b33d57eb79de5c71051e4bb8df7513c8f19783bc1a4b323f19"
+    },
+    "v1final": {
+      "path": "runs/lift-chunk-grpo-v1-s42/latest.pt",
+      "sha256": "d14d9d4f6d08a3e48c6f245b0a590a8ef5406a20f660cf0a48327b310a69144e"
+    },
+    "v2best": {
+      "path": "runs/lift-chunk-grpo-v2-s42/best.pt",
+      "sha256": "2c460a9d6cf2a3a847974fbefaa75653926b2de8a41c6987c33387165f921cff"
+    },
+    "v2final": {
+      "path": "runs/lift-chunk-grpo-v2-s42/latest.pt",
+      "sha256": "392b28350c38d3fce8e6f8adb93a2b1b1734e38881c2b51e5a3f4c144519ff95"
+    },
+    "v3best": {
+      "path": "runs/lift-chunk-grpo-v3-s42/best.pt",
+      "sha256": "0b782bc2d4b325b97805c1be7b6036c538bbbc31258cc4b90b4d2683f7e4a8d3"
+    },
+    "v3final": {
+      "path": "runs/lift-chunk-grpo-v3-s42/latest.pt",
+      "sha256": "af235c79ad4ff1992151b48517d537e232db129881eef247784abd9c1b45c731"
+    },
+    "v4best": {
+      "path": "runs/lift-chunk-grpo-v4-s42/best.pt",
+      "sha256": "3018a6d26cca65f84c3d395a70bea6c49dadec60f906e23a87089690cab33a71"
+    },
+    "v4final": {
+      "path": "runs/lift-chunk-grpo-v4-s42/latest.pt",
+      "sha256": "d84d676ced0ec22869a22a9afd13abf50e5d44dc277eb572030a5ba9ca72fc8c"
+    }
+  },
+  "feature_probe": {
+    "ppofinal": {
+      "rms_slew": 0.022382235154509544,
+      "centered_fraction": 0.005304905120283365
+    },
+    "v1best": {
+      "rms_slew": 0.000522553687915206,
+      "centered_fraction": 0.0020418488420546055
+    },
+    "v1final": {
+      "rms_slew": 0.0013052140129730105,
+      "centered_fraction": 0.001738141756504774
+    },
+    "v2best": {
+      "rms_slew": 0.0004356352146714926,
+      "centered_fraction": 0.007404163479804993
+    },
+    "v2final": {
+      "rms_slew": 0.0017902489053085446,
+      "centered_fraction": 0.0009168984252028167
+    },
+    "v3best": {
+      "rms_slew": 0.0006919876323081553,
+      "centered_fraction": 0.9485082626342773
+    },
+    "v3final": {
+      "rms_slew": 0.0009220433421432972,
+      "centered_fraction": 0.9733948707580566
+    },
+    "v4best": {
+      "rms_slew": 0.006296640262007713,
+      "centered_fraction": 0.9784233570098877
+    },
+    "v4final": {
+      "rms_slew": 0.0063386959955096245,
+      "centered_fraction": 0.97183758020401
+    }
+  }
+}

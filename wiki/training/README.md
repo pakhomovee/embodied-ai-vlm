@@ -2,6 +2,8 @@
 
 Train separate Lift and Stack [action-chunk policies](../policy/README.md) with masked L1 on the [curated LeRobot v3 data](../data/README.md#curated-simulation-demonstrations). Evaluate the deployable actor on fresh resets. The single-command likelihood baseline remains available through `bc.architecture=single`. PPO supports both v1 single commands and v2 chunks. For v2 chunks, compare the [residual PPO pilot](runbook.md#5-train-residual-ppo-on-lift) with [success-only GRPO](runbook.md#6-train-success-only-grpo-on-lift).
 
+The [Lift RL experiment report](rl-experiments.md) compares frozen BC, residual PPO and four success-only GRPO runs.
+
 See the [training progress dashboard](progress.md) for the visualization design and artifact contract.
 
 ## Run the pipeline
