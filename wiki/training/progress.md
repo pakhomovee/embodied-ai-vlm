@@ -33,13 +33,23 @@ python3 scripts/plot_training.py runs/bc-v3/lift-A1-5-s42-base runs/bc-v3/lift-A
 
 ### Live monitoring
 
-On the VM, open a second shell in the project root and run the following command. The viewer binds only to loopback and checks for new runs and reports every five seconds.
+On the VM, open a second shell in the project root. For the M0–M2 and R0–R1 study, use the same `STUDY` directory as the trainer. The viewer binds to loopback and checks for new runs and reports every five seconds.
 
 ```bash
-python3 scripts/plot_training.py runs/{lift,stack}-chunk-bc-v1-s42 runs/bc-v3 --serve 8765
+python3 scripts/plot_training.py "${STUDY:-runs/bc-mixed-v1}" --serve 8765
 ```
 
 Forward with `ssh -N -L 8765:127.0.0.1:8765 user@gpu-server` from the laptop. Open [the viewer](http://127.0.0.1:8765). **Download ZIP** saves a fresh snapshot through the tunnel. A live response can include newer rows than the last screen refresh.
+
+For the earlier A series, supply `runs/bc-v3` and any baseline run directories instead. Each viewer keeps the page code it loaded at startup. After updating the checkout, restart the viewer to pick up new features.
+
+**If the dashboard is blank or shows `DASHBOARD_PREVIEW`**, an older viewer may still be serving an incompatible page or watching another study. Keep the trainer running at its original Git revision because the launcher checks that revision on resume. Start a fresh viewer on a different port, forward that port and open [the new page](http://127.0.0.1:8766). Check the printed directory against the location of the current run's `metrics.jsonl`.
+
+```bash
+python3 scripts/plot_training.py "${STUDY:-runs/bc-mixed-v1}" --serve 8766
+```
+
+The **Training** view shows the latest epoch's L1 losses, sample counts and optimizer steps as soon as the trainer logs them. M0 has zero real training starts and still measures real validation L1. Seeded rollout scores update separately at epochs 1, 5, 10, 15 and 20. To save an offline copy during training, run `bash scripts/run_mixed_bc_vm.sh --export-only` with the same `STUDY` setting.
 
 ## Read the dashboard
 

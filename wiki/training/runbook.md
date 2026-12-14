@@ -19,6 +19,8 @@ The default location is `runs/bc-mixed-v1/`. The subdirectories identify task, v
 
 Re-run the same command at the same revision to resume. Set `STUDY` for a new independent run, `PYTHON_BIN` for another interpreter, or `BC_DATA` and `REAL_BC_DATA` for the two release roots. Monitor `tail -f runs/bc-mixed-v1/vm.log`.
 
+For the [live dashboard](progress.md#live-monitoring), run `python3 scripts/plot_training.py runs/bc-mixed-v1 --serve 8765` in a second terminal and forward port 8765. Use your study directory if you changed the default.
+
 | Optional flag | Effect |
 |---|---|
 | `--dry-run` | Preview the ten jobs. The selected mix remains a placeholder until development finishes. |

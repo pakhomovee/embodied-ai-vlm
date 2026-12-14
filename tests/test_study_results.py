@@ -11,7 +11,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from so101.visualization.artifacts import load_progress, portable
-from so101.visualization.progress import main, render
+from so101.visualization.progress import ASSETS, main, render
 
 
 def write(path, value):
@@ -136,15 +136,87 @@ class StudyResultsTest(unittest.TestCase):
             self.assertIn(fragment, preview)
         self.assertNotIn("<test>", preview)
 
-    @unittest.skipUnless(os.environ.get("SO101_TEST_CHROME"), "set SO101_TEST_CHROME for browser rendering")
-    def test_headless_dashboard(self):
+    def test_viewer_keeps_assets_but_reads_new_metrics_after_checkout_update(self):
+        first = render(load_progress([self.run]), live=True)
+        with (self.run / "metrics.jsonl").open("a") as out:
+            out.write('{"epoch":6,"train_l1":0.0356,"validation_l1":0.0832,"real_validation_l1":0.1459}\n')
+        data = load_progress([self.run])
+        with patch.object(Path, "read_text", side_effect=AssertionError("reloaded assets from disk")):
+            for live in (True, False):
+                page = render(data, live=live)
+                self.assertIn("Epoch 6", page)
+                self.assertIn("Real validation L1", page)
+                self.assertNotIn("DASHBOARD_PREVIEW", page)
+                self.assertNotIn("<!-- STUDY_PREVIEW -->", page)
+        self.assertNotIn("Epoch 6", first)
+
+    def check_browser(self, html, check, before=""):
         page = self.root / "dashboard.html"
-        html = render(load_progress([self.study]))
-        check = Path(__file__).with_name("dashboard_smoke.js").read_text()
-        page.write_text(html.replace("<body>", "<body><script>window.ResizeObserver = undefined;</script>")
+        page.write_text(html.replace("<body>", f"<body><script>{before}</script>")
                         .replace("</body>", f"<script>{check}</script></body>"))
         result = subprocess.run([os.environ["SO101_TEST_CHROME"], "--headless", "--disable-gpu",
                                  "--disable-background-networking", "--no-first-run",
                                  f"--user-data-dir={self.root}/browser", "--dump-dom", page.as_uri()],
                                 capture_output=True, check=True, timeout=40)
-        self.assertIn(b'<body data-tested="passed"', result.stdout, result.stdout.split(b'<body', 1)[-1][:300])
+        body = result.stdout.split(b"<body", 1)[-1]
+        self.assertTrue(body.startswith(b' data-tested="passed"'), body[:300])
+
+    @unittest.skipUnless(os.environ.get("SO101_TEST_CHROME"), "set SO101_TEST_CHROME for browser rendering")
+    def test_headless_dashboard(self):
+        self.check_browser(render(load_progress([self.study])),
+                           Path(__file__).with_name("dashboard_smoke.js").read_text(),
+                           "window.ResizeObserver = undefined;")
+
+    @unittest.skipUnless(os.environ.get("SO101_TEST_CHROME"), "set SO101_TEST_CHROME for browser rendering")
+    def test_live_legacy_server_and_current_assets(self):
+        # A pre-export server reads the current HTML and chart code on each GET.
+        # It never injects results.js, a static preview or the flat evaluations table.
+        data = load_progress([self.run])
+        payload = {key: data[key] for key in ("runs", "as_of", "warnings")}
+        html = ((ASSETS / "progress.html").read_text()
+                .replace("/* DASHBOARD_CSS */", (ASSETS / "progress.css").read_text())
+                .replace("/* DASHBOARD_JS */", (ASSETS / "progress.js").read_text())
+                .replace("DASHBOARD_MODE", "live").replace("DASHBOARD_DATA", json.dumps(payload)))
+        self.check_browser(html, """
+            if (!document.getElementById("interactive").hidden && document.querySelector("#diagnostics canvas")
+                && document.querySelector("#validation-chart canvas") && document.getElementById("zip").hidden
+                && document.getElementById("warnings").textContent.includes("Restart only")
+                && !document.body.innerText.includes("DASHBOARD_PREVIEW")) document.body.dataset.tested = "passed";
+        """)
+
+    @unittest.skipUnless(os.environ.get("SO101_TEST_CHROME"), "set SO101_TEST_CHROME for browser rendering")
+    def test_live_refresh_from_preflight_to_mixed_training(self):
+        study = self.root / "bc-mixed-v1"
+        write(study / "preflight" / "lift.json", dict(initial=.4, final=.05, passed=True))
+        html = render(load_progress([study]), live=True)
+        run = study / "lift-M0-s42"
+        write(run / "run.json", dict(task="lift", stage="bc", seed=42, device="cuda"))
+        write(run / "validation-005.json", report(total=20, episodes=[], contact_rate=.8,
+              grasp_rate=.3, pickup_rate_by_300=.1, height_success_rate_by_300=0.))
+        (run / "metrics.jsonl").write_text(
+            '{"epoch":6,"train_l1":0.0356,"validation_l1":0.0832,"real_validation_l1":0.1459,'
+            '"real_starts":0,"sim_starts":9367,"optimizer_steps":296}\n')
+        updated = portable(load_progress([study]))
+        updated.pop("swaps")
+        updated["offline"] = None
+        self.check_browser(html, """
+            (async () => {
+              const active = () => document.querySelector('#pages [aria-pressed=true]').textContent;
+              if (active() !== "Checks") throw Error("Missing preflight");
+              await window.poll();
+              const metrics = selector => Object.fromEntries([...document.querySelectorAll(selector)]
+                .map(item => [item.firstChild.textContent, item.lastChild.textContent]));
+              const values = metrics("#summary .epoch-metrics > div");
+              const stages = metrics("#inspection .mini-grid > div");
+              if (active() !== "Training" || document.getElementById("interactive").hidden
+                  || !document.querySelector("#diagnostics canvas") || !document.querySelector("#validation-chart canvas")
+                  || values["Real starts"] !== "0" || values["Real validation L1"] !== "0.1459"
+                  || values["Sim validation L1"] !== "0.0832") throw Error("Missing epoch metrics");
+              if (stages["Pickup by 300"] !== "10%" || stages["5 cm crossing"] !== "0%"
+                  || document.querySelector("#inspection .outcome-bar")) throw Error("Incorrect aggregate results");
+              document.body.dataset.tested = "passed";
+            })().catch(error => document.body.dataset.tested = error.message);
+        """, "const nextStudy = " + json.dumps(updated) + """\n
+            window.setTimeout = (fn, delay) => { if (delay === 5000) window.poll = fn; };
+            window.fetch = async path => ({ok: path === "/data.json", json: async () => nextStudy});
+        """)

@@ -21,15 +21,6 @@ const measures = {
   supported_release_rate: "Supported release", clip_rate: "Clipped commands", stalled: "Stalled episodes",
 };
 
-function trainingRun(run) {
-  const view = {...run, validation: []};
-  for (const row of data.evaluations.filter(row => row.run_id === run.id)) {
-    if (row.group === "validation") view.validation.push(row);
-    else view[row.group] = row;
-  }
-  return view;
-}
-
 function download(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = element("a");
@@ -349,20 +340,20 @@ function showStudy(candidates) {
   if (all.length) available.push("Results");
   if (candidates.length) available.push("Training");
   if (probes.length || data.checks.some(r => r.task === task) || data.replays.some(r => r.task === task)) available.push("Checks");
-  if (!available.includes(page)) {
-    page = candidates.length && !all.some(r => r.group !== "validation") ? "Training" : available[0];
-  }
+  // Follow incoming training data after preflight until a view is explicitly selected.
+  const defaultPage = candidates.length && (live || !all.some(r => r.group !== "validation")) ? "Training" : available[0];
+  const selected = available.includes(page) ? page : defaultPage;
   byId("pages").replaceChildren(...available.map(name => {
     const btn = element("button", "", name);
-    btn.setAttribute("aria-pressed", String(name === page));
+    btn.setAttribute("aria-pressed", String(name === selected));
     btn.onclick = () => { page = name; render(); };
     return btn;
   }));
   const root = byId("results");
   root.replaceChildren();
-  if (page === "Training") return false;
+  if (selected === "Training") return false;
   root.hidden = false;
-  if (page === "Results") showResults(root, all);
+  if (selected === "Results") showResults(root, all);
   else showChecks(root, probes);
   return true;
 }

@@ -2,7 +2,31 @@
 
 const byId = id => document.getElementById(id);
 const live = document.documentElement.dataset.mode === "live";
-let data = JSON.parse(byId("payload").textContent);
+// Pre-export servers inject only this script and nest evaluations in each run.
+const studyTools = typeof showStudy === "function";
+function readStudy(payload) {
+  for (const key of ["runs", "evaluations", "offline", "checks", "replays", "swaps", "history", "paired", "warnings"]) {
+    if (!Array.isArray(payload[key])) payload[key] = [];
+  }
+  if (!studyTools || !payload.version) {
+    payload.warnings.push(live
+      ? "Older viewer detected. Restart only scripts/plot_training.py with the active study directory to see all runs, real validation and downloads. Leave training running."
+      : "Older viewer detected. Regenerate this snapshot with the current scripts/plot_training.py for full results.");
+  }
+  return payload;
+}
+
+function trainingRun(run) {
+  if (Array.isArray(run.validation)) return run;
+  const view = {...run, validation: []};
+  for (const row of data.evaluations.filter(row => row.run_id === run.id)) {
+    if (row.group === "validation") view.validation.push(row);
+    else view[row.group] = row;
+  }
+  return view;
+}
+
+let data = readStudy(JSON.parse(byId("payload").textContent));
 let task = null;
 let runId = null;
 let reportId = null;
@@ -76,7 +100,7 @@ function plot(parent, options) {
   canvas.setAttribute("role", "img");
   canvas.tabIndex = 0;
   const tools = element("div", "plot-actions");
-  tools.append(saveChartButton(canvas, title, () => {
+  if (studyTools) tools.append(saveChartButton(canvas, title, () => {
     const run = data.runs.find(r => r.id === runId);
     return [labels[task] + "  /  " + run.name, lines.map(line => line.label).join("  ·  ")];
   }, lines));
@@ -283,6 +307,22 @@ function smallMetric(label, value) {
   return block;
 }
 
+function latestMetrics(parent, run) {
+  const row = run.metrics[run.metrics.length - 1];
+  if (!row) return;
+  const fields = [["train_l1", "Train L1"], ["validation_l1", Number.isFinite(row.real_validation_l1)
+    ? "Sim validation L1" : "Validation L1"], ["real_validation_l1", "Real validation L1"],
+    ["sim_starts", "Sim starts"], ["real_starts", "Real starts"], ["optimizer_steps", "Optimizer steps"]];
+  const values = fields.filter(([key]) => Number.isFinite(row[key]));
+  if (!values.length) return;
+  const strip = element("div", "panel epoch-metrics");
+  strip.append(smallMetric("Logged epoch", row.step));
+  for (const [key, name] of values) {
+    strip.append(smallMetric(name, key.endsWith("_l1") ? row[key].toFixed(4) : row[key].toLocaleString()));
+  }
+  parent.append(strip);
+}
+
 function table(headers, rows) {
   const result = element("table");
   const head = result.createTHead().insertRow();
@@ -327,8 +367,20 @@ function inspect(run) {
   const {record} = chosen;
   byId("report-context").textContent = record.step ? "Checkpoint selection seeds" :
     [chosen.label, record.checkpoint].filter(Boolean).join(" · ");
-  inspection.append(element("p", "report-number", record.successes + " / " + record.total + " successful"),
-    element("p", "report-interval", "95% Wilson interval  " + interval(record.interval)));
+  inspection.append(element("p", "report-number", record.successes + " / " + record.total + " successful"));
+  if (record.interval) inspection.append(element("p", "report-interval", "95% Wilson interval  " + interval(record.interval)));
+  const lift = run.task === "lift";
+  const stages = element("div", "mini-grid");
+  for (const [label, rate] of [["Contact", record.contact_rate], ["Grasp", record.grasp_rate],
+      ["Pickup by 225", record.early_pickup], ["Pickup by 300", record.pickup_rate],
+      lift ? ["5 cm crossing", record.height_rate] : ["Supported release", record.supported_release_rate]]) {
+    if (Number.isFinite(rate)) stages.append(smallMetric(label, pct(rate)));
+  }
+  if (stages.childElementCount) inspection.append(stages);
+  if (!record.episodes.length) {
+    inspection.append(element("p", "report-note", "Individual episode outcomes unavailable."));
+    return;
+  }
 
   const bar = element("div", "outcome-bar");
   const outcomes = new Map([["success", 0], ["timeout", 0], ["fall", 0]]);
@@ -347,13 +399,10 @@ function inspect(run) {
   bar.setAttribute("aria-hidden", "true");
   inspection.append(bar, legend(items));
 
-  if (!record.episodes.length) return;
-  const lift = run.task === "lift";
   const mini = element("div", "mini-grid");
   const thresholds = record.thresholds || {};
   if (lift) {
-    mini.append(smallMetric("Median longest hold", unit(median(record.episodes, "longest_hold_s"), "s")),
-                smallMetric("5 cm crossing rate", pct(record.height_rate)));
+    mini.append(smallMetric("Median longest hold", unit(median(record.episodes, "longest_hold_s"), "s")));
   } else {
     mini.append(smallMetric("Median final center offset", unit(median(record.episodes, "center_offset_m", 1000), "mm")),
                 smallMetric("Median final stable dwell", unit(median(record.episodes, "stable_s"), "s")));
@@ -367,7 +416,7 @@ function inspect(run) {
   if (lift) {
     const interruptions = new Map();
     for (const row of record.episodes) {
-      for (const [reason, count] of Object.entries(row.hold_interruptions)) {
+      for (const [reason, count] of Object.entries(row.hold_interruptions || {})) {
         interruptions.set(reason, (interruptions.get(reason) || 0) + count);
       }
     }
@@ -411,7 +460,7 @@ function diagnostics(run) {
     ? (chunk ? "Masked L1 per action chunk" : "Negative log-likelihood per transition")
     : "On-policy rollouts and optimizer updates";
   if (chunk) {
-    const mixed = Number.isFinite(run.dataset.real_fraction);
+    const mixed = Number.isFinite(run.dataset.real_fraction) || run.metrics.some(row => Number.isFinite(row.real_validation_l1));
     metricPanel(parent, run, "Future command error", "Normalized absolute L1 after decoding, before limiting. Copy repeats the last command.",
       [series("train_l1", "Train", "teal"), series("validation_l1", mixed ? "Sim validation" : "Validation", "violet"),
        series("copy_l1", mixed ? "Sim copy" : "Copy", "orange", true),
@@ -479,8 +528,19 @@ function render() {
     interactive.hidden = true;
     byId("head-tools").hidden = true;
     byId("preview").hidden = false;
+    const grid = byId("preview").querySelector(".preview-grid");
+    if (!grid.childElementCount || grid.dataset.fallback) {
+      grid.dataset.fallback = "true";
+      grid.replaceChildren();
+      for (const run of data.runs) {
+        const panel = element("section", "panel");
+        panel.append(element("h2", "", run.name));
+        latestMetrics(panel, run);
+        grid.append(panel);
+      }
+    }
     byId("preview").querySelector(".preview-note").textContent =
-      "Interactive charts could not load. The saved summary is shown below. " + error.message;
+      "Interactive charts could not load. " + (live ? "Restart only the viewer and reload this page. " : "") + error.message;
   }
 }
 
@@ -512,7 +572,7 @@ function renderStudy() {
     button.dataset.task = name;
     return button;
   }));
-  if (showStudy(candidates)) return;
+  if (studyTools && showStudy(candidates)) return;
   byId("dashboard").hidden = byId("training-controls").hidden = false;
   const current = candidates.find(row => row.id === runId) || candidates.slice().reverse().find(row => row.stage === "ppo") ||
     candidates[candidates.length - 1];
@@ -552,11 +612,12 @@ function renderStudy() {
       : "Awaiting seeded evaluation"),
     stat("Best checkpoint", byLoss ? fmt(best.value) : pct(best?.value), best
       ? bestInfo + " · " + label.toLowerCase() + " " + best.step
-      : "Awaiting seeded evaluation"),
+      : latest ? "Selection unavailable" : "Awaiting seeded evaluation"),
     stat(label + " progress", position + (run.budget ? " / " + run.budget : ""),
       run.stage === "ppo" ? Number(count).toLocaleString() + " transitions collected" : "Completed epochs",
       run.budget ? [position, run.budget] : null),
   );
+  latestMetrics(byId("summary"), run);
   const lead = byId("validation-chart");
   lead.replaceChildren();
   byId("validation-subtitle").textContent = run.task === "lift" ? "Three-second hold and original height crossing" :
@@ -584,8 +645,9 @@ function renderStudy() {
 
 }
 
-byId("zip").hidden = !live;
-byId("json").onclick = () => download(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}), "results.json");
+byId("zip").hidden = !live || !studyTools;
+byId("json").hidden = !studyTools;
+if (studyTools) byId("json").onclick = () => download(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}), "results.json");
 byId("mode").textContent = live ? "Live · 5 s" : "Snapshot";
 byId("tasks").addEventListener("click", event => {
   if (event.target.dataset.task && task !== event.target.dataset.task) {
@@ -611,7 +673,7 @@ if (live) {
     try {
       const response = await fetch("/data.json", {cache: "no-store"});
       if (!response.ok) throw new Error("Unable to read run data");
-      const updated = await response.json();
+      const updated = readStudy(await response.json());
       const changed = JSON.stringify({...updated, as_of: null}) !== JSON.stringify({...data, as_of: null});
       data = updated;
       if (changed) render();

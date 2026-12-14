@@ -71,6 +71,7 @@ select { max-width: 100%; min-width: 0; color: var(--ink); border: 1px solid var
 #report { width: 100%; }
 .run-meta { margin-left: auto; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
 .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.epoch-metrics { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 12px; }
 .stat, .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 2px 6px #19314b06; min-width: 0; }
 .stat { min-height: 120px; padding: 16px 19px; }
 .stat-label { color: var(--muted); font-size: .8rem; font-weight: 650; }

@@ -11,18 +11,20 @@ from .preview import preview
 
 
 ASSETS = Path(__file__).with_name("assets")
+# A live process keeps its Python reader until restart. Keep the matching browser
+# code too, even if a checkout update replaces the files during a long study.
+PAGE = ((ASSETS / "progress.html").read_text(encoding="utf-8")
+        .replace("/* DASHBOARD_CSS */", (ASSETS / "progress.css").read_text(encoding="utf-8"))
+        .replace("/* RESULTS_JS */", (ASSETS / "results.js").read_text(encoding="utf-8"))
+        .replace("/* DASHBOARD_JS */", (ASSETS / "progress.js").read_text(encoding="utf-8")))
 
 
 def render(data, live=False):
     # Escape '<' so a value containing '</script>' remains inside the JSON block.
     public = portable(data)
     inline = json.dumps(public, ensure_ascii=True, allow_nan=False).replace("<", "\\u003c")
-    return ((ASSETS / "progress.html").read_text(encoding="utf-8")
-            .replace("/* DASHBOARD_CSS */", (ASSETS / "progress.css").read_text(encoding="utf-8"))
-            .replace("/* RESULTS_JS */", (ASSETS / "results.js").read_text(encoding="utf-8"))
-            .replace("/* DASHBOARD_JS */", (ASSETS / "progress.js").read_text(encoding="utf-8"))
-            .replace("DASHBOARD_MODE", "live" if live else "snapshot")
-            .replace("DASHBOARD_PREVIEW", preview(public), 1)
+    return (PAGE.replace("DASHBOARD_MODE", "live" if live else "snapshot", 1)
+            .replace("<!-- STUDY_PREVIEW -->", preview(public), 1)
             .replace(">DASHBOARD_DATA</script>", ">" + inline + "</script>", 1))
 
 
@@ -65,6 +67,8 @@ def serve(directories, port):
 
     with ThreadingHTTPServer(("127.0.0.1", port), DashboardHandler) as server:
         print(f"Training progress at http://127.0.0.1:{server.server_port}", flush=True)
+        for directory in directories:
+            print(f"Watching {directory}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
