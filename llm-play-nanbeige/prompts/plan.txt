@@ -1,0 +1,2 @@
+Briefly assess whether the last plan succeeded and why. Then write 
+PLAN: followed by only the next immediate goal and a short way to reach it. Do not select an action.

@@ -35,7 +35,7 @@ class Trace(NamedTuple):
     goals: object
 
 
-def branch_source(config, env, expert):
+def branch_source(config, env, expert, selector=None, metadata=False):
     base_episode, _ = build_rollouts(config, env, expert)
     eligibility = jax.jit(jax.vmap(lambda state: feasible_goals(state, config.radius)))
 
@@ -51,13 +51,22 @@ def branch_source(config, env, expert):
             future = events[step + 1:min(episode_end, step + HORIZON + 1)].any(axis=0)
             feasible = static[step] | future
             state = jax.tree.map(lambda x: x[step], states)
-            for label in (True, False):
-                candidates = np.flatnonzero((feasible == label) & ~events[step])
-                if label:
-                    candidates = [i for i in candidates if i + 1 not in paused]
-                if len(candidates):
-                    goal = int(rng.choice(candidates)) + 1
-                    yield Branch(state, observations[step], hiddens[step, 0], goal, label)
+            def original():
+                for label in (True, False):
+                    candidates = np.flatnonzero((feasible == label) & ~events[step])
+                    if label:
+                        candidates = [i for i in candidates if i + 1 not in paused]
+                    if len(candidates):
+                        yield int(rng.choice(candidates)) + 1, label
+
+            selected = original() if selector is None else selector(
+                rng, feasible, events[step], paused)
+            for goal, label in selected:
+                branch = Branch(state, observations[step], hiddens[step, 0], goal, label)
+                if metadata:
+                    yield branch, int(episode), int(step), int(static[step, goal - 1]) + 2 * int(future[goal - 1])
+                else:
+                    yield branch
 
     return branches
 
@@ -94,16 +103,16 @@ def action_penalty(state, next_state, action):
     return (next_state.player_health < state.player_health) | lava | (failed & ~state.is_sleeping)
 
 
-def make_trials(env, policy, horizon):
+def make_trials(env, policy, horizon, diagnostics=None):
     env_params = env.default_params
 
     @jax.jit
-    def trials(params, states, observations, hidden, goals, conditioned, keys, valid):
+    def trials(params, states, observations, hidden, goals, requests, conditioned, keys, valid):
         def step(carry, _):
             states, observations, hidden, keys, active, success, other, lengths = carry
             splits = jax.vmap(lambda key: jax.random.split(key, 3))(keys)
             hidden, logits, baseline, _ = policy.step(
-                params, observations, jnp.zeros_like(active), hidden, goals)
+                params, observations, jnp.zeros_like(active), hidden, requests)
             logits = jnp.where(conditioned, logits, baseline)
             actions = jax.vmap(jax.random.categorical)(splits[:, 1], logits)
             log_probs = jnp.take_along_axis(
@@ -113,19 +122,26 @@ def make_trials(env, policy, horizon):
             events = jax.vmap(detect_goal_events)(states, next_states)
             match = events[jnp.arange(goals.size), goals - 1]
             penalties = active & jax.vmap(action_penalty)(states, next_states, actions)
+            if diagnostics is not None:
+                details = jax.vmap(diagnostics)(states, next_states, actions, log_probs,
+                                               logits, baseline, events, match, done)
+                details = tuple(jnp.where(active, value, 0) for value in details)
+            else:
+                details = ()
             return (next_states, observations, hidden, splits[:, 0],
                     active & ~done & ~match, success | (active & match),
                     other | (active & events.any(axis=1)), lengths + active), (
-                        hidden, actions, log_probs, penalties)
+                        hidden, actions, log_probs, penalties, *details)
 
         initial = (states, observations, hidden, keys, valid,
                    jnp.zeros_like(valid), jnp.zeros_like(valid), jnp.zeros_like(goals))
         final, trace = jax.lax.scan(step, initial, None, length=horizon)
         _, success, other, lengths = final[-4:]
         status = jnp.where(success, SUCCESS, jnp.where(other, FAILURE, TIMEOUT))
-        return status, Trace(*(jnp.swapaxes(x, 0, 1) for x in trace), lengths, goals)
+        base = Trace(*(jnp.swapaxes(x, 0, 1) for x in trace[:4]), lengths, goals)
+        return status, (base, tuple(jnp.swapaxes(x, 0, 1) for x in trace[4:])) if diagnostics else base
 
-    def batches(params, branches, keys, conditioned=True, retain=True):
+    def batches(params, branches, keys, conditioned=True, retain=True, requests=None):
         for start in range(0, len(branches), TRIAL_BATCH):
             group = branches[start:start + TRIAL_BATCH]
             size = len(group)
@@ -133,7 +149,10 @@ def make_trials(env, policy, horizon):
             stacked = jax.tree.map(lambda *xs: jnp.stack(xs),
                                    *(group + [group[-1]] * padding))
             batch_keys = np.pad(keys[start:start + size], ((0, padding), (0, 0)))
-            status, trace = trials(params, *stacked[:-1], conditioned, batch_keys,
+            goals = stacked[-2]
+            requested = goals if requests is None else np.pad(
+                requests[start:start + size], (0, padding))
+            status, trace = trials(params, *stacked[:-1], requested, conditioned, batch_keys,
                                    jnp.arange(TRIAL_BATCH) < size)
             status = np.asarray(status)[:size]
             yield status, jax.device_get(jax.tree.map(lambda x: x[:size], trace)) if retain else None

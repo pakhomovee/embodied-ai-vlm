@@ -1,0 +1,1 @@
+This is the start of the game; there is no previous plan to assess. Write PLAN: on its own line, followed by only the first two immediate goals and a short way to reach each using the current game state. Do not select an action.

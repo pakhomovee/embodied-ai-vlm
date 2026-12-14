@@ -8,8 +8,10 @@ Branches from the same state share environment random keys at each step; policy 
 (cd rollout-dataset && uv sync)
 (cd rollout-dataset && uv run python generate.py --seed 0 --num_base_episodes 10 --out data/)
 (cd rollout-dataset && uv run python debug.py)
-(cd rollout-dataset && uv run python viewer.py)
 (cd rollout-dataset && uv run pytest)
+```
+```sh
+(cd rollout-dataset && uv run python viewer.py)
 ```
 
 Output: `records.jsonl` contains observations before each action plus the final observation; `states.npz` contains the full state pytree leaves indexed by state ID; `stats.json` contains configuration and counts. Restore with `restore_state` using a reset state as the tree template and replay with `rng_info.step_keys`. The parent is null because base episodes continue from their own trajectory, not a retained branch.

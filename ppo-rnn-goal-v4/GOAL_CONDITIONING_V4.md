@@ -79,17 +79,21 @@ Run 141 rounds with seed 0 for the fresh-start comparison. Each run uses 2,820 b
 
 Slurm pilot `1993586` and full run `1993588` used the A100 configuration. The full run uses commit `93ede16`. Metrics and checkpoints are in `/work/ullmann4/embodied-ai-vlm/ppo-rnn-goal-v4/runs/1993588`. The log is `/work/ullmann4/embodied-ai-vlm/ppo-rnn-goal-v4/logs/slurm-1993588.out`.
 
+The pilot was a separate three-round throughput benchmark used to estimate the full-run budget. Its checkpoints and metrics are in [benchmarks/1993586](benchmarks/1993586/); both pilot and full-run logs are in [logs](logs/). The full-run files are in [results/1993588](results/1993588/).
+
 ## Results
 
-Slurm job `1993588` completed successfully in 4 h 05 min 53 s. The local metrics cover matched held-out evaluations through round 12 of 141. The highest available conditioned score was **48.5% (97/200)** at round 12, versus **47.5% (95/200)** for the neutral teacher. These are partial results because reads from cluster scratch failed during transfer.
+Slurm job `1993588` completed successfully in 4 h 05 min 53 s. The complete held-out evaluations cover all 141 rounds. The best conditioned score was **63% (126/200)** at round 96, versus **47.5% (95/200)** for the neutral teacher. The final score was **59% (118/200)**. The downloaded metrics and checkpoints match the cluster SHA-256 checksums.
 
 ![Matched held-out learning curves](../ppo-rnn-goal-shared/results/learning_curves.png)
 
 ![Held-out success by outcome at the best available evaluation](../ppo-rnn-goal-shared/results/outcome_success.png)
 
+![Training loss components averaged per round](../ppo-rnn-goal-shared/results/loss_curves.png)
+
 ## Gameplay player
 
-The player currently loads `results/1993588/best.msgpack`. From the repository root:
+The player loads `results/1993588/best.msgpack`. The final checkpoint is also available at `results/1993588/latest.msgpack`; change the checkpoint path in the player script to use it. From the repository root:
 
 ```bash
 uv run --project ppo-rnn-goal-v4 --frozen python ppo-rnn-goal-v4/ppo_rnn_goal_v4_player.py

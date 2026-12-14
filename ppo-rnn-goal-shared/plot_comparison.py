@@ -78,6 +78,29 @@ def main():
     figure.savefig(OUT / "outcome_success.png", dpi=180)
     plt.close(figure)
 
+    # Each point averages the optimizer updates within one collection round.
+    figure, axes = plt.subplots(2, 2, figsize=(10, 7), layout="constrained")
+    fields = (("loss", "Total loss"), ("ppo", "PPO loss"),
+              ("imitation", "Imitation KL"), ("penalty", "Action penalty"))
+    for name, path in METRICS.items():
+        rounds = {}
+        with path.open() as stream:
+            for line in stream:
+                if not line.endswith("\n"):
+                    break
+                row = json.loads(line)
+                if "update" in row:
+                    rounds.setdefault(row["round"], []).append(row)
+        for axis, (field, label) in zip(axes.flat, fields):
+            axis.plot(sorted(rounds), [np.mean([row[field] for row in rounds[r]])
+                                       for r in sorted(rounds)], label=name)
+            axis.set(title=label, xlabel="Training round", ylabel="Mean per update")
+            axis.grid(alpha=0.2)
+    axes.flat[0].legend()
+    figure.suptitle("Training losses · mean of optimizer updates per round")
+    figure.savefig(OUT / "loss_curves.png", dpi=180)
+    plt.close(figure)
+
 
 if __name__ == "__main__":
     main()

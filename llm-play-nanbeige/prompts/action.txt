@@ -1,0 +1,5 @@
+Reply in exactly three short lines. Put the action first:
+ACTION: <NAME>
+LAST: <whether the last action succeeded and why, or none if first turn>
+TARGET: <next target and its relative location>
+Do not add analysis or other text.

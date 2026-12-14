@@ -79,17 +79,21 @@ Run 141 rounds with seed 0 for the fresh-start comparison. Each run uses 2,820 b
 
 Slurm pilot `1993587` and full run `1993589` used the A100 configuration. The full run uses commit `93ede16`. Metrics and checkpoints are in `/work/ullmann4/embodied-ai-vlm/ppo-rnn-goal-v5/runs/1993589`. The log is `/work/ullmann4/embodied-ai-vlm/ppo-rnn-goal-v5/logs/slurm-1993589.out`.
 
+The pilot was a separate three-round throughput benchmark used to estimate the full-run budget. Its checkpoints and metrics are in [benchmarks/1993587](benchmarks/1993587/); both pilot and full-run logs are in [logs](logs/). The full-run files are in [results/1993589](results/1993589/).
+
 ## Results
 
-Slurm job `1993589` completed successfully in 4 h 17 min 20 s. The local metrics cover matched held-out evaluations through round 12 of 141. The highest available conditioned score was **50.5% (101/200)** at round 12, versus **47.5% (95/200)** for the neutral teacher. These are partial results because reads from cluster scratch failed during transfer.
+Slurm job `1993589` completed successfully in 4 h 17 min 20 s. The complete held-out evaluations cover all 141 rounds. The best conditioned score was **57% (114/200)** at round 99, versus **47.5% (95/200)** for the neutral teacher. The final score was **53% (106/200)**. The downloaded metrics and checkpoints match the cluster SHA-256 checksums.
 
 ![Matched held-out learning curves](../ppo-rnn-goal-shared/results/learning_curves.png)
 
 ![Held-out success by outcome at the best available evaluation](../ppo-rnn-goal-shared/results/outcome_success.png)
 
+![Training loss components averaged per round](../ppo-rnn-goal-shared/results/loss_curves.png)
+
 ## Gameplay player
 
-The player currently loads `results/1993589/latest.msgpack`. The HPC best checkpoint download is incomplete, so the player falls back to the available local snapshot. From the repository root:
+The player loads `results/1993589/best.msgpack`. The final checkpoint is also available at `results/1993589/latest.msgpack`; change the checkpoint path in the player script to use it. From the repository root:
 
 ```bash
 uv run --project ppo-rnn-goal-v5 --frozen python ppo-rnn-goal-v5/ppo_rnn_goal_v5_player.py
