@@ -26,14 +26,15 @@ def rotation(q):
                      [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]])
 
 
-def center(pose):
+def center(pose, height_m=.03):
     # The SO-101 block URDF origin is at one face, including when that face is vertical.
-    return np.array(pose[:3]) + .015 * rotation(pose[3:])[:, 2]
+    return np.array(pose[:3]) + height_m / 2 * rotation(pose[3:])[:, 2]
 
 
 def aligned_geometry(demo):
     spawn = demo.metadata["reset"]["spawn"]
-    centers = {role: center(item["settled_pose"]) for role, item in spawn.get("objects", {"red": spawn}).items()}
+    centers = {role: center(item["settled_pose"], item.get("size_mm", [30]*3)[2] / 1000)
+               for role, item in spawn.get("objects", {"red": spawn}).items()}
     grasp = False
     for row in diagnostics(demo):
         yield centers, grasp
@@ -42,11 +43,14 @@ def aligned_geometry(demo):
         grasp = row["grasped"]
 
 
-def wrist_chain(arm):
+def wrist_chain(arm, *, camera=True):
     path = Path(__file__).resolve().parents[3] / arm["urdf"]
     robot = ET.parse(path)
     chain = []
-    for name in [*arm["joints"], "gripper_camera_joint"]:
+    names = list(arm["joints"])
+    if camera:
+        names.append("gripper_camera_joint")
+    for name in names:
         joint = robot.find(f"./joint[@name='{name}']")
         origin = joint.find("origin")
         xyz = np.fromstring(origin.get("xyz"), sep=" ")
@@ -63,7 +67,10 @@ def wrist_pose(layout, chain, state):
     p = np.array([layout["root_forward_m"], layout["mount_edge_margin_m"] + layout["mount_width_m"] / 2,
                   layout["root_height_m"]])
     r = np.eye(3)
-    for (offset, basis, axis), angle in zip(chain, [*np.deg2rad(state[:5]), 0.], strict=True):
+    angles = list(np.deg2rad(state[:5]))
+    if len(chain) == 6:
+        angles.append(0.)  # fixed camera joint
+    for (offset, basis, axis), angle in zip(chain, angles, strict=True):
         p += r @ offset
         r = r @ basis @ cv2.Rodrigues(axis * angle)[0]
     return p, r

@@ -11,7 +11,7 @@ from .demonstrations import DemonstrationDataset, manifest, split_demos
 from .lerobot_demos import load_sim_demos
 
 
-def load_splits(root, task, targets, size, output):
+def load_splits(root, task, targets, size, output, cap_demos=None):
     demos = load_sim_demos(Path(root) / "sim" / task, task, targets)
     if not all(d.metadata.get("prepared") for d in demos):
         raise ValueError("H0 requires the curated simulation release")
@@ -19,7 +19,14 @@ def load_splits(root, task, targets, size, output):
     data = manifest(*splits)
     entries = {row["episode"]: row for row in data["episodes"]}
     train, val = [prepare_split(group, entries, targets, None, size, output) for group in splits]
-    if (len(train), len(val)) != {"lift": (31, 9), "stack": (40, 10)}[task]:
+    if cap_demos:
+        from .cap_expert import CAP_CONTROLLER
+
+        if (task != "lift" or len(train) + len(val) != cap_demos or
+                not all(d.metadata.get("controller") == CAP_CONTROLLER and d.metadata["criterion"] == "hold"
+                        and d.metadata["reset"]["spawn"]["specimen"] == "shampoo_cap" for d in train + val)):
+            raise ValueError("Expected verified shampoo cap demonstrations")
+    elif (len(train), len(val)) != {"lift": (31, 9), "stack": (40, 10)}[task]:
         raise ValueError("H0 split changed")
     return train, val, data
 

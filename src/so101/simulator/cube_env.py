@@ -100,12 +100,26 @@ class CubeEnv(TabletopEnv):
     roles = ("red",)
     start_zone = "right"
 
+    def __init__(self, config, arms, prompt):
+        if "lift_object" in config and self.task != "lift":
+            raise ValueError("The lift_object override is only supported for Lift")
+        super().__init__(config, arms, prompt)
+
     def close(self):
         self.cubes = {}
         self.jaws_by_arm = {}
         self.jaws = {}
         self.table_body = None
         super().close()
+
+    def _prepare_contacts(self):
+        self.jaws_by_arm = {
+            side: {link: link.name for link in getattr(self.world, side).links
+                   if link.name in ("gripper_link", "moving_jaw_so101_v1_link")}
+            for side in self.arms
+        }
+        self.jaws = self.jaws_by_arm["right"]
+        self.table_body = self.world.table.find_component_by_type(sapien.physx.PhysxRigidStaticComponent)
 
     def spawn(self, seed):
         pose_seed, visual_seed = np.random.SeedSequence(seed).spawn(2)
@@ -114,13 +128,7 @@ class CubeEnv(TabletopEnv):
         catalogue = block_catalog(self.station.objects)
         blocks = {role: sample_specimen(visual, catalogue, self.config[f"{role}_specimens"], role,
                                         self.config.reset_profile) for role in self.roles}
-        self.jaws_by_arm = {
-            side: {link: link.name for link in getattr(self.world, side).links
-                   if link.name in ("gripper_link", "moving_jaw_so101_v1_link")}
-            for side in self.arms
-        }
-        self.jaws = self.jaws_by_arm["right"]
-        self.table_body = self.world.table.find_component_by_type(sapien.physx.PhysxRigidStaticComponent)
+        self._prepare_contacts()
         zone = self.station.layout.zones[self.start_zone]
         scene = self.world.scene
         self.half = np.full(3, .015)

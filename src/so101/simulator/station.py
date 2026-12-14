@@ -17,10 +17,41 @@ def configure_scene(scene, settings):
     scene.add_directional_light(settings.light_direction, settings.light_rgb, shadow=settings.shadows)
 
 
-def _add_follower(scene, layout, lateral_center, angles, opening, settings):
+def _split_jaw_arm(loader, urdf, scene):
+    """Keep the bundled fixed finger separate from the bulky camera mount above it."""
+    builder = loader.load_file_as_articulation_builder(urdf)
+    jaw = next(link for link in builder.link_builders if link.name == "gripper_link")
+    filename = "Wrist_Cam_Mount_32x32_UVC_Module_SO101.stl"
+    original, = [r for r in jaw.collision_records if Path(r.filename).name == filename]
+    jaw.collision_records.remove(original)
+    entities = builder.build_entities()
+    entity = entities[jaw.index]
+    component = entity.find_component_by_type(sapien.physx.PhysxArticulationLinkComponent)
+    visual = entity.find_component_by_type(sapien.render.RenderBodyComponent)
+    mount, = [s for s in visual.render_shapes if Path(s.filename).name == filename]
+    transform = mount.local_pose.to_transformation_matrix()
+    vertices = np.vstack([part.vertices for part in mount.parts]) * mount.scale
+    # Avoid spurious float warnings from Accelerate's large thin matrix multiply.
+    points = np.einsum("ij,kj->ik", vertices, transform[:3, :3]) + transform[:3, 3]
+    if not np.isfinite(points).all():
+        raise ValueError("Non-finite fixed jaw geometry")
+    # Below -39 mm in the URDF gripper frame only the finger remains. A single
+    # convex hull bridges the empty space from the camera bracket to the tip.
+    finger = points[:, 2] < -.039
+    for subset in (points[finger], points[~finger]):
+        shape = sapien.physx.PhysxCollisionShapeConvexMesh(subset * 1000, [.001] * 3, original.material)
+        shape.set_collision_groups(jaw.collision_groups)
+        component.attach(shape)
+    for entity in entities:
+        scene.add_entity(entity)
+    return component.articulation
+
+
+def _add_follower(scene, layout, lateral_center, angles, opening, settings, *, split_fixed_jaw=False):
     loader = scene.create_urdf_loader()
     loader.fix_root_link = True
-    arm = loader.load(str(Path(__file__).resolve().parents[3] / settings.urdf))
+    urdf = str(Path(__file__).resolve().parents[3] / settings.urdf)
+    arm = _split_jaw_arm(loader, urdf, scene) if split_fixed_jaw else loader.load(urdf)
     # Bounds of base_so101_v2.stl after its base_link collision origin transform.
     # Align the shell's rear face with x=0 and its underside with z=0.
     arm.set_root_pose(sapien.Pose([layout.root_forward_m, lateral_center, layout.root_height_m]))
@@ -60,11 +91,12 @@ def build_table(scene, layout):
     return builder.build_static(name="Tabletop")
 
 
-def build_followers(scene, layout, settings=None):
+def build_followers(scene, layout, settings=None, *, split_fixed_jaw=False):
     if settings is None:
         settings = default_station().arm
     center = layout.mount_edge_margin_m + layout.mount_width_m / 2
-    right = _add_follower(scene, layout, center, settings.right_home_deg, settings.right_open_pct, settings)
+    right = _add_follower(scene, layout, center, settings.right_home_deg, settings.right_open_pct, settings,
+                          split_fixed_jaw=split_fixed_jaw)
     left = _add_follower(scene, layout, layout.working_width_m - center,
                          settings.left_home_deg, settings.left_open_pct, settings)
     return right, left
@@ -73,13 +105,13 @@ def build_followers(scene, layout, settings=None):
 class TabletopScene:
     """Mounted followers and synchronized RGB cameras on the course tabletop."""
 
-    def __init__(self, station, arm_settle_steps):
+    def __init__(self, station, arm_settle_steps, *, split_fixed_jaw=False):
         self.scene = sapien.Scene()
         configure_scene(self.scene, station.scene)
 
         self.table = build_table(self.scene, station.layout)
         self.tape = build_tape(self.scene, station.layout)
-        self.right, self.left = build_followers(self.scene, station.layout, station.arm)
+        self.right, self.left = build_followers(self.scene, station.layout, station.arm, split_fixed_jaw=split_fixed_jaw)
         self.left_wrist = add_wrist_camera(self.scene, self.left, station.cameras)
         self.wrist = add_wrist_camera(self.scene, self.right, station.cameras)
         self.front, self.front_map = add_front_camera(self.scene, station)

@@ -88,7 +88,8 @@ def setup(args, task, folder):
     smoke = args.smoke
     size = (64, 48) if smoke else (640, 480)
     targets = OmegaConf.to_container(compose_run("training").targets, resolve=True)
-    train, val, manifest = load_splits(args.data, task, JointTargets(**targets), size, folder)
+    cap_demos = getattr(args, "cap_demos", None)
+    train, val, manifest = load_splits(args.data, task, JointTargets(**targets), size, folder, cap_demos)
     excluded = {e["seed"] for e in manifest["episodes"]}
     sets = {k: seed_sequence(start, 1 if smoke else count, excluded)
             for k, (start, count) in SETS.items() if k in ("selection", "development")}
@@ -97,7 +98,9 @@ def setup(args, task, folder):
                   epochs=2 if smoke else 100, updates_per_epoch=1 if smoke else 1000,
                   evaluation_epochs=[1, 2] if smoke else [1, 10, 25, 50, 75, 100],
                   evaluation_episodes=len(sets["selection"]), sampling="uniform", frame_cache="ram", smoke=smoke)
-    env = compose_run("lift_hold_env" if task == "lift" else "stack_env", overrides(smoke))
+    if cap_demos:
+        recipe["cap_demos"] = cap_demos
+    env = compose_run("lift_hold_env" if task == "lift" else "stack_env", overrides(recipe))
     run = dict(task=task, seed=42, stage="bc", device=args.device, runtime=runtime_info(args.device),
                commit=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                lerobot=importlib.metadata.version("lerobot"), split_sha256=digest(manifest),
@@ -115,8 +118,9 @@ def setup(args, task, folder):
     return run, cfg, train, val, size
 
 
-def overrides(smoke):
-    return ["max_steps=3"] if smoke else []
+def overrides(recipe):
+    options = ["+lift_object=shampoo_cap"] if recipe.get("cap_demos") else []
+    return options + (["max_steps=3"] if recipe["smoke"] else [])
 
 
 def train_block(actor, pre, optimizer, frames, sampler, batch_size, start, count):
@@ -188,8 +192,11 @@ def validate(actor, pre, post, frames, targets, batch_size, smoke):
 def export_checkpoint(path, actor, pre, post, run, epoch):
     for component in (actor, pre, post):
         component.save_pretrained(path)
-    write_json(path / "so101.json", dict(format="so101-h0-v1", task=run["task"], epoch=epoch,
-                                         targets=run["training"]["targets"], config_sha256=run["config_sha256"]))
+    metadata = dict(format="so101-h0-v1", task=run["task"], epoch=epoch,
+                    targets=run["training"]["targets"], config_sha256=run["config_sha256"])
+    if "lift_object" in run.get("environment", {}):
+        metadata["lift_object"] = run["environment"]["lift_object"]
+    write_json(path / "so101.json", metadata)
 
 
 def rollouts(path, run, group):
@@ -198,7 +205,7 @@ def rollouts(path, run, group):
     if run["device"] == "cuda":
         torch.cuda.empty_cache()  # Leave room for the Vulkan renderer.
     policy = load_h0(path, run["device"])
-    report = evaluate(policy, seeds, overrides(run["training"]["bc"]["smoke"]))
+    report = evaluate(policy, seeds, overrides(run["training"]["bc"]))
     report.update(checkpoint=path.name, checkpoint_sha256=file_hash(path / "model.safetensors"),
                   runtime=run["runtime"], config_sha256=run["config_sha256"],
                   seed_exclusions={"verified": True, "manifest": "dataset.json"})
@@ -278,7 +285,7 @@ def fit(folder, run, cfg, train, val, size, state):
 
 
 def run_task(args, task):
-    folder = args.study / f"{task}-H0-s42"
+    folder = args.study / ("lift-CapACT-s42" if getattr(args, "cap_demos", None) else f"{task}-H0-s42")
     run, cfg, train, val, size = setup(args, task, folder)
     state_path = folder / "resume.pt"
     state = torch.load(state_path, map_location="cpu", weights_only=True) if state_path.exists() else None
@@ -290,7 +297,7 @@ def run_task(args, task):
         del state
     else:
         # Verify Vulkan rendering before committing to a long training run.
-        env = make_env(task, overrides(args.smoke))
+        env = make_env(task, overrides(run["training"]["bc"]))
         try:
             obs, _ = env.reset(seed=run["evaluation_seeds"]["selection"][0])
             if len(obs["images"]) < 2:

@@ -43,11 +43,12 @@ def overview_video(env, seed, path):
                 elapsed = env.physics_ticks / env.station.scene.physics_hz
                 status = info.get("reason") or ("reset" if env.steps == 0 else "running")
                 header = f"{env.task.title()}  |  Seed {seed}  |  Step {env.steps}  |  {elapsed:.2f} s  |  {status}"
+                cap = info.get("specimen") == "shampoo_cap"
                 if env.task == "lift":
-                    progress = f"Cube clearance {100 * info['bottom_height_m']:.1f} cm"
+                    progress = f"{'Cap' if cap else 'Cube'} clearance {100 * info['bottom_height_m']:.1f} cm"
                 else:
                     progress = f"Cube offset {1000 * info['center_offset_m']:.0f} mm"
-                grasp = "grasped" if info["grasped"] else f"{len(info['contact_jaws'])}/2 jaws on red"
+                grasp = "grasped" if info["grasped"] else f"{len(info['contact_jaws'])}/2 jaws on {'cap' if cap else 'red'}"
                 opening = f"Gripper {obs['state']['right_arm'][-1]:.0f}% open"
                 if "applied_action" in info:
                     opening += f" (target {info['applied_action'][-1]:.0f}%)"

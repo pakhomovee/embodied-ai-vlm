@@ -33,7 +33,7 @@ def panel(third_person, jaw, obs, operator, metrics, steps, message):
         label = f"{operator.side.title()} jaw | " + ("Holding " + ", ".join(held) if held else "No grasp")
     else:
         contacts = len(metrics["contact_jaws"])
-        target = "red" if "stable_ticks" in metrics else "cube"
+        target = "red" if "stable_ticks" in metrics else "cap" if "specimen" in metrics else "cube"
         label = "Jaw view | " + (f"Holding {target}" if metrics["grasped"] else f"{contacts}/2 jaws on {target}")
     closeup = tile(jaw.copy(), label)
     if dual:
@@ -353,4 +353,9 @@ def run_cli(env_factory):
     horizon = LIFT_DEMO_STEP_LIMIT + 1 if task == "lift" else 1800
     overrides = [] if args.input == "reference" else [f"max_steps={horizon}"]
     config = compose_run(f"{task}_env", [*overrides, *args.overrides])
+    if "lift_object" in config:
+        if args.input == "reference":
+            parser.error("Use python -m scripts.cap_lift for the cap reference")
+        if args.output == Path("dataset/sim/lift"):
+            args.output = Path("dataset/sim/lift-cap")
     record(args, config, env_factory)

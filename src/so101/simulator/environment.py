@@ -41,7 +41,8 @@ class TabletopEnv:
         # On macOS, creating the first SAPIEN scene can switch the process
         # directory to Python.app/Contents/Resources. Keep run paths stable.
         with chdir(Path.cwd()) if sys.platform == "darwin" else nullcontext():
-            self.world = TabletopScene(self.station, self.config.arm_settle_steps)
+            self.world = TabletopScene(self.station, self.config.arm_settle_steps,
+                                       split_fixed_jaw=self.config.get("lift_object", {}).get("split_fixed_jaw", False))
         self.drives = {side: JointDrive(getattr(self.world, side), self.station.arm) for side in self.arms}
         manifest = self.spawn(seed)
         self.steps = 0

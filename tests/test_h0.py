@@ -100,6 +100,26 @@ class H0Test(unittest.TestCase):
         (self.folder / "memory.current").write_text(str(6 * GIB))
         self.assertEqual(available_ram(info, self.folder), 26 * GIB)
 
+    def test_cap_study_uses_separate_training_and_evaluation_settings(self):
+        from so101.trainer.h0 import overrides
+        from so101.data.h0 import load_splits
+
+        self.assertEqual(overrides({"smoke": False}), [])
+        self.assertEqual(overrides({"smoke": True, "cap_demos": 2}),
+                         ["+lift_object=shampoo_cap", "max_steps=3"])
+        for i, demo in enumerate(self.demos):
+            demo.metadata.update(prepared=True, controller="cap_ik_v2", criterion="hold",
+                                 reset={"seed": 910000+i, "spawn": {"specimen": "shampoo_cap"}},
+                                 config={}, source="bc_replay", outcome="success")
+        with patch("so101.data.h0.load_sim_demos", return_value=self.demos), \
+                patch("so101.data.h0.prepare_split", side_effect=lambda group, *args: group):
+            args = self.folder, "lift", None, (640, 480), self.folder
+            train, val, _ = load_splits(*args, cap_demos=2)
+            self.assertNotEqual(train[0].seed, val[0].seed)
+            self.demos[0].metadata["reset"]["spawn"]["specimen"] = "red_cube"
+            with self.assertRaisesRegex(ValueError, "shampoo cap"):
+                load_splits(*args, cap_demos=2)
+
     def test_official_loss_and_console_round_trip(self):
         from lerobot.policies.act.modeling_act import ACTPolicy
         from lerobot.policies.act.processor_act import make_act_pre_post_processors

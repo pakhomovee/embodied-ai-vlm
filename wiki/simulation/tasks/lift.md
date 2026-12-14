@@ -1,5 +1,7 @@
 # Lift
 
+For the optional household-object transfer experiment, see [Shampoo-cap Lift](../../../experiments/cap-lift.md). The default Lift target remains the course cube.
+
 ## Run or record an episode
 
 Use the [renderer setup](../../../README.md#simulation-smoke-test) first. From the repository root, start the live recorder with a seed for reproducibility. Omit the seed for a fresh draw.

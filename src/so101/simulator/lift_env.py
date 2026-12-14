@@ -5,6 +5,7 @@ import numpy as np
 
 from so101.config import compose_run
 from .cube_env import CubeEnv, pose_list, sample_pose
+from .shampoo_cap import build_cap, cap_pose
 
 
 class LiftEnv(CubeEnv):
@@ -37,7 +38,32 @@ class LiftEnv(CubeEnv):
 
     def spawn(self, seed):
         self._reset_hold()
+        if "lift_object" in self.config:
+            return self._spawn_cap(seed)
         return super().spawn(seed)
+
+    def _spawn_cap(self, seed):
+        self._prepare_contacts()
+        cfg = self.config.lift_object
+        zone = self.station.layout.right_zone
+        pose_seed, visual_seed = np.random.SeedSequence(seed).spawn(2)
+        rng = np.random.default_rng(pose_seed)
+        color = np.asarray(cfg.color, dtype=float)
+        if self.config.reset_profile == "augmented":
+            color = np.clip(color * np.random.default_rng(visual_seed).uniform(.75, 1.25, 3), 0, 1)
+        elif self.config.reset_profile != "course":
+            raise ValueError("Unknown Lift reset profile")
+        for attempt in range(1, 17):
+            pose, yaw = cap_pose(rng, zone, cfg)
+            cap = build_cap(self.world.scene, cfg, pose, color)
+            self.cubes["red"] = cap
+            if self._settle_start(zone, 0):
+                return dict(specimen=cfg.name, color=color.tolist(), size_mm=list(cfg.size_mm),
+                            mass_g=cfg.mass_g, down_face="-z", yaw_rad=yaw, attempt=attempt,
+                            pose=pose_list(pose), settled_pose=pose_list(cap.body.entity.pose))
+            self.world.scene.remove_entity(cap.body.entity)
+            self.cubes.clear()
+        raise RuntimeError(f"No stable shampoo cap placement for seed {seed}")
 
     @property
     def body(self):
@@ -59,6 +85,9 @@ class LiftEnv(CubeEnv):
         elevated = grasped and height >= self.config.height_m
         metrics = {"cube_pose": pose_list(self.body.entity.pose), "bottom_height_m": height,
                    "contact_jaws": jaws, "grasped": grasped}
+        if "lift_object" in self.config:
+            metrics.update(specimen=self.config.lift_object.name,
+                           object_centers_m={"red": self.cubes["red"].pose.p.tolist()})
         fall = height < -self.station.layout.table_thickness_m
         if not self.required_ticks:
             return metrics, "success" if elevated else "fall" if fall else None
