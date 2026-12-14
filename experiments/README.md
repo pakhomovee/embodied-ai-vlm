@@ -4,7 +4,7 @@
 
 Ten full GPU training runs have saved results, all with training seed 42. Eight used behaviour cloning (BC) on simulated demonstrations. Two fine-tuned the first BC actors with PPO. [Two reduced CPU checks](mixed-bc-plan.md#local-implementation-checks-on-14-december) have since used mixed real and simulated batches. No policy has been evaluated on the physical follower.
 
-**Current recommendation.** Keep A0 as the Lift height baseline and A1 as the leading Stack pickup candidate. A1 made 28 timely Stack pickups, but never released red while supported on green after pickup. Test the saved policies from verified expert grasps and pickups before allocating another full training run.
+**Current recommendation.** Keep A0 as the Lift height baseline and A1 as the leading Stack pickup candidate. A1 made 28 timely Stack pickups, but never released red while supported on green after pickup. Complete the mixed study and its handoffs, then run [D0–D4](demonstration-recovery.md) to isolate the effect of failed attempts inside successful recordings.
 
 ## What ran
 
@@ -16,6 +16,7 @@ Ten full GPU training runs have saved results, all with training seed 42. Eight 
 | [Chunk BC](chunk-bc.md) | Does the previous command help? Does predicting offsets improve execution? | Six GPU runs. A1 improved Stack pickup. A2 minimized offline error but rarely lifted in time. |
 | [Diagnostics and small runs](diagnostics.md) | Do inference, scoring, training and replay behave consistently? | CPU smoke runs, one-demo fits, replay, execution sweeps, handoffs, camera swaps and spatial checks. |
 | [Real and simulated data](mixed-bc-plan.md) | Does mixing help, and does predicting arm movement from measured pose help? | [Bounded real targets](../wiki/data/real-bc.md) prepared for 150 episodes. Reduced training, export and simulator checks passed. GPU comparisons pending. |
+| [Demonstration recovery](demonstration-recovery.md) | Does the first-grasp label favor failed closures? | [90 audited episodes](records/grasp-attempts.csv). Ten clear regrasp sequences in each training split. D0–D4 passed reduced CPU checks on both tasks. Full GPU runs pending. |
 
 ## Selected checkpoints
 

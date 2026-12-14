@@ -150,6 +150,18 @@ class StudyResultsTest(unittest.TestCase):
                 self.assertNotIn("<!-- STUDY_PREVIEW -->", page)
         self.assertNotIn("Epoch 6", first)
 
+    def test_curriculum_and_masked_loss_in_study_export(self):
+        write(self.run / "dataset.json", dict(
+            episodes=[dict(split="train", used_steps=200), dict(split="train", used_steps=150)],
+            demonstrations=dict(variant="D4", clean_train=1, warmup_epochs=10)))
+        (self.run / "metrics.jsonl").write_text(json.dumps(dict(
+            epoch=11, sim_starts=350, clean_starts=263, recovery_starts=87, train_objective=.125)))
+        study = portable(load_progress([self.run]))
+        record, = study["runs"]
+        self.assertEqual(record["dataset"], dict(train=2, demo_variant="D4", clean_train=1, warmup_epochs=10))
+        latest, = record["metrics"]
+        self.assertEqual([latest[k] for k in ("clean_starts", "recovery_starts", "train_objective")], [263,87,.125])
+
     def check_browser(self, html, check, before=""):
         page = self.root / "dashboard.html"
         page.write_text(html.replace("<body>", f"<body><script>{before}</script>")

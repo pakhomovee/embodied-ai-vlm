@@ -312,13 +312,15 @@ function latestMetrics(parent, run) {
   if (!row) return;
   const fields = [["train_l1", "Train L1"], ["validation_l1", Number.isFinite(row.real_validation_l1)
     ? "Sim validation L1" : "Validation L1"], ["real_validation_l1", "Real validation L1"],
-    ["sim_starts", "Sim starts"], ["real_starts", "Real starts"], ["optimizer_steps", "Optimizer steps"]];
+    ["sim_starts", "Sim starts"], ["real_starts", "Real starts"], ["clean_starts", "Clean starts"],
+    ["recovery_starts", "Recovery starts"], ["optimizer_steps", "Optimizer steps"]];
+  if (run.dataset.demo_variant === "D2") fields.push(["train_objective", "Weighted L1"]);
   const values = fields.filter(([key]) => Number.isFinite(row[key]));
   if (!values.length) return;
   const strip = element("div", "panel epoch-metrics");
   strip.append(smallMetric("Logged epoch", row.step));
   for (const [key, name] of values) {
-    strip.append(smallMetric(name, key.endsWith("_l1") ? row[key].toFixed(4) : row[key].toLocaleString()));
+    strip.append(smallMetric(name, name.endsWith("L1") ? row[key].toFixed(4) : row[key].toLocaleString()));
   }
   parent.append(strip);
 }
@@ -584,7 +586,11 @@ function renderStudy() {
   const meta = [labels[run.stage]];
   if (typeof run.device === "string") meta.push(run.device.toUpperCase());
   if (run.seed !== undefined && run.seed !== null) meta.push("seed " + run.seed);
-  if (Number.isFinite(run.dataset.real_fraction)) {
+  if (run.dataset.demo_variant) {
+    meta.push(run.dataset.demo_variant, run.dataset.clean_train + " clean of " + run.dataset.train + " train demos",
+      run.dataset.validation + " validation demos");
+    if (run.dataset.warmup_epochs) meta.push(run.dataset.warmup_epochs + " clean epochs before recovery");
+  } else if (Number.isFinite(run.dataset.real_fraction)) {
     meta.push(run.representation.replaceAll("_", " "), pct(run.dataset.real_fraction) + " real starts",
       run.dataset.train + " sim train demos", run.dataset.real_train_eligible + " eligible real train starts",
       run.dataset.real_validation_eligible + " real validation starts");

@@ -8,6 +8,8 @@ The [announcement, §§4.2–4.5](../guidance/2024389004_GG_1794129563920154830d
 
 ## Lift
 
+The [grasp attempt audit](demonstration-recovery.md) tracks unsuccessful closures, recoveries and off-center releases within the retained Lift and Stack replays. The D-series experiments keep the pinned data and split unchanged.
+
 **The original Lift demonstrations have no three-second operator hold.** The course asks for a grasp and a rise of at least 5 cm. Our [height scorer](../src/so101/simulator/lift_env.py) measures the lowest transformed collision corner above the table while the jaws grasp red. We report that event by command 300. The extra [hold preset](../configs/lift_hold_env.yaml) requires three continuous seconds of elevation with drift and speed constraints by command 390.
 
 1. The original `lerobot-v3/sim/lift` archive contains 50 successful leader recordings and five failures. The 50 eligible successes supplied first-generation BC. Seventeen were longer than the 300-command height budget.

@@ -2,6 +2,23 @@
 
 Use one CUDA VM for all reported comparisons. Keep the existing checkout, v1/v2 runs and S3 release. [Design and experiment matrix](bc-study.md) · [Results and limitations](bc-results.md) · [Launcher](../../scripts/run_bc_study.py)
 
+## Demonstration recovery study
+
+After the mixed launcher finishes, update the existing VM checkout and start [D0–D4](../../experiments/demonstration-recovery.md) in a separate study directory. From the project root on `main`, run
+
+```bash
+git pull --ff-only origin main && bash scripts/run_mixed_bc_vm.sh --demo-study
+```
+
+The same CUDA environment and pinned simulation release are sufficient. The launcher verifies the files or stages them from S3, runs the test suite and one-demo fits, then trains and evaluates D0 through D4 on Lift and Stack sequentially. The default destination is `runs/bc-demos-v1/`. The demo study ignores the mixed launcher's `STUDY` variable. Set `DEMO_STUDY` for another destination. `PYTHON_BIN` and `BC_DATA` work as in the mixed study.
+
+- Preview the ten jobs with `bash scripts/run_mixed_bc_vm.sh --demo-study --dry-run`.
+- Resume at the original Git revision with `bash scripts/run_mixed_bc_vm.sh --demo-study`. Completed jobs are skipped. The saved sampler state and epoch determine the curriculum stage.
+- For the [live dashboard](progress.md#live-monitoring), run `python3 scripts/plot_training.py runs/bc-demos-v1 --serve 8766` in another terminal and forward port 8766. The log is `runs/bc-demos-v1/vm.log`.
+- The launcher writes `dashboard.html`, `results.zip` and a paired comparison against D0 for each task. Use `bash scripts/run_mixed_bc_vm.sh --demo-study --export-only` for an interim snapshot.
+
+The first ten D4 epochs use clean starts. From epoch 11, check the clean and recovery counts in Training. D2 reports both ordinary and weighted L1. The ZIP includes the additional offline groups in `offline.csv`. The simulation-only comparison leaves the confirmation and test sets untouched.
+
 ## Mixed data and measured pose study
 
 On the CUDA VM, use a checkout containing the [mixed study launcher](../../scripts/run_mixed_bc_vm.sh) with Python 3.12, the training extra, CUDA, NVIDIA Vulkan, FFmpeg with AV1 decoding and ImageNet ResNet-18 weights. The first run verifies both pinned releases and downloads missing files from S3. Install the data extra for boto3 or have `uv` available. A fully staged VM can run offline. Budget about 5.6 GB for the shared resized real video cache in addition to the datasets, checkpoints, optimizer states and reports.

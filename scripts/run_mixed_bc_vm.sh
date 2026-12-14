@@ -1,19 +1,34 @@
 #!/usr/bin/env bash
-# One GPU. Repeat the same command to resume, or set STUDY for a new independent study.
+# One GPU. Repeat the same command to resume. D0–D4 use their own study root.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONPATH="$PWD:$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
 export PYTHONUNBUFFERED=1
 python_bin=${PYTHON_BIN:-.venv/bin/python}
-study=${STUDY:-runs/bc-mixed-v1}
-args=(--study "$study" --data "${BC_DATA:-dataset/lerobot-v3-bc-v1}"
-      --real-data "${REAL_BC_DATA:-dataset/lerobot-v3-real-bc-v1}")
+args=(--data "${BC_DATA:-dataset/lerobot-v3-bc-v1}")
+demo=false
+export_only=false
+for flag in "$@"; do
+  case "$flag" in
+    --demo-study) demo=true ;;
+    --export-only) export_only=true ;;
+    --study|--study=*) echo "Set DEMO_STUDY or STUDY for the output directory." >&2; exit 2 ;;
+  esac
+done
+if "$demo"; then
+  # Never inherit STUDY from the current mixed-domain experiment.
+  study=${DEMO_STUDY:-runs/bc-demos-v1}
+else
+  study=${STUDY:-runs/bc-mixed-v1}
+  args+=(--real-data "${REAL_BC_DATA:-dataset/lerobot-v3-real-bc-v1}")
+fi
+args+=(--study "$study")
 
 export_study() {
   "$python_bin" scripts/plot_training.py "$study" --output "$study/dashboard.html" --export "$study/results.zip"
 }
 
-if [[ $# == 1 && $1 == --export-only ]]; then
+if "$export_only"; then
   export_study
   exit
 fi
@@ -28,7 +43,7 @@ if command -v flock >/dev/null; then
   flock -n 9 || { echo "Another study is using $study" >&2; exit 1; }
 fi
 {
-  echo "Starting mixed BC on $(git rev-parse HEAD) at $(date -u)"
+  echo "Starting BC in $study on $(git rev-parse HEAD) at $(date -u)"
   command -v ffmpeg
   "$python_bin" -m scripts.run_mixed_bc "${args[@]}" "$@"
   export_study

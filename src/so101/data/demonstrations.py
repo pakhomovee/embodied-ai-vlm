@@ -89,11 +89,16 @@ def stack_pickup_prefixes(demos, max_steps):
     return prefixes
 
 
+def phase_weights(phases):
+    n = len(phases)
+    _, ids, counts = np.unique(phases, return_inverse=True, return_counts=True)
+    return n / (len(counts) * counts[ids])
+
+
 def sampling_weights(demo, start, keyframes):
     phases = demo.metadata["phases"][start:len(demo.actions)]
     n = len(phases)
-    _, ids, counts = np.unique(phases, return_inverse=True, return_counts=True)
-    balanced = n / (len(counts) * counts[ids])
+    balanced = phase_weights(phases)
     if not keyframes:
         return .5 + .5 * balanced
     change = np.abs(np.diff(demo.actions[:, -1], prepend=demo.states[0, -1])) >= 2
@@ -121,7 +126,7 @@ def sampling_weights(demo, start, keyframes):
 class DemonstrationDataset(Dataset):
     def __init__(self, demos, targets, size, augment=False, balance_pickup=False, *,
                  horizon=None, history_stride=1, phase_balance=False, keyframes=False,
-                 auxiliary=False, strong_augmentation=False):
+                 auxiliary=False, strong_augmentation=False, target_weights=None):
         self.demos = demos
         self.targets = targets
         self.size = size
@@ -130,12 +135,19 @@ class DemonstrationDataset(Dataset):
         self.auxiliary = [supervision(d) for d in demos] if auxiliary else None
         self.horizon = horizon
         self.history_stride = history_stride
+        self.target_weights = target_weights
+        if target_weights is not None and (not horizon or len(target_weights) != len(demos) or auxiliary):
+            raise ValueError("Target weights need one vector per demonstration and a chunk horizon")
         self.labels = []
         self.phase_weights = [] if phase_balance or keyframes else None
         self.index = []
         self.episode_offsets = [0]
         for i, demo in enumerate(demos):
             length = len(demo.actions)
+            if target_weights is not None:
+                w = target_weights[i]
+                if w.shape != (length,) or not np.isfinite(w).all() or np.any(w < 0):
+                    raise ValueError("Invalid per-action weights")
             # Keep the learner's prefix for observation history only. Intervention runs
             # always end with a contiguous expert-controlled suffix.
             first = demo.metadata.get("expert_start", 0)
@@ -237,7 +249,19 @@ class DemonstrationDataset(Dataset):
         valid = self.labels[i][t:t+length]
         padded = np.zeros((self.horizon, 6), dtype=np.float32)
         padded[:len(valid)] = valid
-        item = inputs, padded, np.arange(self.horizon) < len(valid)
+        mask = np.arange(self.horizon) < len(valid)
+        if self.target_weights is not None:
+            weights = self.target_weights[i][t:t+len(valid)]
+            if not weights[0]:
+                raise ValueError("Sampler selected an excluded action")
+            # A zero ends this segment. Never bridge a gap into another recovery.
+            stop = int(np.argmax(weights == 0)) if np.any(weights == 0) else len(weights)
+            mask[stop:] = False
+            padded[stop:] = 0
+            importance = np.zeros(self.horizon, dtype=np.float32)
+            importance[:stop] = weights[:stop]
+            return inputs, padded, mask, importance
+        item = inputs, padded, mask
         if self.auxiliary is not None:
             return *item, visible_labels(self.auxiliary[i][t], current_rgb)
         return item

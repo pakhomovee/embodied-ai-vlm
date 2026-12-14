@@ -1,4 +1,4 @@
-"""Sequential mixed-domain and measured-pose experiments on one CUDA VM."""
+"""Sequential mixed-domain, measured-pose or demonstration studies on one CUDA VM."""
 import argparse
 from importlib.util import find_spec
 import json
@@ -9,6 +9,7 @@ import sys
 from scripts.compare_bc import compare
 from scripts.run_bc_study import evaluate, file_hash, run
 from so101.config import compose_run
+from so101.data.attempts import VARIANTS as DEMOS
 from so101.data.lerobot_download import verify_bc_release
 from so101.evaluation.protocol import SETS
 from so101.trainer.bc import study_score
@@ -20,11 +21,13 @@ CONDITIONING = {"lift": "none", "stack": "full"}
 
 
 def stage_data(args, tasks):
-    if args.data.resolve() == args.real_data.resolve():
+    if not args.demo_study and args.data.resolve() == args.real_data.resolve():
         raise ValueError("Use separate release roots for simulation and real data")
     config = compose_run("download_dataset")
-    for domain, release, root in (("sim", config.bc_release, args.data),
-                                  ("real", config.real_bc_release, args.real_data)):
+    releases = [("sim", config.bc_release, args.data)]
+    if not args.demo_study:
+        releases.append(("real", config.real_bc_release, args.real_data))
+    for domain, release, root in releases:
         try:
             count = verify_bc_release(root, tasks, domain)
         except (ValueError, OSError) as exc:
@@ -40,11 +43,13 @@ def stage_data(args, tasks):
 
 
 def train(args, task, variant, mix, seed):
-    label = variant if variant in MIXES else f"{variant}-{mix}"
+    label = f"{variant}-{mix}" if variant in HEADS else variant
     folder = args.study / f"{task}-{label}-s{seed}"
+    options = (["--demo-variant", variant] if variant in DEMOS else
+               ["--real-data", args.real_data / "real" / task, "--frame-cache", args.study / "frames",
+                "--real-fraction", MIXES.get(mix, "<selected>")])
     command = ["scripts/train_bc.py", "--resume", "--task", task, "--device", "cuda", "--seed", seed,
-               "--data", args.data / "sim" / task, "--real-data", args.real_data / "real" / task,
-               "--frame-cache", args.study / "frames", "--real-fraction", MIXES.get(mix, "<selected>"),
+               "--data", args.data / "sim" / task, *options,
                "--output", folder, f"chunk.command_conditioning={CONDITIONING[task]}",
                "chunk.action_representation=" + HEADS.get(variant, "absolute"),
                "bc.split_seed=42", "bc.epochs=20", "bc.batch_size=32", "bc.workers=2",
@@ -95,12 +100,20 @@ def choose_mix(args, task, reports):
 
 
 def study(args, tasks):
+    demo_study = getattr(args, "demo_study", False)
     for task in tasks:
         folder = args.study / "preflight"
         run(args, folder, task, ["scripts/check_bc_fit.py", "--task", task, "--device", "cuda",
-                                 "--data", args.data, "--representation", HEADS["R1"],
+                                 "--data", args.data, "--representation", "absolute" if demo_study else HEADS["R1"],
                                  "--conditioning", CONDITIONING[task], "--output", folder / f"{task}.json"])
     reports = {task: {} for task in tasks}
+    if demo_study:
+        for variant in DEMOS:
+            for task in tasks:
+                reports[task][variant] = train(args, task, variant, None, 42)
+                if variant != "D0":
+                    compare_runs(args, task, "demonstrations", list(reports[task].values()))
+        return
     for mix in MIXES:
         for task in tasks:
             reports[task][mix] = train(args, task, mix, mix, 42)
@@ -132,16 +145,19 @@ def study(args, tasks):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--study", type=Path, default=Path("runs/bc-mixed-v1"))
+    parser.add_argument("--study", type=Path)
     parser.add_argument("--data", type=Path, default=Path("dataset/lerobot-v3-bc-v1"))
     parser.add_argument("--real-data", type=Path, default=Path("dataset/lerobot-v3-real-bc-v1"))
     parser.add_argument("--task", choices=(*CONDITIONING, "both"), default="both")
     parser.add_argument("--dry-run", action="store_true")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--demo-study", action="store_true", help="D0–D4 on the frozen simulation split only")
     mode.add_argument("--mix-only", action="store_true")
     mode.add_argument("--repeats", action="store_true")
     parser.set_defaults(corrections=None)
     args = parser.parse_args()
+    if args.study is None:
+        args.study = Path("runs/bc-demos-v1" if args.demo_study else "runs/bc-mixed-v1")
     tasks = list(CONDITIONING) if args.task == "both" else [args.task]
     if not args.dry_run:
         import torch

@@ -12,7 +12,7 @@ from zipfile import BadZipFile, ZipFile
 VALIDATION = re.compile(r"validation-(\d+)\.json")
 METRICS = ("train_nll", "validation_nll", "train_l1", "validation_l1", "copy_l1",
            "real_validation_l1", "real_validation_copy_l1", "real_validation_issued_mae",
-           "real_starts", "sim_starts", "optimizer_steps",
+           "real_starts", "sim_starts", "clean_starts", "recovery_starts", "optimizer_steps",
            "validation_issued_mae", "train_objective", "validation_objective", "train_aux_front",
            "train_aux_wrist", "train_aux_grasp", "train_aux_alignment",
            "clip_rate", "grip_gap_pp", "grip_losses", "stalled", "jitter", "train_kl",
@@ -224,6 +224,10 @@ def load_run(directory, run_id, warnings):
         chosen = read_object(directory / f"best_{role}.json", warnings)
         if type(chosen.get("epoch")) is int:
             selections[role] = chosen["epoch"]
+    study = manifest.get("demonstrations")
+    if isinstance(study, dict) and study.get("variant") in ("D0", "D1", "D2", "D3", "D4"):
+        split = dict(split, demo_variant=study["variant"], clean_train=number(study.get("clean_train")),
+                     warmup_epochs=number(study.get("warmup_epochs")))
     real = manifest.get("real")
     if isinstance(real, dict) and isinstance(real.get("episodes"), list):
         split = dict(split, real_fraction=number(real.get("fraction")))

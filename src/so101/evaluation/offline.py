@@ -44,7 +44,7 @@ def summarize(data, indices, horizon):
     return row
 
 
-def windows(dataset, stride):
+def windows(dataset, stride, attempts=None):
     groups = defaultdict(list)
     starts = []
     for index, (i, t) in enumerate(dataset.index):
@@ -55,17 +55,26 @@ def windows(dataset, stride):
         source = demo.metadata.get("recovery", {}).get("kind", demo.metadata.get("criterion", "original"))
         groups["phase/" + (phase[t] if phase else "unknown")].append(len(starts))
         groups["source/" + source].append(len(starts))
+        if attempts is not None:
+            labels = attempts[i]
+            groups["attempt/clean" if labels.clean else "attempt/retry"].append(len(starts))
+            if labels.phases[t] == "closure":
+                groups["attempt/successful_closure"].append(len(starts))
+            if labels.roles[t] == "failed":
+                groups["attempt/failed"].append(len(starts))
+            if labels.recovery[t]:
+                groups["attempt/recovery"].append(len(starts))
         starts.append(index)
     groups["all"] = list(range(len(starts)))
     return starts, groups
 
 
 @torch.inference_mode()
-def diagnose(actor, codec, dataset, device, batch_size, stride=5):
+def diagnose(actor, codec, dataset, device, batch_size, stride=5, attempts=None):
     if dataset.augment:
         raise ValueError("Offline metrics require unaugmented windows")
     actor.eval()
-    starts, groups = windows(dataset, stride)
+    starts, groups = windows(dataset, stride, attempts)
     values = defaultdict(list)
     # Keep one representative input per phase per episode for matched cross-episode swaps.
     probes = defaultdict(dict)
