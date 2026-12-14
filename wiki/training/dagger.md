@@ -2,6 +2,8 @@
 
 The [trainer](../../src/so101/trainer/dagger.py) fine-tunes a v2 Lift chunk policy using the [privileged teacher](../../src/so101/expert/lift.py). It measures the student alone before training and after every round. The simulation teacher needs collision geometry, contacts and velocities. The saved actor uses the same RGB and joint observations as BC.
 
+The [overnight study](dagger-overnight.md) compares 18 larger runs, repeats the first promising recipe on new training seeds and measures expert takeovers at fixed times.
+
 ## Run a pilot
 
 Use the [training environment](runbook.md) with the simulator renderer, the original v2 Lift checkpoint, its adjacent `dataset.json` and the curated Lift collection. If the collection is missing, run `python scripts/download_sim_demos.py --task lift`. Supply `--manifest` or `--data` for other paths. Use a new output directory for each run.
