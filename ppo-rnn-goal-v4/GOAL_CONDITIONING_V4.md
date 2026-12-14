@@ -78,3 +78,21 @@ Use the rolling success rate over the most recent 100 feasible training attempts
 Run 141 rounds with seed 0 for the fresh-start comparison. Each run uses 2,820 base episode IDs, with 282 held out. The shared budget targets five hours from the A100 pilot timings. Evaluate at round zero and every three rounds.
 
 Slurm pilot `1993586` and full run `1993588` used the A100 configuration. The full run uses commit `93ede16`. Metrics and checkpoints are in `/work/ullmann4/embodied-ai-vlm/ppo-rnn-goal-v4/runs/1993588`. The log is `/work/ullmann4/embodied-ai-vlm/ppo-rnn-goal-v4/logs/slurm-1993588.out`.
+
+## Results
+
+Slurm job `1993588` completed successfully in 4 h 05 min 53 s. The local metrics cover matched held-out evaluations through round 12 of 141. The highest available conditioned score was **48.5% (97/200)** at round 12, versus **47.5% (95/200)** for the neutral teacher. These are partial results because reads from cluster scratch failed during transfer.
+
+![Matched held-out learning curves](../ppo-rnn-goal-shared/results/learning_curves.png)
+
+![Held-out success by outcome at the best available evaluation](../ppo-rnn-goal-shared/results/outcome_success.png)
+
+## Gameplay player
+
+The player currently loads `results/1993588/best.msgpack`. From the repository root:
+
+```bash
+uv run --project ppo-rnn-goal-v4 --frozen python ppo-rnn-goal-v4/ppo_rnn_goal_v4_player.py
+```
+
+Open [the local player](http://127.0.0.1:8769) if the browser stays closed. Choose a goal and press **Step** or **Run freely**.

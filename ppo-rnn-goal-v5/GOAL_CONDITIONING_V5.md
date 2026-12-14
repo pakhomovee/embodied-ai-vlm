@@ -1,6 +1,6 @@
 # Goal-conditioned PPO-RNN v5
 
-V5 uses the [v4 training procedure](../ppo-rnn-goal-v4/GOAL_CONDITIONING_V4.md) with a residual actor adapter based on [v2](../ppo-rnn-goal-v2/GOAL_CONDITIONING_V2.md). Use the same frozen pretrained PPO-RNN as the teacher and initialize the new adapter and AdamW optimizer from scratch. This document specifies the planned experiment.
+V5 uses the [v4 training procedure](../ppo-rnn-goal-v4/GOAL_CONDITIONING_V4.md) with a residual actor adapter based on [v2](../ppo-rnn-goal-v2/GOAL_CONDITIONING_V2.md). Use the same frozen pretrained PPO-RNN as the teacher and initialize the new adapter and AdamW optimizer from scratch.
 
 ## Residual actor adapter
 
@@ -78,3 +78,21 @@ Use the rolling success rate over the most recent 100 feasible training attempts
 Run 141 rounds with seed 0 for the fresh-start comparison. Each run uses 2,820 base episode IDs, with 282 held out. The shared budget targets five hours from the A100 pilot timings. Evaluate at round zero and every three rounds.
 
 Slurm pilot `1993587` and full run `1993589` used the A100 configuration. The full run uses commit `93ede16`. Metrics and checkpoints are in `/work/ullmann4/embodied-ai-vlm/ppo-rnn-goal-v5/runs/1993589`. The log is `/work/ullmann4/embodied-ai-vlm/ppo-rnn-goal-v5/logs/slurm-1993589.out`.
+
+## Results
+
+Slurm job `1993589` completed successfully in 4 h 17 min 20 s. The local metrics cover matched held-out evaluations through round 12 of 141. The highest available conditioned score was **50.5% (101/200)** at round 12, versus **47.5% (95/200)** for the neutral teacher. These are partial results because reads from cluster scratch failed during transfer.
+
+![Matched held-out learning curves](../ppo-rnn-goal-shared/results/learning_curves.png)
+
+![Held-out success by outcome at the best available evaluation](../ppo-rnn-goal-shared/results/outcome_success.png)
+
+## Gameplay player
+
+The player currently loads `results/1993589/latest.msgpack`. The HPC best checkpoint download is incomplete, so the player falls back to the available local snapshot. From the repository root:
+
+```bash
+uv run --project ppo-rnn-goal-v5 --frozen python ppo-rnn-goal-v5/ppo_rnn_goal_v5_player.py
+```
+
+Open [the local player](http://127.0.0.1:8770) if the browser stays closed. Choose a goal and press **Step** or **Run freely**.
