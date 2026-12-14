@@ -6,6 +6,8 @@ Start with the [BC study](bc-study.md) for action representations, ACT, supervis
 
 ## Run the pipeline
 
+The [D5–D7 launcher](runbook.md#stable-placements-and-shared-pickup) tests first stable placement cuts, independent replay of new Stack attempts and one shared acquisition model followed by task-specific training. See the [experiment record](../../experiments/stack-segmentation.md) for the video evidence, sampling and loss masks, and evaluation criteria.
+
 The [mixed-data protocol](../../experiments/mixed-bc-plan.md) compares 0%, 25% and 50% real windows before testing a measured-pose arm reference. Use the [mixed study launcher](runbook.md#mixed-data-and-measured-pose-study) for the ten initial jobs on one GPU.
 
 The [GPU training runbook](runbook.md) gives staging, verification, training commands, held-out evaluation and controlled comparisons. Original Lift recordings end at height. The [curated replay data](../../experiments/demonstrations.md) add verified three-second holds by continuing the last command in simulation. Stack defaults to the 390-action recovery.

@@ -20,6 +20,8 @@ def compare(paths, repeats=False):
     metrics = ["success", "pickup"]
     if ref["task"] == "lift" and all("height_success_rate_by_300" in r for r in reports):
         metrics.append("height")
+    if ref["task"] == "stack" and all("relaxed_stack_rate" in r for r in reports):
+        metrics.append("relaxed_stack")
     rows = []
     baseline = None
     for path, report in zip(paths, reports):
@@ -37,8 +39,13 @@ def compare(paths, repeats=False):
         if "height" in metrics:
             item["height"] = report["height_success_rate_by_300"]
             item["height_wilson_95"] = wilson(item["height"], len(trials))
+        if "relaxed_stack" in metrics:
+            item["relaxed_stack"] = report["relaxed_stack_rate"]
+            item["relaxed_stack_wilson_95"] = wilson(item["relaxed_stack"], len(trials))
         for key in metrics:
             def reached(trial):
+                if key == "relaxed_stack":
+                    return trial["relaxed_stack"]
                 if key == "height":
                     return trial["height_success_by_300"]
                 return trial["reason"] == "success" if key == "success" else trial["pickup_by_300"]

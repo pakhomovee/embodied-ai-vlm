@@ -2,6 +2,47 @@
 
 Use one CUDA VM for all reported comparisons. Keep the existing checkout, v1/v2 runs and S3 release. [Design and experiment matrix](bc-study.md) · [Results and limitations](bc-results.md) · [Launcher](../../scripts/run_bc_study.py)
 
+## Stable placements and shared pickup
+
+Run [D5–D7](../../experiments/stack-segmentation.md) after the active job finishes. The checkout must stay at the same commit throughout a study. In the existing CUDA VM terminal on `main`, run
+
+```bash
+cd /root/autodl-tmp/embodied-ai-vlm && git pull --ff-only origin main && bash scripts/run_segment_bc_vm.sh
+```
+
+The [script](../../scripts/run_segment_bc_vm.sh) uses the existing training environment, S3 configuration, CUDA, NVIDIA Vulkan, FFmpeg and pretrained ResNet-18 weights. It verifies the curated Lift and timed Stack release plus the [original Stack archive](../data/README.md#stack-segments). It downloads missing collections through the project downloader. The original Stack archive adds about 144 MiB and the local reconstruction used about 237 MiB for supplementary clips. Allow additional space for the four training directories and shared optimizer state. No uploads are needed.
+
+1. Run regression tests and one-demo fits on both tasks. Reconstruct the extra Stack clips with the actual VM simulator. Inspect `segments/extras.json` for admissions, rejected starts and checksums. The local six-clip result can differ across hosts.
+2. Train and evaluate Stack D5, then Stack D6. Each uses 20 epochs, five selection evaluations of 20 episodes and one development evaluation of 100 episodes.
+3. Run shared acquisition pretraining once. The prefix lengths and loss history are in `shared/acquisition.json`. Both D7 runs initialize from `shared/acquisition.pt`. The two independent training runs are Stack then Lift, each with the same evaluation schedule as D5.
+4. Inspect `stack-segments-comparison.json` for D6 and D7 versus D5 and `stack-acquisition-comparison.json` for D7 versus D6. The export includes strict success and **Stable ≤10 mm** separately. D1 controls from the previous study remain available for paired comparisons. No confirmation or test seeds are touched.
+
+### Time and monitoring
+
+**Budget about 9 hours on one VM, with a planning range of 7–12 hours.** This estimate assumes the current training environment and a warm model cache. The earlier Lift M0 progress snapshots put eight epochs at roughly 26–28 minutes including one selection check. Stack has more updates per epoch, and this study skips real-data validation. Throughput on this exact configuration is still unmeasured.
+
+| Work | Estimated time |
+|---|---:|
+| Verify or download data, tests, fits, reconstruct clips, shared pretraining and export | 15–40 min |
+| Four 20-epoch jobs including offline diagnostics and 400 selection episodes | 5–7 h |
+| 400 additional development episodes assuming 14–35 seconds each | 1.6–3.9 h |
+
+After an uninterrupted D5 the launcher projects remaining time from its logged durations, using roughly 2.9 times D5 training time plus three development blocks. This allows for the smaller Lift dataset and the extra shared updates. Every completed job saves `elapsed_seconds` for the latest attempt in its `*.job.json`. Rendering speed, downloads and replay variation can move the total outside this range.
+
+The default study root is `runs/bc-segments-v1/`. It is independent of `STUDY` and `DEMO_STUDY`. Override it with `SEGMENT_STUDY`. Set `PYTHON_BIN`, `BC_DATA` or `STACK_ARCHIVE` for a different interpreter or release roots.
+
+- Preview the scheduled commands with `bash scripts/run_segment_bc_vm.sh --dry-run`.
+- Follow `tail -f runs/bc-segments-v1/vm.log`. For the live view use `python3 scripts/plot_training.py runs/bc-segments-v1 --serve 8767` and forward port 8767.
+- Resume with `bash scripts/run_segment_bc_vm.sh` at the same revision. Completed jobs are skipped. Interrupted training continues at the last saved epoch. A changed job fingerprint requires a separate study root.
+- The launcher creates `dashboard.html` and `results.zip` at completion. Run `bash scripts/run_segment_bc_vm.sh --export-only` for an interim snapshot.
+
+If D1 has finished in the default D0–D4 directory, compare strict outcomes with the same development seeds using
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/compare_bc.py runs/bc-demos-v2/stack-D1-s42/development.json runs/bc-segments-v1/stack-D5-s42/development.json
+PYTHONPATH=src .venv/bin/python scripts/compare_bc.py runs/bc-demos-v2/lift-D1-s42/development.json runs/bc-segments-v1/lift-D7-s42/development.json
+```
+
 ## Demonstration recovery study
 
 After the mixed launcher finishes, update the existing VM checkout and start [D0–D4](../../experiments/demonstration-recovery.md) in a separate study directory. From the project root on `main`, run

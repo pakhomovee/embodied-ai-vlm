@@ -8,7 +8,15 @@
 | `lerobot-v3-real-bc-v1/` | [Real Lift and Stack with bounded target labels, recorded actions and change masks](real-bc.md) | `python scripts/download_dataset.py --prefix lerobot-v3-real-bc-v1` |
 | `lerobot-v3/` | Course real data, original simulation outcomes, source metadata and Sort | `python scripts/download_dataset.py` |
 
-### Storage cleanup on 13 December 2026
+## Stack segments
+
+[D5–D7](../../experiments/stack-segmentation.md) use two immutable sources. The [audited training cuts](../../experiments/records/stack-segments.csv) apply only to the timed Stack commands in `lerobot-v3-bc-v1`. The separate original `lerobot-v3/sim/stack` archive supplies candidates for extra attempts. The original release's SHA256SUMS digest is `d6a8b8ce89c97048f128c0ad9619fd4f1640941bcde6135b98fdf199c6894951`. Neither collection is rewritten.
+
+The [VM launcher](../training/runbook.md#stable-placements-and-shared-pickup) keeps the generated data in its own study directory. Each verified clip has an array of reconstructed pre-action views, a compressed file of measured joints and issued targets, and a record in `segments/extras.json`. Use the recorded parent and split when counting independent scenes. Each secondary attempt includes five context steps. Only the subsequent commands are eligible for supervision. Never append a removal sequence to a preceding stable placement.
+
+The training filter allows up to 10 mm of horizontal error through a full stable released dwell. The [release audit](../../experiments/records/stack-release-holds.csv) checks persistence. Validation and strict Stack scoring retain the original 5 mm criterion. The [local reconstruction log](../../experiments/records/stack-reconstruction.csv) is a reference for comparison with the VM.
+
+## Storage cleanup on 13 December 2026
 
 The original LeRobot archive covers every episode ID in the retired Lift and Stack ZIPs (55 and 57). The ZIPs carried lossless PNGs, including an extra terminal image after the last labeled step. The archive retains compressed video of labeled frames, terminal state, commands and diagnostics. Exact original PNGs cannot be reconstructed from H.264. The original archive is needed for provenance, other tasks and comparisons, so keep it alongside the BC release.
 

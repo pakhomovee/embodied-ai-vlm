@@ -2,6 +2,8 @@
 
 The [one-VM launcher](runbook.md) creates `runs/bc-v3/dashboard.html` and **`runs/bc-v3/results.zip`** after development evaluation. Share the ZIP. Unzip it and open `dashboard.html` locally in a modern browser. All chart logic, styles and data are embedded. The snapshot works without a server or Python.
 
+For [D5–D7](runbook.md#stable-placements-and-shared-pickup), open `runs/bc-segments-v1/results.zip`. Training shows the number of clips, removed commands, extra segment starts per epoch and D7 initialization. Extra draws are included in simulated starts. Results compares **Stable ≤10 mm** with task success. The former counts an uninterrupted relaxed dwell at any time, including trials that later lose the stack. The latter requires the strict 5 mm placement. Per-episode `relaxed_stack` and aggregate `relaxed_stack_rate` appear in new Stack reports. Older runs have no measurement for these fields.
+
 ## Export or refresh
 
 The viewer can rebuild a prior version 2 export directly from a ZIP, an extracted folder, or its `results.json`. It reads only the JSON from an archive and renders with the current viewer. Keep the original ZIP and choose a new output name.

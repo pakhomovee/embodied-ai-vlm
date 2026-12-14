@@ -6,7 +6,7 @@ from time import perf_counter
 
 import numpy as np
 
-from .placement import misplacements, placement_flags, placement_summary
+from .placement import RelaxedPlacement, misplacements, placement_flags, placement_summary
 
 
 def make_env(task, overrides=()):
@@ -52,7 +52,11 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
             initial, _ = env.measure()
             physics_hz = env.station.scene.physics_hz
             pickup = env.pickup if policy.task == "stack" else PickupTracker(physics_hz, initial)
-            observe_tick = None if policy.task == "stack" else pickup.observe
+            if policy.task == "stack":
+                relaxed = RelaxedPlacement(env.required_ticks)
+                observe_tick = relaxed.observe
+            else:
+                observe_tick = pickup.observe
             home = obs["state"]["right_arm"].copy()
             if handoff:
                 # Only a live, verified event permits transfer. A recorded step can differ across hosts.
@@ -150,7 +154,7 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
                               hold_interruptions=dict(interrupts))
             else:
                 off, off_released = misplacements(placements)
-                result.update(center_offset_m=info["center_offset_m"],
+                result.update(center_offset_m=info["center_offset_m"], relaxed_stack=relaxed.reached,
                               off_center_support=bool(off), off_center_release=bool(off_released),
                               min_carry_offset_m=min_offset, supported=supported, supported_release=released,
                               lost_before_support=lost_before_support, longest_stable_s=longest_stable / physics_hz,
@@ -191,6 +195,7 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
         summary["mean_hold_s"] = float(np.mean([r["longest_hold_s"] for r in episodes]))
     else:
         summary.update(placement_summary(episodes))
+        summary["relaxed_stack_rate"] = sum(r["relaxed_stack"] for r in episodes) / total
         summary["placement_given_pickup"] = (sum(r["reason"] == "success" for r in pickups)
                                               / len(pickups) if pickups else None)
         summary["retention_given_pickup"] = (sum(not r["lost_before_support"] for r in pickups)

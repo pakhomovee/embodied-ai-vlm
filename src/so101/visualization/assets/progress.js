@@ -313,7 +313,7 @@ function latestMetrics(parent, run) {
   const fields = [["train_l1", "Train L1"], ["validation_l1", Number.isFinite(row.real_validation_l1)
     ? "Sim validation L1" : "Validation L1"], ["real_validation_l1", "Real validation L1"],
     ["sim_starts", "Sim starts"], ["real_starts", "Real starts"], ["clean_starts", "Clean starts"],
-    ["recovery_starts", "Recovery starts"], ["optimizer_steps", "Optimizer steps"]];
+    ["recovery_starts", "Recovery starts"], ["segment_starts", "Extra segment starts"], ["optimizer_steps", "Optimizer steps"]];
   if (run.dataset.demo_variant === "D2") fields.push(["train_objective", "Weighted L1"]);
   const values = fields.filter(([key]) => Number.isFinite(row[key]));
   if (!values.length) return;
@@ -408,6 +408,9 @@ function inspect(run) {
   } else {
     mini.append(smallMetric("Median final center offset", unit(median(record.episodes, "center_offset_m", 1000), "mm")),
                 smallMetric("Median final stable dwell", unit(median(record.episodes, "stable_s"), "s")));
+    if (Number.isFinite(record.relaxed_stack_rate)) {
+      mini.append(smallMetric("Stable ≤10 mm", Math.round(100 * record.relaxed_stack_rate) + "%"));
+    }
     if (Number.isFinite(record.off_center_episodes)) {
       mini.append(smallMetric("Off-center placements", record.off_center_episodes + "/" + record.total),
                   smallMetric("Completed after miss", record.off_center_episodes
@@ -591,7 +594,12 @@ function renderStudy() {
   const meta = [labels[run.stage]];
   if (typeof run.device === "string") meta.push(run.device.toUpperCase());
   if (run.seed !== undefined && run.seed !== null) meta.push("seed " + run.seed);
-  if (run.dataset.demo_variant) {
+  if (["D5", "D6", "D7"].includes(run.dataset.demo_variant)) {
+    meta.push(run.dataset.demo_variant, run.dataset.train + " train clips", run.dataset.validation + " validation demos");
+    if (Number.isFinite(run.dataset.removed_steps)) meta.push(run.dataset.removed_steps + " post-placement commands removed");
+    if (run.dataset.added_segments) meta.push(run.dataset.added_segments + " extra segments");
+    if (run.dataset.demo_variant === "D7") meta.push("Shared acquisition pretraining");
+  } else if (run.dataset.demo_variant) {
     meta.push(run.dataset.demo_variant, run.dataset.clean_train + " clean of " + run.dataset.train + " train demos",
       run.dataset.validation + " validation demos");
     if (run.dataset.warmup_epochs) meta.push(run.dataset.warmup_epochs + " clean epochs before recovery");

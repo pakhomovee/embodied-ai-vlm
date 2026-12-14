@@ -12,7 +12,7 @@ from zipfile import BadZipFile, ZipFile
 VALIDATION = re.compile(r"validation-(\d+)\.json")
 METRICS = ("train_nll", "validation_nll", "train_l1", "validation_l1", "copy_l1",
            "real_validation_l1", "real_validation_copy_l1", "real_validation_issued_mae",
-           "real_starts", "sim_starts", "clean_starts", "recovery_starts", "optimizer_steps",
+           "real_starts", "sim_starts", "clean_starts", "recovery_starts", "segment_starts", "optimizer_steps",
            "validation_issued_mae", "train_objective", "validation_objective", "train_aux_front",
            "train_aux_wrist", "train_aux_grasp", "train_aux_alignment",
            "clip_rate", "grip_gap_pp", "grip_losses", "stalled", "jitter", "train_kl",
@@ -26,7 +26,7 @@ EPISODE_METRICS = ("steps", "first_motion_s", "first_contact_s", "first_grasp_s"
                    "pre_pickup_green_displacement_m", "clip_rate", "jitter", "grip_gap_pp",
                    "grip_losses", "handoff_step")
 FLAGS = ("pickup_by_225", "pickup_by_300", "height_success_by_300", "stalled", "supported",
-         "supported_release", "lost_before_support", "off_center_support", "off_center_release")
+         "supported_release", "lost_before_support", "off_center_support", "off_center_release", "relaxed_stack")
 STANDALONE = {"development.json": "development", "development-pickup.json": "pickup_development",
               "confirmation.json": "confirmation", "test.json": "test"}
 
@@ -141,7 +141,7 @@ def report(path, warnings, task, environment=None, *, value=None, allow_handoff=
                 "latency_ms_p50", "latency_ms_p95", "jitter", "grip_losses", "stalled",
                 "pickup_given_grasp", "hold_given_height", "placement_given_pickup",
                 "off_center_episodes", "off_center_releases", "successes_after_off_center", "success_given_off_center",
-                "retention_given_pickup", "supported_release_rate", "mean_hold_s", "mean_stable_s")},
+                "retention_given_pickup", "supported_release_rate", "relaxed_stack_rate", "mean_hold_s", "mean_stable_s")},
             "height_rate": number(value.get("height_success_rate_by_300")),
             "any_pickup_rate": number(value.get("pickup_rate")),
             "pickup_rate": number(value.get("pickup_rate_by_300")),
@@ -229,6 +229,10 @@ def load_run(directory, run_id, warnings):
     if isinstance(study, dict) and study.get("variant") in ("D0", "D1", "D2", "D3", "D4"):
         split = dict(split, demo_variant=study["variant"], clean_train=number(study.get("clean_train")),
                      warmup_epochs=number(study.get("warmup_epochs")))
+    if isinstance(study, dict) and study.get("variant") in ("D5", "D6", "D7"):
+        split = dict(split, demo_variant=study["variant"],
+                     removed_steps=number((manifest.get("placement") or {}).get("removed")),
+                     added_segments=sum("file" in r for r in (manifest.get("segments") or {}).get("candidates", [])))
     real = manifest.get("real")
     if isinstance(real, dict) and isinstance(real.get("episodes"), list):
         split = dict(split, real_fraction=number(real.get("fraction")))

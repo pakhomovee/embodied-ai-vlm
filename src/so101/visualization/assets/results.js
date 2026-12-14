@@ -290,9 +290,10 @@ function showResults(root, all) {
   if (task === "stack" && placement.length) {
     const corrections = panel(root, "Off-center placements",
       "Trials with red supported on green outside the centering tolerance for at least three consecutive commands after pickup. Completion includes the full stable dwell.");
-    scrollTable(corrections, ["Run", "Trials", "Off-center", "Released off-center", "Completed after miss"],
+    scrollTable(corrections, ["Run", "Trials", "Off-center", "Released off-center", "Completed after miss", "Stable ≤10 mm", "Task success"],
       placement.map(r => [label(r), r.total, r.off_center_episodes, r.off_center_releases,
-        r.off_center_episodes ? r.successes_after_off_center + "/" + r.off_center_episodes + " · " + pct(r.success_given_off_center) : "—"]));
+        r.off_center_episodes ? r.successes_after_off_center + "/" + r.off_center_episodes + " · " + pct(r.success_given_off_center) : "—",
+        Number.isFinite(r.relaxed_stack_rate) ? pct(r.relaxed_stack_rate) : "—", pct(r.rate)]));
   }
   if (!handoff) showEpisodes(root, rows.filter(r => r.episodes.length), label, id);
   if (rows.some(r => [r.clip_rate, r.jitter, r.latency_ms_p95, r.gap].some(Number.isFinite))) {

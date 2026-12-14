@@ -15,12 +15,13 @@ from torchvision.models import ResNet18_Weights
 from so101.actuator.targets import JointTargets
 from so101.config import compose_run
 from so101.data.alignment import prepare_split
+from so101.data import segments
 from so101.data.attempts import AttemptBatches, IMPORTANCE, RECOVERY_SHARE, VARIANTS, analyze, schedule
 from so101.data.demonstrations import (
     DemonstrationDataset, VideoBatches, manifest, split_demos,
 )
 from so101.data.lerobot_demos import load_sim_demos
-from so101.data.lerobot_download import verify_interventions
+from so101.data.lerobot_download import verify_bc_release, verify_interventions
 from so101.data.real_demos import load_real_demos, motion_timing, real_split, MixedBatches
 from so101.evaluation.rollouts import evaluate, seed_sequence
 from so101.policy.actor import ChunkActor, InferencePolicy, RGBActor, save_actor, save_checkpoint
@@ -76,7 +77,7 @@ def epoch(actor, loader, device, heads, codec, settings, targets, optimizer=None
                     latent, terms["kl"], terms["latent_variance"] = heads["posterior"](state, labels, mask)
                 prediction, maps, fused = actor.predict(**inputs, latent=latent)
                 decoded = codec.decode(prediction, joints)
-                # The optional fourth tensor is target importance for D2–D4.
+                # The optional fourth tensor is per-command target importance.
                 # Keep the ordinary valid-step L1 comparable in the metrics.
                 importance = rest[1].to(device) if training and len(rest) > 1 and "auxiliary" not in heads else mask
                 terms["reconstruction"] = (chunk_loss(decoded, action, importance) if actor.linear_arm
@@ -146,8 +147,10 @@ def main(argv=None):
     parser.add_argument("--exclude", action="append", default=[], help="Reviewed episode ID to omit")
     parser.add_argument("--resume", action="store_true", help="Continue from the last completed epoch")
     parser.add_argument("--corrections", type=Path, help="Verified LeRobot v3 intervention collection")
-    parser.add_argument("--demo-variant", choices=VARIANTS, default=argparse.SUPPRESS,
-                        help="Simulation-only D0–D4 demonstration study")
+    parser.add_argument("--demo-variant", choices=VARIANTS + segments.VARIANTS, default=argparse.SUPPRESS,
+                        help="Simulation-only D0–D7 demonstration studies")
+    parser.add_argument("--segments", type=Path, default=argparse.SUPPRESS, help="Verified D6/D7 Stack additions")
+    parser.add_argument("--acquisition", type=Path, default=argparse.SUPPRESS, help="Shared D7 initialization")
     parser.add_argument("--real-data", type=Path, default=argparse.SUPPRESS,
                         help="Pinned real/<task> directory. Also evaluate real holdouts for the zero-mix control.")
     parser.add_argument("--real-fraction", type=float, default=argparse.SUPPRESS)
@@ -155,6 +158,12 @@ def main(argv=None):
                         help="Shared resized real video cache for the study")
     args = parser.parse_args(argv)
     variant = getattr(args, "demo_variant", None)
+    segmented = variant in segments.VARIANTS
+    cropping = segmented and args.task == "stack"
+    if (variant in ("D5", "D6") and not cropping
+            or hasattr(args, "segments") != (cropping and variant != "D5")
+            or hasattr(args, "acquisition") != (variant == "D7")):
+        parser.error("D5/D6 are Stack-only. D6/D7 Stack require --segments. Both D7 tasks require --acquisition.")
     real_root = getattr(args, "real_data", None)
     fraction = getattr(args, "real_fraction", 0.)
     if not 0 <= fraction <= 1 or (not real_root and (fraction or hasattr(args, "frame_cache"))):
@@ -187,6 +196,13 @@ def main(argv=None):
     root = (args.data or Path("dataset/lerobot-v3-bc-v1/sim") / args.task).resolve()
     if not (root / "meta/info.json").is_file():
         parser.error(f"Missing LeRobot v3 collection at {root}. See wiki/training/runbook.md")
+    if segmented:
+        if (config.split_seed != 42 or config.validation_fraction != .2 or settings.chunk.history_stride != 5
+                or settings.chunk.action_representation != "absolute" or settings.chunk.previous_command
+                or settings.chunk.command_conditioning != ("full" if cropping else "none")
+                or root != root.parent.parent / "sim" / args.task):
+            parser.error("D5–D7 require the frozen split, stride 5 and absolute D1 task conditioning")
+        verify_bc_release(root.parent.parent, [args.task])
     size = (model_config["width"], model_config["height"])
     demos = load_sim_demos(root, args.task, targets, args.exclude)
     frozen = all(d.metadata.get("prepared") for d in demos)
@@ -229,7 +245,7 @@ def main(argv=None):
     if variant and (not balance or config.sampling != "phase" or config.architecture != "chunk"
                     or config.pickup_only or settings.auxiliary.enabled or args.corrections or real_root
                     or args.exclude or not config.include_corrections):
-        parser.error("D0–D4 require the full prepared simulation split and phase-balanced chunk BC")
+        parser.error("D0–D7 require the full prepared simulation split and phase-balanced chunk BC")
     limit = None
     if config.pickup_only:
         limit = min(PICKUP_DEADLINE_STEPS, compose_run("stack_env", args.env_override).max_steps)
@@ -237,15 +253,32 @@ def main(argv=None):
     train = prepare_split(train, entries, targets, limit, size, output, config.include_corrections)
     validation = prepare_split(validation, entries, targets, limit, size, output, config.include_corrections)
     target_weights = None
+    additions = []
     attempts = {}
     if variant:
         if not train or not validation:
-            parser.error("D0–D4 need both training and validation demonstrations")
+            parser.error("D0–D7 need both training and validation demonstrations")
         for part, subset in (("train", train), ("validation", validation)):
             attempts[part] = [analyze(demo) for demo in subset]
             for demo, labels in zip(subset, attempts[part], strict=True):
                 entries[demo.directory.name]["attempts"] = labels.summary
-        starts, target_weights = schedule(attempts["train"], variant)
+        if cropping:
+            starts, target_weights = segments.placement_schedule(train, attempts["train"], entries)
+            removed = sum(e.get("removed_steps", 0) for e in split["episodes"])
+            split["placement"] = dict(removed=removed, tolerance_m=segments.TOLERANCE,
+                                      audit_sha256=segments.file_hash(segments.CUTS))
+            if hasattr(args, "segments"):
+                additions, info = segments.load_extra(args.segments, targets, size, train, validation)
+                split["segments"] = info
+                for r in info["candidates"]:
+                    split["episodes"].append(dict(episode=f"{r['parent']}-segment-{r['start']}",
+                        seed=r["seed"], split="train", parent_episode=r["parent"],
+                        source=r.get("source", "rejected"), used_steps=r.get("steps", 0)-r.get("context", 0)))
+            print(f"{variant} removed {removed} post-placement commands, added {len(additions)} segments", flush=True)
+        else:
+            starts, target_weights = schedule(attempts["train"], "D1" if segmented else variant)
+        if variant == "D7":
+            split["acquisition_sha256"] = segments.file_hash(args.acquisition)
         clean_count = sum(a.clean for a in attempts["train"])
         split["demonstrations"] = dict(variant=variant, clean_train=clean_count,
                                         warmup_epochs=config.epochs // 2 if variant == "D4" else 0,
@@ -282,7 +315,15 @@ def main(argv=None):
                                     auxiliary=settings.auxiliary.enabled, strong_augmentation=config.strong_augmentation,
                                     target_weights=target_weights, **window)
     sampler = VideoBatches(training, config.batch_size, args.seed)
-    if variant:
+    if cropping:
+        extra_count = 0
+        if additions:
+            supplemental = DemonstrationDataset(additions, targets, size, augment=True, **window,
+                target_weights=[np.ones(len(d.actions), dtype=np.float32) for d in additions])
+            extra_count = len(supplemental)
+            training = ConcatDataset([training, supplemental])
+        sampler = segments.SegmentBatches(sampler, starts, extra_count, args.seed)
+    elif variant:
         sampler = AttemptBatches(sampler, attempts["train"], variant, starts, config.epochs, args.seed)
     if real_root:
         real_training = DemonstrationDataset(real_train, targets, size, augment=True,
@@ -298,6 +339,9 @@ def main(argv=None):
     validation_loader = DataLoader(heldout, batch_size=config.batch_size, num_workers=config.workers)
     weights = ResNet18_Weights.IMAGENET1K_V1 if config.pretrained_encoder else None
     actor = (ChunkActor if chunked else RGBActor)(**model_config, encoder_weights=weights).to(device)
+    if variant == "D7":
+        from .acquisition import initialize
+        initialize(actor, args.acquisition, model_config, target_config, split["checksums_sha256"])
     heads = training_heads(model_config, args.task, settings.auxiliary).to(device)
     codec = ActionCodec(targets, model_config).to(device)
     configure_backbone(actor, config)
@@ -309,7 +353,8 @@ def main(argv=None):
                                       lr=config.learning_rate, weight_decay=1e-4)
     else:
         optimizer = torch.optim.Adam(actor.parameters(), lr=config.learning_rate)
-    seeds = seed_sequence(config.evaluation_seed_start, config.evaluation_episodes, (demo.seed for demo in demos))
+    excluded_seeds = {e["seed"] for e in split["episodes"]}
+    seeds = seed_sequence(config.evaluation_seed_start, config.evaluation_episodes, excluded_seeds)
     policy = InferencePolicy(actor, args.task, model_config, target_config, device)
     primary = ("pickup" if config.pickup_only else "task") if seeds else "offline"
     if seeds and (real_root or variant):
@@ -362,7 +407,7 @@ def main(argv=None):
         check = iteration in (1, config.epochs) or iteration % config.evaluation_interval == 0
         if seeds and check:
             report = evaluate(policy, seeds, args.env_override)
-            report["seed_exclusions"] = {"verified": True, "count": len({d.seed for d in demos})}
+            report["seed_exclusions"] = {"verified": True, "count": len(excluded_seeds)}
             write_json(output / f"validation-{iteration:03}.json", report)
             for key, v in report.items():
                 if isinstance(v, (int, float)):

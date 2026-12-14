@@ -1,7 +1,33 @@
-"""Command-level Stack diagnostics, independent of the physics-tick success predicate."""
+"""Stack diagnostics, independent of the environment's success predicate."""
 import numpy as np
 
 MIN_OFF_CENTER_FRAMES = 3
+RELAXED_TOLERANCE_M = .010
+
+
+def released_stack(info):
+    """Same support, motion and contact checks as Stack, before applying centering."""
+    centers = info["object_centers_m"]
+    return (info["had_red_grasp"] and info["released"] and info["red_supported_by_green"]
+            and info["green_supported_by_table"] and info["stable"]
+            and centers["red"][2] > centers["green"][2])
+
+
+class RelaxedPlacement:
+    """Did the rollout ever complete a continuous dwell within 10 mm?"""
+    def __init__(self, required_ticks):
+        self.required_ticks = required_ticks
+        self.ticks = 0
+        self.reached = False
+
+    def observe(self, info, tick):
+        if self.reached:
+            return
+        if released_stack(info) and info["center_offset_m"] <= RELAXED_TOLERANCE_M:
+            self.ticks += 1
+            self.reached = self.ticks >= self.required_ticks
+        else:
+            self.ticks = 0
 
 
 def spans(mask):

@@ -29,6 +29,8 @@ The 14 training holds contain 1,480 commands beyond the original recording lengt
 
 ## Stack
 
+The [first stable placement audit](stack-segmentation.md) compares original commands with the timed replays and documents a training-only 10 mm threshold, causal segment boundaries and the recovered attempts. The [VM runbook](../wiki/training/runbook.md#stable-placements-and-shared-pickup) reproduces the study.
+
 Human collection and policy evaluation have different deadlines. The original archive contains 50 successful leader recordings, three timeouts, three aborts and a scripted success. Manual recording can run to 1,800 commands. Only 17 of the 50 leader successes ended by the 390-command benchmark. Forty-eight had a grasped 2 cm lift for 15 successive recorded frames by then, a control-rate pickup proxy.
 
 The [Stack scorer](../src/so101/simulator/stack_env.py) implements the course's centered and stable placement with [project thresholds](../configs/stack_env.yaml). After an opposing-jaw red grasp, green must be supported by the table, red supported above green, both blocks clear of the arms and their horizontal centers within 5 mm. Both must remain at or below 0.01 m/s and 0.2 rad/s. All conditions must persist for 120 consecutive physics ticks at 240 Hz. A violation resets dwell.

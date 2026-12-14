@@ -7,15 +7,20 @@ export PYTHONUNBUFFERED=1
 python_bin=${PYTHON_BIN:-.venv/bin/python}
 args=(--data "${BC_DATA:-dataset/lerobot-v3-bc-v1}")
 demo=false
+segments=false
 export_only=false
 for flag in "$@"; do
   case "$flag" in
     --demo-study) demo=true ;;
+    --segment-study) segments=true ;;
     --export-only) export_only=true ;;
-    --study|--study=*) echo "Set DEMO_STUDY or STUDY for the output directory." >&2; exit 2 ;;
+    --study|--study=*) echo "Set SEGMENT_STUDY, DEMO_STUDY or STUDY for the output directory." >&2; exit 2 ;;
   esac
 done
-if "$demo"; then
+if "$segments"; then
+  study=${SEGMENT_STUDY:-runs/bc-segments-v1}
+  args+=(--archive "${STACK_ARCHIVE:-dataset/lerobot-v3}")
+elif "$demo"; then
   # Never inherit STUDY from the current mixed-domain experiment.
   study=${DEMO_STUDY:-runs/bc-demos-v2}
 else

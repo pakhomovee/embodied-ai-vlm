@@ -185,18 +185,20 @@ class StudyResultsTest(unittest.TestCase):
         write(run / "run.json", dict(task="stack", stage="bc"))
         (run / "metrics.jsonl").write_text('{"epoch":5,"train_l1":0.1}\n')
         result = dict(task="stack", total=3, successes=1, off_center_episodes=2, off_center_releases=1,
-                      successes_after_off_center=1, success_given_off_center=.5,
+                      successes_after_off_center=1, success_given_off_center=.5, relaxed_stack_rate=2/3,
                       episodes=[dict(seed=i, reason="success" if i == 0 else "timeout",
-                                     off_center_support=i < 2, off_center_release=i == 1) for i in range(3)])
+                                     relaxed_stack=i < 2, off_center_support=i < 2, off_center_release=i == 1) for i in range(3)])
         write(run / "development.json", result)
         write(run / "validation-005.json", result)
         data = load_progress([run])
         for record in portable(data)["evaluations"]:
             self.assertEqual(record["success_given_off_center"], .5)
             self.assertTrue(record["episodes"][1]["off_center_release"])
+            self.assertTrue(record["episodes"][1]["relaxed_stack"])
+            self.assertEqual(record["relaxed_stack_rate"], 2/3)
         self.check_browser(render(data), """
             const results = document.querySelector("#results").textContent;
-            if (!results.includes("Off-center placements") || !results.includes("1/2 · 50%"))
+            if (!results.includes("Off-center placements") || !results.includes("1/2 · 50%") || !results.includes("Stable ≤10 mm"))
                 throw Error("Missing Stack recovery table");
             Array.from(document.querySelectorAll("#pages button")).find(b => b.textContent === "Training").click();
             const inspection = document.querySelector("#inspection").textContent;

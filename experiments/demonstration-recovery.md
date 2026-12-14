@@ -6,6 +6,8 @@ The first grasp is often a poor guide to which commands to emphasize during trai
 
 [Episode audit](records/grasp-attempts.csv) · [Detector and sampler](../src/so101/data/attempts.py) · [GPU instructions](../wiki/training/runbook.md#demonstration-recovery-study) · [Collection provenance](demonstrations.md)
 
+The [D5–D7 follow-up](stack-segmentation.md) tests an alternative interpretation of the end of a Stack demonstration. It separates a stable released placement from subsequent removal, and verifies later table attempts independently. These comparisons preserve the D0–D4 definitions.
+
 ## What we measured
 
 We used the pinned `lerobot-v3-bc-v1/sim` release with split seed 42. The split includes the ten rejected Lift parents before filtering. The audit covers all 40 retained Lift and 50 timed Stack episodes. The unrestricted Stack collection shares parents and is excluded. We kept the original demonstration files and all validation assignments unchanged.
