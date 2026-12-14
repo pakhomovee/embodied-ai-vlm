@@ -8,11 +8,11 @@ unset VIRTUAL_ENV
 for flag in "$@"; do
   case "$flag" in
     --help|-h|--dry-run) exec python3 -m scripts.run_h0 "$@" ;;
-    --smoke) : "${H0_STUDY:=runs/bc-h0-smoke}" ;;
+    --smoke) : "${H0_STUDY:=runs/bc-h0-smoke-v2}" ;;
     --study|--study=*) echo 'Use H0_STUDY for the output directory.' >&2; exit 2 ;;
   esac
 done
-export H0_STUDY="${H0_STUDY:-runs/bc-h0-v1}"
+export H0_STUDY="${H0_STUDY:-runs/bc-h0-v2}"
 mkdir -p "$H0_STUDY"
 {
   echo "Starting H0 on $(git rev-parse HEAD) at $(date -u)"

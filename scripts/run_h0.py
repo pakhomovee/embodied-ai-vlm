@@ -17,7 +17,7 @@ def main():
         parser.error("Use --smoke for a short CPU integration check")
     tasks = ["lift", "stack"] if args.task == "both" else [args.task]
     if args.study is None:
-        args.study = Path("runs/bc-h0-smoke" if args.smoke else "runs/bc-h0-v1")
+        args.study = Path("runs/bc-h0-smoke-v2" if args.smoke else "runs/bc-h0-v2")
     if args.data.resolve() == args.study.resolve() or args.data.resolve() in args.study.resolve().parents:
         parser.error("Keep the data release separate from H0 output")
     print(f"H0 {tasks} on {args.device} · data {args.data} · output {args.study}", flush=True)

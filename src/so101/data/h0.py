@@ -1,6 +1,5 @@
 """Adapt the pinned, pre-action SO-101 recordings to LeRobot ACT batch fields."""
 from pathlib import Path
-from tempfile import TemporaryFile
 
 from lerobot.utils.constants import ACTION, IMAGENET_STATS, OBS_STATE
 import numpy as np
@@ -34,9 +33,13 @@ def training_stats(train):
 
 
 class ACTFrames:
-    """Decode each video once. Random frame access stays cheap over 100k updates."""
+    """Keep both views in host RAM. Only sampled batches move to the GPU."""
 
-    def __init__(self, demos, size, horizon, cache_dir, split="train"):
+    @staticmethod
+    def rgb_shape(count, size):
+        return count, len(CAMERAS), 3, size[1], size[0]
+
+    def __init__(self, demos, size, horizon, *, split="train"):
         self.states = torch.from_numpy(np.concatenate([d.states for d in demos]))
         self.actions = torch.from_numpy(np.concatenate([d.actions for d in demos]))
         lengths = torch.tensor([len(d.actions) for d in demos])
@@ -46,11 +49,9 @@ class ACTFrames:
         self.offsets = torch.arange(horizon)
         decoder = DemonstrationDataset(demos, None, size)
         self.demos, self.index = demos, decoder.index
-        # The mapping keeps the anonymous scratch file alive. The OS reclaims it
-        # even if a preempted VM job cannot execute Python cleanup handlers.
-        with TemporaryFile(dir=cache_dir) as scratch:
-            frames = np.memmap(scratch, mode="w+", dtype=np.uint8,
-                               shape=(len(self.states), len(CAMERAS), 3, size[1], size[0]))
+        self.rgb = torch.empty(self.rgb_shape(len(self.states), size), dtype=torch.uint8, device="cpu")
+        # A NumPy view lets the decoder fill the same allocation one episode at a time.
+        frames = self.rgb.numpy()
         start = 0
         for i, demo in enumerate(demos, 1):
             end = start + len(demo.actions)
@@ -58,7 +59,6 @@ class ACTFrames:
             start = end
             if i % 10 == 0 or i == len(demos):
                 print(f"{split}: decoded {i}/{len(demos)} episodes", flush=True)
-        self.rgb = torch.from_numpy(frames)
 
     def __len__(self):
         return len(self.states)

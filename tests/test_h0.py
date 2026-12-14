@@ -2,6 +2,7 @@
 from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -44,7 +45,7 @@ class H0Test(unittest.TestCase):
         from so101.data.h0 import ACTFrames, training_stats
         from so101.policy.lerobot_act import CAMERAS
 
-        frames = ACTFrames(self.demos, (64, 48), 4, self.folder)
+        frames = ACTFrames(self.demos, (64, 48), 4)
         ids = self.torch.tensor([1, 2, 3])
         batch = frames.batch(ids, "cpu")
         self.assertEqual(batch["action"][:, :, 0].tolist(), [[1, 2, 2, 2], [2]*4, [10, 11, 12, 12]])
@@ -55,6 +56,49 @@ class H0Test(unittest.TestCase):
         stats = training_stats(self.demos[:1])
         self.assertEqual(stats["action"]["mean"].tolist(), [1]*6)
         self.assertEqual(stats["observation.state"]["mean"].tolist(), [2]*6)
+
+    def test_full_resolution_rgb_stays_in_host_memory(self):
+        from so101.data.h0 import ACTFrames
+
+        rgb = np.random.default_rng(42).integers(256, size=(6, 2, 3, 480, 640), dtype=np.uint8)
+        with patch("numpy.memmap", side_effect=AssertionError("unexpected file mapping")), \
+                patch("so101.data.demonstrations.DemonstrationDataset.decode_video",
+                      side_effect=[rgb[:3], rgb[3:]]) as decode:
+            frames = ACTFrames(self.demos, (640, 480), 4, split="validation")
+            frames.batch(self.torch.tensor([5, 0, 3, 0]), "cpu")
+            self.assertEqual(decode.call_count, 2)
+        self.assertEqual(frames.rgb.device.type, "cpu")
+        self.assertEqual(frames.rgb.dtype, self.torch.uint8)
+        np.testing.assert_array_equal(frames.rgb.numpy(), rgb)
+
+    def test_ram_and_disk_budgets_are_independent(self):
+        from so101.trainer import h0
+
+        # Model the full Stack splits without actually allocating 24.4 GiB.
+        demos = [SimpleNamespace(actions=range(n)) for n in (11507, 2681)]
+        disk = SimpleNamespace(free=20 * h0.GIB)
+        with patch.object(h0.shutil, "disk_usage", return_value=disk), \
+                patch.object(h0, "available_ram", return_value=90 * h0.GIB) as ram:
+            h0.check_resources(self.folder, demos, (640, 480))
+            ram.return_value = 28 * h0.GIB
+            with self.assertRaisesRegex(MemoryError, "28.4 GiB"):
+                h0.check_resources(self.folder, demos, (640, 480))
+            ram.return_value = 90 * h0.GIB
+            disk.free = 2 * h0.GIB
+            with self.assertRaisesRegex(OSError, "checkpoints"):
+                h0.check_resources(self.folder, demos, (640, 480))
+
+    def test_ram_check_respects_container_limit(self):
+        from so101.trainer.h0 import available_ram, GIB
+
+        info = self.folder / "meminfo"
+        self.assertIsNone(available_ram(info, self.folder))
+        info.write_text(f"MemAvailable: {90 * 1024**2} kB\n")
+        (self.folder / "memory.max").write_text("max\n")
+        self.assertEqual(available_ram(info, self.folder), 90 * GIB)
+        (self.folder / "memory.max").write_text(str(32 * GIB))
+        (self.folder / "memory.current").write_text(str(6 * GIB))
+        self.assertEqual(available_ram(info, self.folder), 26 * GIB)
 
     def test_official_loss_and_console_round_trip(self):
         from lerobot.policies.act.modeling_act import ACTPolicy
@@ -67,7 +111,7 @@ class H0Test(unittest.TestCase):
         torch = self.torch
         model = ACTPolicy(self.cfg)
         pre, post = make_act_pre_post_processors(self.cfg, training_stats(self.demos))
-        frames = ACTFrames(self.demos, (64, 48), 4, self.folder)
+        frames = ACTFrames(self.demos, (64, 48), 4)
         batch = pre(frames.batch(torch.tensor([0, 2]), "cpu"))
         torch.manual_seed(7)
         loss, parts = model(batch)

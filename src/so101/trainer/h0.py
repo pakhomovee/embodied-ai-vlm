@@ -3,6 +3,8 @@ from dataclasses import asdict
 import hashlib
 import importlib.metadata
 import json
+from math import prod
+from pathlib import Path
 import shutil
 import subprocess
 from time import monotonic
@@ -27,6 +29,46 @@ from so101.visualization.export import archive
 from so101.visualization.progress import render, write_snapshot
 from .bc import selection_scores, study_score
 from .runtime import digest, metrics, runtime_info, write_json
+
+
+GIB = 1024**3
+
+
+def available_ram(meminfo=Path("/proc/meminfo"), cgroup=Path("/sys/fs/cgroup")):
+    """Best-effort Linux headroom, including the VM container's memory cap."""
+    limits = []
+    try:
+        for line in meminfo.read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                limits.append(int(line.split()[1]) * 1024)
+                break
+    except OSError:
+        pass
+    for cap, usage in (("memory.max", "memory.current"),
+                       ("memory/memory.limit_in_bytes", "memory/memory.usage_in_bytes")):
+        try:
+            maximum = (cgroup / cap).read_text().strip()
+            if maximum != "max":
+                limits.append(max(0, int(maximum) - int((cgroup / usage).read_text())))
+        except OSError:
+            continue
+    return min(limits, default=None)
+
+
+def check_resources(folder, demos, size):
+    count = sum(len(d.actions) for d in demos)
+    cache = prod(ACTFrames.rgb_shape(count, size))  # One byte per uint8 channel.
+    ram = available_ram()
+    disk = shutil.disk_usage(folder).free
+    headroom = "unknown" if ram is None else f"{ram/GIB:.1f} GiB"
+    print(f"{folder.name}: {count} RGB pairs at {size[0]}x{size[1]} need {cache/GIB:.1f} GiB "
+          f"of host RAM ({headroom} available), {disk/GIB:.1f} GiB disk free", flush=True)
+    # Leave room for the episode being decoded, validation, and simulator/optimizer buffers.
+    if ram is not None and ram < cache + 4 * GIB:
+        raise MemoryError(f"H0 needs {cache/GIB + 4:.1f} GiB available host RAM including 4 GiB "
+                          f"headroom. Only {headroom} available. Check the VM memory limit.")
+    if disk < 3 * GIB:
+        raise OSError(f"H0 needs 3 GiB free under {folder} for checkpoints and reports")
 
 
 def file_hash(path):
@@ -54,7 +96,7 @@ def setup(args, task, folder):
     recipe = dict(architecture="lerobot_act", split_seed=42, batch_size=2 if smoke else 8,
                   epochs=2 if smoke else 100, updates_per_epoch=1 if smoke else 1000,
                   evaluation_epochs=[1, 2] if smoke else [1, 10, 25, 50, 75, 100],
-                  evaluation_episodes=len(sets["selection"]), sampling="uniform", smoke=smoke)
+                  evaluation_episodes=len(sets["selection"]), sampling="uniform", frame_cache="ram", smoke=smoke)
     env = compose_run("lift_hold_env" if task == "lift" else "stack_env", overrides(smoke))
     run = dict(task=task, seed=42, stage="bc", device=args.device, runtime=runtime_info(args.device),
                commit=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
@@ -189,6 +231,7 @@ def publish(folder, history, best):
 
 
 def fit(folder, run, cfg, train, val, size, state):
+    check_resources(folder, train + val, size)
     recipe = run["training"]["bc"]
     targets = JointTargets(**run["training"]["targets"])
     sampler = torch.Generator().manual_seed(run["seed"])
@@ -209,11 +252,8 @@ def fit(folder, run, cfg, train, val, size, state):
         publish(folder, history, best)
         print(f"Resuming {run['task']} at {history[-1]['optimizer_steps']} updates", flush=True)
     count, batch_size = recipe["updates_per_epoch"], recipe["batch_size"]
-    needed = sum(len(d.actions) for d in train + val) * 6 * size[0] * size[1] + 3 * 1024**3
-    if shutil.disk_usage(folder).free < needed:
-        raise OSError(f"H0 needs {needed / 1024**3:.1f} GiB free under {folder} for RGB scratch and checkpoints")
-    frames = ACTFrames(train, size, cfg.chunk_size, folder)
-    heldout = ACTFrames(val, size, cfg.chunk_size, folder, "validation")
+    frames = ACTFrames(train, size, cfg.chunk_size)
+    heldout = ACTFrames(val, size, cfg.chunk_size, split="validation")
     for epoch in range(len(history) + 1, recipe["epochs"] + 1):
         entry = train_block(actor, pre, optimizer, frames, sampler, batch_size, (epoch - 1) * count, count)
         entry["epoch"] = epoch

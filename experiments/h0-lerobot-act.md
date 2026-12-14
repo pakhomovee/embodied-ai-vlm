@@ -9,7 +9,7 @@ Does a conventional ACT training recipe improve autonomous acquisition and compl
 From the existing clean checkout, after other training in that checkout has finished, use this command inside a persistent terminal such as tmux.
 
 ```bash
-cd /workspace/embodied-ai-vlm && git fetch origin && git switch codex/H0 && git merge --ff-only origin/codex/H0 && bash scripts/run_h0_vm.sh
+cd /workspace/embodied-ai-vlm && git fetch origin && git switch codex/H0 && git merge --ff-only origin/codex/H0 && bash scripts/run_h0_vm.sh --task both
 ```
 
 The [launcher](../scripts/run_h0_vm.sh) uses `uv sync --locked` in [scripts/h0](../scripts/h0/pyproject.toml). It creates a separate Python 3.12 environment under `scripts/h0/.venv` and leaves the original training environment alone. The lock pins LeRobot 0.6.1, PyTorch 2.9.1, torchvision 0.24.1, DuckDB 1.5.3 and SAPIEN 3.0.3. On Linux x86-64 the PyTorch wheels bring CUDA 12.8 libraries. Install a compatible NVIDIA driver with Vulkan support and expose both compute and graphics to the VM. The first run needs access to the locked packages and the ImageNet ResNet-18 weights unless cached. No Hugging Face login or model upload is required.
@@ -18,14 +18,25 @@ The launcher sets `--default-index https://pypi.org/simple` for H0's sync only. 
 
 The [runner](../scripts/run_h0.py) checks CUDA forward and backward execution, locks the study directory and verifies the pinned release. It calls the existing S3 downloader only when verification fails. Default `BC_DATA` is `dataset/lerobot-v3-bc-v1`, the folder containing `SHA256SUMS`. For an uncached release, configure the VM's Yandex S3 credentials with the existing AWS profile or environment variables. A locally verified release works without S3 credentials. H0 uses neither the original Stack archive nor a separate real collection.
 
-Allow **about 35 GiB free under the study directory after installing dependencies**. Each task decodes its two views once to temporary memory-mapped RGB files. Lift uses 20.7 GiB and Stack 24.4 GiB. Only one task's cache is live at a time. The OS releases it on process exit. Leave extra space for the uv cache, virtual environment and package downloads. Before training each task the runner checks the actual split, command representability and a rendered reset.
+### Memory and disk budget
+
+H0 stores decoded images in **host RAM**. The training and validation splits each use a contiguous CPU tensor of unsigned bytes. Every frame pair uses 2 × 3 × 480 × 640 bytes. Only sampled batches move to the GPU. The cache is released when fitting a task finishes, before the next task loads. The full run keeps both cameras at 640 × 480 and uses the same sampling, normalization, optimizer and evaluation settings as before.
+
+| Task | RGB pairs across both splits | Cache in RAM | Available RAM required, including 4 GiB headroom |
+|---|---:|---:|---:|
+| Lift | 12,046 | 20.7 GiB | 24.7 GiB |
+| Timed Stack | 14,188 | 24.4 GiB | 28.4 GiB |
+
+Before fitting, the trainer logs the cache estimate and free disk space. On Linux it checks available memory and any detected container limit. The margin covers temporary episode decoding and training overhead. A VM with 90 GB of RAM has ample capacity if the container can access it. The cache uses no RGB scratch files or shared-memory mount.
+
+Allow **6 GiB free on the study volume for both tasks after installing dependencies and staging the data**. The trainer checks for 3 GiB free before each task for the six exported checkpoints, atomic resume writes and reports. The uv cache, Python environment, compressed recordings and pretrained backbone need separate space. Keep earlier results in place. The new default study directory avoids revision conflicts with `runs/bc-h0-v1`.
 
 ### Monitor, interrupt and resume
 
-- The default output is `runs/bc-h0-v1/`. The launcher appends to `vm.log` and prints throughput every 100 optimizer steps. Actual CUDA throughput and wall time remain unmeasured.
-- The dashboard uses **blocks of 1,000 optimizer updates**. The first snapshot appears after the first block and its evaluation. For a live view run `python3 scripts/plot_training.py runs/bc-h0-v1 --serve 8080` in a second shell and forward port 8080 through SSH. A static `dashboard.html` refreshes on disk at block boundaries. `results.zip` contains an offline dashboard, CSV tables and JSON, updated after each task's development evaluation. Model weights stay on the VM.
+- The default output is `runs/bc-h0-v2/`. The launcher appends to `vm.log` and prints throughput every 100 optimizer steps. Actual CUDA throughput and wall time remain unmeasured.
+- The dashboard uses **blocks of 1,000 optimizer updates**. The first snapshot appears after the first block and its evaluation. For a live view run `python3 scripts/plot_training.py runs/bc-h0-v2 --serve 8080` in a second shell and forward port 8080 through SSH. A static `dashboard.html` refreshes on disk at block boundaries. `results.zip` contains an offline dashboard, CSV tables and JSON, updated after each task's development evaluation. Model weights stay on the VM.
 - Repeat the launch command at the same revision to resume. Each complete block atomically saves weights, optimizer, sampler, CPU and CUDA random states, selection history and metrics to `resume.pt`. An interrupted block reruns. Completed development reports are reused after checking seeds, config and weight hash. Each resumed training process decodes RGB again. A changed revision, runtime, split or recipe needs a fresh output directory via `H0_STUDY`.
-- `--task lift` and `--task stack` restrict the run. `--dry-run` previews paths. `--smoke --device cpu` runs the small integration check in `runs/bc-h0-smoke/` by default. Keep smoke and full runs separate.
+- `--task lift` and `--task stack` restrict the run. `--dry-run` previews paths. `--smoke --device cpu` runs the small integration check in `runs/bc-h0-smoke-v2/` by default. Keep smoke and full runs separate.
 
 ## Data contract
 
@@ -83,7 +94,7 @@ Under `lift-H0-s42/` and `stack-H0-s42/`, inspect `run.json`, `dataset.json`, `m
 An optional execution diagnostic on the selection set uses the same saved bundle. Run from the checkout after training.
 
 ```bash
-run=runs/bc-h0-v1/lift-H0-s42
+run=runs/bc-h0-v2/lift-H0-s42
 bundle=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["checkpoint"])' "$run/best.json")
 PYTHONPATH="$PWD/src" scripts/h0/.venv/bin/python scripts/evaluate_policy.py \
   --checkpoint "$run/$bundle" --device cuda --execute 5 --seed-start 600000 --episodes 20 \
@@ -94,4 +105,6 @@ PYTHONPATH="$PWD/src" scripts/h0/.venv/bin/python scripts/evaluate_policy.py \
 
 On Apple M4 with CPU policy inference and MoltenVK, both tasks passed a full 640 × 480 forward, backward and optimizer update at batch size two, plus export and reload. The launcher integration test decoded the complete splits, ran two updates at 64 × 48 with the full ACT network per task, sampled held-out frames every 50 commands and ran three-step selection and development checks. Both exported policies also ran for 102 steps each through the standalone evaluator. Those short checks verify software only. GPU training, autonomous development rates and physical follower performance remain unmeasured.
 
-Run the H0 tests with `PYTHONPATH=src scripts/h0/.venv/bin/python -m unittest discover -s tests -p test_h0.py -v`. They exercise boundary masks, training statistics, upstream loss, console reset, saved processors, checkpoint selection and interrupted training. Record full GPU results separately with the commit, config hash, selected update, weight hash, per-stage rates, confidence intervals, elapsed time and the exported reports.
+The host RAM check compared every cached byte against a fresh decode of one full-resolution training episode per task (387 Lift pairs and 384 Stack pairs). Both tasks completed one CPU optimizer update at batch size two and released the cache. A separate two-task smoke run verified the complete splits at 64 × 48, export and restart. Completed tasks skipped decoding on restart.
+
+Run the H0 tests with `PYTHONPATH=src scripts/h0/.venv/bin/python -m unittest discover -s tests -p test_h0.py -v`. They exercise RAM and disk checks, full-resolution caching, boundary masks, training statistics, upstream loss, console reset, saved processors, checkpoint selection and interrupted training. Record full GPU results separately with the commit, config hash, selected update, weight hash, per-stage rates, confidence intervals, elapsed time and the exported reports.
