@@ -31,6 +31,17 @@ function series(key, label, name, dashed = false) {
   return {key, label, color: color(name), dashed};
 }
 
+function watchSize(node, draw) {
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(draw);
+    observer.observe(node);
+    observerList.push(observer);
+  } else {
+    window.addEventListener("resize", draw);
+    observerList.push({disconnect: () => window.removeEventListener("resize", draw)});
+  }
+}
+
 function legend(items) {
   const list = element("div", "legend");
   for (const item of items) {
@@ -223,9 +234,7 @@ function plot(parent, options) {
     readout.textContent = entries.join("  ·  ");
   }
 
-  const observer = new ResizeObserver(draw);
-  observer.observe(canvas);
-  observerList.push(observer);
+  watchSize(canvas, draw);
   canvas.addEventListener("pointermove", event => {
     if (!xFor) return;
     const x = event.clientX - canvas.getBoundingClientRect().left;
@@ -312,7 +321,7 @@ function inspect(run) {
     return;
   }
   const chosen = options.find(option => option.id === reportId) ||
-    options.findLast(option => option.id !== "test") || options[0];
+    options.slice().reverse().find(option => option.id !== "test") || options[0];
   picker.replaceChildren(...options.map(option => new Option(option.label, option.id)));
   picker.value = chosen.id;
   const {record} = chosen;
@@ -389,21 +398,30 @@ function metricPanel(parent, run, title, caption, keys, settings = {}) {
   header.append(heading);
   panel.append(header);
   if (keys.length > 1) panel.append(legend(keys));
-  plot(panel, {...settings, title, rows, series: keys, axis: axisName(run)});
+  // Canvas sizing needs a connected, visible panel even on the first frame.
   parent.append(panel);
+  plot(panel, {...settings, title, rows, series: keys, axis: axisName(run)});
 }
 
 function diagnostics(run) {
   const parent = byId("diagnostics");
   parent.replaceChildren();
-  const chunk = run.metrics.some(row => Number.isFinite(row.validation_l1));
+  const chunk = run.metrics.some(row => Number.isFinite(row.train_l1) || Number.isFinite(row.validation_l1));
   byId("diagnostics-context").textContent = run.stage === "bc"
     ? (chunk ? "Masked L1 per action chunk" : "Negative log-likelihood per transition")
     : "On-policy rollouts and optimizer updates";
   if (chunk) {
-    metricPanel(parent, run, "Future command error", "Lower is better. Copy repeats the last command across the validation chunk.",
-      [series("train_l1", "Train", "teal"), series("validation_l1", "Validation", "violet"),
-       series("copy_l1", "Copy", "orange", true)], {full: true});
+    const mixed = Number.isFinite(run.dataset.real_fraction);
+    metricPanel(parent, run, "Future command error", "Normalized absolute L1 after decoding, before limiting. Copy repeats the last command.",
+      [series("train_l1", "Train", "teal"), series("validation_l1", mixed ? "Sim validation" : "Validation", "violet"),
+       series("copy_l1", mixed ? "Sim copy" : "Copy", "orange", true),
+       ...(mixed ? [series("real_validation_l1", "Real validation", "red"),
+                    series("real_validation_copy_l1", "Real copy", "slate", true)] : [])], {full: true});
+    if (run.representation === "relative" || run.representation === "hybrid") {
+      metricPanel(parent, run, "Relative prediction loss",
+        "Training uses L1 on offsets from the previous command, scaled by the available motion at each step.",
+        [series("train_reconstruction", "Train", "teal"), series("validation_reconstruction", "Validation", "violet")]);
+    }
     metricPanel(parent, run, "Acquisition", "Fraction of validation episodes reaching each stage.",
       [series("contact_rate", "Contact", "slate"), series("grasp_rate", "Grasp", "violet"),
        series("early_pickup", "Pickup by 225", "orange"), series("pickup_rate", "Pickup by 300", "teal")],
@@ -450,6 +468,23 @@ function diagnostics(run) {
 }
 
 function render() {
+  const interactive = byId("interactive");
+  interactive.hidden = false;
+  try {
+    renderStudy();
+    byId("preview").hidden = true;
+    byId("head-tools").hidden = false;
+  } catch (error) {
+    console.error("Could not display the interactive study", error);
+    interactive.hidden = true;
+    byId("head-tools").hidden = true;
+    byId("preview").hidden = false;
+    byId("preview").querySelector(".preview-note").textContent =
+      "Interactive charts could not load. The saved summary is shown below. " + error.message;
+  }
+}
+
+function renderStudy() {
   for (const observer of observerList) observer.disconnect();
   observerList = [];
   byId("as-of").textContent = "As of " + new Date(data.as_of).toLocaleString(undefined,
@@ -479,7 +514,7 @@ function render() {
   }));
   if (showStudy(candidates)) return;
   byId("dashboard").hidden = byId("training-controls").hidden = false;
-  const current = candidates.find(row => row.id === runId) || candidates.findLast(row => row.stage === "ppo") ||
+  const current = candidates.find(row => row.id === runId) || candidates.slice().reverse().find(row => row.stage === "ppo") ||
     candidates[candidates.length - 1];
   runId = current.id;
   const run = trainingRun(current);
@@ -489,8 +524,14 @@ function render() {
   const meta = [labels[run.stage]];
   if (typeof run.device === "string") meta.push(run.device.toUpperCase());
   if (run.seed !== undefined && run.seed !== null) meta.push("seed " + run.seed);
-  if (run.dataset.train) meta.push(run.dataset.train + " train demos");
-  if (run.dataset.validation) meta.push(run.dataset.validation + " validation demos");
+  if (Number.isFinite(run.dataset.real_fraction)) {
+    meta.push(run.representation.replaceAll("_", " "), pct(run.dataset.real_fraction) + " real starts",
+      run.dataset.train + " sim train demos", run.dataset.real_train_eligible + " eligible real train starts",
+      run.dataset.real_validation_eligible + " real validation starts");
+  } else {
+    if (run.dataset.train) meta.push(run.dataset.train + " train demos");
+    if (run.dataset.validation) meta.push(run.dataset.validation + " validation demos");
+  }
   byId("run-meta").textContent = meta.join("  ·  ");
 
   const latest = run.validation[run.validation.length - 1];
@@ -499,7 +540,8 @@ function render() {
   const lossNames = {validation_l1: "Validation L1", validation_nll: "Validation NLL", validation_issued_mae: "Issued command MAE"};
   const byLoss = best?.metric in lossNames;
   const bestReport = run.validation.find(row => row.step === best?.step);
-  const bestInfo = byPickup ? "Pickup by step 300" : byLoss ? lossNames[best.metric] :
+  const bestInfo = best?.metric === "height_success_rate_by_300" ? "Height by step 300" :
+    byPickup ? "Pickup by step 300" : byLoss ? lossNames[best.metric] :
     "95% CI " + interval(bestReport?.interval);
   const position = Math.max(run.metrics[run.metrics.length - 1]?.step ?? 0, latest?.step ?? 0);
   const count = run.metrics.reduce((sum, row) => sum + (row.transitions || 0), 0);

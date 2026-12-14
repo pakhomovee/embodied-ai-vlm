@@ -4,6 +4,15 @@ The [one-VM launcher](runbook.md) creates `runs/bc-v3/dashboard.html` and **`run
 
 ## Export or refresh
 
+The viewer can rebuild a prior version 2 export directly from a ZIP, an extracted folder, or its `results.json`. It reads only the JSON from an archive and renders with the current viewer. Keep the original ZIP and choose a new output name.
+
+```bash
+python3 scripts/plot_training.py ~/Downloads/results_bc_v3.zip \
+  --output runs/bc-v3-dashboard/dashboard.html --export runs/bc-v3-dashboard/results_bc_v3_fixed.zip
+```
+
+In previews that disable JavaScript, the embedded summary shows both tasks, pickup and completion rates, and training trends. The same summary is used when printing. Open the HTML in a browser to switch views and save individual charts. The Training view separates decoded absolute command L1 from the relative reconstruction loss used by A2.
+
 From the checkout containing the updated launcher, this command rebuilds both files using the currently available results, including the two original baseline folders. It runs no simulation or training.
 
 ```bash

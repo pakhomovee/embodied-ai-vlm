@@ -1,10 +1,11 @@
 # Dataset releases
 
-**Use LeRobot v3 for training.** The project stores two releases in `s3://so-101-demos/`. The simulation shortcut and BC launcher use the same release by default. [GPU instructions](../training/runbook.md)
+**Use LeRobot v3 for training.** The project stores three releases in `s3://so-101-demos/`. The simulation shortcut and BC launcher use the same release by default. [GPU instructions](../training/runbook.md)
 
 | Prefix | Contents | Download command from the project root |
 |---|---|---|
 | `lerobot-v3-bc-v1/` | Curated Lift and timed Stack, with unrestricted Stack available separately | `python scripts/download_sim_demos.py` |
+| `lerobot-v3-real-bc-v1/` | [Real Lift and Stack with bounded target labels, recorded actions and change masks](real-bc.md) | `python scripts/download_dataset.py --prefix lerobot-v3-real-bc-v1` |
 | `lerobot-v3/` | Course real data, original simulation outcomes, source metadata and Sort | `python scripts/download_dataset.py` |
 
 ### Storage cleanup on 13 December 2026
@@ -78,7 +79,9 @@ Real media and metadata are copied byte for byte. Simulated RGB is encoded as H.
 
 ### How the real recordings will be used
 
-The current BC runs use simulated data only. Keep the course recordings for camera and behavior comparisons, follower calibration, and a later real-data baseline or transfer experiment. Matching field names and joint order give us a common reader. To train across domains, first verify camera framing, state/action timing, joint sign and zero conventions, and what gripper targets do on the calibrated follower. The observed sixth-action values are 20.29–54.03 in real Lift and 19.97–59.35 in real Stack. The corresponding simulated ranges are 0–92.90 and 0–100 across the exported episodes. These are command ranges from the recordings. A gripper mapping needs paired measurements of target, measured position and jaw opening on the follower. [Actuation contract](../actuation/README.md) · [Transfer plan](../training/README.md#9-prepare-for-sim-to-real)
+The [real BC release](real-bc.md) preserves the observations and supplies projected action labels for 150 episodes. The [mixed study](../../experiments/mixed-bc-plan.md) uses a separate reader with masked windows, episode-level splitting and independent validation.
+
+The full GPU runs to date used simulation only. Before claiming physical transfer, check camera framing, state/action timing, joint sign and zero conventions, and what gripper targets do on the calibrated follower. The observed sixth-action values are 20.29–54.03 in real Lift and 19.97–59.35 in real Stack. The corresponding simulated ranges are 0–92.90 and 0–100 across the exported episodes. These are command ranges from the recordings. A gripper mapping needs paired measurements of target, measured position and jaw opening on the follower. [Actuation contract](../actuation/README.md) · [Transfer plan](../training/README.md#9-prepare-for-sim-to-real)
 
 ### Stage the original archive
 
@@ -88,7 +91,7 @@ The [exporter](../../scripts/export_lerobot_dataset.py) is for new recordings wi
 
 ### Upload and validate the release
 
-Both `lerobot-v3/` and `lerobot-v3-bc-v1/` are already published. Use a fresh directory to check the full curated release, including the optional Stack variant. Use the original local checksum file for an independent comparison.
+For the [real BC release](real-bc.md#download), use the dedicated checksum instructions. Use a fresh directory to check the full curated simulation release, including the optional Stack variant. Use the original local checksum file for an independent comparison.
 
 ```sh
 verify_dir=$(mktemp -d) &&
@@ -113,6 +116,7 @@ For future releases, choose a new versioned prefix. Sync the collection director
 | `bucket` | Source bucket name. `--bucket` overrides it. Use `--profile` or boto3's default credential chain. |
 | `prefix` | Published LeRobot v3 prefix within the bucket. `--prefix` overrides it. |
 | `bc_release` | Curated prefix, default and optional collections, and SHA-256 pin for the published checksum list. |
+| `real_bc_release` | Real Lift and Stack prefix, tasks and SHA-256 pin for projected targets. |
 | `workers` | Number of concurrent LeRobot file transfers. Set `workers=4` to lower it for one run. |
 
 

@@ -2,7 +2,9 @@
 import csv
 from io import StringIO
 import json
+import os
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -107,3 +109,42 @@ class StudyResultsTest(unittest.TestCase):
         self.assertIn("diagnose.json", second["warnings"][0])
         self.assertIn('data-mode="live"', render(second, live=True))
         self.assertIn("results.zip", render(second, live=True))
+
+    def test_snapshot_reopens_without_raw_reports_or_duplicate_trials(self):
+        output = self.root / "previous.zip"
+        with patch("builtins.print"):
+            main([str(self.study), "--export", str(output)])
+        folder = self.root / "unpacked"
+        with ZipFile(output) as bundle:
+            snapshot = json.loads(bundle.read("results.json"))
+        write(folder / "results.json", snapshot)
+        for inputs in ([output], [folder], [folder / "results.json"], [folder, output]):
+            refreshed = portable(load_progress(inputs))
+            self.assertEqual(dict(refreshed, as_of=snapshot["as_of"]), snapshot)
+        with ZipFile(self.root / "wrong.zip", "w") as archive:
+            archive.writestr("dashboard.html", "ignored")
+        self.assertIn("results.json", load_progress([self.root / "wrong.zip"])["warnings"][0])
+
+    def test_script_free_preview_includes_rates_and_training_history(self):
+        write(self.run / "development.json", report(total=20, pickup_rate_by_300=.25))
+        with (self.run / "metrics.jsonl").open("a") as out:
+            out.write('{"epoch":6,"train_l1":0.2,"validation_l1":0.3}\n')
+        data = load_progress([self.study])
+        data["runs"][0]["name"] = "run </script><test>"
+        preview = render(data).split('<div id="preview">')[1].split('<div id="interactive"')[0]
+        for fragment in ("25%", "0%", "run &lt;/script&gt;&lt;test&gt;", "<polyline", "0.3", "Epoch 6"):
+            self.assertIn(fragment, preview)
+        self.assertNotIn("<test>", preview)
+
+    @unittest.skipUnless(os.environ.get("SO101_TEST_CHROME"), "set SO101_TEST_CHROME for browser rendering")
+    def test_headless_dashboard(self):
+        page = self.root / "dashboard.html"
+        html = render(load_progress([self.study]))
+        check = Path(__file__).with_name("dashboard_smoke.js").read_text()
+        page.write_text(html.replace("<body>", "<body><script>window.ResizeObserver = undefined;</script>")
+                        .replace("</body>", f"<script>{check}</script></body>"))
+        result = subprocess.run([os.environ["SO101_TEST_CHROME"], "--headless", "--disable-gpu",
+                                 "--disable-background-networking", "--no-first-run",
+                                 f"--user-data-dir={self.root}/browser", "--dump-dom", page.as_uri()],
+                                capture_output=True, check=True, timeout=40)
+        self.assertIn(b'<body data-tested="passed"', result.stdout, result.stdout.split(b'<body', 1)[-1][:300])

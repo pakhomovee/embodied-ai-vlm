@@ -7,6 +7,7 @@ from tempfile import NamedTemporaryFile
 
 from .artifacts import load_progress, portable
 from .export import archive
+from .preview import preview
 
 
 ASSETS = Path(__file__).with_name("assets")
@@ -14,13 +15,15 @@ ASSETS = Path(__file__).with_name("assets")
 
 def render(data, live=False):
     # Escape '<' so a value containing '</script>' remains inside the JSON block.
-    inline = json.dumps(portable(data), ensure_ascii=True, allow_nan=False).replace("<", "\\u003c")
+    public = portable(data)
+    inline = json.dumps(public, ensure_ascii=True, allow_nan=False).replace("<", "\\u003c")
     return ((ASSETS / "progress.html").read_text(encoding="utf-8")
             .replace("/* DASHBOARD_CSS */", (ASSETS / "progress.css").read_text(encoding="utf-8"))
             .replace("/* RESULTS_JS */", (ASSETS / "results.js").read_text(encoding="utf-8"))
             .replace("/* DASHBOARD_JS */", (ASSETS / "progress.js").read_text(encoding="utf-8"))
             .replace("DASHBOARD_MODE", "live" if live else "snapshot")
-            .replace("DASHBOARD_DATA", inline))
+            .replace("DASHBOARD_PREVIEW", preview(public), 1)
+            .replace(">DASHBOARD_DATA</script>", ">" + inline + "</script>", 1))
 
 
 def write_snapshot(path, content):
@@ -70,7 +73,8 @@ def serve(directories, port):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("runs", type=Path, nargs="+", help="Study roots, run directories or evaluator JSON files")
+    parser.add_argument("runs", type=Path, nargs="+",
+                        help="Study roots, run directories, evaluator JSON, results.json or exported ZIPs")
     parser.add_argument("--export", type=Path, metavar="RESULTS.zip", help="Save standalone HTML, CSVs and JSON")
     destination = parser.add_mutually_exclusive_group()
     destination.add_argument("--output", type=Path, help="HTML snapshot (default runs/training-progress.html)")
@@ -91,7 +95,8 @@ def main(argv=None):
             parser.error("--export requires a .zip filename")
         data = load_progress(directories)
         if args.export and not any(data[k] for k in ("runs", "standalone", "offline", "replays", "checks")):
-            parser.error("No results to export. Check the input directories or wait for the first report.")
+            parser.error("No results to export. " + (" ".join(data["warnings"]) or
+                         "Check the input directories or wait for the first report."))
         html = render(data)
         if output:
             write_snapshot(output, html)

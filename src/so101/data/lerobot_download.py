@@ -58,13 +58,16 @@ def collection_files(checksums, prefix, collections, checksums_sha256):
     return files
 
 
-def verify_bc_release(root, tasks):
+def verify_bc_release(root, tasks, domain="sim"):
     """Fail before allocating a GPU or a run directory if local files are stale or incomplete."""
     from so101.config import compose_run
 
-    cfg = compose_run("download_dataset").bc_release
+    config = compose_run("download_dataset")
+    if domain not in ("sim", "real"):
+        raise ValueError(f"Unknown BC release domain {domain}")
+    cfg = config.bc_release if domain == "sim" else config.real_bc_release
     root = Path(root).resolve()
-    selected = [("sim", task) for task in tasks]
+    selected = [(domain, task) for task in tasks]
     checksums = (root / "SHA256SUMS").read_bytes()
     files = collection_files(checksums, cfg.prefix, selected, cfg.checksums_sha256)
     for entry in files:

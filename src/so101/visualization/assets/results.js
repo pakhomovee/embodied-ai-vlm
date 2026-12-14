@@ -152,7 +152,8 @@ function paired(row, base, field) {
   const original = new Map(base.episodes.map(r => [r.seed, r]));
   if (original.size !== base.total || new Set(row.episodes.map(r => r.seed)).size !== row.total) return null;
   let gains = 0, losses = 0;
-  const outcome = trial => field === "rate" ? (trial.reason === "unknown" ? null : trial.reason === "success") : trial.pickup_by_300;
+  const outcome = trial => field === "rate" ? (trial.reason === "unknown" ? null : trial.reason === "success") :
+    field === "height_rate" ? trial.height_success_by_300 : trial.pickup_by_300;
   for (const trial of row.episodes) {
     if (!original.has(trial.seed)) return null;
     const a = outcome(trial), b = outcome(original.get(trial.seed));
@@ -271,9 +272,7 @@ function showResults(root, all) {
   scroll.append(canvas);
   chart.append(scroll);
   bars(canvas, rows, measure, base, confidence, label);
-  const observer = new ResizeObserver(() => bars(canvas, rows, measure, base, confidence, label));
-  observer.observe(scroll);
-  observerList.push(observer);
+  watchSize(scroll, () => bars(canvas, rows, measure, base, confidence, label));
 
   const detail = panel(root, handoff ? "Policy continuation" : "Manipulation stages",
     "Each row uses the same denominator across its stages. Missing measurements appear as a dash.",
@@ -283,14 +282,16 @@ function showResults(root, all) {
   const metrics = handoff ? [] : [["contact_rate","Contact"], ["grasp_rate","Grasp"], ["early_pickup","Pickup ≤225"],
     ["pickup_rate","Pickup ≤300"], task === "lift" ? ["height_rate","Height ≤300"] : ["supported_release_rate","Release"]];
   const compare = rows.length > 1 && !handoff;
+  const changes = compare ? [["pickup_rate", "Δ Pickup"], ...(task === "lift" ? [["height_rate", "Δ Height"]] : []),
+    ["rate", "Δ Complete"]] : [];
   scrollTable(detail, ["Run", "Trials", ...metrics.map(m => m[1]), "Complete",
-    ...(compare ? ["Δ Pickup", "Δ Complete"] : [])], rows.map(r => {
+    ...changes.map(m => m[1])], rows.map(r => {
     const cell = element("span", "", label(r));
     cell.append(element("small", "", [r.checkpoint, r.selected_epoch ? "epoch " + r.selected_epoch : "",
       r.group === "execution" ? "" : modeLabel(r),
       r.verified ? "" : "Unverified exclusions"].filter(Boolean).join(" · ")));
     return [cell, r.total, ...metrics.map(([k]) => pct(r[k])), r.successes + "/" + r.total,
-      ...(compare ? [pairedCell(r, base, "pickup_rate"), pairedCell(r, base, "rate")] : [])];
+      ...changes.map(([key]) => pairedCell(r, base, key))];
   }));
   if (compare) detail.append(element("p", "hint",
     "Differences in percentage points use paired seeds against the reference. Dashes indicate incomplete data, unverified exclusions or different protocols."));

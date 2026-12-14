@@ -1,6 +1,6 @@
 # Behaviour cloning results
 
-**Decision** — keep A1 then A2 as the first full training comparisons. The frozen v2 weights still show heavy clipping at expert states. Neither the tiny local rollout sample nor the one-demo training checks establishes a new champion. The [GPU study](runbook.md) has yet to produce a full v3 result.
+**14 December 2026.** The [experiment register](../../experiments/README.md) covers the original BC/PPO study and all six full GPU chunk runs. A0 leads on Lift height (11/100 by step 300). A1 leads on Stack pickup (28/100 by step 300), with zero completed stacks. A2 reduced offline error but produced zero timely Lift pickups and two timely Stack pickups. See the [paired comparison](../../experiments/chunk-bc.md) and [VM reproduction checks](../../experiments/diagnostics.md#replay-and-execution). The historical and local measurements below predate that comparison.
 
 ## Historical development benchmark
 
@@ -11,7 +11,7 @@ The original VM reports are `runs/{lift,stack}-chunk-bc-v1-s42/development.json`
 | Lift | 54 | 27 | 10 | 13 | 14 | 11 | 1 |
 | Stack | 87 | 55 | 12 | 13 | 15 | — | 0 |
 
-Earlier train, validation and copy-command chunk L1 were 0.0184 / 0.0762 / 0.0416 on Lift and 0.0216 / 0.1075 / 0.0658 on Stack. The new comparison should prioritize closed-loop progress and report both checkpoint roles.
+Earlier train, validation and copy-command chunk L1 were 0.0184 / 0.0762 / 0.0416 on Lift and 0.0216 / 0.1075 / 0.0658 on Stack. The two checkpoint roles in each later A1/A2 run chose the same epoch.
 
 ## Local verification on 13 December 2026
 

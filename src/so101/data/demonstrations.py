@@ -24,6 +24,8 @@ class Demonstration:
     diagnostics: Path | None = None
     pickup_phase_start: int | None = None
     replay_frames: Path | None = None
+    valid_lengths: np.ndarray | None = None
+    cached_video: tuple[Path, int] | None = None
 
     @property
     def seed(self):
@@ -143,7 +145,13 @@ class DemonstrationDataset(Dataset):
                 self.labels.append(np.stack([targets.label(a) for a in demo.actions]))
             if self.phase_weights is not None:
                 self.phase_weights.extend(sampling_weights(demo, first, keyframes))
-            self.index.extend((i, t) for t in range(first, length))
+            if demo.valid_lengths is not None:
+                if (not horizon or self.phase_weights is not None or balance_pickup or auxiliary
+                        or demo.valid_lengths.shape != (length,)):
+                    raise ValueError("Masked real episodes require uniform chunk sampling")
+                self.index.extend((i, t) for t in range(first, length) if demo.valid_lengths[t])
+            else:
+                self.index.extend((i, t) for t in range(first, length))
             if balance_pickup and self.phase_weights is None:
                 start = demo.pickup_phase_start
                 if start is None:
@@ -162,13 +170,16 @@ class DemonstrationDataset(Dataset):
         if key in self.video_cache:
             self.video_cache.move_to_end(key)
             return self.video_cache[key]
-        if demo.replay_frames is not None:
+        if demo.cached_video is not None:
+            path, start = demo.cached_video
+            frames = np.load(path, mmap_mode="r")[start:start+len(demo.actions)]
+        elif demo.replay_frames is not None:
             with np.load(demo.replay_frames) as data:
                 frames = data["rgb"]
         else:
             frames = self.decode_video(demo)
         self.video_cache[key] = frames
-        if len(self.video_cache) > 5:
+        if demo.cached_video is None and len(self.video_cache) > 5:
             self.video_cache.popitem(last=False)
         return frames
 
@@ -222,7 +233,8 @@ class DemonstrationDataset(Dataset):
                         pair[v] = cv2.imdecode(buf, cv2.IMREAD_COLOR)[:, :, ::-1].transpose(2, 0, 1)
         if self.horizon is None:
             return inputs, self.targets.label(demo.actions[t])
-        valid = self.labels[i][t:t+self.horizon]
+        length = self.horizon if demo.valid_lengths is None else min(self.horizon, demo.valid_lengths[t])
+        valid = self.labels[i][t:t+length]
         padded = np.zeros((self.horizon, 6), dtype=np.float32)
         padded[:len(valid)] = valid
         item = inputs, padded, np.arange(self.horizon) < len(valid)

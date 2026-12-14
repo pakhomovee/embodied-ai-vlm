@@ -21,6 +21,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--data", type=Path, default=Path("dataset/lerobot-v3-bc-v1"))
     parser.add_argument("--corrections", type=Path)
+    parser.add_argument("--real-data", type=Path, help="Override the real release root for a relocated study")
+    parser.add_argument("--frame-cache", type=Path)
     parser.add_argument("--device", default="cpu", choices=("cpu", "cuda", "mps"))
     parser.add_argument("--batch-size", type=int, default=32)
     args = parser.parse_args()
@@ -54,6 +56,24 @@ def main():
                                     horizon=model["horizon"], history_stride=model["history_stride"])
         result[name] = diagnose(actor, codec, data, args.device, args.batch_size)
         print(name, result[name]["groups"]["all"]["1"], flush=True)
+    if "real" in manifest:
+        from so101.data.real_demos import load_real_demos
+        real = manifest["real"]
+        root = args.real_data / "real" / task if args.real_data else Path(real["root"])
+        size = model["width"], model["height"]
+        cache = args.frame_cache or args.checkpoint.parent.parent / "frames"
+        demos = load_real_demos(root, task, targets, model["history_stride"], cache, size)
+        groups = {"train": [], "validation": []}
+        for demo, row in zip(demos, real["episodes"], strict=True):
+            if (demo.directory.name != row["episode"] or demo.digest != real["checksums_sha256"]
+                    or demo.metadata["modified"] != row["modified"]):
+                raise ValueError(f"{demo.directory}: mismatched real trajectory")
+            if row["eligible"]:
+                groups[row["split"]].append(demo)
+        for name, selected in groups.items():
+            data = DemonstrationDataset(selected, targets, size, horizon=model["horizon"],
+                                        history_stride=model["history_stride"])
+            result["real_" + name] = diagnose(actor, codec, data, args.device, args.batch_size)
     write_json(args.output, result)
 
 

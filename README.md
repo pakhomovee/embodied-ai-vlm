@@ -2,9 +2,11 @@
 
 Start with the [project wiki](wiki/README.md) for the simulation specification, policy architecture, and course references.
 
-See the [behaviour cloning study](wiki/training/bc-study.md) and [measured results](wiki/training/bc-results.md). For GPU training, follow the [LeRobot v3 download and BC runbook](wiki/training/runbook.md).
+The [experiment register](experiments/README.md) covers the BC and PPO runs, measured results, demonstration provenance and real-data compatibility. See the [behaviour cloning study](wiki/training/bc-study.md) for the design and the [LeRobot v3 download and BC runbook](wiki/training/runbook.md) for GPU commands.
 
 Use the [results dashboard](wiki/training/progress.md) to compare experiments and download charts. The GPU launcher saves a shareable `runs/bc-v3/results.zip` with offline HTML, CSV tables and JSON.
+
+Run the [mixed simulation and real BC study](experiments/mixed-bc-plan.md) with `bash scripts/run_mixed_bc_vm.sh` on the [GPU VM](wiki/training/runbook.md#mixed-data-and-measured-pose-study). It compares three data mixtures before testing arm targets relative to the measured pose. The separate study archive is `runs/bc-mixed-v1/results.zip`.
 
 To operate the simulated arm or record a demonstration, see the [Lift](wiki/simulation/tasks/lift.md#run-or-record-an-episode), [Stack](wiki/simulation/tasks/stack.md), and [Sort](wiki/simulation/tasks/sort.md) recording guides.
 

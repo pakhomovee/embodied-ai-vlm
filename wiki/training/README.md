@@ -6,7 +6,9 @@ Start with the [BC study](bc-study.md) for action representations, ACT, supervis
 
 ## Run the pipeline
 
-The [GPU training runbook](runbook.md) gives staging, verification, training commands, held-out evaluation and controlled comparisons. Lift demonstrations include both height crossings and verified three-second holds. Stack defaults to the 390-action recovery.
+The [mixed-data protocol](../../experiments/mixed-bc-plan.md) compares 0%, 25% and 50% real windows before testing a measured-pose arm reference. Use the [mixed study launcher](runbook.md#mixed-data-and-measured-pose-study) for the ten initial jobs on one GPU.
+
+The [GPU training runbook](runbook.md) gives staging, verification, training commands, held-out evaluation and controlled comparisons. Original Lift recordings end at height. The [curated replay data](../../experiments/demonstrations.md) add verified three-second holds by continuing the last command in simulation. Stack defaults to the 390-action recovery.
 
 Use `--exclude <episode-id>` to exclude a reviewed demonstration and `--env-override key=value` for a task setting. For a PPO smoke test after single-command BC, use a unique output directory and append `ppo.updates=1 ppo.rollout_steps=8 ppo.environments=1 ppo.evaluation_episodes=0`. Use `latest.pt` for that smoke test's output. [Training defaults](../../configs/training.yaml)
 
@@ -101,8 +103,8 @@ The training wrapper uses a per-control-step reward `r_task + α(γ Φ(s_next) �
 | Component | Current path | Verification |
 |---|---|---|
 | Lift hold and demonstrations | The builder checks replay, produces synchronized LeRobot v3 collections and preserves provenance. | Seed 42 retains 31/9 Lift and 40/10 Stack. All three collections passed local decode and command checks. |
-| BC and evaluation | The chunk trainer and evaluator share the console policy. | Reduced CPU smoke runs for both tasks saved and reloaded checkpoints. The first GPU chunk run scored 1/100 Lift and 0/100 Stack completions. Full v3 GPU comparisons are pending. |
-| PPO | `train_ppo.py` loads the single-command BC actor and collects fresh simulator transitions. | Local Lift and Stack smoke runs completed BC-to-PPO handoff and actor reload. Dedicated-server throughput and full evaluation are the next measurements. |
+| BC and evaluation | The chunk trainer and evaluator share the console policy. | [Six full GPU chunk runs](../../experiments/chunk-bc.md) completed. The best development counts were 11/100 for Lift height, 3/100 for Lift hold and 0/100 for Stack completion. |
+| PPO | `train_ppo.py` loads the single-command BC actor and collects fresh simulator transitions. | Local smoke runs completed BC-to-PPO handoff and actor reload. Both [original GPU PPO runs](../../experiments/single-command.md) completed 50 updates and scored 0/100. |
 | Console package | `dummy_eval.py` loads a task checkpoint and emits one bounded absolute target vector. | Local adapter checks passed. Calibrated follower limits, gripper behavior, and end-to-end loop timing need supervised physical trials. |
 
 Use the current compute selector for workstation smoke tests. For the dedicated server select `cuda` explicitly and fail on startup if the needed device or raster backend is unavailable. Pin the code revision and dependencies. Test headless Linux Vulkan rendering and a PyTorch CUDA forward/backward separately before a long run. Benchmark one environment and then a small set of parallel workers. Log resets/s, policy steps/s, render and readback time, learner utilization and GPU memory. Start a Lift PPO pilot around 128 steps per worker per update and use observed throughput and learning curves to budget longer jobs. The current reset rebuilds the scene and each step captures native-resolution images. Prioritize smaller rollout tensors and resize/caching in the data path. If rollouts are rendering-bound, profile lower-resolution calibrated rendering and scene reuse with deterministic reset regressions. [Compute config](../../configs/compute.yaml) · [Simulator control clock and observations](../../src/so101/simulator/environment.py)

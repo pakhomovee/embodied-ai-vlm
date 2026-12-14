@@ -2,6 +2,33 @@
 
 Use one CUDA VM for all reported comparisons. Keep the existing checkout, v1/v2 runs and S3 release. [Design and experiment matrix](bc-study.md) · [Results and limitations](bc-results.md) · [Launcher](../../scripts/run_bc_study.py)
 
+## Mixed data and measured pose study
+
+On the CUDA VM, use a checkout containing the [mixed study launcher](../../scripts/run_mixed_bc_vm.sh) with Python 3.12, the training extra, CUDA, NVIDIA Vulkan, FFmpeg with AV1 decoding and ImageNet ResNet-18 weights. The first run verifies both pinned releases and downloads missing files from S3. Install the data extra for boto3 or have `uv` available. A fully staged VM can run offline. Budget about 5.6 GB for the shared resized real video cache in addition to the datasets, checkpoints, optimizer states and reports.
+
+```bash
+bash scripts/run_mixed_bc_vm.sh
+```
+
+1. Run regression tests and fit one demonstration per task using the measured-pose head. Keep simulation parent assignments at seed 42. The [real split and masks](../../experiments/mixed-bc-plan.md#mask-the-repaired-real-data) are identical across variants.
+2. Train M0, M1 and M2 for both tasks at 0%, 25% and 50% real starts. M0 reads real data for separate validation and unaugmented diagnostics only. Each run uses 20 epochs, batch size 32, two workers, and the M0 optimizer schedule. The launcher disables early stopping to match budgets. It evaluates 20 selection resets at epochs 1, 5, 10, 15 and 20. M0 includes separate expert handoffs.
+3. Evaluate `best.pt` on 100 development seeds per run. For Lift, rank by height, pickup and hold. For Stack, rank by completion, pickup and supported release. Break epoch ties using lower simulation validation command error. At the mix decision, prefer less real data on a tie. The launcher saves the outcome and hashes in `{task}-selection.json`.
+4. Train R0 and R1 at the selected fraction for each task. Both have linear arm outputs and an absolute tanh gripper. R1 adds the pre-action measured arm pose to all 30 predictions before limiting. Review the paired R1 versus R0 differences and both comparisons against the selected M control. The launcher never runs confirmation or test.
+
+The default location is `runs/bc-mixed-v1/`. The subdirectories identify task, variant, selected mix for R0/R1 and seed. Each includes `run.json`, `dataset.json`, `real-timing.json`, `metrics.jsonl`, selection reports, `best.pt`, separate `best_task.pt` and `best_pickup.pt`, and `development.json`. Real starts use a uniformly sampled replacement quota with fractional carry across short batches. The split manifest includes edit indices and per-episode valid length histograms. `real-timing.json` is a training-only lag diagnostic. The [dashboard](progress.md) and `results.zip` separate simulation and real validation, with sample counts and optimizer steps in the CSV export.
+
+Re-run the same command at the same revision to resume. Set `STUDY` for a new independent run, `PYTHON_BIN` for another interpreter, or `BC_DATA` and `REAL_BC_DATA` for the two release roots. Monitor `tail -f runs/bc-mixed-v1/vm.log`.
+
+| Optional flag | Effect |
+|---|---|
+| `--dry-run` | Preview the ten jobs. The selected mix remains a placeholder until development finishes. |
+| `--task lift` or `--task stack` | Restrict the study to one task. |
+| `--mix-only` | Stop after M0–M2 and the development choice. Run again without the flag to continue. |
+| `--repeats` | Reuse seed 42, repeat R0/R1 at seeds 43 and 44, and repeat M0 versus the selected mix when it differs from M0. |
+| `--export-only` | Refresh the dashboard and ZIP from available results without training. |
+
+For standalone training, pass the simulation collection to `scripts/train_bc.py --data`, the matching `real/<task>` directory to `--real-data`, a fraction to `--real-fraction`, and the shared frame directory to `--frame-cache`. Use `chunk.action_representation=linear_absolute` for R0 or `chunk.action_representation=measured_relative` for R1. The original CLI without a real directory keeps its previous selection rules. The standalone `scripts/diagnose_bc.py` accepts a relocated real **release root** via `--real-data` and the same cache via `--frame-cache`.
+
 ## One command for reproducibility and A1/A2
 
 From the existing VM checkout on `main`, preferably inside tmux, run the [VM script](../../scripts/run_bc_vm.sh). It covers both tasks through development evaluation. The remaining sections explain individual stages and optional follow-ups.
@@ -77,7 +104,7 @@ Inspect `dataset.json` for `alignment=prepared`, `criterion`, `used_steps`, the 
 
 ### Lift hold coverage
 
-The 22 hold demonstrations contain a full three-second dwell. The remaining 18 end at the first qualifying 5 cm crossing. Ten of the 40 retained examples cross after action 300. Only 14 training demonstrations cover holding, so check the closed-loop hold rate and duration alongside height success. Add varied holds with active corrections if stable grasping remains rare.
+The original operator recordings end at height. The [replay builder](../../scripts/build_bc_release.py) continued the last target in simulation, producing 22 verified three-second holds. The remaining 18 retained examples end at the first qualifying 5 cm crossing. Ten of the 40 retained examples cross after action 300. Only 14 training examples cover holding, so check the closed-loop hold rate and duration alongside height success. See the [coverage by split](../../experiments/demonstrations.md#lift).
 
 
 ## 3. Train Lift then Stack

@@ -9,7 +9,7 @@ from torch import nn
 from torchvision.models import ResNet18_Weights, resnet18
 
 from so101.actuator.targets import JOINTS, JointTargets
-from .chunks import ActionCodec, TemporalEnsemble
+from .chunks import LINEAR_ARM, ActionCodec, TemporalEnsemble
 from .observation import ObservationHistory, PROMPTS, VIEWS
 
 
@@ -82,6 +82,7 @@ class ChunkActor(nn.Module):
             raise ValueError("Invalid architecture or conditioning")
         self.conditioning = "full" if previous_command else command_conditioning
         self.act = architecture == "act"
+        self.linear_arm = action_representation in LINEAR_ARM
         if self.act and (not act or not statistics or self.conditioning != "none"
                          or action_representation != "absolute"):
             raise ValueError("ACT needs dataset statistics, current measurements and absolute actions")
@@ -141,7 +142,11 @@ class ChunkActor(nn.Module):
         decoded = self.decoder(self.queries.expand(batch, -1, -1), memory)
         actions = self.output(decoded)
         current_maps = maps.reshape(batch, -1, 2, *maps.shape[1:])[:, -1]
-        return actions if self.act else actions.tanh(), current_maps, decoded.mean(1)
+        if self.linear_arm:
+            actions = torch.cat((actions[..., :5], actions[..., 5:].tanh()), dim=-1)
+        elif not self.act:
+            actions = actions.tanh()
+        return actions, current_maps, decoded.mean(1)
 
     def forward(self, rgb, joints):
         return self.predict(rgb, joints)[0]

@@ -1,8 +1,10 @@
 # SO-101 behaviour cloning study
 
-**First decision** — does adding the last issued command improve stable red-cube pickup on both tasks? Hold the training recipe and five-action execution fixed. Compare A1 and A2 against the existing A0 checkpoint. Then compare deterministic and variational ACT. Keep separate actors for Lift and Stack. Use the console prompt to choose one.
+**First decision** — does adding the last issued command improve stable red-cube pickup on both tasks? The [first GPU comparison](../../experiments/chunk-bc.md) used five-action execution and a historical A0 control. A1 improved Stack pickup. A0 retained the highest Lift pickup count. The full deterministic and variational ACT comparisons remain open. Keep separate actors for Lift and Stack. Use the console prompt to choose one.
 
 [VM commands](runbook.md) · [Measured results](bc-results.md) · [Training settings](../../configs/training.yaml) · [Scoring](../evaluation/README.md)
+
+The [follow-up study](../../experiments/mixed-bc-plan.md) adds real demonstrations with edit masks and two matched linear arm heads. `measured_relative` adds the current measured pose to the five arm outputs, while `linear_absolute` directly predicts those targets. Both use an absolute continuous gripper. The original `relative` and `hybrid` modes retain the previous issued command as their arm reference.
 
 ## Why these experiments
 
@@ -67,7 +69,7 @@ Use [lerobot-v3-bc-v1](../data/README.md#curated-simulation-demonstrations) unch
 
 | Source | Train / validation | Interpretation |
 |---|---:|---|
-| Lift | 31 / 9 | Training has 14 complete holds and 17 height-only episodes. Use only recorded futures. |
+| Lift | 31 / 9 | Training has 14 holds from simulated continuation of the last target and 17 height-only episodes. Mask missing futures. |
 | Timed Stack | 40 / 10 | Training has 32 operator-derived and eight simulator-assisted continuations. Validation has three assisted episodes. |
 | Unrestricted Stack | 40 / 10 | Separate comparison only. The same parents occur in timed Stack. |
 
