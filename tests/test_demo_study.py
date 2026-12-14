@@ -24,7 +24,7 @@ class DemoStudyTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
 
-    def demo(self, retry, task="lift", off=False):
+    def demo(self, retry, task="lift", off=False, scene=None):
         from so101.data.demonstrations import Demonstration
         n = 145
         first = 25 if retry else 72
@@ -44,6 +44,10 @@ class DemoStudyTest(unittest.TestCase):
                 row = dict(frame=t, step=t+1, grasped=grip, contact_jaws=["a","b"] if grip else [],
                            red_supported_by_green=supported, released=supported, green_supported_by_table=True,
                            center_offset_m=.004 if t >= 138 else .009)
+                if scene:
+                    scene(t, row)
+                if task == "stack" and "object_centers_m" not in row:
+                    row["object_centers_m"] = dict(red=[row["center_offset_m"], 0, .045], green=[0, 0, .015])
                 print(json.dumps(row), file=f)
         states = np.zeros((n, 6), dtype=np.float32)
         states[:, 0] = np.arange(n) / 3.
@@ -83,6 +87,80 @@ class DemoStudyTest(unittest.TestCase):
         self.assertTrue(analyze(d).summary["near_contact_reopen15"])
         self.assertFalse(reopenings(d.actions[:, -1], np.zeros(145, bool), 72))
         self.assertFalse(losses(np.array([True]*5+[False]*9+[True]*10), 14))
+
+    @staticmethod
+    def slide(t, row, released=False):
+        if 103 <= t < 138:
+            waiting = released and 105 <= t < 119
+            row.update(red_supported_by_green=True, released=waiting, grasped=not released,
+                       contact_jaws=[] if waiting else (["a"] if released else ["a", "b"]),
+                       center_offset_m=.009 - .001 * min(5, max(0, t-119)))
+
+    def test_slide_and_post_release_nudge_are_supervised_during_the_miss(self):
+        from so101.data.attempts import analyze, schedule
+        from so101.data.demonstrations import DemonstrationDataset
+        from so101.evaluation.offline import windows
+        for released in (False, True):
+            d = self.demo(False, "stack", scene=lambda t, r: self.slide(t, r, released))
+            a = analyze(d)
+            self.assertFalse(a.clean)
+            self.assertTrue(a.summary["off_center_support"])
+            self.assertEqual(a.summary["off_center_release"], released)
+            self.assertEqual(a.roles[103], "failed")
+            self.assertEqual(a.roles[110], "failed" if released else "correction")
+            self.assertEqual(a.roles[120], "realign")
+            self.assertEqual(a.phases[120], "release")
+            self.assertTrue(a.recovery[120])
+            self.assertFalse(a.recovery[110])
+            self.assertEqual(a.roles[95], "normal")  # never move a failure back through pickup
+            for v in ("D1", "D2", "D3", "D4"):
+                starts, weights = schedule([a], v)
+                if v == "D1":
+                    self.assertIsNone(weights)
+                    self.assertTrue((starts > 0).all())
+                elif v == "D2":
+                    np.testing.assert_allclose(weights[0][[103, 120]], [.2, 1.5])
+                elif v == "D3":
+                    self.assertFalse(starts.any())
+                else:
+                    self.assertGreater(starts[120], 0)
+                    self.assertEqual(starts[110], 0)
+            ds = DemonstrationDataset([d], self.targets, (16, 16), horizon=30)
+            starts, groups = windows(ds, 5, [a])
+            self.assertIn(starts.index(120), groups["attempt/realignment"])
+
+    def test_no_realignment_credit_for_settling_moving_only_green_or_undone_progress(self):
+        from so101.data.attempts import analyze
+        for case in ("settling", "green", "undone"):
+            def scene(t, row):
+                self.slide(t, row)
+                if case == "settling" and t >= 103:
+                    row.update(released=True, grasped=False, contact_jaws=[])
+                if case == "green":
+                    row["object_centers_m"] = dict(red=[.009, 0, .045], green=[.009-row["center_offset_m"], 0, .015])
+                if case == "undone" and t >= 130:
+                    row.update(released=True, grasped=False, contact_jaws=[], center_offset_m=.009 if t < 138 else .004)
+            labels = analyze(self.demo(False, "stack", scene=scene))
+            self.assertFalse(labels.clean)
+            self.assertEqual(labels.summary["realignment_spans"], [], case)
+
+    def test_off_center_requires_sustained_support_after_pickup(self):
+        from so101.data.attempts import analyze
+        from so101.evaluation.placement import misplacements, placement_summary
+        def scene(t, row):
+            if t <= 95 or 102 <= t < 104 or 108 <= t < 125:
+                row.update(red_supported_by_green=True, green_supported_by_table=t < 108 or t >= 120,
+                           center_offset_m=.005 if t >= 120 else .008)
+        self.assertTrue(analyze(self.demo(False, "stack", scene=scene)).clean)
+        self.assertEqual(misplacements([]), ([], []))
+        self.assertEqual(misplacements([(True, False)] + [(True, True)]*2), ([(0, 3)], []))
+        episodes = [dict(off_center_support=False, off_center_release=False, reason="success")]
+        self.assertIsNone(placement_summary(episodes)["success_given_off_center"])
+        episodes += [dict(off_center_support=True, off_center_release=True, reason="timeout"),
+                     dict(off_center_support=True, off_center_release=False, reason="success")]
+        self.assertEqual(placement_summary(episodes),
+                         dict(off_center_episodes=2, off_center_releases=1,
+                              successes_after_off_center=1, success_given_off_center=.5))
 
     def test_d2_gradients_cross_boundary_and_d4_stops_at_first_gap(self):
         import torch
@@ -187,12 +265,19 @@ class DemoStudyTest(unittest.TestCase):
         with (base / "experiments/records/grasp-attempts.csv").open() as f:
             expected = list(csv.DictReader(f))
         actual = []
-        for task, count, clean in [("lift", 31, 15), ("stack", 40, 13)]:
+        for task, count, clean in [("lift", 31, 15), ("stack", 40, 11)]:
             rows = list(audit_task(data, task))
             train = [r for r in rows if r["split"] == "train"]
             self.assertEqual(len(train), count)
             self.assertEqual(sum(r["clean"] for r in train), clean)
             self.assertEqual(sum(r["earlier_grasp_gap10"] for r in train), 10)
+            if task == "stack":
+                self.assertEqual(sum(r["off_center_support"] for r in train), 19)
+                self.assertEqual(sum(r["off_center_release"] for r in train), 10)
+                for row in rows:
+                    for a, b in row["realignment_spans"]:
+                        self.assertTrue(any(i <= a and j >= b for i, j in row["recovery_spans"]))
+                        self.assertFalse(any(i < b and j > a for i, j in row["off_center_release_spans"]))
             actual.extend({k: str(v) if v is not None else "" for k,v in r.items()} for r in rows)
         self.assertEqual(actual, expected)
 

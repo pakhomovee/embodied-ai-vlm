@@ -408,6 +408,11 @@ function inspect(run) {
   } else {
     mini.append(smallMetric("Median final center offset", unit(median(record.episodes, "center_offset_m", 1000), "mm")),
                 smallMetric("Median final stable dwell", unit(median(record.episodes, "stable_s"), "s")));
+    if (Number.isFinite(record.off_center_episodes)) {
+      mini.append(smallMetric("Off-center placements", record.off_center_episodes + "/" + record.total),
+                  smallMetric("Completed after miss", record.off_center_episodes
+                    ? record.successes_after_off_center + "/" + record.off_center_episodes : "—"));
+    }
   }
   inspection.append(mini);
   const criteria = lift

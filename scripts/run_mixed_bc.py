@@ -157,7 +157,7 @@ def main():
     parser.set_defaults(corrections=None)
     args = parser.parse_args()
     if args.study is None:
-        args.study = Path("runs/bc-demos-v1" if args.demo_study else "runs/bc-mixed-v1")
+        args.study = Path("runs/bc-demos-v2" if args.demo_study else "runs/bc-mixed-v1")
     tasks = list(CONDITIONING) if args.task == "both" else [args.task]
     if not args.dry_run:
         import torch

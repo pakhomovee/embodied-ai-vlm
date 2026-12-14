@@ -16,7 +16,7 @@ Ten full GPU training runs have saved results, all with training seed 42. Eight 
 | [Chunk BC](chunk-bc.md) | Does the previous command help? Does predicting offsets improve execution? | Six GPU runs. A1 improved Stack pickup. A2 minimized offline error but rarely lifted in time. |
 | [Diagnostics and small runs](diagnostics.md) | Do inference, scoring, training and replay behave consistently? | CPU smoke runs, one-demo fits, replay, execution sweeps, handoffs, camera swaps and spatial checks. |
 | [Real and simulated data](mixed-bc-plan.md) | Does mixing help, and does predicting arm movement from measured pose help? | [Bounded real targets](../wiki/data/real-bc.md) prepared for 150 episodes. Reduced training, export and simulator checks passed. GPU comparisons pending. |
-| [Demonstration recovery](demonstration-recovery.md) | Does the first-grasp label favor failed closures? | [90 audited episodes](records/grasp-attempts.csv). Ten clear regrasp sequences in each training split. D0–D4 passed reduced CPU checks on both tasks. Full GPU runs pending. |
+| [Demonstration recovery](demonstration-recovery.md) | Can we learn from successful grasps and placement corrections? | [90 audited episodes](records/grasp-attempts.csv). Ten earlier grasp losses per training split. [Off-center support](demonstration-recovery.md#stack-placement-corrections) in 19 of 40 Stack training episodes. D0–D4 passed reduced CPU checks on both tasks. Full GPU runs pending. |
 
 ## Selected checkpoints
 

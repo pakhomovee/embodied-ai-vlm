@@ -62,6 +62,8 @@ def windows(dataset, stride, attempts=None):
                 groups["attempt/successful_closure"].append(len(starts))
             if labels.roles[t] == "failed":
                 groups["attempt/failed"].append(len(starts))
+            if labels.roles[t] == "realign":
+                groups["attempt/realignment"].append(len(starts))
             if labels.recovery[t]:
                 groups["attempt/recovery"].append(len(starts))
         starts.append(index)

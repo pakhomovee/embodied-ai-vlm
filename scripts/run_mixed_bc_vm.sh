@@ -17,7 +17,7 @@ for flag in "$@"; do
 done
 if "$demo"; then
   # Never inherit STUDY from the current mixed-domain experiment.
-  study=${DEMO_STUDY:-runs/bc-demos-v1}
+  study=${DEMO_STUDY:-runs/bc-demos-v2}
 else
   study=${STUDY:-runs/bc-mixed-v1}
   args+=(--real-data "${REAL_BC_DATA:-dataset/lerobot-v3-real-bc-v1}")

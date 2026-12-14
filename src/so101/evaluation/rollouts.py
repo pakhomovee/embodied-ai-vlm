@@ -6,6 +6,8 @@ from time import perf_counter
 
 import numpy as np
 
+from .placement import misplacements, placement_flags, placement_summary
+
 
 def make_env(task, overrides=()):
     from so101.config import compose_run
@@ -74,6 +76,7 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
             clipped = losses = 0
             previous_grasp = info["grasped"] if handoff else False
             supported = released = lost_before_support = False
+            placements = []
             first_motion = min_offset = None
             longest_stable = 0
             interrupts = Counter()
@@ -107,6 +110,8 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
                         losses += 1
                     previous_grasp = info["grasped"]
                     if policy.task == "stack" and pickup.first_pickup_tick is not None:
+                        if (info["step"] - 1) * env.substeps >= pickup.first_pickup_tick:
+                            placements.append(placement_flags(info, env.config.center_tolerance_m))
                         supported |= bool(info["red_supported_by_green"])
                         released |= bool(info["released"] and info["red_supported_by_green"])
                         lost_before_support |= not supported and not previous_grasp
@@ -144,7 +149,9 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
                               longest_hold_s=info.get("longest_hold_ticks", 0) / env.station.scene.physics_hz,
                               hold_interruptions=dict(interrupts))
             else:
+                off, off_released = misplacements(placements)
                 result.update(center_offset_m=info["center_offset_m"],
+                              off_center_support=bool(off), off_center_release=bool(off_released),
                               min_carry_offset_m=min_offset, supported=supported, supported_release=released,
                               lost_before_support=lost_before_support, longest_stable_s=longest_stable / physics_hz,
                               stable_s=info["stable_ticks"] / physics_hz,
@@ -183,6 +190,7 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
         summary["hold_given_height"] = successes / len(heights) if heights else None
         summary["mean_hold_s"] = float(np.mean([r["longest_hold_s"] for r in episodes]))
     else:
+        summary.update(placement_summary(episodes))
         summary["placement_given_pickup"] = (sum(r["reason"] == "success" for r in pickups)
                                               / len(pickups) if pickups else None)
         summary["retention_given_pickup"] = (sum(not r["lost_before_support"] for r in pickups)

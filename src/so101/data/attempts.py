@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 import torch
 
+from so101.evaluation.placement import misplacements, placement_flags, spans
 from .demonstrations import phase_weights, sampling_weights
 from .supervision import diagnostics
 
@@ -11,13 +12,8 @@ from .supervision import diagnostics
 VARIANTS = ("D0", "D1", "D2", "D3", "D4")
 PRE_ROLL = 15
 RECOVERY_SHARE = .25
-IMPORTANCE = {"normal": 1., "failed": .2, "correction": .5, "closure": 1.5, "placement": 1.5}
-
-
-def spans(mask):
-    """Half-open runs of true values in a per-command predicate."""
-    edges = np.flatnonzero(np.diff(np.r_[False, mask, False].astype(int)))
-    return [(int(a), int(b)) for a, b in edges.reshape(-1, 2)]
+IMPORTANCE = {"normal": 1., "failed": .2, "correction": .5, "closure": 1.5,
+              "placement": 1.5, "realign": 1.5}
 
 
 def reopenings(targets, contact, end, threshold=15):
@@ -33,6 +29,31 @@ def losses(grasp, end):
     """Sustained grip followed by at least ten consecutive ungrasped frames."""
     return [(a, b) for a, b in spans(grasp[:end]) if b-a >= 3
             and any(j-i >= 10 for i, j in spans(~grasp[b:end]))]
+
+
+def realignments(rows, contact, first_miss, placement, tolerance):
+    """Find short, durable improvements after a misplaced touchdown.
+
+    Compare post-command t to t-1. Require progress both relative to green
+    and with green frozen, so pushing only the base cannot earn credit.
+    """
+    offset = np.array([r["center_offset_m"] for r in rows])
+    red, green = (np.array([r["object_centers_m"][color][:2] for r in rows])
+                  for color in ("red", "green"))
+    # Include the action that breaks jaw contact. Stop at a gap or at centering.
+    active = (contact | np.r_[False, contact[:-1]]) & np.r_[False, offset[:-1] > tolerance]
+    active[:first_miss+1] = False
+    active[placement+1:] = False
+    worst_remaining = np.maximum.accumulate(offset[:placement+1][::-1])[::-1]
+    useful = np.zeros(len(rows), dtype=bool)
+    for a, b in spans(active):
+        for t in range(a, b):
+            end = min(t + 4, b - 1)  # one five-command execution window
+            before = offset[t-1]
+            if (before - offset[end] >= .001 and worst_remaining[end] < before
+                    and before - np.linalg.norm(red[end] - green[t-1]) >= .001):
+                useful[t:end+1] = True
+    return useful
 
 
 @dataclass
@@ -97,39 +118,58 @@ def analyze(demo):
         recovery[last:event+1] = True
 
     placement = None
-    off, carry_losses = [], []
+    off, off_released, carry_losses = [], [], []
     if lift:
         if meta["criterion"] == "hold":
             phases[event:] = "hold"
     else:
-        supported = np.array([r["red_supported_by_green"] and r["released"] for r in rows])
-        centered = np.array([r["center_offset_m"] <= .005 for r in rows])
-        good = supported & centered & np.array([r["green_supported_by_table"] for r in rows])
+        tolerance = meta["config"].get("center_tolerance_m", .005)
+        released = np.array([r["released"] for r in rows])
+        supported = np.array([r["red_supported_by_green"] and r["green_supported_by_table"] for r in rows])
+        good = supported & released & np.array([r["center_offset_m"] <= tolerance for r in rows])
         if not good[-1]:
             raise ValueError(f"{demo.directory}: missing final supported Stack placement")
         placement = spans(good)[-1][0]
         if placement <= event:
             raise ValueError(f"{demo.directory}: placement precedes pickup")
-        place_start = max(event+1, placement-PRE_ROLL)
+        after_pickup = np.arange(n) > event
+        off, off_released = misplacements([placement_flags(r, tolerance) if t > event else (False, False)
+                                          for t, r in enumerate(rows)])
+        # A deliberate release is not a loss unless a sustained regrasp follows.
+        carry_losses = [(a, b) for a, b in spans(~grasp & after_pickup)
+                        if b-a >= 10 and any(j-i >= 3 for i, j in spans(grasp[b:placement]))]
+        retries = off + carry_losses
+        last = max((b for _, b in retries), default=event+1)
+        place_start = max(last, placement-PRE_ROLL)
         phases[event+1:place_start] = "carry"
         phases[place_start:] = "release"
         roles[place_start:] = "placement"
-        off = [(a, b) for a, b in spans(supported & ~centered & (np.arange(n) > event)) if b-a >= 3]
-        # A deliberate release is not a loss unless a sustained regrasp follows.
-        carry_losses = [(a, b) for a, b in spans(~grasp & (np.arange(n) > event))
-                        if b-a >= 10 and any(j-i >= 3 for i, j in spans(grasp[b:placement]))]
-        failures = off + carry_losses
-        if failures:
-            last = max(b for _, b in failures)
+        if retries:
+            # Penalize the approach into a miss and hands-off waiting. The
+            # subsequent supported motion may already be a useful adjustment.
+            failures = [(a, a+1) for a, _ in off] + off_released + carry_losses
             roles[max(event+1, min(a for a, _ in failures)-PRE_ROLL):place_start] = "correction"
             for a, b in failures:
                 roles[max(event+1, a-PRE_ROLL):b] = "failed"
             recovery[last:] = True
+        if off:
+            aligned = realignments(rows, contact, off[0][0], placement, tolerance)
+            for a, _ in off:
+                aligned[a] = False
+            for a, b in off_released:
+                aligned[a:b] = False
+            # Share the release sampling budget instead of making a brief
+            # nudge a whole separate phase. Progress overrides failure pre-roll.
+            phases[aligned] = "release"
+            roles[aligned] = "realign"
+            recovery[aligned] = True
 
     recovery[roles == "failed"] = False
     summary = dict(first_closure_end=first, successful_grasp_start=useful, lag_frames=useful-first,
                    event_frame=event, final_placement=placement, earlier_grasp_gap10=bool(early),
-                   near_contact_reopen15=bool(troughs), delayed=delayed, off_center_release=bool(off),
+                   near_contact_reopen15=bool(troughs), delayed=delayed, off_center_release=bool(off_released),
+                   off_center_support=bool(off), off_center_spans=off, off_center_release_spans=off_released,
+                   realignment_spans=spans(roles == "realign"),
                    carry_regrasp=bool(carry_losses), clean=not (acquisition_retry or off or carry_losses),
                    recovery_spans=spans(recovery), failed_spans=spans(roles == "failed"),
                    correction_spans=spans(roles == "correction"))

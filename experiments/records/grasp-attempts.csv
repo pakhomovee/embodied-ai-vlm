@@ -1,91 +1,91 @@
-task,split,episode,source,frames,first_closure_end,successful_grasp_start,lag_frames,event_frame,final_placement,earlier_grasp_gap10,near_contact_reopen15,delayed,off_center_release,carry_regrasp,clean,recovery_spans,failed_spans,correction_spans,first_closure_weight,successful_closure_weight,weight_closure_without_success,first_window_loss_weight,successful_window_loss_weight
-lift,train,lift-12-vctt5lzp,height,387,344,344,0,386,,False,False,False,False,False,True,[],[],[],72.5,72.5,0.0,28.523024,28.523024
-lift,train,lift-13-64bh2fvl,height,371,222,341,119,370,,True,False,True,False,False,False,"[(241, 371)]","[(207, 241)]","[(241, 326)]",69.833333,14.684685,69.833333,28.944673,14.684685
-lift,train,lift-14-5z73kj3i,height,432,404,404,0,431,,False,True,False,False,False,False,"[(276, 432)]","[(184, 200), (242, 276)]","[(200, 242), (276, 389)]",80.0,80.0,0.0,30.545764,30.545764
-lift,train,lift-17-onlx_4km,height,413,378,378,0,412,,False,False,False,False,False,True,[],[],[],76.833333,76.833333,0.0,29.677127,29.677127
-lift,train,lift-19-33gk1l8t,hold,341,157,210,53,240,,True,False,True,False,False,False,"[(183, 241)]","[(142, 183)]","[(183, 195)]",50.625,16.317073,50.625,23.519102,16.317073
-lift,train,lift-20-hkmyl1i5,height,552,498,498,0,551,,False,True,False,False,False,False,"[(429, 552)]","[(405, 429)]","[(429, 483)]",100.0,100.0,0.0,36.250794,36.250794
-lift,train,lift-21-l1cfp57g,height,239,205,205,0,238,,False,False,False,False,False,True,[],[],[],47.833333,47.833333,0.0,21.690088,21.690088
-lift,train,lift-23-irlas95b,hold,284,129,166,37,182,,False,False,True,False,False,False,"[(131, 183)]","[(114, 131)]","[(131, 151)]",43.5,18.923077,43.5,21.629094,20.766346
-lift,train,lift-26-zpflovy4,height,260,239,239,0,259,,False,False,False,False,False,True,[],[],[],51.333333,51.333333,0.0,23.207374,23.207374
-lift,train,lift-27-79_sb7is,hold,300,163,163,0,196,,False,False,False,False,False,True,[],[],[],45.5,45.5,0.0,21.530405,21.530405
-lift,train,lift-28-aoc2y0c4,hold,268,143,143,0,168,,False,False,False,False,False,True,[],[],[],41.5,41.5,0.0,20.492708,20.492708
-lift,train,lift-29-b42i1cjl,height,274,243,243,0,273,,False,True,False,False,False,False,"[(179, 274)]","[(148, 179)]","[(179, 228)]",53.666667,53.666667,0.0,23.235575,23.235575
-lift,train,lift-30-tg_6nafm,hold,264,132,132,0,164,,False,False,False,False,False,True,[],[],[],41.0,41.0,0.0,20.584188,20.584188
-lift,train,lift-33-kd28dgin,hold,389,107,261,154,288,,True,True,True,False,False,False,"[(208, 289)]","[(92, 118), (179, 208)]","[(118, 179), (208, 246)]",56.625,12.322222,56.625,27.837591,12.322222
-lift,train,lift-34-b0ad7njx,height,354,177,326,149,353,,True,True,True,False,False,False,"[(306, 354)]","[(162, 201), (277, 306)]","[(201, 277), (306, 311)]",67.0,13.363636,67.0,28.892798,13.367545
-lift,train,lift-36-2n5_39wi,height,297,266,266,0,296,,False,True,False,False,False,False,"[(191, 297)]","[(168, 191)]","[(191, 251)]",57.5,57.5,0.0,24.286355,24.286355
-lift,train,lift-38-dcczi4r2,height,205,113,183,70,204,,True,True,True,False,False,False,"[(125, 205)]","[(95, 125)]","[(125, 168)]",42.166667,14.007326,42.166667,21.678288,14.145476
-lift,train,lift-39-mzuc2wbl,hold,366,192,240,48,266,,True,True,True,False,False,False,"[(215, 267)]","[(137, 154), (177, 215)]","[(154, 177), (215, 225)]",53.75,18.027397,53.75,23.926342,18.027397
-lift,train,lift-40-c5nl1o0e,height,177,129,161,32,176,,False,False,True,False,False,False,"[(160, 177)]","[(114, 160)]",[],37.5,18.042553,37.5,19.325585,22.688324
-lift,train,lift-47-s0mb4415,hold,290,114,114,0,130,,False,False,False,False,False,True,[],[],[],44.25,44.25,0.0,22.469487,22.469487
-lift,train,lift-49-vzxb2_jy,height,228,158,208,50,227,,True,True,True,False,False,False,"[(176, 228)]","[(143, 176)]","[(176, 193)]",46.0,16.811594,46.0,21.813753,17.129226
-lift,train,lift-50-vulx1q7k,hold,313,189,189,0,210,,False,False,False,False,False,True,[],[],[],47.125,47.125,0.0,21.663769,21.663769
-lift,train,lift-51-0ct7iv68,height,432,320,384,64,431,,True,True,True,False,False,False,"[(353, 432)]","[(149, 181), (222, 243), (305, 353)]","[(181, 222), (243, 305), (353, 369)]",80.0,18.378378,80.0,31.106885,18.378378
-lift,train,lift-53-pzvk7wo2,hold,214,73,73,0,114,,False,False,False,False,False,True,[],[],[],34.75,34.75,0.0,20.867672,20.867672
-lift,train,lift-55-7cm7kwx7,height,140,112,112,0,139,,False,False,False,False,False,True,[],[],[],31.333333,31.333333,0.0,17.37858,17.37858
-lift,train,lift-56-sr54nuuq,hold,362,94,237,143,261,,True,True,True,False,False,False,"[(226, 262)]","[(79, 124), (149, 185), (190, 226)]","[(124, 149), (185, 190)]",53.25,12.361446,53.25,27.388766,12.361446
-lift,train,lift-57-agu3_ej1,height,301,206,273,67,300,,True,True,True,False,False,False,"[(212, 301)]","[(100, 129), (179, 212)]","[(129, 179), (212, 258)]",58.166667,16.539007,58.166667,25.22564,16.543845
-lift,train,lift-58-nzv7h65k,hold,227,80,80,0,106,,False,False,False,False,False,True,[],[],[],36.375,36.375,0.0,21.045224,21.045224
-lift,train,lift-59-gckfy3pb,hold,185,47,47,0,86,,False,False,False,False,False,True,[],[],[],31.125,31.125,0.0,22.838542,22.838542
-lift,train,lift-61-6ee0vlfx,hold,199,64,64,0,99,,False,False,False,False,False,True,[],[],[],32.875,32.875,0.0,20.869005,20.869005
-lift,train,lift-7-g8rp5azq,height,303,273,273,0,302,,False,False,False,False,False,True,[],[],[],58.5,58.5,0.0,24.552778,24.552778
-lift,validation,lift-15-7m797k64,hold,312,120,120,0,221,,False,False,False,False,False,True,[],[],[],47.0,47.0,0.0,23.309048,23.309048
-lift,validation,lift-35-gbnqcgm8,hold,292,156,156,0,191,,False,False,False,False,False,True,[],[],[],44.5,44.5,0.0,21.309988,21.309988
-lift,validation,lift-37-pzswja7_,hold,380,208,250,42,278,,True,True,True,False,False,False,"[(221, 279)]","[(92, 113), (146, 170), (193, 221)]","[(113, 146), (170, 193), (221, 235)]",55.5,19.014493,55.5,24.28044,19.470562
-lift,validation,lift-41-in5p4vze,height,471,274,448,174,470,,True,True,True,False,False,False,"[(390, 471)]","[(170, 191), (259, 309), (319, 349), (360, 390)]","[(191, 259), (309, 319), (349, 360), (390, 433)]",86.5,14.408163,86.5,33.717085,14.505576
-lift,validation,lift-46-zdifbcv6,hold,301,178,178,0,197,,False,True,False,False,False,False,"[(131, 198)]","[(55, 79), (113, 131)]","[(79, 113), (131, 163)]",45.625,45.625,0.0,21.307247,21.307247
-lift,validation,lift-48-qi4rgpyj,hold,223,94,94,0,119,,False,False,False,False,False,True,[],[],[],35.875,35.875,0.0,19.943908,19.943908
-lift,validation,lift-52-942hwtfl,hold,270,148,148,0,168,,False,True,False,False,False,False,"[(124, 169)]","[(88, 124)]","[(124, 133)]",41.75,41.75,0.0,20.472274,20.472274
-lift,validation,lift-60-z_cpod1t,hold,195,71,71,0,92,,False,False,False,False,False,True,[],[],[],32.375,32.375,0.0,19.897321,19.897321
-lift,validation,lift-62-xt1vbix4,hold,235,78,91,13,134,,False,False,False,False,False,True,[],[],[],37.375,20.450994,0.0,21.669478,27.216905
-stack,train,stack-11-hh1m759v,corrected,384,202,202,0,261,366,False,False,False,False,False,True,[],[],[],46.4,46.4,0.0,21.234652,21.234652
-stack,train,stack-12-ni21h4m9,retimed,319,61,61,0,89,303,False,False,False,True,True,False,"[(265, 319)]","[(129, 165), (233, 265)]","[(165, 233), (265, 288)]",39.9,39.9,0.0,24.990217,24.990217
-stack,train,stack-14-4akwu2ed,retimed,300,144,152,8,192,282,False,False,False,False,False,True,[],[],[],38.0,28.106383,0.0,19.166667,24.690376
-stack,train,stack-15-xyv7ma4s,retimed,373,74,221,147,254,357,True,True,True,False,False,False,"[(200, 255)]","[(59, 88), (101, 117), (124, 172), (183, 200)]","[(88, 101), (117, 124), (172, 183), (200, 206)]",45.3,11.334078,45.3,25.817599,11.334078
-stack,train,stack-16-oesvjnws,retimed,287,186,186,0,218,269,False,False,False,False,False,True,[],[],[],36.7,36.7,0.0,18.056189,18.056189
-stack,train,stack-17-qhiatnlg,retimed,373,83,225,142,253,357,True,True,True,True,False,False,"[(91, 254), (322, 373)]","[(68, 91), (302, 322)]","[(91, 210), (322, 342)]",45.3,11.531361,45.3,24.858137,11.531361
-stack,train,stack-18-5ykvyjjo,retimed,327,114,114,0,163,311,False,False,False,False,False,True,[],[],[],40.7,40.7,0.0,21.052475,21.052475
-stack,train,stack-19-xdozu9kw,retimed,339,149,149,0,180,323,False,False,False,False,True,False,"[(318, 339)]","[(181, 232), (274, 318)]","[(232, 274)]",41.9,41.9,0.0,20.505896,20.505896
-stack,train,stack-20-qn4z1asl,retimed,299,104,155,51,194,282,True,False,True,True,True,False,"[(112, 195), (271, 299)]","[(89, 112), (227, 271)]","[(112, 140)]",37.9,13.375281,37.9,20.323951,13.375281
-stack,train,stack-21-46xkjp75,direct,206,38,60,22,98,190,False,False,False,False,False,True,[],[],[],28.6,13.586441,14.3,23.129855,20.977722
-stack,train,stack-22-ppq_113q,retimed,335,187,221,34,249,318,True,True,True,False,False,False,"[(200, 250)]","[(69, 85), (141, 158), (167, 200)]","[(85, 141), (158, 167), (200, 206)]",41.5,16.786885,41.5,19.725,20.184939
-stack,train,stack-24-x5oslr1d,retimed,202,111,111,0,146,186,False,True,False,False,False,False,"[(93, 147)]","[(72, 93)]","[(93, 96)]",28.2,28.2,0.0,16.136111,16.136111
-stack,train,stack-25-3l5b0zni,corrected,241,81,81,0,110,222,False,False,False,False,False,True,[],[],[],32.1,32.1,0.0,19.015404,19.015404
-stack,train,stack-29-dlvf4cq5,retimed,243,40,40,0,63,225,False,False,False,True,True,False,"[(211, 243)]","[(75, 180), (181, 211)]","[(180, 181)]",32.3,32.3,0.0,25.539933,25.539933
-stack,train,stack-30-_7nhu325,retimed,335,91,161,70,202,317,True,False,True,False,True,False,"[(140, 203), (269, 335)]","[(76, 93), (100, 140), (216, 269)]","[(93, 100), (140, 146), (269, 302)]",41.5,12.872727,41.5,22.546053,12.872727
-stack,train,stack-31-cuq6pgiz,retimed,373,59,125,66,153,356,False,False,True,True,False,False,"[(60, 154), (321, 373)]","[(44, 60), (158, 248), (266, 321)]","[(60, 110), (248, 266), (321, 341)]",45.3,14.417204,45.3,28.288939,14.417204
-stack,train,stack-33-fu5wzzrc,corrected,245,64,123,59,150,228,True,True,True,False,False,False,"[(108, 151)]","[(44, 108)]",[],32.5,12.611765,32.5,20.675,12.611765
-stack,train,stack-35-jtz5_brx,retimed,308,189,189,0,214,291,False,True,False,False,False,False,"[(101, 215)]","[(83, 101)]","[(101, 174)]",38.8,38.8,0.0,18.756398,18.756398
-stack,train,stack-37-azwr8ahk,corrected,224,83,83,0,111,208,False,False,False,False,False,True,[],[],[],30.4,30.4,0.0,18.123922,18.123922
-stack,train,stack-38-tyo3t0c6,corrected,185,67,67,0,92,169,False,False,False,False,False,True,[],[],[],26.5,26.5,0.0,17.321154,17.321154
-stack,train,stack-39-lcfbe6e3,direct,228,139,139,0,166,209,False,True,False,False,False,False,"[(115, 167)]","[(78, 115)]","[(115, 124)]",30.8,30.8,0.0,16.568387,16.568387
-stack,train,stack-40-zvq8ejwl,retimed,223,111,111,0,145,205,False,True,False,False,False,False,"[(88, 146)]","[(50, 88)]","[(88, 96)]",30.3,30.3,0.0,16.981944,16.981944
-stack,train,stack-41-9ev_nyx8,direct,379,72,72,0,100,363,False,False,False,True,True,False,"[(319, 379)]","[(155, 202), (218, 259), (275, 319)]","[(202, 218), (259, 275), (319, 348)]",45.9,45.9,0.0,26.362661,26.362661
-stack,train,stack-42-ew8xw8wy,corrected,323,148,148,0,185,305,False,True,False,False,False,False,"[(130, 186)]","[(97, 130)]","[(130, 133)]",40.3,40.3,0.0,19.936429,19.936429
-stack,train,stack-43-at7igy8u,retimed,376,52,220,168,241,354,True,True,True,True,False,False,"[(196, 242), (335, 376)]","[(34, 75), (80, 101), (104, 127), (140, 196), (251, 335)]","[(75, 80), (101, 104), (127, 140), (196, 205), (335, 339)]",45.6,11.2,45.6,30.305946,11.2
-stack,train,stack-44-_2xddf4a,retimed,314,170,170,0,206,296,False,False,False,False,False,True,[],[],[],39.4,39.4,0.0,19.219591,19.219591
-stack,train,stack-45-ze9ti7n3,retimed,126,78,78,0,99,108,False,False,False,False,False,True,[],[],[],20.6,20.6,0.0,13.863333,13.863333
-stack,train,stack-46-xtkjnzvg,retimed,234,111,147,36,171,217,True,True,True,False,False,False,"[(128, 172)]","[(91, 128)]","[(128, 132)]",31.4,14.345763,31.4,17.425,15.944597
-stack,train,stack-47-7of6op3g,retimed,222,90,90,0,120,202,False,True,False,False,False,False,"[(62, 121)]","[(40, 62)]","[(62, 75)]",30.2,30.2,0.0,17.684133,17.684133
-stack,train,stack-5-l7yq_tz4,corrected,210,81,81,0,110,193,False,False,False,False,False,True,[],[],[],29.0,29.0,0.0,17.598485,17.598485
-stack,train,stack-50-btpuh6mk,retimed,101,57,57,0,80,85,False,False,False,False,False,True,[],[],[],18.1,18.1,0.0,13.619127,13.619127
-stack,train,stack-51-b1abcahp,retimed,373,99,133,34,160,355,True,True,True,False,True,False,"[(108, 161), (332, 373)]","[(63, 83), (84, 108), (300, 332)]","[(83, 84), (108, 118), (332, 340)]",45.3,17.946667,45.3,23.660079,21.70775
-stack,train,stack-52-qw9lxwy0,retimed,309,107,184,77,206,291,False,True,True,True,True,False,"[(121, 207), (291, 309)]","[(80, 121), (207, 251), (273, 291)]","[(121, 169), (251, 273)]",38.9,13.044898,38.9,20.606304,13.044898
-stack,train,stack-53-hojwbf9c,retimed,236,55,113,58,137,219,False,True,True,False,False,False,"[(94, 138)]","[(40, 58), (76, 94)]","[(58, 76), (94, 98)]",31.6,12.661728,31.6,21.452,12.661728
-stack,train,stack-54-jmq844a_,retimed,309,94,94,0,119,289,False,True,False,False,True,False,"[(69, 120), (189, 309)]","[(53, 69), (140, 189)]","[(69, 79), (189, 274)]",38.9,38.9,0.0,21.240063,21.240063
-stack,train,stack-58-7yb0ag6g,retimed,295,58,165,107,197,279,False,True,True,False,False,False,"[(65, 198)]","[(43, 65)]","[(65, 150)]",37.5,11.42029,37.5,24.225,11.42029
-stack,train,stack-6-qc4l1lqy,retimed,377,110,136,26,164,359,False,True,False,True,False,False,"[(135, 165), (349, 377)]","[(95, 135), (247, 349)]",[],45.7,19.381132,34.275,23.232123,29.07815
-stack,train,stack-7-9cyj67jz,retimed,354,75,75,0,100,337,False,False,False,True,False,False,"[(331, 354)]","[(171, 331)]",[],43.4,43.4,0.0,24.795333,24.795333
-stack,train,stack-8-mw_20e4_,corrected,294,150,150,0,186,278,False,False,False,False,False,True,[],[],[],37.4,37.4,0.0,18.827185,18.827185
-stack,train,stack-9-i0i12ol8,retimed,326,153,181,28,205,307,True,True,False,False,False,False,"[(164, 206)]","[(138, 164)]","[(164, 166)]",40.6,18.227451,35.525,19.945459,25.252049
-stack,validation,stack-10-rxfs0lew,retimed,303,63,116,53,142,287,True,True,True,True,False,False,"[(104, 143), (272, 303)]","[(48, 104), (217, 272)]",[],38.3,14.215385,38.3,23.823333,14.215385
-stack,validation,stack-23-pm8o18mg,corrected,341,220,220,0,246,325,False,False,False,False,False,True,[],[],[],42.1,42.1,0.0,19.569049,19.569049
-stack,validation,stack-27-jt8i57ik,retimed,216,100,100,0,120,200,False,False,False,True,False,False,"[(196, 216)]","[(129, 196)]",[],29.6,29.6,0.0,17.033882,17.033882
-stack,validation,stack-34-2jq1efg3,retimed,262,115,115,0,161,244,False,False,False,False,False,True,[],[],[],34.2,34.2,0.0,18.4276,18.4276
-stack,validation,stack-36-muse7d_8,retimed,322,70,154,84,183,304,False,True,True,False,False,False,"[(98, 184)]","[(55, 98)]","[(98, 139)]",40.2,12.6,40.2,23.836545,12.6
-stack,validation,stack-49-jp5ql2mm,corrected,289,153,188,35,210,272,False,True,True,False,False,False,"[(159, 211)]","[(137, 159)]","[(159, 173)]",36.9,16.257143,36.9,18.589686,18.62247
-stack,validation,stack-55-oksj4gp1,retimed,193,56,56,0,81,174,False,False,False,False,False,True,[],[],[],27.3,27.3,0.0,18.866057,18.866057
-stack,validation,stack-56-j0tz_f4_,retimed,228,90,90,0,118,212,False,False,False,False,False,True,[],[],[],30.8,30.8,0.0,17.945867,17.945867
-stack,validation,stack-57-9668a4o4,corrected,216,51,81,30,102,200,True,True,True,False,False,False,"[(63, 103)]","[(36, 63)]","[(63, 66)]",29.6,14.912,29.6,21.0,18.584
-stack,validation,stack-59-qra547d_,direct,311,105,105,0,131,293,False,False,False,False,False,True,[],[],[],39.1,39.1,0.0,20.774037,20.774037
+task,split,episode,source,frames,first_closure_end,successful_grasp_start,lag_frames,event_frame,final_placement,earlier_grasp_gap10,near_contact_reopen15,delayed,off_center_release,off_center_support,off_center_spans,off_center_release_spans,realignment_spans,carry_regrasp,clean,recovery_spans,failed_spans,correction_spans,first_closure_weight,successful_closure_weight,weight_closure_without_success,first_window_loss_weight,successful_window_loss_weight
+lift,train,lift-12-vctt5lzp,height,387,344,344,0,386,,False,False,False,False,False,[],[],[],False,True,[],[],[],72.5,72.5,0.0,28.523024,28.523024
+lift,train,lift-13-64bh2fvl,height,371,222,341,119,370,,True,False,True,False,False,[],[],[],False,False,"[(241, 371)]","[(207, 241)]","[(241, 326)]",69.833333,14.684685,69.833333,28.944673,14.684685
+lift,train,lift-14-5z73kj3i,height,432,404,404,0,431,,False,True,False,False,False,[],[],[],False,False,"[(276, 432)]","[(184, 200), (242, 276)]","[(200, 242), (276, 389)]",80.0,80.0,0.0,30.545764,30.545764
+lift,train,lift-17-onlx_4km,height,413,378,378,0,412,,False,False,False,False,False,[],[],[],False,True,[],[],[],76.833333,76.833333,0.0,29.677127,29.677127
+lift,train,lift-19-33gk1l8t,hold,341,157,210,53,240,,True,False,True,False,False,[],[],[],False,False,"[(183, 241)]","[(142, 183)]","[(183, 195)]",50.625,16.317073,50.625,23.519102,16.317073
+lift,train,lift-20-hkmyl1i5,height,552,498,498,0,551,,False,True,False,False,False,[],[],[],False,False,"[(429, 552)]","[(405, 429)]","[(429, 483)]",100.0,100.0,0.0,36.250794,36.250794
+lift,train,lift-21-l1cfp57g,height,239,205,205,0,238,,False,False,False,False,False,[],[],[],False,True,[],[],[],47.833333,47.833333,0.0,21.690088,21.690088
+lift,train,lift-23-irlas95b,hold,284,129,166,37,182,,False,False,True,False,False,[],[],[],False,False,"[(131, 183)]","[(114, 131)]","[(131, 151)]",43.5,18.923077,43.5,21.629094,20.766346
+lift,train,lift-26-zpflovy4,height,260,239,239,0,259,,False,False,False,False,False,[],[],[],False,True,[],[],[],51.333333,51.333333,0.0,23.207374,23.207374
+lift,train,lift-27-79_sb7is,hold,300,163,163,0,196,,False,False,False,False,False,[],[],[],False,True,[],[],[],45.5,45.5,0.0,21.530405,21.530405
+lift,train,lift-28-aoc2y0c4,hold,268,143,143,0,168,,False,False,False,False,False,[],[],[],False,True,[],[],[],41.5,41.5,0.0,20.492708,20.492708
+lift,train,lift-29-b42i1cjl,height,274,243,243,0,273,,False,True,False,False,False,[],[],[],False,False,"[(179, 274)]","[(148, 179)]","[(179, 228)]",53.666667,53.666667,0.0,23.235575,23.235575
+lift,train,lift-30-tg_6nafm,hold,264,132,132,0,164,,False,False,False,False,False,[],[],[],False,True,[],[],[],41.0,41.0,0.0,20.584188,20.584188
+lift,train,lift-33-kd28dgin,hold,389,107,261,154,288,,True,True,True,False,False,[],[],[],False,False,"[(208, 289)]","[(92, 118), (179, 208)]","[(118, 179), (208, 246)]",56.625,12.322222,56.625,27.837591,12.322222
+lift,train,lift-34-b0ad7njx,height,354,177,326,149,353,,True,True,True,False,False,[],[],[],False,False,"[(306, 354)]","[(162, 201), (277, 306)]","[(201, 277), (306, 311)]",67.0,13.363636,67.0,28.892798,13.367545
+lift,train,lift-36-2n5_39wi,height,297,266,266,0,296,,False,True,False,False,False,[],[],[],False,False,"[(191, 297)]","[(168, 191)]","[(191, 251)]",57.5,57.5,0.0,24.286355,24.286355
+lift,train,lift-38-dcczi4r2,height,205,113,183,70,204,,True,True,True,False,False,[],[],[],False,False,"[(125, 205)]","[(95, 125)]","[(125, 168)]",42.166667,14.007326,42.166667,21.678288,14.145476
+lift,train,lift-39-mzuc2wbl,hold,366,192,240,48,266,,True,True,True,False,False,[],[],[],False,False,"[(215, 267)]","[(137, 154), (177, 215)]","[(154, 177), (215, 225)]",53.75,18.027397,53.75,23.926342,18.027397
+lift,train,lift-40-c5nl1o0e,height,177,129,161,32,176,,False,False,True,False,False,[],[],[],False,False,"[(160, 177)]","[(114, 160)]",[],37.5,18.042553,37.5,19.325585,22.688324
+lift,train,lift-47-s0mb4415,hold,290,114,114,0,130,,False,False,False,False,False,[],[],[],False,True,[],[],[],44.25,44.25,0.0,22.469487,22.469487
+lift,train,lift-49-vzxb2_jy,height,228,158,208,50,227,,True,True,True,False,False,[],[],[],False,False,"[(176, 228)]","[(143, 176)]","[(176, 193)]",46.0,16.811594,46.0,21.813753,17.129226
+lift,train,lift-50-vulx1q7k,hold,313,189,189,0,210,,False,False,False,False,False,[],[],[],False,True,[],[],[],47.125,47.125,0.0,21.663769,21.663769
+lift,train,lift-51-0ct7iv68,height,432,320,384,64,431,,True,True,True,False,False,[],[],[],False,False,"[(353, 432)]","[(149, 181), (222, 243), (305, 353)]","[(181, 222), (243, 305), (353, 369)]",80.0,18.378378,80.0,31.106885,18.378378
+lift,train,lift-53-pzvk7wo2,hold,214,73,73,0,114,,False,False,False,False,False,[],[],[],False,True,[],[],[],34.75,34.75,0.0,20.867672,20.867672
+lift,train,lift-55-7cm7kwx7,height,140,112,112,0,139,,False,False,False,False,False,[],[],[],False,True,[],[],[],31.333333,31.333333,0.0,17.37858,17.37858
+lift,train,lift-56-sr54nuuq,hold,362,94,237,143,261,,True,True,True,False,False,[],[],[],False,False,"[(226, 262)]","[(79, 124), (149, 185), (190, 226)]","[(124, 149), (185, 190)]",53.25,12.361446,53.25,27.388766,12.361446
+lift,train,lift-57-agu3_ej1,height,301,206,273,67,300,,True,True,True,False,False,[],[],[],False,False,"[(212, 301)]","[(100, 129), (179, 212)]","[(129, 179), (212, 258)]",58.166667,16.539007,58.166667,25.22564,16.543845
+lift,train,lift-58-nzv7h65k,hold,227,80,80,0,106,,False,False,False,False,False,[],[],[],False,True,[],[],[],36.375,36.375,0.0,21.045224,21.045224
+lift,train,lift-59-gckfy3pb,hold,185,47,47,0,86,,False,False,False,False,False,[],[],[],False,True,[],[],[],31.125,31.125,0.0,22.838542,22.838542
+lift,train,lift-61-6ee0vlfx,hold,199,64,64,0,99,,False,False,False,False,False,[],[],[],False,True,[],[],[],32.875,32.875,0.0,20.869005,20.869005
+lift,train,lift-7-g8rp5azq,height,303,273,273,0,302,,False,False,False,False,False,[],[],[],False,True,[],[],[],58.5,58.5,0.0,24.552778,24.552778
+lift,validation,lift-15-7m797k64,hold,312,120,120,0,221,,False,False,False,False,False,[],[],[],False,True,[],[],[],47.0,47.0,0.0,23.309048,23.309048
+lift,validation,lift-35-gbnqcgm8,hold,292,156,156,0,191,,False,False,False,False,False,[],[],[],False,True,[],[],[],44.5,44.5,0.0,21.309988,21.309988
+lift,validation,lift-37-pzswja7_,hold,380,208,250,42,278,,True,True,True,False,False,[],[],[],False,False,"[(221, 279)]","[(92, 113), (146, 170), (193, 221)]","[(113, 146), (170, 193), (221, 235)]",55.5,19.014493,55.5,24.28044,19.470562
+lift,validation,lift-41-in5p4vze,height,471,274,448,174,470,,True,True,True,False,False,[],[],[],False,False,"[(390, 471)]","[(170, 191), (259, 309), (319, 349), (360, 390)]","[(191, 259), (309, 319), (349, 360), (390, 433)]",86.5,14.408163,86.5,33.717085,14.505576
+lift,validation,lift-46-zdifbcv6,hold,301,178,178,0,197,,False,True,False,False,False,[],[],[],False,False,"[(131, 198)]","[(55, 79), (113, 131)]","[(79, 113), (131, 163)]",45.625,45.625,0.0,21.307247,21.307247
+lift,validation,lift-48-qi4rgpyj,hold,223,94,94,0,119,,False,False,False,False,False,[],[],[],False,True,[],[],[],35.875,35.875,0.0,19.943908,19.943908
+lift,validation,lift-52-942hwtfl,hold,270,148,148,0,168,,False,True,False,False,False,[],[],[],False,False,"[(124, 169)]","[(88, 124)]","[(124, 133)]",41.75,41.75,0.0,20.472274,20.472274
+lift,validation,lift-60-z_cpod1t,hold,195,71,71,0,92,,False,False,False,False,False,[],[],[],False,True,[],[],[],32.375,32.375,0.0,19.897321,19.897321
+lift,validation,lift-62-xt1vbix4,hold,235,78,91,13,134,,False,False,False,False,False,[],[],[],False,True,[],[],[],37.375,20.450994,0.0,21.669478,27.216905
+stack,train,stack-11-hh1m759v,corrected,384,202,202,0,261,366,False,False,False,False,False,[],[],[],False,True,[],[],[],46.4,46.4,0.0,21.234652,21.234652
+stack,train,stack-12-ni21h4m9,retimed,319,61,61,0,89,303,False,False,False,True,True,"[(115, 122), (134, 167), (250, 266), (267, 285), (289, 292)]","[(251, 265)]","[(198, 213), (219, 241), (266, 267), (268, 271), (288, 289), (290, 294)]",True,False,"[(198, 213), (219, 241), (266, 267), (268, 271), (288, 289), (290, 319)]","[(100, 116), (119, 165), (241, 266), (267, 268), (274, 288), (289, 290)]","[(116, 119), (165, 198), (213, 219), (271, 274)]",39.9,39.9,0.0,24.990217,24.990217
+stack,train,stack-14-4akwu2ed,retimed,300,144,152,8,192,282,False,False,False,False,True,"[(215, 227)]",[],"[(265, 273)]",False,False,"[(227, 300)]","[(200, 216)]","[(216, 265)]",38.0,28.106383,0.0,19.166667,24.690376
+stack,train,stack-15-xyv7ma4s,retimed,373,74,221,147,254,357,True,True,True,False,True,"[(283, 303), (322, 327)]",[],"[(311, 322), (328, 355)]",False,False,"[(200, 255), (311, 322), (327, 373)]","[(59, 88), (101, 117), (124, 172), (183, 200), (268, 284), (307, 311), (322, 323)]","[(88, 101), (117, 124), (172, 183), (200, 206), (284, 307), (323, 328)]",45.3,11.334078,45.3,25.817599,11.334078
+stack,train,stack-16-oesvjnws,retimed,287,186,186,0,218,269,False,False,False,False,False,[],[],[],False,True,[],[],[],36.7,36.7,0.0,18.056189,18.056189
+stack,train,stack-17-qhiatnlg,retimed,373,83,225,142,253,357,True,True,True,True,True,"[(281, 287), (296, 301), (310, 330)]","[(317, 322)]","[(327, 333), (334, 347)]",False,False,"[(91, 254), (327, 373)]","[(68, 91), (266, 322)]","[(91, 210), (322, 327), (333, 334)]",45.3,11.531361,45.3,24.858137,11.531361
+stack,train,stack-18-5ykvyjjo,retimed,327,114,114,0,163,311,False,False,False,False,True,"[(179, 188), (211, 219), (228, 236), (253, 290), (291, 296)]",[],"[(186, 191), (197, 208), (235, 244), (245, 253), (254, 263)]",False,False,"[(186, 191), (197, 208), (235, 244), (245, 253), (254, 263), (296, 327)]","[(164, 180), (196, 197), (208, 212), (213, 229), (244, 245), (253, 254), (276, 292)]","[(180, 186), (191, 196), (212, 213), (229, 235), (263, 276), (292, 296)]",40.7,40.7,0.0,21.052475,21.052475
+stack,train,stack-19-xdozu9kw,retimed,339,149,149,0,180,323,False,False,False,False,True,"[(197, 237), (249, 252)]",[],"[(244, 249), (256, 270), (274, 280), (305, 311)]",True,False,"[(244, 249), (256, 270), (274, 280), (305, 311), (318, 339)]","[(181, 232), (234, 244), (249, 250), (280, 305), (311, 318)]","[(232, 234), (250, 256), (270, 274)]",41.9,41.9,0.0,20.505896,20.505896
+stack,train,stack-20-qn4z1asl,retimed,299,104,155,51,194,282,True,False,True,True,True,"[(242, 271), (272, 275)]","[(243, 260)]","[(273, 277)]",True,False,"[(112, 195), (273, 299)]","[(89, 112), (227, 273)]","[(112, 140)]",37.9,13.375281,37.9,20.323951,13.375281
+stack,train,stack-21-46xkjp75,direct,206,38,60,22,98,190,False,False,False,False,False,[],[],[],False,True,[],[],[],28.6,13.586441,14.3,23.129855,20.977722
+stack,train,stack-22-ppq_113q,retimed,335,187,221,34,249,318,True,True,True,False,False,[],[],[],False,False,"[(200, 250)]","[(69, 85), (141, 158), (167, 200)]","[(85, 141), (158, 167), (200, 206)]",41.5,16.786885,41.5,19.725,20.184939
+stack,train,stack-24-x5oslr1d,retimed,202,111,111,0,146,186,False,True,False,False,False,[],[],[],False,False,"[(93, 147)]","[(72, 93)]","[(93, 96)]",28.2,28.2,0.0,16.136111,16.136111
+stack,train,stack-25-3l5b0zni,corrected,241,81,81,0,110,222,False,False,False,False,False,[],[],[],False,True,[],[],[],32.1,32.1,0.0,19.015404,19.015404
+stack,train,stack-29-dlvf4cq5,retimed,243,40,40,0,63,225,False,False,False,True,True,"[(91, 102), (114, 125), (128, 156), (158, 163), (196, 214)]","[(91, 101), (114, 124), (138, 156), (158, 163), (196, 211)]","[(105, 112)]",True,False,"[(105, 112), (214, 243)]","[(75, 105), (112, 180), (181, 211)]","[(180, 181), (211, 214)]",32.3,32.3,0.0,25.539933,25.539933
+stack,train,stack-30-_7nhu325,retimed,335,91,161,70,202,317,True,False,True,False,False,[],[],[],True,False,"[(140, 203), (269, 335)]","[(76, 93), (100, 140), (216, 269)]","[(93, 100), (140, 146), (269, 302)]",41.5,12.872727,41.5,22.546053,12.872727
+stack,train,stack-31-cuq6pgiz,retimed,373,59,125,66,153,356,False,False,True,True,True,"[(172, 248), (250, 284), (286, 344)]","[(173, 236), (241, 248), (281, 284), (286, 321)]","[(280, 281), (341, 348)]",False,False,"[(60, 154), (280, 281), (341, 373)]","[(44, 60), (157, 251), (266, 280), (281, 321)]","[(60, 110), (251, 266), (321, 341)]",45.3,14.417204,45.3,28.288939,14.417204
+stack,train,stack-33-fu5wzzrc,corrected,245,64,123,59,150,228,True,True,True,False,False,[],[],[],False,False,"[(108, 151)]","[(44, 108)]",[],32.5,12.611765,32.5,20.675,12.611765
+stack,train,stack-35-jtz5_brx,retimed,308,189,189,0,214,291,False,True,False,False,False,[],[],[],False,False,"[(101, 215)]","[(83, 101)]","[(101, 174)]",38.8,38.8,0.0,18.756398,18.756398
+stack,train,stack-37-azwr8ahk,corrected,224,83,83,0,111,208,False,False,False,False,False,[],[],[],False,True,[],[],[],30.4,30.4,0.0,18.123922,18.123922
+stack,train,stack-38-tyo3t0c6,corrected,185,67,67,0,92,169,False,False,False,False,False,[],[],[],False,True,[],[],[],26.5,26.5,0.0,17.321154,17.321154
+stack,train,stack-39-lcfbe6e3,direct,228,139,139,0,166,209,False,True,False,False,True,"[(190, 193)]",[],"[(191, 197)]",False,False,"[(115, 167), (191, 228)]","[(78, 115), (175, 191)]","[(115, 124)]",30.8,30.8,0.0,16.568387,16.568387
+stack,train,stack-40-zvq8ejwl,retimed,223,111,111,0,145,205,False,True,False,False,False,[],[],[],False,False,"[(88, 146)]","[(50, 88)]","[(88, 96)]",30.3,30.3,0.0,16.981944,16.981944
+stack,train,stack-41-9ev_nyx8,direct,379,72,72,0,100,363,False,False,False,True,True,"[(159, 208), (234, 337)]","[(170, 200), (234, 256), (290, 313), (314, 319)]","[(267, 275), (319, 327), (333, 338)]",True,False,"[(267, 275), (319, 327), (333, 379)]","[(144, 202), (218, 259), (275, 319)]","[(202, 218), (259, 267), (327, 333), (338, 348)]",45.9,45.9,0.0,26.362661,26.362661
+stack,train,stack-42-ew8xw8wy,corrected,323,148,148,0,185,305,False,True,False,False,False,[],[],[],False,False,"[(130, 186)]","[(97, 130)]","[(130, 133)]",40.3,40.3,0.0,19.936429,19.936429
+stack,train,stack-43-at7igy8u,retimed,376,52,220,168,241,354,True,True,True,True,True,"[(266, 336), (340, 349)]","[(266, 279), (282, 293), (298, 335)]","[(293, 298), (344, 350)]",False,False,"[(196, 242), (293, 298), (344, 376)]","[(34, 75), (80, 101), (104, 127), (140, 196), (251, 293), (298, 341)]","[(75, 80), (101, 104), (127, 140), (196, 205), (341, 344)]",45.6,11.2,45.6,30.305946,11.2
+stack,train,stack-44-_2xddf4a,retimed,314,170,170,0,206,296,False,False,False,False,False,[],[],[],False,True,[],[],[],39.4,39.4,0.0,19.219591,19.219591
+stack,train,stack-45-ze9ti7n3,retimed,126,78,78,0,99,108,False,False,False,False,False,[],[],[],False,True,[],[],[],20.6,20.6,0.0,13.863333,13.863333
+stack,train,stack-46-xtkjnzvg,retimed,234,111,147,36,171,217,True,True,True,False,False,[],[],[],False,False,"[(128, 172)]","[(91, 128)]","[(128, 132)]",31.4,14.345763,31.4,17.425,15.944597
+stack,train,stack-47-7of6op3g,retimed,222,90,90,0,120,202,False,True,False,False,False,[],[],[],False,False,"[(62, 121)]","[(40, 62)]","[(62, 75)]",30.2,30.2,0.0,17.684133,17.684133
+stack,train,stack-5-l7yq_tz4,corrected,210,81,81,0,110,193,False,False,False,False,False,[],[],[],False,True,[],[],[],29.0,29.0,0.0,17.598485,17.598485
+stack,train,stack-50-btpuh6mk,retimed,101,57,57,0,80,85,False,False,False,False,False,[],[],[],False,True,[],[],[],18.1,18.1,0.0,13.619127,13.619127
+stack,train,stack-51-b1abcahp,retimed,373,99,133,34,160,355,True,True,True,False,True,"[(331, 334)]",[],[],True,False,"[(108, 161), (334, 373)]","[(63, 83), (84, 108), (300, 332)]","[(83, 84), (108, 118), (332, 340)]",45.3,17.946667,45.3,23.660079,21.70775
+stack,train,stack-52-qw9lxwy0,retimed,309,107,184,77,206,291,False,True,True,True,True,"[(269, 272), (274, 278), (285, 291)]","[(288, 291)]","[(272, 274), (275, 279)]",True,False,"[(121, 207), (272, 274), (275, 279), (291, 309)]","[(80, 121), (207, 251), (254, 272), (274, 275), (279, 291)]","[(121, 169), (251, 254)]",38.9,13.044898,38.9,20.606304,13.044898
+stack,train,stack-53-hojwbf9c,retimed,236,55,113,58,137,219,False,True,True,False,True,"[(172, 175), (180, 183), (184, 189), (201, 219)]",[],"[(192, 201), (202, 207), (214, 219)]",False,False,"[(94, 138), (192, 201), (202, 207), (214, 236)]","[(40, 58), (76, 94), (157, 185), (186, 192), (201, 202)]","[(58, 76), (94, 98), (185, 186), (207, 214)]",31.6,12.661728,31.6,21.452,12.661728
+stack,train,stack-54-jmq844a_,retimed,309,94,94,0,119,289,False,True,False,False,True,"[(145, 152), (260, 266)]",[],"[(193, 203), (216, 234), (243, 257)]",True,False,"[(69, 120), (193, 203), (216, 234), (243, 257), (266, 309)]","[(53, 69), (130, 189), (257, 261)]","[(69, 79), (189, 193), (203, 216), (234, 243), (261, 274)]",38.9,38.9,0.0,21.240063,21.240063
+stack,train,stack-58-7yb0ag6g,retimed,295,58,165,107,197,279,False,True,True,False,True,"[(241, 245)]",[],"[(243, 253)]",False,False,"[(65, 198), (243, 295)]","[(43, 65), (226, 242)]","[(65, 150), (242, 243), (253, 264)]",37.5,11.42029,37.5,24.225,11.42029
+stack,train,stack-6-qc4l1lqy,retimed,377,110,136,26,164,359,False,True,False,True,True,"[(183, 191), (204, 207), (208, 231), (242, 258), (259, 270), (271, 340), (345, 349)]","[(262, 266), (273, 279), (289, 335), (345, 349)]","[(218, 229), (279, 285)]",False,False,"[(135, 165), (218, 229), (279, 285), (349, 377)]","[(95, 135), (168, 184), (189, 209), (229, 243), (244, 279), (285, 349)]","[(184, 189), (209, 218), (243, 244)]",45.7,19.381132,34.275,23.232123,29.07815
+stack,train,stack-7-9cyj67jz,retimed,354,75,75,0,100,337,False,False,False,True,True,"[(157, 162), (164, 168), (169, 334)]","[(186, 189), (194, 331)]","[(189, 194), (331, 335)]",False,False,"[(189, 194), (331, 354)]","[(142, 170), (171, 189), (194, 331)]","[(170, 171)]",43.4,43.4,0.0,24.795333,24.795333
+stack,train,stack-8-mw_20e4_,corrected,294,150,150,0,186,278,False,False,False,False,False,[],[],[],False,True,[],[],[],37.4,37.4,0.0,18.827185,18.827185
+stack,train,stack-9-i0i12ol8,retimed,326,153,181,28,205,307,True,True,False,False,False,[],[],[],False,False,"[(164, 206)]","[(138, 164)]","[(164, 166)]",40.6,18.227451,35.525,19.945459,25.252049
+stack,validation,stack-10-rxfs0lew,retimed,303,63,116,53,142,287,True,True,True,True,True,"[(203, 207), (210, 216), (232, 273), (282, 285)]","[(232, 272)]","[(204, 210), (211, 227), (286, 287)]",False,False,"[(104, 143), (204, 210), (211, 227), (285, 303)]","[(48, 104), (188, 204), (210, 211), (227, 283)]","[(283, 285)]",38.3,14.215385,38.3,23.823333,14.215385
+stack,validation,stack-23-pm8o18mg,corrected,341,220,220,0,246,325,False,False,False,False,False,[],[],[],False,True,[],[],[],42.1,42.1,0.0,19.569049,19.569049
+stack,validation,stack-27-jt8i57ik,retimed,216,100,100,0,120,200,False,False,False,True,True,"[(144, 197)]","[(144, 196)]","[(196, 198)]",False,False,"[(196, 216)]","[(129, 196)]",[],29.6,29.6,0.0,17.033882,17.033882
+stack,validation,stack-34-2jq1efg3,retimed,262,115,115,0,161,244,False,False,False,False,False,[],[],[],False,True,[],[],[],34.2,34.2,0.0,18.4276,18.4276
+stack,validation,stack-36-muse7d_8,retimed,322,70,154,84,183,304,False,True,True,False,True,"[(241, 246), (249, 256)]",[],"[(273, 286), (290, 300)]",False,False,"[(98, 184), (256, 322)]","[(55, 98), (226, 250)]","[(98, 139), (250, 273), (286, 289)]",40.2,12.6,40.2,23.836545,12.6
+stack,validation,stack-49-jp5ql2mm,corrected,289,153,188,35,210,272,False,True,True,False,False,[],[],[],False,False,"[(159, 211)]","[(137, 159)]","[(159, 173)]",36.9,16.257143,36.9,18.589686,18.62247
+stack,validation,stack-55-oksj4gp1,retimed,193,56,56,0,81,174,False,False,False,False,False,[],[],[],False,True,[],[],[],27.3,27.3,0.0,18.866057,18.866057
+stack,validation,stack-56-j0tz_f4_,retimed,228,90,90,0,118,212,False,False,False,False,True,"[(144, 148), (167, 170)]",[],"[(161, 167), (168, 170)]",False,False,"[(161, 167), (168, 228)]","[(129, 145), (152, 161), (167, 168)]","[(145, 152), (170, 197)]",30.8,30.8,0.0,17.945867,17.945867
+stack,validation,stack-57-9668a4o4,corrected,216,51,81,30,102,200,True,True,True,False,False,[],[],[],False,False,"[(63, 103)]","[(36, 63)]","[(63, 66)]",29.6,14.912,29.6,21.0,18.584
+stack,validation,stack-59-qra547d_,direct,311,105,105,0,131,293,False,False,False,False,True,"[(181, 188)]",[],"[(206, 213), (240, 249)]",False,False,"[(188, 311)]","[(166, 182)]","[(182, 206), (213, 240), (249, 278)]",39.1,39.1,0.0,20.774037,20.774037

@@ -180,6 +180,32 @@ class StudyResultsTest(unittest.TestCase):
                            "window.ResizeObserver = undefined;")
 
     @unittest.skipUnless(os.environ.get("SO101_TEST_CHROME"), "set SO101_TEST_CHROME for browser rendering")
+    def test_stack_placement_recovery_in_results_and_training(self):
+        run = self.study / "stack-D2"
+        write(run / "run.json", dict(task="stack", stage="bc"))
+        (run / "metrics.jsonl").write_text('{"epoch":5,"train_l1":0.1}\n')
+        result = dict(task="stack", total=3, successes=1, off_center_episodes=2, off_center_releases=1,
+                      successes_after_off_center=1, success_given_off_center=.5,
+                      episodes=[dict(seed=i, reason="success" if i == 0 else "timeout",
+                                     off_center_support=i < 2, off_center_release=i == 1) for i in range(3)])
+        write(run / "development.json", result)
+        write(run / "validation-005.json", result)
+        data = load_progress([run])
+        for record in portable(data)["evaluations"]:
+            self.assertEqual(record["success_given_off_center"], .5)
+            self.assertTrue(record["episodes"][1]["off_center_release"])
+        self.check_browser(render(data), """
+            const results = document.querySelector("#results").textContent;
+            if (!results.includes("Off-center placements") || !results.includes("1/2 · 50%"))
+                throw Error("Missing Stack recovery table");
+            Array.from(document.querySelectorAll("#pages button")).find(b => b.textContent === "Training").click();
+            const inspection = document.querySelector("#inspection").textContent;
+            if (!inspection.includes("Completed after miss") || !inspection.includes("1/2"))
+                throw Error("Missing Stack recovery counts");
+            document.body.dataset.tested = "passed";
+        """)
+
+    @unittest.skipUnless(os.environ.get("SO101_TEST_CHROME"), "set SO101_TEST_CHROME for browser rendering")
     def test_live_legacy_server_and_current_assets(self):
         # A pre-export server reads the current HTML and chart code on each GET.
         # It never injects results.js, a static preview or the flat evaluations table.
