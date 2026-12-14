@@ -37,3 +37,14 @@ uv run --locked python scripts/record_stack.py --replay /path/to/saved/stack-epi
 ```
 
 The fixed seed-3 reference physically picks, carries and releases red through the same six-joint-target interface as an operator. Its saved episode goes under `dataset/sim/stack/` with synchronized front and right-wrist RGB, joint states, applied targets and the final observation. The reset manifest identifies both specimens and their sampled and settled poses. Step records include both cube trajectories, grasp history, support, velocities, centering and dwell. Replay checks both trajectories and the terminal result. [Reference targets](../../../configs/stack_reference.yaml)
+
+### Cross-platform reference check
+
+The original seed-3 script at `8d2bb23` settled 6.14 mm off center in a local Linux x86-64 replay with SAPIEN 3.0.3. Red stayed supported and released through step 390, but the 5 mm limit prevented dwell from starting. The revised waypoints seat the jaws 5 mm deeper, adjust shoulder pan by 0.1° at grasp and compensate for the carried cube's offset at release.
+
+| Local simulator | Original offset | Revised offset | Step reaching 120 ticks with revised targets |
+|---|---:|---:|---:|
+| Linux x86-64 under emulation | 6.14 mm | 3.06 mm | 233 |
+| macOS on Apple silicon | 0.99 mm | 1.31 mm | 235 |
+
+For a sensitivity check, vary shoulder pan at the descent and closure waypoints together by 0, ±0.0001°, ±0.001°, ±0.01° and ±0.05°. All nine revised cases passed on each platform with image rendering disabled. These runs exercise one scripted reset. They do not measure learned policy performance. The training release, simulator and task thresholds are unchanged.

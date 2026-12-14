@@ -171,7 +171,7 @@ def desktop_actions(env, operator, view, title, display, events):
         time.sleep(max(0, 1 / env.config.control_hz - (time.monotonic() - start)))
 
 
-def record_episode(env, args, output, leader, index, seed, waypoints, remaining=None):
+def record_episode(env, args, output, leader, index, seed, waypoints, remaining=None, policy=None):
     reference = waypoints is not None
     title = f"SO-101 {env.task.title()}"
     if remaining is not None:
@@ -199,6 +199,10 @@ def record_episode(env, args, output, leader, index, seed, waypoints, remaining=
             actions = desktop_actions(env, operator, view, title, display, events)
         writer = EpisodeRecorder(output, env, args.input, reset)
         cleanup.callback(writer.close)
+        if policy:
+            policy.reset()
+            writer.meta.update(source="intervention", operator=args.input,
+                               policy_sha256=args.policy_sha256, execution=policy.execution)
         adapter = None
         if not reference and env.task in ("lift", "stack"):
             adapter = JointTargets(**compose_run("training").targets)
@@ -208,7 +212,20 @@ def record_episode(env, args, output, leader, index, seed, waypoints, remaining=
         advance = False
         while True:
             try:
-                action = next(actions)
+                if policy and "expert_start" not in writer.meta:
+                    cv2.imshow(title, view.draw(obs, operator, metrics, "Policy running. Press T to take over."))
+                    key = cv2.waitKeyEx(5)
+                    if key in (27, ord("q")):
+                        break
+                    if env.steps and (key in (ord("t"), ord("T")) or env.steps >= args.takeover_step):
+                        writer.meta["expert_start"] = env.steps
+                        operator.engaged = False
+                        operator.reference = None
+                        events.append({"step": env.steps, "event": "takeover"})
+                    else:
+                        action = policy.get_actions(obs)
+                if not policy or "expert_start" in writer.meta:
+                    action = next(actions)
             except StopIteration as stop:
                 advance = stop.value == "next"
                 break
@@ -223,6 +240,8 @@ def record_episode(env, args, output, leader, index, seed, waypoints, remaining=
                 previous = metrics["applied_action"]
                 # Do not keep integrating motion beyond the command actually sent.
                 operator.targets["right"] = np.asarray(previous, dtype=float)
+                if policy and "expert_start" not in writer.meta:
+                    policy.history.previous_target = np.asarray(previous, dtype=np.float32)
             if len(env.arms) == 2 and not reference:
                 metrics["active_arm"] = operator.side
             writer.transition(obs, reward, terminated, truncated, metrics)
@@ -259,6 +278,7 @@ def record(args, config, env_factory):
     # Resolve relative paths before Cocoa initializes the renderer.
     output = args.output.resolve()
     calibration = args.calibration.resolve() if args.calibration else None
+    prefix = args.policy_prefix.resolve() if getattr(args, "policy_prefix", None) else None
     waypoints = compose_run(f"{env_factory.task}_reference") if args.input == "reference" else None
     with ExitStack() as cleanup:
         env = env_factory(config)
@@ -268,6 +288,17 @@ def record(args, config, env_factory):
             arm = env.station.arm
             names = [*arm.joints, arm.gripper_joint]
             leader = cleanup.enter_context(open_leader(args.port, calibration, names))
+        policy = None
+        if prefix:
+            import hashlib
+            from so101.policy.actor import InferencePolicy, load_actor
+            from so101.utils.device import pick_device
+            device = pick_device()
+            actor, ckpt = load_actor(prefix, device)
+            if ckpt["task"] != env.task or ckpt["targets"] != dict(compose_run("training").targets):
+                raise ValueError("Intervention checkpoint does not match the task and command adapter")
+            args.policy_sha256 = hashlib.sha256(prefix.read_bytes()).hexdigest()
+            policy = InferencePolicy(actor, env.task, ckpt["model"], ckpt["targets"], device)
         for index in count(1):
             remaining = None
             if args.until_successes is not None:
@@ -279,7 +310,7 @@ def record(args, config, env_factory):
                 if seed not in (None, waypoints.seed):
                     raise ValueError(f"The reference demonstration uses seed {waypoints.seed}")
                 seed = waypoints.seed
-            if not record_episode(env, args, output, leader, index, seed, waypoints, remaining):
+            if not record_episode(env, args, output, leader, index, seed, waypoints, remaining, policy):
                 break
 
 
@@ -298,6 +329,8 @@ def run_cli(env_factory):
     batch.add_argument("--episodes", type=int, default=1, help="Number of manual trials to collect")
     parser.add_argument("--output", type=Path, default=Path("dataset/sim") / task)
     parser.add_argument("--replay", type=Path, metavar="EPISODE")
+    parser.add_argument("--policy-prefix", type=Path, help="Run the learner until T or the takeover step")
+    parser.add_argument("--takeover-step", type=int, default=390)
     parser.add_argument("overrides", nargs="*", help="Hydra overrides such as reset_profile=augmented")
     args = parser.parse_args()
     if args.until_successes is not None and (args.until_successes < 1 or args.replay or args.input == "reference"):
@@ -309,6 +342,13 @@ def run_cli(env_factory):
         return
     if args.input == "leader" and not (args.port and args.calibration):
         parser.error("--input leader requires --port and --calibration")
+    if args.policy_prefix:
+        if (task == "sort" or args.input == "reference" or args.until_successes or args.overrides
+                or args.seed is None or not 800000 <= args.seed <= 900000 - args.episodes
+                or not 1 <= args.takeover_step <= 390):
+            parser.error("Use manual Lift/Stack episodes, nominal settings and seeds 800000–899999")
+        record(args, compose_run("lift_hold_env" if task == "lift" else "stack_env"), env_factory)
+        return
     # Allow longer human trials while keeping reference rollouts on the benchmark clock.
     horizon = LIFT_DEMO_STEP_LIMIT + 1 if task == "lift" else 1800
     overrides = [] if args.input == "reference" else [f"max_steps={horizon}"]

@@ -1,6 +1,9 @@
 """Train the action-chunk BC actor or the legacy single-command baseline."""
 import argparse
 import hashlib
+import json
+from collections import defaultdict
+import numpy as np
 from pathlib import Path
 
 from omegaconf import OmegaConf
@@ -16,10 +19,14 @@ from so101.data.demonstrations import (
     DemonstrationDataset, VideoBatches, manifest, split_demos,
 )
 from so101.data.lerobot_demos import load_sim_demos
+from so101.data.lerobot_download import verify_interventions
 from so101.evaluation.rollouts import evaluate, seed_sequence
 from so101.policy.actor import ChunkActor, InferencePolicy, RGBActor, save_actor, save_checkpoint
 from so101.simulator.pickup import PICKUP_DEADLINE_STEPS
-from .runtime import add_run_options, metrics, start_run, write_json
+from so101.evaluation.offline import diagnose, physical_errors
+from so101.policy.chunks import ActionCodec, training_statistics
+from .heads import training_heads
+from .runtime import add_run_options, digest, metrics, start_run, write_json
 
 
 def likelihood(actor, inputs, action):
@@ -33,32 +40,77 @@ def chunk_loss(predicted, actions, mask):
     return ((error * mask).sum(dim=1) / mask.sum(dim=1)).mean()
 
 
-def epoch(actor, loader, device, optimizer=None):
+def configure_backbone(actor, config):
+    if config.freeze_early_stages:
+        # ResNet stem, layer1 and layer2, including running statistics.
+        for layer in list(actor.encoder.children())[:6]:
+            layer.requires_grad_(False).eval()
+    if config.freeze_batchnorm:
+        for module in actor.encoder.modules():
+            if isinstance(module, torch.nn.BatchNorm2d):
+                module.eval()
+
+
+def epoch(actor, loader, device, heads, codec, settings, targets, optimizer=None):
     training = optimizer is not None
     actor.train(training)
-    total = count = copy_total = 0
+    heads.train(training)
+    if training:
+        configure_backbone(actor, settings.bc)
+    totals = defaultdict(float)
+    count = 0
     for inputs, action, *rest in loader:
         inputs = {key: value.to(device) for key, value in inputs.items()}
         action = action.to(device)
+        terms = {}
         with torch.set_grad_enabled(training):
             if rest:
                 mask = rest[0].to(device)
-                loss = chunk_loss(actor(**inputs), action, mask)
+                joints = inputs["joints"]
+                labels = codec.encode(action, joints)
+                latent = None
+                if training and "posterior" in heads:
+                    state = (joints[:, 1] - actor.qmean) / actor.qstd
+                    latent, terms["kl"], terms["latent_variance"] = heads["posterior"](state, labels, mask)
+                prediction, maps, fused = actor.predict(**inputs, latent=latent)
+                terms["reconstruction"] = chunk_loss(prediction, labels, mask)
+                loss = terms["reconstruction"] + settings.act.kl_weight * terms.get("kl", 0.)
+                if training and "auxiliary" in heads:
+                    aux = {k: v.to(device) for k, v in rest[1].items()}
+                    for name, value in heads["auxiliary"](maps, fused, aux).items():
+                        terms["aux_" + name] = value
+                        loss = loss + settings.auxiliary[name + "_weight"] * value
+                absolute = codec.decode(prediction.detach(), joints)
+                terms["l1"] = chunk_loss(absolute, action, mask)
                 if not training:
-                    copy = inputs["joints"][:, -1:, :].clamp(-1, 1)
-                    copy_total += float(chunk_loss(copy, action, mask)) * len(action)
+                    terms["copy_l1"] = chunk_loss(joints[:, -1:, :].clamp(-1, 1), action, mask)
+                    n = min(5, mask.shape[1])
+                    err = physical_errors(absolute[:, :n], action[:, :n], mask[:, :n], joints, targets)
+                    terms["issued_mae"] = err["limited"][err["valid"]].mean()
             else:
-                loss = likelihood(actor, inputs, action)
+                loss = terms["nll"] = likelihood(actor, inputs, action)
             if not torch.isfinite(loss):
                 raise RuntimeError("Non-finite BC loss")
             if training:
                 optimizer.zero_grad(set_to_none=True)
                 loss.backward()
-                torch.nn.utils.clip_grad_norm_(actor.parameters(), 1.0)
+                torch.nn.utils.clip_grad_norm_([*actor.parameters(), *heads.parameters()], 1., error_if_nonfinite=True)
                 optimizer.step()
-        total += float(loss.detach()) * len(action)
+        for key, value in {**terms, "objective": loss}.items():
+            totals[key] += value.detach() * len(action)
         count += len(action)
-    return total / count, copy_total / count
+    return {key: float(value / count) for key, value in totals.items()}
+
+
+def selection_scores(report, error):
+    if report is None:
+        return {"offline": (-error,)}
+    pickup = report["pickup_rate_by_300"]
+    success = report["success_rate"]
+    progress = ((report["height_success_rate_by_300"], report["mean_hold_s"]) if report["task"] == "lift"
+                else (report["supported_release_rate"], report["mean_stable_s"]))
+    return {"pickup": (pickup, report["pickup_rate_by_225"], report["grasp_rate"], success, -error),
+            "task": (success, pickup, *progress, -error)}
 
 
 def checkpoint_score(report, primary, loss, chunked):
@@ -77,6 +129,8 @@ def main(argv=None):
     add_run_options(parser)
     parser.add_argument("--data", type=Path, help="LeRobot v3 task directory with project provenance")
     parser.add_argument("--exclude", action="append", default=[], help="Reviewed episode ID to omit")
+    parser.add_argument("--resume", action="store_true", help="Continue from the last completed epoch")
+    parser.add_argument("--corrections", type=Path, help="Verified LeRobot v3 intervention collection")
     args = parser.parse_args(argv)
     settings, device, output = start_run(args)
     output = output.resolve()
@@ -85,12 +139,20 @@ def main(argv=None):
         parser.error("BC requires positive epochs and batch size, and nonnegative worker and evaluation counts")
     if config.pickup_only and (args.task != "stack" or not config.evaluation_episodes):
         parser.error("bc.pickup_only requires Stack and at least one evaluation episode")
-    if config.architecture not in ("chunk", "single") or config.encoder_lr_ratio <= 0:
-        parser.error("Use bc.architecture=chunk or single and a positive bc.encoder_lr_ratio")
-    chunked = config.architecture == "chunk"
+    if config.architecture not in ("chunk", "single", "act") or config.encoder_lr_ratio <= 0:
+        parser.error("Use bc.architecture=chunk, act or single and a positive bc.encoder_lr_ratio")
+    chunked = config.architecture != "single"
+    if config.sampling not in ("phase", "uniform", "keyframe"):
+        parser.error("Choose phase, uniform or keyframe sampling")
+    if not chunked and (settings.auxiliary.enabled or args.corrections):
+        parser.error("Corrections and auxiliary heads require a chunk architecture")
+    if config.architecture == "act" and (min(settings.act.encoder_layers, settings.act.decoder_layers,
+                                              settings.act.posterior_layers, settings.act.latent_dim) < 1
+                                          or settings.act.kl_weight < 0):
+        parser.error("Invalid ACT parameters")
     model_config = OmegaConf.to_container(settings.model, resolve=True)
     if chunked:
-        model_config = dict(width=settings.model.width, height=settings.model.height,
+        model_config = dict(architecture=config.architecture, width=settings.model.width, height=settings.model.height,
                             **OmegaConf.to_container(settings.chunk, resolve=True))
     model_config["imagenet_normalize"] = config.pretrained_encoder
     target_config = OmegaConf.to_container(settings.targets, resolve=True)
@@ -101,15 +163,38 @@ def main(argv=None):
     size = (model_config["width"], model_config["height"])
     demos = load_sim_demos(root, args.task, targets, args.exclude)
     frozen = all(d.metadata.get("prepared") for d in demos)
-    train, validation = split_demos(demos, config.validation_fraction, args.seed)
+    train, validation = split_demos(demos, config.validation_fraction, config.split_seed)
+    if args.corrections:
+        if not frozen or config.pickup_only:
+            parser.error("Use a full prepared collection for intervention training")
+        intervention_digest = verify_interventions(args.corrections)
+        extra = load_sim_demos(args.corrections.resolve(), args.task, targets)
+        if not extra:
+            parser.error("No verified corrections")
+        existing = {d.seed for d in demos}
+        for demo in extra:
+            if (not demo.metadata.get("prepared") or not demo.metadata.get("verified_intervention")
+                    or not 0 < demo.metadata.get("expert_start", 0) < len(demo.actions)
+                    or demo.seed in existing or not 800000 <= demo.seed < 900000):
+                parser.error("Expected fresh verified intervention episodes in the 800000 seed block")
+            existing.add(demo.seed)
+        train.extend(extra)
+        demos.extend(extra)
     split = manifest(train, validation)
+    if args.corrections:
+        split["intervention_sha256"] = intervention_digest
+        split["intervention_root"] = str(args.corrections.resolve())
     split["data_root"] = str(root)
     checksums = root.parent.parent / "SHA256SUMS"
     if checksums.is_file():
         split["checksums_sha256"] = hashlib.sha256(checksums.read_bytes()).hexdigest()
     if not config.include_corrections and (not frozen or args.task != "stack"):
         parser.error("bc.include_corrections=false requires a prepared Stack release")
-    balance = frozen and chunked and config.phase_balance
+    if config.sampling == "keyframe" and not (frozen and chunked):
+        parser.error("Keyframe sampling needs prepared demonstration chunks")
+    balance = frozen and chunked and (config.sampling == "keyframe" or
+                                      (config.phase_balance and config.sampling == "phase"))
+    split.update(split_seed=config.split_seed, sampling=config.sampling if balance else "uniform")
     split["phase_balance"] = balance
     limit = None
     if config.pickup_only:
@@ -117,56 +202,130 @@ def main(argv=None):
     entries = {row["episode"]: row for row in split["episodes"]}
     train = prepare_split(train, entries, targets, limit, size, output, config.include_corrections)
     validation = prepare_split(validation, entries, targets, limit, size, output, config.include_corrections)
+    if args.resume and (output / "dataset.json").exists():
+        if digest(json.loads((output / "dataset.json").read_text())) != digest(split):
+            parser.error("Dataset lineage changed since the saved run")
     write_json(output / "dataset.json", split)
     print(f"Verified {len(train)} training and {len(validation)} validation demos "
           f"from {len(demos)} sources", flush=True)
     if not train or not validation:
         parser.error("BC requires verified demonstrations in both splits. See dataset.json for exclusions.")
-    loader_settings = {"batch_size": config.batch_size, "num_workers": config.workers,
-                       "persistent_workers": config.workers > 0}
+    if config.architecture == "act":
+        model_config["statistics"] = training_statistics(train, targets)
+        model_config["act"] = OmegaConf.to_container(settings.act, resolve=True)
+    if chunked and model_config["previous_command"]:
+        if model_config["command_conditioning"] == "gripper":
+            parser.error("Use either previous_command or command_conditioning")
+        model_config["command_conditioning"] = "full"
     window = dict(horizon=model_config.get("horizon"), history_stride=model_config.get("history_stride", 1))
     training = DemonstrationDataset(train, targets, size, augment=True, balance_pickup=config.pickup_only,
-                                    phase_balance=balance, **window)
-    train_loader = DataLoader(training, batch_sampler=VideoBatches(training, config.batch_size, args.seed),
-                              num_workers=config.workers, persistent_workers=config.workers > 0)
-    validation_loader = DataLoader(DemonstrationDataset(validation, targets, size, **window), **loader_settings)
+                                    phase_balance=balance, keyframes=config.sampling == "keyframe",
+                                    auxiliary=settings.auxiliary.enabled, strong_augmentation=config.strong_augmentation,
+                                    **window)
+    sampler = VideoBatches(training, config.batch_size, args.seed)
+    train_loader = DataLoader(training, batch_sampler=sampler, num_workers=config.workers)
+    heldout = DemonstrationDataset(validation, targets, size, **window)
+    validation_loader = DataLoader(heldout, batch_size=config.batch_size, num_workers=config.workers)
     weights = ResNet18_Weights.IMAGENET1K_V1 if config.pretrained_encoder else None
     actor = (ChunkActor if chunked else RGBActor)(**model_config, encoder_weights=weights).to(device)
+    heads = training_heads(model_config, args.task, settings.auxiliary).to(device)
+    codec = ActionCodec(targets, model_config).to(device)
+    configure_backbone(actor, config)
     if chunked:
         head = [p for name, p in actor.named_parameters() if not name.startswith("encoder.")]
         optimizer = torch.optim.AdamW([{"params": actor.encoder.parameters(),
                                         "lr": config.learning_rate * config.encoder_lr_ratio},
-                                       {"params": head}], lr=config.learning_rate, weight_decay=1e-4)
+                                       {"params": [*head, *heads.parameters()]}],
+                                      lr=config.learning_rate, weight_decay=1e-4)
     else:
         optimizer = torch.optim.Adam(actor.parameters(), lr=config.learning_rate)
     seeds = seed_sequence(config.evaluation_seed_start, config.evaluation_episodes, (demo.seed for demo in demos))
     policy = InferencePolicy(actor, args.task, model_config, target_config, device)
-    success_key = "pickup_rate_by_300" if config.pickup_only else "success_rate"
-    best = None
+    primary = ("pickup" if config.pickup_only else "task") if seeds else "offline"
+    best, previous, first_epoch = {}, {}, 1
     objective = "l1" if chunked else "nll"
-    for iteration in range(1, config.epochs + 1):
-        train_loss, _ = epoch(actor, train_loader, device, optimizer)
-        val_loss, copy_loss = epoch(actor, validation_loader, device)
-        entry = {"epoch": iteration, f"train_{objective}": train_loss, f"validation_{objective}": val_loss}
+    state_path = output / "training.pt"
+    log = output / "metrics.jsonl"
+    if args.resume and state_path.exists():
+        state = torch.load(state_path, map_location="cpu", weights_only=True)
+        if state["split_hash"] != digest(split):
+            parser.error("Dataset differs from optimizer checkpoint")
+        actor.load_state_dict(state["actor"])
+        heads.load_state_dict(state["heads"])
+        optimizer.load_state_dict(state["optimizer"])
+        best, previous = state["best"], state["previous"]
+        first_epoch = state["epoch"] + 1
+        sampler.generator.set_state(state["sampler_rng"])
+        torch.set_rng_state(state["cpu_rng"])
+        if device == "cuda":
+            torch.cuda.set_rng_state(state["cuda_rng"])
+        np.random.set_state(("MT19937", np.array(state["numpy_rng"][0], dtype=np.uint32),
+                             *state["numpy_rng"][1:]))
+        if state["finished"]:
+            print("Run already complete.")
+            return
+    if args.resume and log.exists():
+        # A kill between the metric write and the atomic optimizer commit leaves one
+        # speculative row. Re-run that epoch from the last committed RNG state.
+        lines = log.read_text().splitlines()[:first_epoch - 1]
+        if len(lines) != first_epoch - 1:
+            parser.error("Incomplete metric history for saved optimizer")
+        log.write_text("".join(line + "\n" for line in lines))
+    for iteration in range(first_epoch, config.epochs + 1):
+        params = device, heads, codec, settings, targets
+        train_metrics = epoch(actor, train_loader, *params, optimizer)
+        val_metrics = epoch(actor, validation_loader, *params)
+        entry = {"epoch": iteration, **{"train_" + k: v for k, v in train_metrics.items()},
+                 **{"validation_" + k: v for k, v in val_metrics.items()}}
         if chunked:
-            entry["copy_l1"] = copy_loss
+            entry["copy_l1"] = val_metrics["copy_l1"]
         report = None
         save_actor(output / "latest.pt", actor, args.task, model_config, target_config)
-        if seeds and (iteration in (1, config.epochs) or iteration % config.evaluation_interval == 0):
+        check = iteration in (1, config.epochs) or iteration % config.evaluation_interval == 0
+        if seeds and check:
             report = evaluate(policy, seeds, args.env_override, workers=1 if chunked else len(seeds))
+            report["seed_exclusions"] = {"verified": True, "count": len({d.seed for d in demos})}
             write_json(output / f"validation-{iteration:03}.json", report)
-            entry["success_rate"] = report["success_rate"]
-            entry["pickup_rate_by_300"] = report["pickup_rate_by_300"]
-            entry.update(grasp_rate=report["grasp_rate"], contact_rate=report["contact_rate"])
-        score = checkpoint_score(report, success_key, val_loss, chunked)
-        if (not seeds or report is not None) and (best is None or score > best):
-            best = score
-            save_actor(output / "best.pt", actor, args.task, model_config, target_config)
-            write_json(output / "best.json", {
-                "epoch": iteration, "metric": success_key if seeds else f"validation_{objective}",
-                "value": score[0] if seeds else val_loss, f"validation_{objective}": val_loss,
-                "selection_score": score,
-            })
-        metrics(output / "metrics.jsonl", entry)
-    save_checkpoint(output / "training.pt",
-                    {"epoch": iteration, "actor": actor.state_dict(), "optimizer": optimizer.state_dict()})
+            for key, v in report.items():
+                if isinstance(v, (int, float)):
+                    entry[key] = v
+        if check and chunked and config.diagnostics:
+            diagnostics = {}
+            for name, data in (("train", DemonstrationDataset(train, targets, size, **window)),
+                               ("validation", heldout)):
+                diagnostics[name] = diagnose(actor, codec, data, device, config.batch_size)
+            write_json(output / f"offline-{iteration:03}.json", diagnostics)
+            for name, group in diagnostics["validation"]["groups"].items():
+                if name.startswith("phase/"):
+                    phase = name.split("/")[1]
+                    error = group["1"]["limited_mae"]
+                    entry["grip_" + phase] = error[-1]
+                    entry["arm_" + phase] = float(np.mean(error[:5]))
+        error = val_metrics.get("issued_mae", val_metrics[objective])
+        if not seeds or report is not None:
+            for kind, score in selection_scores(report, error).items():
+                if kind in best and score <= best[kind]:
+                    continue
+                best[kind] = score
+                metric = {"task": "success_rate", "pickup": "pickup_rate_by_300",
+                          "offline": "validation_issued_mae" if chunked else "validation_nll"}[kind]
+                for name in (["best_" + kind, "best"] if kind == primary else ["best_" + kind]):
+                    save_actor(output / (name + ".pt"), actor, args.task, model_config, target_config)
+                    write_json(output / (name + ".json"), {
+                        "epoch": iteration, "metric": metric, "value": score[0] if report else error,
+                        "validation_" + objective: val_metrics[objective], "selection_score": score})
+        stop = bool(config.early_stop and chunked and iteration == 15 and report and previous
+                    and previous["pickup"] == report["pickup_rate_by_300"] == 0
+                    and report["grasp_rate"] <= previous["grasp"])
+        if iteration == 10 and report:
+            previous = dict(pickup=report["pickup_rate_by_300"], grasp=report["grasp_rate"])
+        entry["early_stop"] = stop
+        metrics(log, entry)
+        rng = np.random.get_state()
+        save_checkpoint(state_path, dict(epoch=iteration, actor=actor.state_dict(), heads=heads.state_dict(),
+                        optimizer=optimizer.state_dict(), best=best, previous=previous, split_hash=digest(split),
+                        sampler_rng=sampler.generator.get_state(), cpu_rng=torch.get_rng_state(),
+                        cuda_rng=torch.cuda.get_rng_state() if device == "cuda" else None,
+                        numpy_rng=[rng[1].tolist(), *rng[2:]], finished=stop or iteration == config.epochs))
+        if stop:
+            break

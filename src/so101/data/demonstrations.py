@@ -10,6 +10,7 @@ from torch.utils.data import Dataset
 
 from so101.policy.observation import VIEWS, resize_views, stack_input
 from .recording import LIFT_DEMO_STEP_LIMIT
+from .supervision import diagnostics, supervision, visible_labels
 
 
 @dataclass
@@ -65,6 +66,8 @@ def manifest(train, validation):
                            "metadata_and_rows_sha256": demo.digest})
             if demo.metadata.get("recovery"):
                 result[-1]["recovery"] = demo.metadata["recovery"]
+            if "expert_start" in demo.metadata:
+                result[-1]["expert_start"] = demo.metadata["expert_start"]
     return {"version": 1, "episodes": result}
 
 
@@ -84,30 +87,64 @@ def stack_pickup_prefixes(demos, max_steps):
     return prefixes
 
 
+def sampling_weights(demo, start, keyframes):
+    phases = demo.metadata["phases"][start:len(demo.actions)]
+    n = len(phases)
+    _, ids, counts = np.unique(phases, return_inverse=True, return_counts=True)
+    balanced = n / (len(counts) * counts[ids])
+    if not keyframes:
+        return .5 + .5 * balanced
+    change = np.abs(np.diff(demo.actions[:, -1], prepend=demo.states[0, -1])) >= 2
+    tick = demo.metadata.get("first_pickup_tick")
+    if tick:
+        cfg = demo.metadata["config"]
+        substeps = cfg["setup"]["scene"]["physics_hz"] // cfg["control_hz"]
+        change[(tick - 1) // substeps] = True
+    previous = (False, False, False, False)
+    held = 0
+    for t, row in enumerate(diagnostics(demo)):
+        # Older Lift logs only have end-of-command clearance. This approximation
+        # selects sampling windows only. Evaluation always counts physics ticks.
+        if not tick and "bottom_height_m" in row:
+            held = held + 1 if row["grasped"] and row["bottom_height_m"] >= .02 else 0
+            change[t] |= held == 15
+        current = (row["grasped"], row.get("first_pickup_tick") is not None,
+                   row.get("red_supported_by_green", False), row.get("released", False))
+        change[t] |= any(a and not b for a, b in zip(current, previous))
+        previous = current
+    window = np.convolve(change.astype(int), np.ones(11), "full")[5:5+len(change)][start:] > 0
+    return .4 + .4 * balanced + .2 * (window / window.mean() if window.any() else 1.)
+
+
 class DemonstrationDataset(Dataset):
     def __init__(self, demos, targets, size, augment=False, balance_pickup=False, *,
-                 horizon=None, history_stride=1, phase_balance=False):
+                 horizon=None, history_stride=1, phase_balance=False, keyframes=False,
+                 auxiliary=False, strong_augmentation=False):
         self.demos = demos
         self.targets = targets
         self.size = size
         self.augment = augment
+        self.strong_augmentation = strong_augmentation
+        self.auxiliary = [supervision(d) for d in demos] if auxiliary else None
         self.horizon = horizon
         self.history_stride = history_stride
         self.labels = []
-        self.phase_weights = [] if phase_balance else None
+        self.phase_weights = [] if phase_balance or keyframes else None
         self.index = []
         self.episode_offsets = [0]
         for i, demo in enumerate(demos):
             length = len(demo.actions)
+            # Keep the learner's prefix for observation history only. Intervention runs
+            # always end with a contiguous expert-controlled suffix.
+            first = demo.metadata.get("expert_start", 0)
+            if not 0 <= first < length:
+                raise ValueError("Empty expert supervision")
             if horizon:
                 self.labels.append(np.stack([targets.label(a) for a in demo.actions]))
-            if phase_balance:
-                phases = demo.metadata["phases"][:length]
-                _, ids, counts = np.unique(phases, return_inverse=True, return_counts=True)
-                # Blend uniform time sampling with equal mass for each phase of this episode.
-                self.phase_weights.extend(.5 + .5 * length / (len(counts) * counts[ids]))
-            self.index.extend((i, t) for t in range(length))
-            if balance_pickup and not phase_balance:
+            if self.phase_weights is not None:
+                self.phase_weights.extend(sampling_weights(demo, first, keyframes))
+            self.index.extend((i, t) for t in range(first, length))
+            if balance_pickup and self.phase_weights is None:
                 start = demo.pickup_phase_start
                 if start is None:
                     raise ValueError("Pickup balancing requires pickup prefixes")
@@ -131,7 +168,7 @@ class DemonstrationDataset(Dataset):
         else:
             frames = self.decode_video(demo)
         self.video_cache[key] = frames
-        if len(self.video_cache) > 4:
+        if len(self.video_cache) > 5:
             self.video_cache.popitem(last=False)
         return frames
 
@@ -170,15 +207,28 @@ class DemonstrationDataset(Dataset):
         if self.augment:
             # One transform per view, shared across the two observations.
             shape = (1, len(VIEWS), 1, 1, 1)
-            gain = np.random.uniform(0.9, 1.1, size=shape).astype(np.float32)
+            exposure = .2 if self.strong_augmentation else .1
+            gain = np.random.uniform(1-exposure, 1+exposure, size=shape).astype(np.float32)
             bias = np.random.uniform(-8, 8, size=shape).astype(np.float32)
             inputs["rgb"] = np.clip(inputs["rgb"] * gain + bias, 0, 255).astype(np.uint8)
+            if self.strong_augmentation:
+                for v in range(len(VIEWS)):
+                    quality = np.random.randint(65, 96)
+                    sigma = np.random.uniform(0, 4)
+                    for pair in inputs["rgb"]:
+                        rgb = pair[v].transpose(1, 2, 0)
+                        noisy = np.clip(rgb + np.random.normal(0, sigma, rgb.shape), 0, 255).astype(np.uint8)
+                        _, buf = cv2.imencode(".jpg", noisy[:, :, ::-1], [cv2.IMWRITE_JPEG_QUALITY, quality])
+                        pair[v] = cv2.imdecode(buf, cv2.IMREAD_COLOR)[:, :, ::-1].transpose(2, 0, 1)
         if self.horizon is None:
             return inputs, self.targets.label(demo.actions[t])
         valid = self.labels[i][t:t+self.horizon]
         padded = np.zeros((self.horizon, 6), dtype=np.float32)
         padded[:len(valid)] = valid
-        return inputs, padded, np.arange(self.horizon) < len(valid)
+        item = inputs, padded, np.arange(self.horizon) < len(valid)
+        if self.auxiliary is not None:
+            return *item, visible_labels(self.auxiliary[i][t], current_rgb)
+        return item
 
 
 class VideoBatches:
@@ -189,13 +239,34 @@ class VideoBatches:
         self.weights = torch.as_tensor(dataset.phase_weights) if dataset.phase_weights is not None else None
         self.batch_size = batch_size
         self.generator = torch.Generator().manual_seed(seed)
+        self.originals = sum("expert_start" not in d.metadata for d in dataset.demos)
+        if any("expert_start" not in d.metadata for d in dataset.demos[self.originals:]) or not self.originals:
+            raise ValueError("Append corrections after the original demonstrations")
 
     def __iter__(self):
-        for group in torch.randperm(len(self.offsets) - 1, generator=self.generator).split(4):
+        remainder = 0
+        for group in torch.randperm(self.originals, generator=self.generator).split(4):
             indices = torch.cat([torch.arange(self.offsets[i], self.offsets[i + 1]) for i in group])
             if self.weights is None:
                 order = torch.randperm(len(indices), generator=self.generator)
             else:
                 order = torch.multinomial(self.weights[indices], len(indices), replacement=True,
                                           generator=self.generator)
-            yield from (batch.tolist() for batch in indices[order].split(self.batch_size))
+            order = indices[order]
+            begin = self.offsets[self.originals]
+            if begin < self.offsets[-1]:
+                # Replace a quarter of starts without changing the baseline update budget.
+                count, remainder = divmod(len(order) + remainder, 4)
+                if count:
+                    # Keep one intervention in the fifth cache slot per video group.
+                    # Length-proportional sampling preserves a uniform marginal over starts.
+                    sample = torch.randint(begin, self.offsets[-1], (1,), generator=self.generator).item()
+                    i = np.searchsorted(self.offsets, sample, side="right") - 1
+                    lo, hi = self.offsets[i:i+2]
+                    if self.weights is None:
+                        replacement = torch.randint(lo, hi, (count,), generator=self.generator)
+                    else:
+                        replacement = lo + torch.multinomial(self.weights[lo:hi], count, replacement=True,
+                                                             generator=self.generator)
+                    order[torch.randperm(len(order), generator=self.generator)[:count]] = replacement
+            yield from (batch.tolist() for batch in order.split(self.batch_size))

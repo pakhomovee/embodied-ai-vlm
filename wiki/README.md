@@ -10,7 +10,7 @@ Start with the [GPU training runbook](training/runbook.md) to sync `lerobot-v3-b
 | Adapters | [Console inputs, outputs and timing](adapters/README.md) |
 | Data | [LeRobot v3 inventory, backup and cloud verification](data/README.md) |
 | Policy | [Actor architecture, checkpoint and console inference](policy/README.md) |
-| Training | [GPU runbook](training/runbook.md) · [BC and PPO methodology](training/README.md) · [Progress dashboard](training/progress.md) |
+| Training | [BC study](training/bc-study.md) · [Results](training/bc-results.md) · [GPU runbook](training/runbook.md) · [BC and PPO methodology](training/README.md) · [Progress dashboard](training/progress.md) |
 | Evaluation | [Task success criteria, seeded comparison and real-robot evidence](evaluation/README.md) |
 
 Keep the YAML default in its owning config and describe its units, frame, and effect on the component page. Distinguish handout measurements from modeling estimates. Record unresolved measurements alongside their evidence.

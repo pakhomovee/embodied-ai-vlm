@@ -58,16 +58,25 @@ class StackScoringTest(unittest.TestCase):
     def test_physical_pick_transfer_release_and_dwell(self):
         env = self.env
         held_aloft = False
+        longest_dwell = 0
         for action in reference_actions(env, compose_run("stack_reference")):
             _, reward, terminated, truncated, info = env.step(action)
+            longest_dwell = max(longest_dwell, info["stable_ticks"])
             if info["grasped"] and info["bottom_heights_m"]["red"] > .03:
                 held_aloft = True
                 self.assertFalse(info["released"])
                 self.assertEqual(info["stable_ticks"], 0)
             if terminated or truncated:
                 break
-        self.assertTrue(held_aloft)
-        self.assertEqual((reward, terminated, truncated, info["reason"]), (1, True, False, "success"))
+        diagnosis = (
+            f"Stack reference at step {info['step']}, red clearance {1000 * info['bottom_heights_m']['red']:.2f} mm, "
+            f"offset {1000 * info['center_offset_m']:.2f} mm, grasped={info['grasped']}, "
+            f"released={info['released']}, red on green={info['red_supported_by_green']}, "
+            f"green on table={info['green_supported_by_table']}, stable={info['stable']}, "
+            f"best sampled dwell {longest_dwell}/{info['required_ticks']} ticks"
+        )
+        self.assertTrue(held_aloft, diagnosis)
+        self.assertEqual((reward, terminated, truncated, info["reason"]), (1, True, False, "success"), diagnosis)
         for key in ("had_red_grasp", "red_supported_by_green", "green_supported_by_table",
                     "released", "centered", "stable"):
             self.assertTrue(info[key], key)

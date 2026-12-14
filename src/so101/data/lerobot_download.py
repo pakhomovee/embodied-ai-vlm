@@ -75,3 +75,22 @@ def verify_bc_release(root, tasks):
             if hashlib.file_digest(stream, "sha256").hexdigest() != entry["sha256"]:
                 raise ValueError(f"LeRobot checksum mismatch: {path}")
     return len(files)
+
+
+def verify_interventions(root):
+    """Verify every file in an independently versioned correction collection."""
+    root = Path(root).resolve()
+    sums = root / "SHA256SUMS"
+    expected = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and p != sums}
+    checksums = sums.read_bytes()
+    for line in checksums.decode().splitlines():
+        sha, _, name = line.partition("  ")
+        if name not in expected or root not in (root / name).resolve().parents:
+            raise ValueError(f"Unknown or duplicate correction file: {name}")
+        with (root / name).open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() != sha:
+                raise ValueError(f"Correction checksum mismatch: {name}")
+        expected.remove(name)
+    if expected or not checksums:
+        raise ValueError("Incomplete intervention checksums")
+    return hashlib.sha256(checksums).hexdigest()

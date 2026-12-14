@@ -114,3 +114,24 @@ For future releases, choose a new versioned prefix. Sync the collection director
 | `prefix` | Published LeRobot v3 prefix within the bucket. `--prefix` overrides it. |
 | `bc_release` | Curated prefix, default and optional collections, and SHA-256 pin for the published checksum list. |
 | `workers` | Number of concurrent LeRobot file transfers. Set `workers=4` to lower it for one run. |
+
+
+## Targeted interventions
+
+Collect these only after the current data has been evaluated across A1, A2, B0 and B1. Review the failure histogram and target 20–30 **successful expert suffixes** per task. For Lift cover off-center approach, early closure, regrasp, grip loss and stabilization. For Stack add transport alignment, lowering, release and withdrawal. Assign fresh reset seeds in 800000–899999. Track attempted seeds including aborts and reserve disjoint blocks for later sessions.
+
+```sh
+"$PYTHON_BIN" scripts/record_lift.py --input keyboard --seed 800000 --episodes 30 \
+  --policy-prefix "$STUDY/lift-A2-5-s42-base/best_task.pt" --output dataset/intervention-raw-v1/lift
+```
+
+Use `record_stack.py` for Stack and a separate output directory. Replace the example actor with the selected checkpoint. Use `--input leader --port DEVICE --calibration FILE` for a calibrated leader. During learner control press **T** to pause for takeover or set `--takeover-step N`. Reposition the leader, then press Space to engage. Every retained action goes through the command adapter. The recorder stores the learner checkpoint digest, mode, takeover index, operator, requested and applied commands, RGB and measured states. A single takeover runs to the end of the episode. Retain the raw data for the audit.
+
+```sh
+"$PYTHON_BIN" scripts/export_corrections.py --task lift --source dataset/intervention-raw-v1/lift \
+  --output dataset/intervention-v1/lift
+"$PYTHON_BIN" scripts/run_bc_study.py train --study "$STUDY" --task lift --variants A2 \
+  --corrections dataset/intervention-v1/lift --tag corrections-v1
+```
+
+The [exporter](../../scripts/export_corrections.py) requires a successful manual takeover in the nominal environment, physical replay and exact command round-trips. Export to a fresh directory. It records provenance in LeRobot v3 alongside diagnostics and a SHA-256 list. The trainer verifies the files, seed range and disjointness with all original parents. Only the expert suffix contributes targets and ACT statistics. Its first window still sees the learner's true observation history and last applied target. The sampler replaces one quarter of original starts, preserving batch counts and the original validation split. Compare to the same training settings without the intervention path and with a distinct tag.

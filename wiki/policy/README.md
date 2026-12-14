@@ -2,6 +2,12 @@
 
 Lift and Stack have separate checkpoints selected by the console prompt. Both use the same [observation processing](../../src/so101/policy/observation.py) and [command adapter](../actuation/README.md). The actor receives the front and right wrist images plus measured right-arm joints. Simulator geometry, phase annotations, pickup flags and the seed stay outside the actor.
 
+## BC study actors (checkpoint v3)
+
+[Architecture diagrams and action equations](../training/bc-study.md#policy-boundary) describe the deterministic chunk and reduced ACT variants. The training defaults preserve the original chunk settings. The [study launcher](../../scripts/run_bc_study.py) explicitly selects command history, action representation and execution per experiment. V3 stores the architecture, observation specification, normalization, target limits, horizon, execution defaults and actor weights. ACT consumes only current observations at inference and fixes the style vector to zero. The exported actor excludes the posterior and auxiliary heads.
+
+`InferencePolicy` reconstructs absolute plans before queueing or averaging overlapping proposals for a single physical timestep. The shared adapter limits each command against the actual last issued target. Evaluator overrides leave checkpoints unchanged. The original `chunk.previous_command=true` flag remains a compatibility alias for full conditioning.
+
 ## Action chunks (checkpoint v2)
 
 The default [ChunkActor](../../src/so101/policy/actor.py) is a deterministic transformer decoder with learned future-action queries. It borrows the action-chunk idea from ACT and uses no latent variable, variational objective or temporal ensemble.
@@ -15,4 +21,4 @@ The default [ChunkActor](../../src/so101/policy/actor.py) is a deterministic tra
 
 ## Single-command baseline (checkpoint v1)
 
-`bc.architecture=single` selects the adjacent-frame, pooled ResNet-18 and squashed Gaussian head. It includes the previous issued target, learns per-joint scales by negative log-likelihood and uses the squashed location at inference. The existing PPO implementation expects this version. Both checkpoint versions load in the evaluator and console. Keep v2 out of the PPO warm start.
+`bc.architecture=single` selects the adjacent-frame, pooled ResNet-18 and squashed Gaussian head. It includes the previous issued target, learns per-joint scales by negative log-likelihood and uses the squashed location at inference. The existing PPO implementation expects this version. All three checkpoint versions load in the evaluator and console. The current PPO warm start requires v1.

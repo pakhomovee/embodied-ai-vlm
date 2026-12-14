@@ -1,5 +1,9 @@
 """Shared configuration and run output for the training entry points."""
+import hashlib
+import importlib.metadata
 import json
+import os
+import platform
 from pathlib import Path
 import subprocess
 
@@ -11,6 +15,27 @@ from so101.config import compose_run
 from so101.utils.device import pick_device
 
 
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+def runtime_info(device):
+    gpu = device == "cuda"
+    driver = None
+    if gpu:
+        try:
+            driver = subprocess.check_output(["nvidia-smi", "--query-gpu=driver_version",
+                                              "--format=csv,noheader"], text=True).splitlines()
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return dict(platform=platform.platform(), device=device, torch=str(torch.__version__),
+                torchvision=importlib.metadata.version("torchvision"), sapien=importlib.metadata.version("sapien"),
+                cuda=torch.version.cuda, driver=driver, gpu=torch.cuda.get_device_name() if gpu else None,
+                renderer="SAPIEN Vulkan", icd=os.environ.get("VK_ICD_FILENAMES"),
+                matmul_precision=torch.get_float32_matmul_precision(),
+                cudnn_tf32=torch.backends.cudnn.allow_tf32 if gpu else None)
+
+
 def start_run(args, *, resume=False):
     settings = compose_run("training", args.overrides)
     device = pick_device([args.device]) if args.device else pick_device()
@@ -18,11 +43,14 @@ def start_run(args, *, resume=False):
     np.random.seed(args.seed)
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=True)
-    if (output / "run.json").exists():
-        if not resume:
-            raise FileExistsError(f"Run already exists in {output}. Choose a new output directory.")
+    manifest = output / "run.json"
+    # Existing PPO runs can resume from manifests created before configuration hashing.
+    bc_resume = getattr(args, "resume", False) and not hasattr(args, "bc_checkpoint")
+    if manifest.exists() and resume and not bc_resume:
         return settings, device, output
-    if resume:
+    if manifest.exists() and not bc_resume:
+        raise FileExistsError(f"Run already exists in {output}. Choose a new output directory.")
+    if resume and not manifest.exists():
         raise FileNotFoundError(f"No run to resume in {output}.")
     revision = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
     preset = "lift_hold_env" if args.task == "lift" else "stack_env"
@@ -33,7 +61,14 @@ def start_run(args, *, resume=False):
         "training": OmegaConf.to_container(settings, resolve=True),
         "environment": OmegaConf.to_container(compose_run(preset, args.env_override), resolve=True),
     }
-    with (output / "run.json").open("x") as stream:
+    metadata["runtime"] = runtime_info(device)
+    metadata["config_sha256"] = digest({**metadata, "arguments": {
+        k: v for k, v in metadata["arguments"].items() if k not in ("output", "resume")}})
+    if manifest.exists():
+        if json.loads(manifest.read_text()).get("config_sha256") != metadata["config_sha256"]:
+            raise ValueError("Cannot resume after settings, runtime or revision changed")
+        return settings, device, output
+    with manifest.open("x") as stream:
         stream.write(json.dumps(metadata, indent=2, allow_nan=False) + "\n")
     return settings, device, output
 

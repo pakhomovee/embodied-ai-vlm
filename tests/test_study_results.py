@@ -1,0 +1,109 @@
+"""The study viewer and portable export must work without the ML or SAPIEN runtime."""
+import csv
+from io import StringIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+from so101.visualization.artifacts import load_progress, portable
+from so101.visualization.progress import main, render
+
+
+def write(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value))
+
+
+def report(**extra):
+    return dict({"task": "lift", "total": 1, "successes": 0, "pickup_rate_by_300": 0,
+                 "seed_exclusions": {"verified": True, "manifest": "/private/source"},
+                 "environment": {"hold_s": 3.0, "secret": "private-config"},
+                 "execution": {"execute": 5, "temporal_ensemble": False},
+                 "episodes": [{"seed": 9007199254740993, "reason": "timeout", "pickup_by_300": False,
+                               "first_contact_s": 0., "video": "/private/video", "recording": "/private/images"}]},
+                **extra)
+
+
+class StudyResultsTest(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.study = self.root / "study"
+        self.run = self.study / "lift-A1"
+        write(self.run / "run.json", dict(task="lift", stage="bc", seed=43, device="cuda",
+              arguments={"data": "/private/data"},
+              training={"chunk": {"command_conditioning": "full"}, "bc": {"split_seed": 42}}))
+        write(self.run / "validation-005.json", report())
+        (self.run / "metrics.jsonl").write_text('{"epoch":5,"train_l1":0.0}' + "\n")
+        write(self.run / "best_pickup.json", {"epoch": 5})
+        write(self.run / "development-pickup.json", report(checkpoint="best_pickup.pt"))
+        self.jobs = self.study / "lift-original"
+        write(self.jobs / "execution-5.json", report())
+        write(self.jobs / "handoff-grasp.json", report(handoff="grasp", autonomous=False))
+        write(self.jobs / "traces" / "hidden" / "execution-1.json", report())
+        write(self.study / "preflight" / "lift.json", dict(initial=.4, final=.05, passed=True))
+
+    def test_discovery_separates_handoffs_and_deduplicates_roots(self):
+        data = portable(load_progress([self.run / "development-pickup.json", self.run, self.study,
+                                      self.study, self.run / "validation-005.json"]))
+        self.assertEqual(len(data["runs"]), 1)
+        self.assertEqual(data["runs"][0]["selected_epochs"], {"pickup": 5})
+        self.assertCountEqual([row["group"] for row in data["evaluations"]],
+                              ["validation", "pickup_development", "execution", "handoff-grasp"])
+        self.assertTrue(data["checks"][0]["passed"])
+        self.assertEqual(data["evaluations"][0]["step"], 5)
+        self.assertTrue(data["evaluations"][0]["verified"])
+        self.assertEqual(data["evaluations"][0]["episodes"][0]["seed"], "9007199254740993")
+        self.assertNotIn("private", json.dumps(data))
+        direct = portable(load_progress([self.jobs / "execution-5.json"]))
+        self.assertEqual(direct["evaluations"][0]["execution"]["execute"], 5)
+        self.assertFalse(direct["runs"])
+
+    def test_export_is_offline_and_contains_only_public_tables(self):
+        write(self.jobs / "cpu.json", dict(physics=False, episodes=[
+            {"seed": 1, "steps": 2, "first_difference": {"issued": 0}, "max_abs": {"issued": .1}}]))
+        write(self.jobs / "offline.json", {"task": "lift", "train": {}, "validation": {
+            "groups": {"all": {"1": {"limited_mae": [0., 1., 2., 3., 4., 5.]}}},
+            "swap_l1": {"phase/hold": {"original": 0., "wrist": .2}}}})
+        write(self.study / "lift-development-comparison.json", dict(task="lift", episodes=100, runs=[
+            {"path": "/private/runs/A1/development.json", "pickup_paired": {"gains": 5, "losses": 3, "difference_pp": 2.}}]))
+        (self.jobs / "best.pt").write_bytes(b"private weights")
+        write(self.jobs / "execution-5.job.json", {"command": ["/private/credentials"]})
+        write(self.study / "=formula" / "execution-1.json", report())
+        output = self.root / "out" / "results.zip"
+        page = self.root / "dashboard.html"
+        with patch("builtins.print"):
+            main([str(self.study), "--export", str(output), "--output", str(page)])
+        with ZipFile(output) as bundle:
+            self.assertIsNone(bundle.testzip())
+            self.assertEqual(bundle.read("dashboard.html"), page.read_bytes())
+            self.assertIn(b'data-mode="snapshot"', bundle.read("dashboard.html"))
+            self.assertEqual(set(bundle.namelist()), {"README.txt", "dashboard.html", "results.json",
+                "runs.csv", "metrics.csv", "summary.csv", "episodes.csv", "offline.csv", "checks.csv",
+                "replays.csv", "paired.csv", "swaps.csv"})
+            for name in bundle.namelist():
+                self.assertNotIn(b"/private/", bundle.read(name))
+                self.assertNotIn(b"private-config", bundle.read(name))
+
+            def rows(name):
+                return list(csv.DictReader(StringIO(bundle.read(name + ".csv").decode("utf-8-sig"))))
+            self.assertEqual(len(rows("summary")), len(json.loads(bundle.read("results.json"))["evaluations"]))
+            self.assertEqual(rows("metrics")[0]["train_l1"], "0.0")
+            self.assertEqual(rows("episodes")[0]["pickup_by_300"], "False")
+            self.assertEqual(rows("offline")[0]["limited_mae_gripper"], "5.0")
+            self.assertEqual(rows("paired")[0]["difference_pp"], "2.0")
+            self.assertIn("'=formula", [row["name"] for row in rows("summary")])
+
+    def test_live_discovery_preserves_ids_and_ignores_partial_reports(self):
+        first = load_progress([self.study])
+        write(self.study / "aaa" / "run.json", {"task": "stack"})
+        (self.jobs / "diagnose.json").write_text('{"total":')
+        second = load_progress([self.study])
+        self.assertEqual(first["runs"][0]["id"], second["runs"][1]["id"])
+        self.assertIn("diagnose.json", second["warnings"][0])
+        self.assertIn('data-mode="live"', render(second, live=True))
+        self.assertIn("results.zip", render(second, live=True))

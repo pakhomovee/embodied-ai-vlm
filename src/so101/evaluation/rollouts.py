@@ -2,6 +2,9 @@
 from collections import Counter
 from contextlib import ExitStack
 from pathlib import Path
+from time import perf_counter
+
+import numpy as np
 
 
 def composed_config(task, overrides=()):
@@ -60,26 +63,55 @@ def episode_metrics(env, seed, info, reward, terminated, pickup, interrupts, art
     return result
 
 
-def _evaluate_serial(policy, seeds, env_overrides, record_dir, record_seeds, video_dir):
+def _evaluate_serial(policy, seeds, env_overrides, record_dir, record_seeds, video_dir, prefixes, handoff):
     from so101.data.recording import EpisodeRecorder
     from so101.simulator.pickup import PickupTracker
 
     env = make_env(policy.task, env_overrides)
     episodes = []
+    skipped = []
+    latencies = []
     try:
         for seed in seeds:
             obs, reset = env.reset(seed=seed)
-            policy.history.targets.validate_drive(env.drives["right"])
+            adapter = policy.history.targets
+            adapter.validate_drive(env.drives["right"])
             policy.reset()
             initial, _ = env.measure()
             pickup = env.pickup if policy.task == "stack" else PickupTracker(env.station.scene.physics_hz, initial)
             observe_tick = None if policy.task == "stack" else pickup.observe
+            home = obs["state"]["right_arm"].copy()
+            if handoff:
+                # Only a live, verified event permits transfer. A recorded step can differ across hosts.
+                for expert in prefixes[seed].actions:
+                    policy.observe_expert(obs, expert)
+                    obs, _, _, _, info = env.step(expert, observe_tick=observe_tick)
+                    if env.done:
+                        break
+                    if ((handoff == "grasp" and info["grasped"]) or
+                            (handoff == "pickup" and pickup.first_pickup_tick and info["grasped"]) or
+                            (handoff == "height" and info["grasped"] and info["bottom_height_m"] >= .05)):
+                        break
+                else:
+                    skipped.append(seed)
+                    continue
+                if env.done:
+                    skipped.append(seed)
+                    continue
+            start_step = env.steps
+            commands, gaps = [], []
+            clipped = losses = 0
+            previous_grasp = info["grasped"] if handoff else False
+            supported = released = lost_before_support = False
+            first_motion = min_offset = None
+            longest_stable = 0
             interrupts = Counter()
             artifacts = {}
             with ExitStack() as cleanup:
                 recorder = capture = None
                 if seed in record_seeds and record_dir is not None:
                     recorder = EpisodeRecorder(record_dir, env, "policy", reset)
+                    recorder.meta["execution"] = policy.execution
                     cleanup.callback(recorder.close)
                 if seed in record_seeds and video_dir is not None:
                     from .video import overview_video
@@ -89,45 +121,85 @@ def _evaluate_serial(policy, seeds, env_overrides, record_dir, record_seeds, vid
                     capture(obs, initial)
                     artifacts["video"] = str(video_path)
                 while not env.done:
+                    start = perf_counter()
                     action = policy.get_actions(obs)
+                    latencies.append(1000 * (perf_counter() - start))
+                    raw = adapter.lower + adapter.span * (policy.proposal + 1) / 2
+                    clipped += int(np.any(abs(raw - action) > 1e-5))
+                    commands.append(action)
+                    gaps.append(abs(float(action[-1] - obs["state"]["right_arm"][-1])))
                     next_obs, reward, terminated, truncated, info = env.step(action, observe_tick=observe_tick)
+                    if first_motion is None and np.max(abs(next_obs["state"]["right_arm"][:5] - home[:5])) > 3:
+                        first_motion = info["step"] / env.config.control_hz
+                    if previous_grasp and not info["grasped"]:
+                        losses += 1
+                    previous_grasp = info["grasped"]
+                    if policy.task == "stack" and pickup.first_pickup_tick is not None:
+                        supported |= bool(info["red_supported_by_green"])
+                        released |= bool(info["released"] and info["red_supported_by_green"])
+                        lost_before_support |= not supported and not previous_grasp
+                        longest_stable = max(longest_stable, info["stable_ticks"])
+                        if previous_grasp:
+                            min_offset = min(info["center_offset_m"], min_offset if min_offset is not None else np.inf)
                     if recorder is not None:
-                        recorder.transition(obs, reward, terminated, truncated, info)
+                        recorder.transition(obs, reward, terminated, truncated, {
+                            **info, "proposal": raw.tolist(),
+                            "chunk_normalized": None if policy.chunk is None else policy.chunk.tolist()})
                     obs = next_obs
                     if capture is not None:
                         capture(obs, info)
                     interrupts.update(info.get("hold_interruptions", ()))
                 if recorder is not None:
                     artifacts["recording"] = str(recorder.finish(obs, info["reason"]))
-            episodes.append(episode_metrics(env, seed, info, reward, terminated, pickup, interrupts, artifacts))
+            result = episode_metrics(env, seed, info, reward, terminated, pickup, interrupts, artifacts)
+            jitter = np.diff(np.asarray(commands), n=2, axis=0)
+            result.update(first_motion_s=first_motion, stalled=first_motion is None,
+                          clip_rate=clipped / len(commands), grip_losses=losses,
+                          grip_gap_pp=float(np.mean(gaps)), handoff_step=start_step,
+                          jitter=float(np.mean(abs(jitter) / adapter.slew)) if jitter.size else 0.)
+            if policy.task == "stack":
+                result.update(min_carry_offset_m=min_offset, supported=supported, supported_release=released,
+                              lost_before_support=lost_before_support,
+                              longest_stable_s=longest_stable / env.station.scene.physics_hz)
+            episodes.append(result)
     finally:
         env.close()
-    return episodes
+    return episodes, skipped, latencies
 
 
-def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), *, video_dir=None, workers=1):
+def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), *, video_dir=None, workers=1,
+             prefixes=None, handoff=None):
     from omegaconf import OmegaConf
 
     if workers < 1:
         raise ValueError("Evaluation workers must be positive")
+    seeds = list(seeds)
     environment = OmegaConf.to_container(composed_config(policy.task, env_overrides), resolve=True)
     record_seeds = set(record_seeds)
-    recorded = [seed for seed in seeds if seed in record_seeds and (record_dir is not None or video_dir is not None)]
-    recorded_seeds = set(recorded)
-    plain = [seed for seed in seeds if seed not in recorded_seeds]
+    if record_dir is None and video_dir is None:
+        record_seeds.clear()
+    plain = [seed for seed in seeds if seed not in record_seeds]
     episodes = []
-    if len(plain) > 1 and workers > 1:
+    serial_seeds = seeds
+    if len(plain) > 1 and workers > 1 and handoff is None:
         from so101.evaluation.parallel import evaluate_parallel
 
         episodes.extend(evaluate_parallel(policy, plain, env_overrides, workers))
-    elif plain:
-        episodes.extend(_evaluate_serial(policy, plain, env_overrides, None, set(), None))
-    if recorded:
-        episodes.extend(_evaluate_serial(policy, recorded, env_overrides, record_dir, record_seeds, video_dir))
-    by_seed = {episode["seed"]: episode for episode in episodes}
-    episodes = [by_seed[seed] for seed in seeds]
+        serial_seeds = [seed for seed in seeds if seed in record_seeds]
+    detailed = not episodes
+    skipped, latencies = [], []
+    if serial_seeds:
+        serial, skipped, latencies = _evaluate_serial(policy, serial_seeds, env_overrides, record_dir, record_seeds,
+                                                       video_dir, prefixes, handoff)
+        if episodes:
+            by_seed = {episode["seed"]: episode for episode in episodes + serial}
+            episodes = [by_seed[seed] for seed in seeds]
+        else:
+            episodes = serial
     successes = sum(episode["reason"] == "success" for episode in episodes)
     total = len(episodes)
+    if not total:
+        raise ValueError(f"No eligible rollouts, skipped seeds {skipped}")
     rate = successes / total
     z = 1.96
     denominator = 1 + z**2 / total
@@ -141,6 +213,26 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
                "pickup_rate_by_300": sum(row["pickup_by_300"] for row in episodes) / total,
                "pickup_rate_by_225": sum(row["pickup_by_225"] for row in episodes) / total,
                "wilson_95": [max(0.0, center - radius), min(1.0, center + radius)], "episodes": episodes}
+    summary.update(execution=policy.execution, autonomous=handoff is None, handoff=handoff, skipped_seeds=skipped,
+                   outcomes=dict(Counter(row["reason"] for row in episodes)))
+    if detailed:
+        summary.update(latency_ms_p50=float(np.median(latencies)), latency_ms_p95=float(np.percentile(latencies, 95)))
+        for key in ("clip_rate", "grip_gap_pp", "grip_losses", "jitter", "stalled"):
+            summary[key] = float(np.mean([row[key] for row in episodes]))
+    grasps = [r for r in episodes if r["first_grasp_s"] is not None]
+    pickups = [r for r in episodes if r["first_pickup_s"] is not None]
+    summary["pickup_given_grasp"] = len(pickups) / len(grasps) if grasps else None
     if policy.task == "lift":
         summary["height_success_rate_by_300"] = sum(row["height_success_by_300"] for row in episodes) / total
+        heights = [r for r in episodes if r["first_crossing_s"] is not None]
+        summary["hold_given_height"] = successes / len(heights) if heights else None
+        summary["mean_hold_s"] = float(np.mean([r["longest_hold_s"] for r in episodes]))
+    else:
+        summary["placement_given_pickup"] = (sum(r["reason"] == "success" for r in pickups)
+                                              / len(pickups) if pickups else None)
+        if detailed:
+            summary["retention_given_pickup"] = (sum(not r["lost_before_support"] for r in pickups)
+                                                  / len(pickups) if pickups else None)
+            summary["supported_release_rate"] = sum(r["supported_release"] for r in episodes) / total
+            summary["mean_stable_s"] = float(np.mean([r["longest_stable_s"] for r in episodes]))
     return summary
