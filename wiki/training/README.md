@@ -6,6 +6,8 @@ Start with the [BC study](bc-study.md) for action representations, ACT, supervis
 
 ## Run the pipeline
 
+See [H0 with the full-resolution RAM cache](runbook.md#h0-on-a-vm-with-limited-disk) for the official LeRobot ACT comparison on Lift and Stack. See [shampoo-cap Lift](../simulation/tasks/cap-lift.md) for the separate simulation-to-hardware experiment.
+
 The [D5–D7 launcher](runbook.md#stable-placements-and-shared-pickup) tests first stable placement cuts, independent replay of new Stack attempts and one shared acquisition model followed by task-specific training. See the [experiment record](../../experiments/stack-segmentation.md) for the video evidence, sampling and loss masks, and evaluation criteria.
 
 The [mixed-data protocol](../../experiments/mixed-bc-plan.md) compares 0%, 25% and 50% real windows before testing a measured-pose arm reference. Use the [mixed study launcher](runbook.md#mixed-data-and-measured-pose-study) for the ten initial jobs on one GPU.

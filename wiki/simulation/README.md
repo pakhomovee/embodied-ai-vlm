@@ -23,6 +23,7 @@ The first Lift and Stack policies train with the low-fidelity raster appearance.
 | Physics clock and illumination | [Scene](physics.md) |
 | Asset portraits and sheet layout | [Gallery](gallery.md) |
 | Playable Lift, operator controls, recordings and the three-second hold preset | [Lift](tasks/lift.md) |
+| Optional cap model, contact geometry and transfer experiment | [Shampoo-cap Lift](tasks/cap-lift.md) |
 | Playable Stack, placement scoring and reference demonstration | [Stack](tasks/stack.md) |
 | Playable Sort, dual-arm control and single-leader handoff | [Sort](tasks/sort.md) |
 | Reset distributions, control loop, success checks and evaluation milestones | [Lift, Stack, and Sort implementation plan](tasks/implementation-plan.md) |

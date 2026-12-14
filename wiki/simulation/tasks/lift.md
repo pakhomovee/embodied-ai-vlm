@@ -1,6 +1,6 @@
 # Lift
 
-For the optional household-object transfer experiment, see [Shampoo-cap Lift](../../../experiments/cap-lift.md). The default Lift target remains the course cube.
+For the optional household-object transfer experiment, see [Shampoo-cap Lift](cap-lift.md). The default Lift target remains the course cube.
 
 ## Run or record an episode
 

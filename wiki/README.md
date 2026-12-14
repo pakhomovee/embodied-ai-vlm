@@ -6,6 +6,7 @@ Start with the [GPU training runbook](training/runbook.md) to sync `lerobot-v3-b
 |---|---|
 | Architecture | [Repository layout](architecture/README.md) and [Hydra composition](architecture/configuration.md) |
 | Simulation | [Station, cameras, physics and three task environments](simulation/README.md) · [Raster and path-traced galleries](simulation/gallery.md#render-modes-and-files) · [Interactive quality review](simulation/interactive-review.md) |
+| Transfer experiment | [Shampoo-cap Lift, simulated grasp video and hardware comparison protocol](simulation/tasks/cap-lift.md) |
 | Actuation | [Joint order, drive gains and initial poses](actuation/README.md) |
 | Adapters | [Console inputs, outputs and timing](adapters/README.md) |
 | Data | [LeRobot v3 inventory, backup and cloud verification](data/README.md) |

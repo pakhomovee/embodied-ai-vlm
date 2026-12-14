@@ -2,6 +2,38 @@
 
 Use one CUDA VM for all reported comparisons. Keep the existing checkout, v1/v2 runs and S3 release. [Design and experiment matrix](bc-study.md) · [Results and limitations](bc-results.md) · [Launcher](../../scripts/run_bc_study.py)
 
+## H0 on a VM with limited disk
+
+The [official LeRobot ACT study](../../experiments/h0-lerobot-act.md) trains Lift and timed Stack sequentially. For the course tasks use `codex/H0` at revision `0c39cc1` or later. The [cap experiment](../simulation/tasks/cap-lift.md) has its own branch and study.
+
+### Recover from the 23.7 GiB RGB scratch error
+
+The original H0 trainer placed its decoded camera frames on disk. A failure at the `RGB scratch and checkpoints` check occurs before this launch decodes the cache or makes an optimizer update. A successful `Verified 283 files` means the curated demonstration files passed verification. Keep those files, the H0 environment and any `runs/bc-h0-v1` output. Changing the output folder alone leaves the old disk check in place.
+
+In the existing AutoDL checkout, update the branch and explicitly select the v2 directory. The ancestry check prevents launching an older revision. The explicit study setting overrides a stale `H0_STUDY` in the shell.
+
+```bash
+cd /root/autodl-tmp/embodied-ai-vlm && \
+  git fetch origin codex/H0 && \
+  git switch codex/H0 && \
+  git merge --ff-only FETCH_HEAD && \
+  git merge-base --is-ancestor 0c39cc1 HEAD && \
+  H0_STUDY=runs/bc-h0-v2 bash scripts/run_h0_vm.sh --task both
+```
+
+Look for `output runs/bc-h0-v2` and a line reporting `RGB pairs at 640x480`, `host RAM` and `disk free` in `runs/bc-h0-v2/vm.log`. The [trainer](../../src/so101/trainer/h0.py) checks available host memory, including detected container limits. The [frame cache](../../src/so101/data/h0.py) keeps both camera views at original resolution as CPU bytes. Only batches move to the GPU.
+
+| Task | RGB pairs | Previous disk requirement | RAM for frames | Available RAM required with headroom |
+|---|---:|---:|---:|---:|
+| Lift | 12,046 | 23.7 GiB | 20.7 GiB | 24.7 GiB |
+| Timed Stack | 14,188 | 27.4 GiB | 24.4 GiB | 28.4 GiB |
+
+The two caches are used one at a time. Budget **6 GiB free disk for both tasks** once the environment, weights and dataset are installed. The trainer checks for 3 GiB free before each task. A VM with 90 GB of available host RAM and 20 GB free disk passes these checks. GPU memory use is separate.
+
+The SAPIEN `glvnd ICD` warning can appear before the disk error. In this traceback the two-camera reset completed and execution reached `fit`. Investigate the graphics environment separately if the renderer fails or camera images are missing.
+
+To resume a v2 run, stay on the same revision and repeat only the last line of the command from the repository root. The study fingerprint includes the Git revision. To view progress after the first evaluation, run `python3 scripts/plot_training.py runs/bc-h0-v2 --serve 8080` in another shell and forward port 8080.
+
 ## Stable placements and shared pickup
 
 Run [D5–D7](../../experiments/stack-segmentation.md) after the active job finishes. The checkout must stay at the same commit throughout a study. In the existing CUDA VM terminal on `main`, run
