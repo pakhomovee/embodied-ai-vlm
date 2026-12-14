@@ -16,6 +16,7 @@ export H0_STUDY="${H0_STUDY:-runs/bc-h0-v1}"
 mkdir -p "$H0_STUDY"
 {
   echo "Starting H0 on $(git rev-parse HEAD) at $(date -u)"
-  uv sync --locked --project scripts/h0 --python 3.12
+  # Match scripts/h0/uv.lock even when the VM sets a different default index.
+  uv sync --locked --project scripts/h0 --python 3.12 --default-index https://pypi.org/simple
   "$UV_PROJECT_ENVIRONMENT/bin/python" -m scripts.run_h0 "$@"
 } 2>&1 | tee -a "$H0_STUDY/vm.log"
