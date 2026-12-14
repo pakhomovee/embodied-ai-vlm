@@ -1,0 +1,16 @@
+# Lift v2. Sample decisions on student trajectories, then branch in simulation.
+dagger:
+  rounds: 3
+  episodes_per_round: 16
+  queries_per_episode: 10
+  recovery_per_phase: 3  # additional windows per phase after the last query, 0 disables
+  max_query_step: 180
+  seed_start: 900000
+  workers: 4
+  epochs: 2
+  batch_size: 32
+  learning_rate: 0.00001
+  freeze_encoder: true
+  # Equal numbers of original BC and aggregated DAgger windows per epoch.
+  evaluation_seed_start: 920000
+  evaluation_episodes: 20

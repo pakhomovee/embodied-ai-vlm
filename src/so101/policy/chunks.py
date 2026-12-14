@@ -5,6 +5,8 @@ import numpy as np
 import torch
 from torch import nn
 
+LINEAR_ARM = ("linear_absolute", "measured_relative")
+
 
 def training_statistics(demos, targets):
     """Fit ACT normalizers in the same [-1,1] coordinates as stack_input and BC labels."""
@@ -18,23 +20,27 @@ def training_statistics(demos, targets):
 
 
 class ActionCodec(nn.Module):
-    """The anchor stays fixed while decoding the entire chunk, including gripper offsets."""
+    """Decode all offsets from one causal reference before queueing or ensembling."""
 
     def __init__(self, targets, model):
         super().__init__()
         kind = model.get("action_representation", "absolute")
-        if kind not in ("absolute", "relative", "hybrid"):
+        if kind not in ("absolute", "relative", "hybrid", *LINEAR_ARM):
             raise ValueError(f"Unknown action representation: {kind}")
         stats = model.get("statistics")
         if stats and kind != "absolute":
             raise ValueError("ACT expects absolute targets")
-        self.relative = kind in ("relative", "hybrid")
-        self.hybrid = kind == "hybrid"
+        self.measured = kind == "measured_relative"
+        self.relative = kind in ("relative", "hybrid") or self.measured
+        self.absolute_gripper = kind == "hybrid" or self.measured
         self.identity = not self.relative and not stats
-        if self.relative:
+        if self.measured:
+            # Measured lag can exceed a command slew. Keep the original normalized units.
+            self.scale = 1.
+        elif self.relative:
             steps = torch.arange(1, model["horizon"] + 1, dtype=torch.float32)[:, None]
             scale = (steps * torch.tensor(targets.slew) / torch.tensor(targets.span)).clamp(max=1) * 2
-            if self.hybrid:
+            if self.absolute_gripper:
                 scale[:, -1] = 1
             self.register_buffer("scale", scale)
         elif stats:
@@ -44,8 +50,8 @@ class ActionCodec(nn.Module):
     def origin(self, joints):
         if not self.relative:
             return self.mean
-        anchor = joints[:, -1:, :]
-        if self.hybrid:
+        anchor = joints[:, 1:2, :] if self.measured else joints[:, -1:, :]
+        if self.absolute_gripper:
             anchor = anchor.clone()
             anchor[..., -1] = 0
         return anchor

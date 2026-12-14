@@ -1,8 +1,10 @@
 # SO-101 behaviour cloning study
 
-**First decision** — does adding the last issued command improve stable red-cube pickup on both tasks? Hold the training recipe and five-action execution fixed. Compare A1 and A2 against the existing A0 checkpoint. Then compare deterministic and variational ACT. Keep separate actors for Lift and Stack. Use the console prompt to choose one.
+**First decision** — does adding the last issued command improve stable red-cube pickup on both tasks? The [first GPU comparison](../../experiments/chunk-bc.md) used five-action execution and a historical A0 control. A1 improved Stack pickup. A0 retained the highest Lift pickup count. The full deterministic and variational ACT comparisons remain open. Keep separate actors for Lift and Stack. Use the console prompt to choose one.
 
 [VM commands](runbook.md) · [Measured results](bc-results.md) · [Training settings](../../configs/training.yaml) · [Scoring](../evaluation/README.md)
+
+The [follow-up study](../../experiments/mixed-bc-plan.md) adds real demonstrations with edit masks and two matched linear arm heads. `measured_relative` adds the current measured pose to the five arm outputs, while `linear_absolute` directly predicts those targets. Both use an absolute continuous gripper. The original `relative` and `hybrid` modes retain the previous issued command as their arm reference.
 
 ## Why these experiments
 
@@ -22,7 +24,7 @@ At validation starts, at least one joint exceeded its first-step slew limit in 8
 
 ## Policy boundary
 
-The [course announcement, §§4.2–4.5](../../guidance/2024389004_GG_1794129563920154830d6ae-fc67-46f5-a484-f0b711bd359c%281%29.pdf) and [console specification, §§3.2–3.4](../../guidance/track1_details/track1_realworld_details.pdf) guide the following interpretation. The deployable actor receives two 640 × 480 uint8 RGB views, the prompt and six right-arm measurements. Its only additional state is its own causal memory. The output is five joint positions in degrees and continuous gripper opening in percentage points at 30 Hz. The handout does not explicitly address auxiliary labels. Document their use, leave them disabled by default and retain a matched comparison with zero auxiliary weights. Simulator poses, contacts, phase, rewards, success, future actions and seeds never enter the deployed network.
+The [course announcement, §§4.2–4.5](https://github.com/pakhomovee/embodied-ai-vlm/blob/261f079cd97b2f52aa2fa00a0891c66fa5911448/guidance/2024389004_GG_1794129563920154830d6ae-fc67-46f5-a484-f0b711bd359c%281%29.pdf) and [console specification, §§3.2–3.4](https://github.com/pakhomovee/embodied-ai-vlm/blob/261f079cd97b2f52aa2fa00a0891c66fa5911448/guidance/track1_details/track1_realworld_details.pdf) guide the following interpretation. The deployable actor receives two 640 × 480 uint8 RGB views, the prompt and six right-arm measurements. Its only additional state is its own causal memory. The output is five joint positions in degrees and continuous gripper opening in percentage points at 30 Hz. The handout does not explicitly address auxiliary labels. Document their use, leave them disabled by default and retain a matched comparison with zero auxiliary weights. Simulator poses, contacts, phase, rewards, success, future actions and seeds never enter the deployed network.
 
 ### Deterministic chunk actor
 
@@ -67,7 +69,7 @@ Use [lerobot-v3-bc-v1](../data/README.md#curated-simulation-demonstrations) unch
 
 | Source | Train / validation | Interpretation |
 |---|---:|---|
-| Lift | 31 / 9 | Training has 14 complete holds and 17 height-only episodes. Use only recorded futures. |
+| Lift | 31 / 9 | Training has 14 holds from simulated continuation of the last target and 17 height-only episodes. Mask missing futures. |
 | Timed Stack | 40 / 10 | Training has 32 operator-derived and eight simulator-assisted continuations. Validation has three assisted episodes. |
 | Unrestricted Stack | 40 / 10 | Separate comparison only. The same parents occur in timed Stack. |
 
@@ -99,4 +101,4 @@ Use L1 for coordinates and alignment, binary cross entropy for grasp. Omit green
 
 ## Promotion
 
-Use the [fixed protocol](../evaluation/README.md#bc-study-protocol). First aim for 30/100 stable pickups by 300. Repeat the two strongest candidates on seeds 43 and 44. Require median pickup of at least 70/100 across all three training seeds before any PPO study. Report course height, project hold and Stack completion separately, aiming above 50/100 for each. Confirm finalists on unseen resets, freeze the selected actor and evaluate the reserved test set once. Keep any later real-arm work separate.
+Use the [fixed protocol](../evaluation/README.md#bc-study-protocol). First aim for 30/100 stable pickups by 300. Repeat the two strongest candidates on seeds 43 and 44. Require median pickup of at least 70/100 across all three training seeds in the original study. Report course height, project hold and Stack completion separately, aiming above 50/100 for each. Confirm finalists on unseen resets, freeze the selected actor and evaluate the reserved test set once. Keep any later real-arm work separate.

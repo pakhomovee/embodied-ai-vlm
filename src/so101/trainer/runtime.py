@@ -36,30 +36,28 @@ def runtime_info(device):
                 cudnn_tf32=torch.backends.cudnn.allow_tf32 if gpu else None)
 
 
-def start_run(args, *, resume=False):
-    settings = compose_run("training", args.overrides)
+def start_run(args, *, resume=False, preset="training"):
+    settings = compose_run(preset, args.overrides)
     device = pick_device([args.device]) if args.device else pick_device()
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=True)
     manifest = output / "run.json"
-    # Existing PPO runs can resume from manifests created before configuration hashing.
     bc_resume = getattr(args, "resume", False) and not hasattr(args, "bc_checkpoint")
-    if manifest.exists() and resume and not bc_resume:
-        return settings, device, output
     if manifest.exists() and not bc_resume:
         raise FileExistsError(f"Run already exists in {output}. Choose a new output directory.")
     if resume and not manifest.exists():
         raise FileNotFoundError(f"No run to resume in {output}.")
     revision = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
-    preset = "lift_hold_env" if args.task == "lift" else "stack_env"
+    environment = "lift_hold_env" if args.task == "lift" else "stack_env"
+    stage = "dagger" if preset == "dagger" else "bc"
     metadata = {
         "commit": revision.stdout.strip() or None, "task": args.task, "seed": args.seed, "device": device,
-        "stage": "ppo" if hasattr(args, "bc_checkpoint") else "bc",
+        "stage": stage,
         "arguments": {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()},
         "training": OmegaConf.to_container(settings, resolve=True),
-        "environment": OmegaConf.to_container(compose_run(preset, args.env_override), resolve=True),
+        "environment": OmegaConf.to_container(compose_run(environment, args.env_override), resolve=True),
     }
     metadata["runtime"] = runtime_info(device)
     metadata["config_sha256"] = digest({**metadata, "arguments": {

@@ -6,24 +6,27 @@ import json
 import math
 from pathlib import Path
 import re
+from zipfile import BadZipFile, ZipFile
 
 
 VALIDATION = re.compile(r"validation-(\d+)\.json")
 METRICS = ("train_nll", "validation_nll", "train_l1", "validation_l1", "copy_l1",
+           "real_validation_l1", "real_validation_copy_l1", "real_validation_issued_mae",
+           "real_starts", "sim_starts", "clean_starts", "recovery_starts", "segment_starts", "optimizer_steps",
            "validation_issued_mae", "train_objective", "validation_objective", "train_aux_front",
            "train_aux_wrist", "train_aux_grasp", "train_aux_alignment",
            "clip_rate", "grip_gap_pp", "grip_losses", "stalled", "jitter", "train_kl",
            "train_latent_variance", "train_reconstruction", "validation_reconstruction",
            "grip_approach", "grip_closure", "grip_lift", "grip_carry", "grip_release", "grip_hold",
            "arm_approach", "arm_closure", "arm_lift", "arm_carry", "arm_release", "arm_hold",
-           "reward", "loss", "kl", "collection_steps_s", "transitions")
+           "new_queries", "aggregate_windows", "recovery_windows")
 EPISODE_METRICS = ("steps", "first_motion_s", "first_contact_s", "first_grasp_s", "first_pickup_s",
                    "first_crossing_s", "bottom_height_m", "longest_hold_s", "peak_red_height_m",
                    "center_offset_m", "min_carry_offset_m", "stable_s", "longest_stable_s",
                    "pre_pickup_green_displacement_m", "clip_rate", "jitter", "grip_gap_pp",
                    "grip_losses", "handoff_step")
 FLAGS = ("pickup_by_225", "pickup_by_300", "height_success_by_300", "stalled", "supported",
-         "supported_release", "lost_before_support")
+         "supported_release", "lost_before_support", "off_center_support", "off_center_release", "relaxed_stack")
 STANDALONE = {"development.json": "development", "development-pickup.json": "pickup_development",
               "confirmation.json": "confirmation", "test.json": "test"}
 
@@ -67,14 +70,17 @@ def read_metrics(path, warnings):
             row = json.loads(line)
             if not isinstance(row, dict):
                 raise ValueError("expected an object")
-            stage = "ppo" if "update" in row else "bc"
-            step = row.get("update" if stage == "ppo" else "epoch")
-            if type(step) is not int or step < 1:
+            stage = "dagger" if "round" in row else "bc"
+            step = row.get("round" if stage == "dagger" else "epoch")
+            if type(step) is not int or step < (0 if stage == "dagger" else 1):
                 raise ValueError("invalid step")
         except ValueError:
             if index != len(lines) or line.endswith("\n"):
                 warnings.append(f"{path.parent.name}/{path.name} line {index} was skipped.")
             continue
+        if stage == "dagger" and isinstance(row.get("train_l1"), list):
+            losses = row["train_l1"]
+            row["train_l1"] = losses[-1] if losses else None
         rows.append((stage, step, {**{key: number(row.get(key)) for key in METRICS},
                                     "outcomes": counts(row.get("outcomes"))}))
     return rows
@@ -137,7 +143,8 @@ def report(path, warnings, task, environment=None, *, value=None, allow_handoff=
             **{key: number(value.get(key)) for key in (
                 "latency_ms_p50", "latency_ms_p95", "jitter", "grip_losses", "stalled",
                 "pickup_given_grasp", "hold_given_height", "placement_given_pickup",
-                "retention_given_pickup", "supported_release_rate", "mean_hold_s", "mean_stable_s")},
+                "off_center_episodes", "off_center_releases", "successes_after_off_center", "success_given_off_center",
+                "retention_given_pickup", "supported_release_rate", "relaxed_stack_rate", "mean_hold_s", "mean_stable_s")},
             "height_rate": number(value.get("height_success_rate_by_300")),
             "any_pickup_rate": number(value.get("pickup_rate")),
             "pickup_rate": number(value.get("pickup_rate_by_300")),
@@ -191,11 +198,9 @@ def load_run(directory, run_id, warnings):
         warnings.append(f"{directory.name} is waiting for a Lift or Stack run.json.")
         return None
     rows = read_metrics(directory / "metrics.jsonl", warnings)
-    args = run.get("arguments")
-    checkpoint = args.get("bc_checkpoint") if isinstance(args, dict) else None
     stage = run.get("stage")
-    if stage not in ("bc", "ppo"):
-        stage = rows[0][0] if rows else "ppo" if checkpoint else "bc"
+    if stage not in ("bc", "dagger"):
+        stage = rows[0][0] if rows else "bc"
     latest = {step: row for row_stage, step, row in rows if row_stage == stage}
     environment = run.get("environment") or {}
     validations = []
@@ -204,7 +209,8 @@ def load_run(directory, run_id, warnings):
         if match and (result := report(path, warnings, task, environment)) is not None:
             validations.append({"step": int(match[1]), **result})
     validations.sort(key=lambda result: result["step"])
-    dataset = read_object(directory / "dataset.json", warnings).get("episodes")
+    manifest = read_object(directory / "dataset.json", warnings)
+    dataset = manifest.get("episodes")
     split = Counter(row.get("split") for row in dataset if isinstance(row, dict)
                     and row.get("split") in ("train", "validation")
                     and row.get("used_steps", row.get("pickup_prefix_steps", 1))) if isinstance(dataset, list) else {}
@@ -216,10 +222,26 @@ def load_run(directory, run_id, warnings):
     if not isinstance(chunk, dict):
         chunk = {}
     selections = {}
-    for role in ("task", "pickup"):
+    for role in ("task", "pickup", "study"):
         chosen = read_object(directory / f"best_{role}.json", warnings)
         if type(chosen.get("epoch")) is int:
             selections[role] = chosen["epoch"]
+    study = manifest.get("demonstrations")
+    if isinstance(study, dict) and study.get("variant") in ("D0", "D1", "D2", "D3", "D4"):
+        split = dict(split, demo_variant=study["variant"], clean_train=number(study.get("clean_train")),
+                     warmup_epochs=number(study.get("warmup_epochs")))
+    if isinstance(study, dict) and study.get("variant") in ("D5", "D6", "D7"):
+        split = dict(split, demo_variant=study["variant"],
+                     removed_steps=number((manifest.get("placement") or {}).get("removed")),
+                     added_segments=sum("file" in r for r in (manifest.get("segments") or {}).get("candidates", [])))
+    real = manifest.get("real")
+    if isinstance(real, dict) and isinstance(real.get("episodes"), list):
+        split = dict(split, real_fraction=number(real.get("fraction")))
+        for part in ("train", "validation"):
+            rows = [r for r in real["episodes"] if isinstance(r, dict) and r.get("split") == part]
+            split["real_" + part] = len(rows)
+            for key in ("eligible", "full", "supervised_offsets"):
+                split[f"real_{part}_{key}"] = sum(number(r.get(key)) or 0 for r in rows)
     return {
         "id": run_id, "name": directory.name, "task": task, "stage": stage,
         "seed": run.get("seed"), "device": run.get("device"),
@@ -228,7 +250,7 @@ def load_run(directory, run_id, warnings):
         "conditioning": "full" if chunk.get("previous_command") else chunk.get("command_conditioning", "none"),
         "representation": chunk.get("action_representation", "absolute"),
         "selected_epochs": selections,
-        "budget": number(options.get("updates" if stage == "ppo" else "epochs")),
+        "budget": number(options.get("rounds" if stage == "dagger" else "epochs")),
         "target_kl": number(options.get("target_kl")), "dataset": dict(split),
         "best": best_validation(directory, warnings, stage, options, validations, latest),
         "metrics": [{"step": step, **latest[step]} for step in sorted(latest)],
@@ -270,6 +292,39 @@ def portable(data):
             "evaluations": list(evaluation_rows(data))}
 
 
+def read_snapshot(path):
+    """Read only the portable JSON. Never extract files or reuse the supplied HTML."""
+    if path.suffix.lower() == ".zip":
+        with ZipFile(path) as archive:
+            files = [f for f in archive.infolist() if Path(f.filename).name == "results.json"]
+            if len(files) != 1 or files[0].file_size > 256 * 1024**2:
+                raise ValueError("Expected one results.json of at most 256 MiB")
+            value = json.loads(archive.read(files[0]))
+    else:
+        value = json.loads(path.read_bytes())
+    if (not isinstance(value, dict) or value.get("version") != 2
+            or not isinstance(value.get("runs"), list) or not isinstance(value.get("evaluations"), list)):
+        raise ValueError("Expected an SO-101 version 2 results export")
+    # Keep the exported IDs. The browser joins the flat evaluation table to each run by ID.
+    result = {}
+    for key in ("runs", "evaluations", "offline", "swaps", "checks", "replays", "history", "paired"):
+        rows = value.get(key, [])
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            raise ValueError(f"Invalid {key} table")
+        result[key] = rows
+    for run in result["runs"]:
+        if (not all(k in run for k in ("id", "task", "name", "stage", "seed", "device"))
+                or not isinstance(run.get("metrics"), list)):
+            raise ValueError("Incomplete run record")
+        run.update(validation=[], **dict.fromkeys(STANDALONE.values()))
+    for report in result["evaluations"]:
+        if not all(k in report for k in ("task", "group", "total", "name", "episodes")):
+            raise ValueError("Incomplete evaluation record")
+    result["standalone"] = result.pop("evaluations")
+    result["warnings"] = [str(w) for w in value.get("warnings", [])]
+    return result
+
+
 def discover(inputs):
     """One level covers study/run and study/baseline. Never traverse trace or video trees."""
     seen = set()
@@ -290,7 +345,7 @@ def discover(inputs):
 
 def offline_rows(value, task, name, epoch):
     """Keep scalar errors and per-joint arrays without the training environment."""
-    for split in ("train", "validation"):
+    for split in ("train", "validation", "real_train", "real_validation"):
         split_data = value.get(split, {})
         if not isinstance(split_data, dict):
             continue
@@ -326,7 +381,7 @@ def add_artifact(data, path, task_hint=None):
         # compare_bc.py can store absolute report paths. Retain the identifiers only.
         for item in value["runs"]:
             report_path = Path(item["path"])
-            for metric in ("pickup", "success"):
+            for metric in ("pickup", "success", "height"):
                 pair = item.get(metric + "_paired")
                 if not pair:
                     continue
@@ -341,8 +396,8 @@ def add_artifact(data, path, task_hint=None):
         match = re.fullmatch(r"offline-(\d+)", stem)
         epoch = int(match[1]) if match else None
         data["offline"].extend(offline_rows(value, task, name, epoch))
-        for split in ("train", "validation"):
-            for phase, row in value[split].get("swap_l1", {}).items():
+        for split in ("train", "validation", "real_train", "real_validation"):
+            for phase, row in value.get(split, {}).get("swap_l1", {}).items():
                 data["swaps"].append(dict(task=task, name=name, epoch=epoch, split=split, phase=phase,
                     **{k: number(row.get(k)) for k in ("episodes", "original", "front", "wrist", "command")}))
     elif "physics" in value and "episodes" in value:
@@ -376,8 +431,25 @@ def load_progress(directories):
     seen = set()
     paths = list(discover(directories))
     runs = {path for path in paths if (path / "run.json").is_file()}
+    snapshots = set()
     for path in paths:
         task = None
+        # A study may contain an old export alongside actively changing raw runs.
+        # Prefer those raw runs, and only auto-open a snapshot in an extracted folder.
+        if (path.is_dir() and (path / "results.json").is_file()
+                and not any(p == path or p.parent == path for p in runs)):
+            path = path / "results.json"
+        if path.is_file() and (path.suffix.lower() == ".zip" or path.name == "results.json"):
+            try:
+                tables = read_snapshot(path)
+                fingerprint = hashlib.sha256(json.dumps(tables, sort_keys=True, allow_nan=False).encode()).digest()
+                if fingerprint not in snapshots:
+                    snapshots.add(fingerprint)
+                    for key, rows in tables.items():
+                        data[key].extend(rows)
+            except (OSError, ValueError, BadZipFile, RuntimeError, TypeError) as err:
+                data["warnings"].append(f"Cannot open {path.name}. {err}")
+            continue
         if path.is_file():
             # A run already reads these reports with their checkpoint metadata.
             if path.parent in runs and (path.name in STANDALONE or VALIDATION.fullmatch(path.name)):

@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lift · SO-101 training</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#142d42;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1340px;margin:auto;padding:30px 4%}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:32px;letter-spacing:-1px}h2{font-size:18px}small,.muted{color:#536878;font-size:13px}strong{color:#007775}a{color:#006961;font-weight:600;text-decoration:none;border-bottom:1px solid #aad2cd}.tag{font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:700;color:#006961}section,.card{background:white;border:1px solid #dce5e9;border-radius:12px;overflow:hidden}section{margin-top:16px;padding:20px 24px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:20px 0 0}.card{padding:14px 20px}.card b{display:block;font-size:29px;margin:2px 0;letter-spacing:-.8px}.active{background:#123b48;color:white}.active small{color:#c5e5e4}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}td,th{text-align:right;padding:9px 12px;border-bottom:1px solid #e4ecee}th{font-size:12px;color:#536878}td:first-child,th:first-child{text-align:left}.table{overflow:auto;margin-top:12px}.best{background:#e8f7f3;font-weight:600}.dot{color:#018f7f;font-size:18px}img{width:100%;display:block}#chart{padding:0}footer{margin:16px 0}.row{margin-bottom:6px}#test:empty{display:none}@media(max-width:760px){main{padding:16px 3%}.grid{grid-template-columns:1fr 1fr;gap:8px}.card,section{padding:12px}.card b{font-size:23px}#chart{overflow-x:auto}img{min-width:960px}}
+</style>
+<main><header><div><p class="tag">SO-101 &nbsp; / &nbsp; LIFT &nbsp; / &nbsp; EXPERT V4 &nbsp; / &nbsp; A1</p><h1>Training monitor</h1></div><div><div id="time" class="muted">Loading…</div><nav><a href="/losses.csv" download>Download CSV</a><a href="/loss-curves.png" target="_blank">Open figure ↗</a></nav></div></header>
+<div class="grid" id="kpi"></div><section id="test"></section>
+<section><div class="row"><h2>Autonomous validation</h2><span class="muted">100 held-out seeds · Success requires a stable three-second hold</span></div>
+<div class="table"><table><thead><tr><th>Checkpoint</th><th>Train L1</th><th>Validation L1</th><th>Grasp</th><th>Pickup ≤300</th><th>Height ≤300</th><th>Success</th></tr></thead><tbody id="results"></tbody></table></div></section>
+<section id="chart"><img id="plot" src="/loss-curves.svg" alt="Training and validation L1 by trajectory and DAgger round"></section>
+<section><details><summary style="cursor:pointer;font-weight:650">Seed splits &amp; evaluation protocol</summary>
+<p class="muted" style="margin:10px 0">All six ranges are disjoint. Each checkpoint runs without expert help on the same validation seeds. For the extension, round 5 and the selected checkpoint are scored on a new paired test set.</p>
+<div class="table"><table><thead><tr><th>Purpose</th><th>Reset seeds</th><th>Episodes</th></tr></thead><tbody>
+<tr><td>BC expert training</td><td>1200000–1200999</td><td>1,000</td></tr>
+<tr><td>Offline L1 validation</td><td>1201000–1201099</td><td>100</td></tr>
+<tr><td>Autonomous validation and selection</td><td>1300000–1300099</td><td>100</td></tr>
+<tr><td>DAgger training, 100 per round</td><td>1400000–1400999</td><td>1,000</td></tr>
+<tr><td>Original test, BC and selected policy</td><td>1500000–1500299</td><td>300</td></tr>
+<tr><td>Extension test, round 5 and selected policy</td><td>1600000–1600299</td><td>300</td></tr>
+</tbody></table></div></details></section>
+<footer class="muted">Training L1 covers the last 20 trajectories for BC and all 250 updates for each DAgger round. BC trained once on 1,000 expert trajectories. Each DAgger round adds 100 student trajectories.</footer></main>
+<script>
+const by=id=>document.getElementById(id), pct=x=>x==null?'—':Math.round(x*100)+'%',num=x=>x==null?'—':x.toFixed(5);
+function render(d){
+const latest=d.rounds[d.completed],best=d.rounds[d.best]?.score?d.rounds[d.best]:latest,last=d.rounds.filter(x=>x.val!=null).at(-1);
+const card=(label,value,sub,style='')=>'<div class="card '+style+'"><small>'+label+'</small><b>'+value+'</b><small>'+sub+'</small></div>';
+const label=n=>n?'Round '+n:'BC';
+by('time').textContent='Last training log '+new Date(d.updated*1000).toLocaleTimeString()+' · Refreshes every 15s';
+by('kpi').innerHTML=card('BC complete · DAgger',d.round+' / '+d.limit,d.stage,'active')+card('Latest validation success',pct(latest.score.success_rate),label(d.completed)+' · '+latest.score.successes+' full holds')+card('Best validation success',pct(best.score.success_rate),label(best.round)+' selected')+card('Held-out loss',num(last.val),label(last.round)+' · 100 expert episodes');
+by('results').innerHTML=d.rounds.map(r=>'<tr class="'+(r.round===best.round?'best':'')+'"><td>'+label(r.round)+(r.round===best.round?' &nbsp; <strong>Best</strong>':'')+'</td><td>'+num(r.round ? r.train : d.bc.at(-1)[1])+'</td><td>'+num(r.val)+'</td>'+['grasp_rate','pickup_rate_by_300','height_success_rate_by_300','success_rate'].map(k=>'<td>'+pct(r.score?.[k])+'</td>').join('')+'</tr>').join('');
+function comparison(title,entries){
+const available=entries.filter(([label,x])=>x);
+if(!available.length)return '';
+const diff=available.length<2?null:100*(available[1][1].success_rate-available[0][1].success_rate);
+return '<div class="row"><h2>'+title+'</h2><strong>'+(diff===null?'Evaluating':(diff>0?'+':'')+diff.toFixed(1)+' percentage points')+'</strong></div><div class="table"><table><thead><tr><th>Policy</th><th>Grasp</th><th>Pickup ≤300</th><th>Height ≤300</th><th>Full holds</th><th>Success</th></tr></thead><tbody>'+available.map(([name,r],i)=>'<tr class="'+(i===1?'best':'')+'"><td>'+name+'</td>'+[r.grasp_rate,r.pickup_rate_by_300,r.height_success_rate_by_300].map(rate=>'<td>'+Math.round(rate*r.total)+'</td>').join('')+'<td>'+r.successes+'</td><td>'+(r.success_rate*100).toFixed(1)+'%</td></tr>').join('')+'</tbody></table></div>';
+}
+const a=d.extra||{};
+by('test').innerHTML=comparison('Extension test · 300 new seeds',[['Round 5',a.parent],['Selected · '+label(d.best),a.selected],['Round 10',a.last]])+(a.parent?'<br>':'')+comparison('Original test · 300 seeds',[['BC',d.test.bc],[label(d.initial_best),d.test.selected]]);
+by('plot').src='/loss-curves.svg?t='+Date.now()
+}
+async function load(){try{render(await (await fetch('/metrics.json')).json())}catch(e){by('time').textContent='Connection interrupted · Retrying…'}}
+load();setInterval(load,15000)
+</script></html>

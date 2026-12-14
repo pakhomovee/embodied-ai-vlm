@@ -1,0 +1,10 @@
+parent,seed,candidate,start,context,supervised_commands,pickup_tick,max_offset_mm,outcome,failed_start_reasons
+stack-13-hy4bwsor,13,timeout,0,0,470,2620,6.2302,accepted,
+stack-16-oesvjnws,16,secondary,561,5,166,614,3.9819,accepted,556=unstable_reset
+stack-26-mddywnor,26,timeout,0,,0,,,no_stable_stack,0=no_stable_stack
+stack-26-mddywnor,26,secondary,640,5,182,1092,7.3439,accepted,
+stack-31-cuq6pgiz,31,secondary,697,,0,,,no_stable_stack,682=no_stable_stack 687=no_stable_stack 692=no_stable_stack 697=no_stable_stack
+stack-32-zr66xlpv,32,timeout,0,,0,,,no_stable_stack,0=no_stable_stack
+stack-33-fu5wzzrc,33,secondary,683,5,230,724,4.8477,accepted,
+stack-50-btpuh6mk,50,secondary,321,5,228,586,6.0728,accepted,
+stack-54-jmq844a_,54,secondary,557,5,158,605,1.7659,accepted,

@@ -9,7 +9,7 @@ from torch import nn
 from torchvision.models import ResNet18_Weights, resnet18
 
 from so101.actuator.targets import JOINTS, JointTargets
-from .chunks import ActionCodec, TemporalEnsemble
+from .chunks import LINEAR_ARM, ActionCodec, TemporalEnsemble
 from .observation import ObservationHistory, PROMPTS, VIEWS
 
 
@@ -82,6 +82,7 @@ class ChunkActor(nn.Module):
             raise ValueError("Invalid architecture or conditioning")
         self.conditioning = "full" if previous_command else command_conditioning
         self.act = architecture == "act"
+        self.linear_arm = action_representation in LINEAR_ARM
         if self.act and (not act or not statistics or self.conditioning != "none"
                          or action_representation != "absolute"):
             raise ValueError("ACT needs dataset statistics, current measurements and absolute actions")
@@ -117,7 +118,7 @@ class ChunkActor(nn.Module):
         self.register_buffer("mean", torch.tensor(mean).view(1, 3, 1, 1))
         self.register_buffer("std", torch.tensor(std).view(1, 3, 1, 1))
 
-    def predict(self, rgb, joints, latent=None):
+    def decode(self, rgb, joints, latent=None):
         batch = rgb.shape[0]
         if self.act:
             rgb = rgb[:, -1:]
@@ -131,20 +132,83 @@ class ChunkActor(nn.Module):
                 latent = state.new_zeros(batch, self.style.in_features)
             memory = self.fusion(torch.cat((state[:, None], self.style(latent)[:, None], visual), dim=1))
         else:
-            proprio = joints[:, :2].flatten(1)
-            if self.conditioning == "full":
-                proprio = joints.flatten(1)
-            elif self.conditioning == "gripper":
-                proprio = torch.cat((proprio, joints[:, -1, -1:]), dim=-1)
-            state = self.state(proprio)
+            state = self.state(self.joint_features(joints))
             memory = torch.cat((state[:, None], visual + self.position), dim=1)
         decoded = self.decoder(self.queries.expand(batch, -1, -1), memory)
-        actions = self.output(decoded)
         current_maps = maps.reshape(batch, -1, 2, *maps.shape[1:])[:, -1]
-        return actions if self.act else actions.tanh(), current_maps, decoded.mean(1)
+        return decoded, current_maps
+
+    def joint_features(self, joints):
+        if self.act:
+            return (joints[:, 1] - self.qmean) / self.qstd
+        if self.conditioning == "full":
+            return joints.flatten(1)
+        measured = joints[:, :2].flatten(1)
+        if self.conditioning == "gripper":
+            return torch.cat((measured, joints[:, -1, -1:]), dim=-1)
+        return measured
+
+    def actions(self, decoded):
+        actions = self.output(decoded)
+        if self.linear_arm:
+            return torch.cat((actions[..., :5], actions[..., 5:].tanh()), dim=-1)
+        return actions if self.act else actions.tanh()
+
+    def predict(self, rgb, joints, latent=None):
+        decoded, maps = self.decode(rgb, joints, latent)
+        return self.actions(decoded), maps, decoded.mean(1)
 
     def forward(self, rgb, joints):
         return self.predict(rgb, joints)[0]
+
+
+class FeatureStandardizer(nn.Module):
+    """Fixed statistics from the initial rollout, shared by training and inference."""
+
+    def __init__(self, width):
+        super().__init__()
+        self.register_buffer("center", torch.zeros(width))
+        self.register_buffer("scale", torch.ones(width))
+
+    @torch.no_grad()
+    def fit(self, features):
+        std, mean = torch.std_mean(features, dim=0, unbiased=False)
+        self.center.copy_(mean)
+        self.scale.copy_(std.clamp_min(1e-3))
+
+    def forward(self, features):
+        return ((features - self.center) / self.scale).clamp(-5, 5)
+
+
+class ResidualActor(nn.Module):
+    """One correction in joint slew units shared by all proposals in a decision."""
+
+    def __init__(self, base, targets, model=None, *, standardize_features=False):
+        super().__init__()
+        self.base = base.requires_grad_(False).eval()
+        limits = JointTargets(**targets)
+        self.register_buffer("units", torch.from_numpy(2 * limits.slew / limits.span))
+        self.codec = ActionCodec(limits, model or {})
+        joint_features = base.state.in_features if base.act else base.state[0].in_features
+        width = base.output.in_features + joint_features
+        self.standardize_features = standardize_features
+        layers = [FeatureStandardizer(width)] if standardize_features else []
+        self.head = nn.Sequential(*layers, nn.Linear(width, 128), nn.Tanh(), nn.Linear(128, 6))
+        nn.init.zeros_(self.head[-1].weight)
+        nn.init.zeros_(self.head[-1].bias)
+
+    @torch.no_grad()
+    def plan(self, rgb, joints):
+        decoded, _ = self.base.decode(rgb, joints)
+        features = torch.cat((decoded[:, 0], self.base.joint_features(joints)), dim=-1)
+        return self.codec.decode(self.base.actions(decoded), joints), features
+
+    def correct(self, proposals, residual):
+        return proposals + (residual * self.units).unsqueeze(1)
+
+    def forward(self, rgb, joints):
+        proposals, features = self.plan(rgb, joints)
+        return self.correct(proposals, self.head(features))
 
 
 def save_checkpoint(path, payload):
@@ -160,25 +224,35 @@ def save_checkpoint(path, payload):
 
 
 def save_actor(path, actor, task, model_config, target_config):
-    version = 2 if isinstance(actor, ChunkActor) else 1
+    residual = isinstance(actor, ResidualActor)
+    base = actor.base if residual else actor
+    version = 3 if residual else 2 if isinstance(base, ChunkActor) else 1
     extra = {}
+    if residual:
+        extra["policy_type"] = "residual"
     if "architecture" in model_config:
         version = 3
-        offsets = [0] if actor.act else [-model_config["history_stride"], 0]
+        offsets = [0] if base.act else [-model_config["history_stride"], 0]
         extra["observation"] = dict(prompt=PROMPTS[task], rgb_views=list(VIEWS), rgb_shape=[480, 640, 3],
                                     rgb_dtype="uint8", state="right_arm", joints=list(JOINTS),
-                                    offsets=offsets, previous_command=actor.conditioning, control_hz=30)
-        extra["normalization"] = dict(rgb_mean=actor.mean.flatten().tolist(), rgb_std=actor.std.flatten().tolist(),
+                                    offsets=offsets, previous_command=base.conditioning, control_hz=30)
+        extra["normalization"] = dict(rgb_mean=base.mean.flatten().tolist(), rgb_std=base.std.flatten().tolist(),
                                       joints="physical_range", statistics=model_config.get("statistics"))
+    if residual and actor.standardize_features:
+        version = 4
     save_checkpoint(path, {**extra, "version": version, "task": task, "model": model_config, "targets": target_config,
                            "actor": {key: value.detach().cpu() for key, value in actor.state_dict().items()}})
 
 
 def load_actor(path, device):
     payload = torch.load(path, map_location="cpu", weights_only=True)
-    if payload.get("version") not in (1, 2, 3) or payload.get("task") not in PROMPTS:
+    if payload.get("version") not in (1, 2, 3, 4) or payload.get("task") not in PROMPTS:
         raise ValueError("Invalid SO-101 actor checkpoint")
     actor = (ChunkActor if payload["version"] >= 2 else RGBActor)(**payload["model"])
+    if payload["version"] == 4 or (payload["version"] == 3 and (payload.get("policy_type") == "residual"
+                                                               or "units" in payload["actor"])):
+        actor = ResidualActor(actor, payload["targets"], payload["model"],
+                              standardize_features=payload["version"] == 4)
     actor.load_state_dict(payload["actor"])
     return actor.to(device).eval(), payload
 
@@ -219,6 +293,10 @@ class InferencePolicy:
         self.history.encode(observation)
         self.history.previous_target = np.array(issued, dtype=np.float32, copy=True)
 
+    def predict_chunk(self, inputs):
+        chunk = self.actor(**inputs)
+        return chunk if isinstance(self.actor, ResidualActor) else self.codec.decode(chunk, inputs["joints"])
+
     @torch.inference_mode()
     def get_actions(self, observation):
         if observation["prompt"] != PROMPTS[self.task]:
@@ -232,7 +310,7 @@ class InferencePolicy:
                 loc, _ = self.actor(**inputs)
                 self.chunk = loc.tanh().cpu().numpy()
             else:
-                self.chunk = self.codec.decode(self.actor(**inputs), inputs["joints"])[0].cpu().numpy()
+                self.chunk = self.predict_chunk(inputs)[0].cpu().numpy()
             if self.ensemble:
                 self.pending.append(self.ensemble.push(self.chunk))
             else:

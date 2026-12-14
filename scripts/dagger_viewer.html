@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lift • DAgger action viewer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b121b;color:#ecf3fa;font:15px/1.5 system-ui,sans-serif}
+main{margin:auto;padding:12px 14px 30px;max-width:min(1500px,146vh)}
+nav,.controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding:8px 0}
+button,select{font:inherit;background:#1d2b3c;color:inherit;border:1px solid #32475d;border-radius:6px;cursor:pointer;padding:6px 11px}
+button:hover,select:hover{background:#30455e}button:disabled{opacity:.35}
+button[aria-pressed=true],#play{background:#ffca70;border-color:#ffca70;color:#101824;font-weight:650}
+#play{min-width:88px}input{accent-color:#ffca70;flex:1;min-width:140px}
+canvas{display:block;width:100%;border-radius:9px;border:1px solid #263446}
+label{color:#adbed0}p{color:#b5c5d6;margin:10px 0}strong{color:white}
+#picker{max-width:95%}#readout{min-width:95px;text-align:center;font-variant-numeric:tabular-nums}
+#csv{margin-left:auto}#buttons{display:flex;gap:5px;flex-wrap:wrap}
+#buttons button{font-variant-numeric:tabular-nums;padding:5px 10px}
+@media(max-width:800px){body{font-size:13px}main{padding:5px}button,select{padding:5px 6px}#csv{margin:0}}
+</style>
+<main>
+<nav>
+<button id="overview">Full episode</button>
+<button id="queries">Student queries</button>
+<button id="recovery">Recovery windows</button>
+<select id="picker" aria-label="Training window"></select>
+<button id="mapjump">Phase map ↓</button>
+<button id="csv">Save targets CSV</button>
+</nav>
+<canvas width="1440" height="884" aria-label="Synchronized simulated replay and six target traces"></canvas>
+<div class="controls">
+<button id="prev" title="Previous slot">‹ Slot</button><button id="back" title="One action back">−1</button>
+<button id="play">Play</button><button id="forward" title="One action forward">+1</button>
+<button id="next" title="Next slot">Slot ›</button>
+<input type="range" id="scrub" aria-label="Action" min="0" max="30" value="0">
+<span id="readout"></span>
+<select id="rate" aria-label="Playback speed"><option value=".125">⅛ speed</option><option value=".25">¼ speed</option><option value=".5" selected>½ speed</option><option value="1">1× speed</option></select>
+<label><input style="min-width:0" type="checkbox" id="loop" checked> Loop</label>
+</div>
+<div id="buttons"></div>
+<p id="desc"></p>
+<p>Use the arrow keys to step one action at a time. Space plays or pauses. The wrist inset shows the same simulation step. Traces use separate vertical scales per joint. The first point is the previous command, or the measured pose at reset.</p>
+<p><strong>Phase map</strong> · Select any colored action to inspect that moment in the replay.</p>
+<canvas id="map" width="1440" style="cursor:pointer" aria-label="Phase of each expert action by training slot"></canvas>
+</main>
+<script type="application/json" id="data">/*EPISODE*/</script>
+<script>
+const $=s=>document.getElementById(s), D=JSON.parse($('data').textContent);
+const T=D.timeline, S=D.slots, N=D.queries, H=D.horizon, F=D.hz;
+const c=document.querySelector('canvas'), g=c.getContext('2d');
+const fg='#f2f6fa', dim='#a4b6ca', blue='#70c7ff', gold='#ffcc73', mint='#6ae2bf', bg='#0f1925', panel='#192736';
+const colors={clear:'#f09b84',approach:gold,descend:'#baa3ff',close:'#89c7fc',lift:mint,hold:'#b0db80',student:blue,reset:dim};
+const names={clear:'Withdraw',approach:'Approach',descend:'Descend',close:'Close',lift:'Lift',hold:'Hold',student:'Student',reset:'Reset'};
+const axes=['Shoulder pan','Shoulder lift','Elbow flex','Wrist flex','Wrist roll','Gripper'];
+const pad=i=>String(i).padStart(2,'0');
+const frames=i=>i<0?T.slice(1):S[i].frames||T.slice(S[i].start+1,S[i].start+1+S[i].count);
+const end=i=>i<0?T.length-1:S[i].count;
+function text(x,y,s,size=21,color=fg,weight=500,align='left'){
+ g.fillStyle=color;g.font=weight+' '+size+'px "Liberation Sans",Arial,sans-serif';g.textAlign=align;g.fillText(s,x,y)
+}
+function rect(x,y,w,h,col,r=0){g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function line(x,y,x2,y2,color,width=1){g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()}
+const cache=new Map();
+function load(src){
+ if(!cache.has(src)){
+  const image=new Image(); image.src='data:image/webp;base64,'+src;
+  cache.set(src,image.decode().then(()=>image));
+  if(cache.size>160)cache.delete(cache.keys().next().value)
+ }
+ return cache.get(src)
+}
+function panelView(x,title,status,col,f,im,inset,wide=false){
+ rect(x,99,680,475,panel,10);rect(x+15,117,5,21,col,2);
+ text(x+31,135,title,23,fg,700);text(x+663,135,status,20,col,600,'right');
+ if(wide){
+   rect(x,152,680,380,'#101a26');g.drawImage(im,x+87,152,506,380)
+ }else{
+   g.drawImage(im,x,152,680,380);
+   if(inset){rect(x+502,399,167,123,bg,6);g.drawImage(inset,x+506,403,159,115);rect(x+506,403,52,21,bg);text(x+510,419,'Wrist',15,fg,600)}
+ }
+ text(x+15,560,'Jaw opening  '+Math.round(f.opening)+'%',19);
+ text(x+233,560,'Cube  '+Math.max(0,f.height).toFixed(1)+' mm',19);
+ text(x+662,560,f.grasp?'Opposing grasp':'No grasp',19,f.grasp?mint:dim,600,'right')
+}
+function strip(fs,t,whole){
+ const n=whole?fs.length:H, w=1368/n, x=36, y=633, now=t?fs[t-1].phase:null;
+ const groups=[];
+ fs.forEach((f,j)=>{
+  if(!j||fs[j-1].phase!==f.phase)groups.push({p:f.phase,j,n:0})
+  groups.at(-1).n++;
+ });
+ let offset=x;
+ for(const b of groups){
+   const label=names[b.p]+'  '+b.n;
+   rect(offset,604,11,11,colors[b.p],2);text(offset+18,616,label,19,fg,600);
+   offset+=g.measureText(label).width+45
+ }
+ if(n>fs.length)text(offset,616,(n-fs.length)+' masked',19,dim);
+ if(!whole&&fs.length>=5)text(1026,616,'First 5 boxed  ·  then replan',18,dim,500,'right');
+ const label=whole?'Step '+t+' / '+n+'     '+(t/F).toFixed(2)+' s':(t?'Action '+pad(t)+' / '+fs.length:'Starting state')+'     +'+(t/F).toFixed(2)+' s';
+ text(1404,616,label,22,now?colors[now]:fg,700,'right');
+ for(let j=0;j<n;j++){
+  const col=fs[j]?colors[fs[j].phase]:'#354355';
+  rect(x+j*w,y,w-(whole?0:3),17,col,whole?0:3);
+  if(j>=t)rect(x+j*w,y,w-(whole?0:3),17,'#09101d65',whole?0:3)
+ }
+ const pos=x+t*w;
+ rect(pos-2,y-6,4,29,fg,1);
+ if(!whole){
+  g.strokeStyle=fg;g.lineWidth=1.5;if(fs.length>=5)g.strokeRect(x-3,y-4,w*5+3,25);
+  for(let j=1;j<=n;j++)text(x+(j-.5)*w,y+39,String(j),16,t===j?fg:dim,t===j?700:400,'center')
+ }else{
+  for(let i=0;i<N;i++){
+    const pos=x+S[i].start*w;
+    line(pos,y-2,pos,y+20,fg,1.5);text(pos,y+38,String(S[i].start),15,dim,400,'center')
+  }
+  text(1404,y+39,'Ticks mark student queries',17,dim,500,'right')
+ }
+}
+function charts(a,b,t,col,whole,freeze){
+ const x0=36;
+ text(x0,707,whole?'Command targets  /  full trajectory':'Command targets  /  '+(t?'action '+t:'initial values'),20,fg,700);
+ text(1404,707,whole?'Student in blue   ·   Continuous expert in gold':freeze?'Gold shows the recorded expert commands':'Blue shows the logged student   ·   Gold shows the expert',18,dim,500,'right');
+ for(let k=0;k<6;k++){
+  const x=x0+k*230,y=721;
+  rect(x,y,218,140,panel,9);text(x+13,y+25,axes[k],18,dim,600);
+  const vals=b.map(r=>r.command[k]), m=a.map(r=>r.command[k]);
+  const lo=Math.min(...vals,...m),hi=Math.max(...vals,...m),mid=(hi+lo)/2, span=Math.max(hi-lo,5);
+  const px=j=>x+14+190*j/(whole?b.length-1:H),py=v=>y+97-(v-mid)*50/span;
+  const draw=(arr,color,from=0,until=arr.length-1)=>{
+    g.lineWidth=2.8;g.strokeStyle=color;g.beginPath();
+    for(let j=from;j<=until;j++)g.lineTo(px(j),py(arr[j]));
+    g.stroke()
+  };
+  for(let p of [70,97,124])line(x+12,y+p,x+205,y+p,'#304054');
+  if(whole){draw(vals,blue,0,D.prefix);draw(vals,gold,D.prefix)}
+  else{if(!freeze)draw(m,blue);draw(vals,gold)}
+  const value=v=>(Math.abs(v)<.05?0:v).toFixed(1)+(k===5?'%':'°');
+  text(x+13,y+53,value(vals[t]),23,col,700);
+  if(!whole&&!freeze&&t<m.length)text(x+204,y+53,value(m[t]),18,blue,600,'right');
+  line(px(t),y+64,px(t),y+130,'#ffffffa5',1.6);
+  g.beginPath();g.arc(px(t),py(vals[t]),4.5,0,2*Math.PI);g.fillStyle=fg;g.fill()
+ }
+}
+let ticket=0;
+async function render(i,t){
+ const tag=++ticket,whole=i<0,recovery=i>=N, s=whole?0:S[i].start, fs=frames(i);
+ const fr=t?fs[t-1]:T[s], frozen=!whole&&(recovery||s+t>D.prefix||s===D.prefix);
+ const actual=whole?fr:T[recovery?s:Math.min(s+t,D.prefix)];
+ const [aa,aw,bb,bw]=await Promise.all([load(actual.view),load(actual.wrist),load(fr.view),load(fr.wrist)]);
+ if(tag!==ticket)return;
+ rect(0,0,1440,884,bg);
+ const title=whole?'Full episode':recovery?'Recovery window '+pad(i-N+1)+' / '+pad(S.length-N):'Student query '+pad(i+1)+' / '+pad(N);
+ text(36,47,'Lift   /   '+title,34,fg,700);
+ text(1404,43,D.run+'     ·     Round '+D.round+'     ·     Seed '+D.seed,22,dim,600,'right');
+ const sub=whole?'The student drives through step '+D.prefix+'. The final expert branch then continues to the end.':
+ recovery?'Step '+s+'   /   Overlapping training sample from the continuous recovery. The left view holds its starting pose.':
+ 'Step '+s+'   /   Both views start from the same state. '+(s>=D.prefix?'The student recording ends here.':s+H>D.prefix?'The student view stops at step '+D.prefix+'.':'The expert runs on an independent branch.');
+ text(36,80,sub,21,dim);
+ if(whole){
+   const col=t>D.prefix?gold:blue;
+   panelView(32,'Robot overview',t>D.prefix?'Expert recovery':'Student policy',col,actual,aa,null);
+   panelView(728,'Wrist camera',names[fr.phase],col,fr,bw,null,true)
+ }else{
+   panelView(32,recovery?'Window start':'Recorded student',(frozen?'Frozen at ':'Step ')+actual.step,blue,actual,aa,aw);
+   panelView(728,recovery?'Recorded expert':'Expert proposal',t?names[fr.phase]+'  ·  '+fr.step:'Same start',gold,fr,bb,bw)
+ }
+ strip(fs,t,whole);
+ charts(whole?[]:T.slice(s,Math.min(s+H,D.prefix)+1),[T[s],...fs],t,whole&&t<=D.prefix?blue:gold,whole,recovery||s===D.prefix)
+}
+window.render=render;window.clipLengths=[end(-1),...S.map((s,i)=>end(i))];
+let slot=0,time=0,playing=false,at=0,started=0,lastQuery=0,lastRecovery=N;
+function show(){
+ $('scrub').value=time;$('readout').textContent=time+' / '+end(slot);
+ $('play').textContent=playing?'Pause':'Play';$('prev').disabled=slot===-1;$('next').disabled=slot===S.length-1;
+ render(slot,time)
+}
+function seek(t){playing=false;time=Math.max(0,Math.min(t,end(slot)));show()}
+function choose(i){
+ slot=i;playing=false;time=0;
+ if(i>=N)lastRecovery=i;else if(i>=0)lastQuery=i;
+ $('scrub').max=end(i);$('picker').value=i;
+ ['overview','queries','recovery'].forEach((b,j)=>$(b).setAttribute('aria-pressed',j===(i<0?0:i<N?1:2)));
+ $('buttons').replaceChildren();
+ const group=i<N?0:N;
+ for(let j=group;j<(group?S.length:N);j++){
+  const b=document.createElement('button');
+  b.textContent=(group?'R':'Q')+pad(j-group+1)+' · '+S[j].start;
+  b.setAttribute('aria-pressed',j===i);b.onclick=()=>choose(j);$('buttons').append(b)
+ }
+ $('desc').textContent=i<0?'The original student prefix and one continuous expert recovery are shown here. Select a query to compare a different continuation.':i<N?
+ 'Each query is an independent expert rollout from the logged student state. The student executes five actions before replanning. The expert label spans up to '+H+' actions at '+F+' Hz.':
+ 'These overlapping examples come from a single continuous expert rollout. The controller keeps its phase across windows. Masked actions beyond episode termination are omitted from playback.';
+ show()
+}
+function tick(){
+ if(!playing)return;
+ let n=at+Math.floor((performance.now()-started)/1000*F*Number($('rate').value));
+ if(n>end(slot)){
+   if(!$('loop').checked){playing=false;time=end(slot);show();return}
+   if(n>end(slot)+Math.ceil(F*Number($('rate').value)*.55)){at=0;started=performance.now();n=0}else n=end(slot)
+ }
+ if(time!==n){time=n;show()}
+ requestAnimationFrame(tick)
+}
+function play(){
+ playing=!playing;
+ if(playing){if(time===end(slot))time=0;at=time;started=performance.now();requestAnimationFrame(tick)}
+ show()
+}
+for(let i=-1;i<S.length;i++){
+ const o=document.createElement('option');o.value=i;
+ o.textContent=i<0?'Full episode':(i<N?'Query '+pad(i+1):'Recovery '+pad(i-N+1))+'  ·  step '+S[i].start+'  ·  '+S[i].count+' actions';
+ $('picker').append(o)
+}
+$('queries').onclick=()=>choose(lastQuery);$('recovery').onclick=()=>choose(lastRecovery);
+$('overview').onclick=()=>choose(-1);$('picker').onchange=e=>choose(+e.target.value);
+$('scrub').oninput=e=>seek(+e.target.value);$('play').onclick=play;$('back').onclick=()=>seek(time-1);
+$('forward').onclick=()=>seek(time+1);$('prev').onclick=()=>choose(slot-1);$('next').onclick=()=>choose(slot+1);
+$('rate').onchange=()=>{at=time;started=performance.now()};
+document.onkeydown=e=>{
+ if(e.target.tagName==='SELECT')return;
+ if(['ArrowLeft','ArrowRight',' '].includes(e.key)){
+  e.preventDefault(); if(e.key===' ')play();else seek(time+(e.key==='ArrowLeft'?-1:1))
+ }
+};
+$('csv').onclick=()=>{
+ const lines=['slot,source,start_step,action,valid,phase,shoulder_pan,shoulder_lift,elbow_flex,wrist_flex,wrist_roll,gripper'];
+ S.forEach((s,i)=>{const fs=frames(i);for(let j=0;j<H;j++){
+   const f=fs[j];lines.push([i+1,i<N?'query':'recovery',s.start,j+1,f?1:0,f?f.phase:'padding',...(f?f.command:Array(6).fill(''))].join(','))
+ }});
+ const a=document.createElement('a');a.download='lift-'+D.seed+'-targets.csv';a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+};
+$('recovery').disabled=N===S.length;
+const map=$('map'), mc=map.getContext('2d'), rowHeight=31;
+const rowY=i=>i<N?224+i*rowHeight:322+i*rowHeight;
+const mapLeft=277, dx=37;
+function phaseMap(){
+ map.height=373+S.length*rowHeight;
+ const label=(x,y,s,size=20,col=fg,weight=500,align='left')=>{
+  mc.fillStyle=col;mc.font=weight+' '+size+'px "Liberation Sans",Arial,sans-serif';
+  mc.textAlign=align;mc.fillText(s,x,y)
+ };
+ function block(x,y,w,h,col,r=3){
+  mc.fillStyle=col;mc.beginPath();mc.roundRect(x,y,w,h,r);mc.fill()
+ }
+ block(0,0,map.width,map.height,bg);
+ label(38,51,'Lift   /   What the expert teaches',37,fg,700);
+ label(1392,46,D.run+'     ·     Round '+D.round+'     ·     Seed '+D.seed,21,dim,600,'right');
+ let left=40;
+ for(const ph of ['clear','approach','descend','close','lift','hold','padding']){
+   block(left,85,21,16,colors[ph]||'#38485a');
+   label(left+31,100,names[ph]||'Masked',21,fg,500);
+   left+=mc.measureText(names[ph]||'Masked').width+68
+ }
+ const keys=y=>{
+  label(40,y,'SLOT',16,dim,700);label(145,y,'START STEP',16,dim,700);
+  for(let j=0;j<H;j++)label(mapLeft+dx*(j+.5),y,String(j+1),17,j<5?fg:dim,600,'center')
+ };
+ for(const [first,last,heading] of [[0,N,'Student queries'],[N,S.length,'Continuous recovery']]){
+  if(last===first)continue;
+  const y=rowY(first);
+  label(38,y-54,heading,27,first===0?blue:gold,700);
+  label(1390,y-54,first===0?'Each row starts a new teacher branch. The box marks the first five commands.':'These training windows overlap. The expert keeps its phase between them.',20,dim,500,'right');
+  keys(y-15);
+  for(let i=first;i<last;i++){
+    const a=frames(i),py=rowY(i);
+    label(40,py+18,(i<N?'Q':'R')+pad(i-first+1),20,fg,700);
+    label(218,py+18,String(S[i].start),20,dim,500,'right');
+    for(let j=0;j<H;j++)block(mapLeft+dx*j+1,py,dx-4,23,a[j]?colors[a[j].phase]:'#38485a')
+  }
+  if(first===0){mc.strokeStyle='#ffffff';mc.lineWidth=3;mc.strokeRect(mapLeft-5,y-5,dx*5+8,(last-first)*rowHeight+2)}
+ }
+ label(40,map.height-21,'Columns are actions within each expert proposal. Each action lasts 1/30 s. The student executes five actions before replanning.',19,dim)
+}
+map.onclick=e=>{
+ const b=map.getBoundingClientRect(),x=(e.clientX-b.x)*map.width/b.width,y=(e.clientY-b.y)*map.height/b.height;
+ const i=S.findIndex((_,k)=>y>=rowY(k)&&y<rowY(k)+rowHeight);
+ if(i<0)return;
+ choose(i);seek(Math.min(S[i].count,Math.max(0,Math.floor((x-mapLeft)/dx)+1)));
+ window.scrollTo({top:0,behavior:'smooth'})
+};
+phaseMap();
+$('mapjump').onclick=()=>{playing=false;show();map.scrollIntoView({behavior:'smooth',block:'start'})};
+
+choose(0)
+</script>
+</html>

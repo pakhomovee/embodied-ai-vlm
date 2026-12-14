@@ -2,7 +2,31 @@
 
 const byId = id => document.getElementById(id);
 const live = document.documentElement.dataset.mode === "live";
-let data = JSON.parse(byId("payload").textContent);
+// Pre-export servers inject only this script and nest evaluations in each run.
+const studyTools = typeof showStudy === "function";
+function readStudy(payload) {
+  for (const key of ["runs", "evaluations", "offline", "checks", "replays", "swaps", "history", "paired", "warnings"]) {
+    if (!Array.isArray(payload[key])) payload[key] = [];
+  }
+  if (!studyTools || !payload.version) {
+    payload.warnings.push(live
+      ? "Older viewer detected. Restart only scripts/plot_training.py with the active study directory to see all runs, real validation and downloads. Leave training running."
+      : "Older viewer detected. Regenerate this snapshot with the current scripts/plot_training.py for full results.");
+  }
+  return payload;
+}
+
+function trainingRun(run) {
+  if (Array.isArray(run.validation)) return run;
+  const view = {...run, validation: []};
+  for (const row of data.evaluations.filter(row => row.run_id === run.id)) {
+    if (row.group === "validation") view.validation.push(row);
+    else view[row.group] = row;
+  }
+  return view;
+}
+
+let data = readStudy(JSON.parse(byId("payload").textContent));
 let task = null;
 let runId = null;
 let reportId = null;
@@ -11,14 +35,14 @@ let observerList = [];
 const theme = getComputedStyle(document.documentElement);
 const color = name => theme.getPropertyValue("--" + name).trim();
 const outcomeColors = {success: color("teal"), timeout: color("slate"), fall: color("red")};
-const labels = {bc: "Behavior cloning", ppo: "PPO", lift: "Lift", stack: "Stack"};
+const labels = {bc: "Behavior cloning", dagger: "DAgger", lift: "Lift", stack: "Stack"};
 const numeric = new Intl.NumberFormat(undefined, {maximumSignificantDigits: 3});
 const percent = new Intl.NumberFormat(undefined, {style: "percent", maximumFractionDigits: 1});
 const fmt = value => Number.isFinite(value) ? numeric.format(value) : "—";
 const pct = value => Number.isFinite(value) ? percent.format(value) : "—";
 const unit = (value, units) => Number.isFinite(value) ? fmt(value) + " " + units : "—";
 const interval = bounds => bounds ? pct(bounds[0]) + "–" + pct(bounds[1]) : "—";
-const axisName = run => run.stage === "bc" ? "Epoch" : "Update";
+const axisName = run => run.stage === "bc" ? "Epoch" : "Round";
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -29,6 +53,17 @@ function element(tag, className, text) {
 
 function series(key, label, name, dashed = false) {
   return {key, label, color: color(name), dashed};
+}
+
+function watchSize(node, draw) {
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(draw);
+    observer.observe(node);
+    observerList.push(observer);
+  } else {
+    window.addEventListener("resize", draw);
+    observerList.push({disconnect: () => window.removeEventListener("resize", draw)});
+  }
 }
 
 function legend(items) {
@@ -65,7 +100,7 @@ function plot(parent, options) {
   canvas.setAttribute("role", "img");
   canvas.tabIndex = 0;
   const tools = element("div", "plot-actions");
-  tools.append(saveChartButton(canvas, title, () => {
+  if (studyTools) tools.append(saveChartButton(canvas, title, () => {
     const run = data.runs.find(r => r.id === runId);
     return [labels[task] + "  /  " + run.name, lines.map(line => line.label).join("  ·  ")];
   }, lines));
@@ -223,9 +258,7 @@ function plot(parent, options) {
     readout.textContent = entries.join("  ·  ");
   }
 
-  const observer = new ResizeObserver(draw);
-  observer.observe(canvas);
-  observerList.push(observer);
+  watchSize(canvas, draw);
   canvas.addEventListener("pointermove", event => {
     if (!xFor) return;
     const x = event.clientX - canvas.getBoundingClientRect().left;
@@ -274,6 +307,24 @@ function smallMetric(label, value) {
   return block;
 }
 
+function latestMetrics(parent, run) {
+  const row = run.metrics[run.metrics.length - 1];
+  if (!row) return;
+  const fields = [["train_l1", "Train L1"], ["validation_l1", Number.isFinite(row.real_validation_l1)
+    ? "Sim validation L1" : "Validation L1"], ["real_validation_l1", "Real validation L1"],
+    ["sim_starts", "Sim starts"], ["real_starts", "Real starts"], ["clean_starts", "Clean starts"],
+    ["recovery_starts", "Recovery starts"], ["segment_starts", "Extra segment starts"], ["optimizer_steps", "Optimizer steps"]];
+  if (run.dataset.demo_variant === "D2") fields.push(["train_objective", "Weighted L1"]);
+  const values = fields.filter(([key]) => Number.isFinite(row[key]));
+  if (!values.length) return;
+  const strip = element("div", "panel epoch-metrics");
+  strip.append(smallMetric("Logged epoch", row.step));
+  for (const [key, name] of values) {
+    strip.append(smallMetric(name, name.endsWith("L1") ? row[key].toFixed(4) : row[key].toLocaleString()));
+  }
+  parent.append(strip);
+}
+
 function table(headers, rows) {
   const result = element("table");
   const head = result.createTHead().insertRow();
@@ -312,14 +363,26 @@ function inspect(run) {
     return;
   }
   const chosen = options.find(option => option.id === reportId) ||
-    options.findLast(option => option.id !== "test") || options[0];
+    options.slice().reverse().find(option => option.id !== "test") || options[0];
   picker.replaceChildren(...options.map(option => new Option(option.label, option.id)));
   picker.value = chosen.id;
   const {record} = chosen;
   byId("report-context").textContent = record.step ? "Checkpoint selection seeds" :
     [chosen.label, record.checkpoint].filter(Boolean).join(" · ");
-  inspection.append(element("p", "report-number", record.successes + " / " + record.total + " successful"),
-    element("p", "report-interval", "95% Wilson interval  " + interval(record.interval)));
+  inspection.append(element("p", "report-number", record.successes + " / " + record.total + " successful"));
+  if (record.interval) inspection.append(element("p", "report-interval", "95% Wilson interval  " + interval(record.interval)));
+  const lift = run.task === "lift";
+  const stages = element("div", "mini-grid");
+  for (const [label, rate] of [["Contact", record.contact_rate], ["Grasp", record.grasp_rate],
+      ["Pickup by 225", record.early_pickup], ["Pickup by 300", record.pickup_rate],
+      lift ? ["5 cm crossing", record.height_rate] : ["Supported release", record.supported_release_rate]]) {
+    if (Number.isFinite(rate)) stages.append(smallMetric(label, pct(rate)));
+  }
+  if (stages.childElementCount) inspection.append(stages);
+  if (!record.episodes.length) {
+    inspection.append(element("p", "report-note", "Individual episode outcomes unavailable."));
+    return;
+  }
 
   const bar = element("div", "outcome-bar");
   const outcomes = new Map([["success", 0], ["timeout", 0], ["fall", 0]]);
@@ -338,16 +401,21 @@ function inspect(run) {
   bar.setAttribute("aria-hidden", "true");
   inspection.append(bar, legend(items));
 
-  if (!record.episodes.length) return;
-  const lift = run.task === "lift";
   const mini = element("div", "mini-grid");
   const thresholds = record.thresholds || {};
   if (lift) {
-    mini.append(smallMetric("Median longest hold", unit(median(record.episodes, "longest_hold_s"), "s")),
-                smallMetric("5 cm crossing rate", pct(record.height_rate)));
+    mini.append(smallMetric("Median longest hold", unit(median(record.episodes, "longest_hold_s"), "s")));
   } else {
     mini.append(smallMetric("Median final center offset", unit(median(record.episodes, "center_offset_m", 1000), "mm")),
                 smallMetric("Median final stable dwell", unit(median(record.episodes, "stable_s"), "s")));
+    if (Number.isFinite(record.relaxed_stack_rate)) {
+      mini.append(smallMetric("Stable ≤10 mm", Math.round(100 * record.relaxed_stack_rate) + "%"));
+    }
+    if (Number.isFinite(record.off_center_episodes)) {
+      mini.append(smallMetric("Off-center placements", record.off_center_episodes + "/" + record.total),
+                  smallMetric("Completed after miss", record.off_center_episodes
+                    ? record.successes_after_off_center + "/" + record.off_center_episodes : "—"));
+    }
   }
   inspection.append(mini);
   const criteria = lift
@@ -358,7 +426,7 @@ function inspect(run) {
   if (lift) {
     const interruptions = new Map();
     for (const row of record.episodes) {
-      for (const [reason, count] of Object.entries(row.hold_interruptions)) {
+      for (const [reason, count] of Object.entries(row.hold_interruptions || {})) {
         interruptions.set(reason, (interruptions.get(reason) || 0) + count);
       }
     }
@@ -389,21 +457,35 @@ function metricPanel(parent, run, title, caption, keys, settings = {}) {
   header.append(heading);
   panel.append(header);
   if (keys.length > 1) panel.append(legend(keys));
-  plot(panel, {...settings, title, rows, series: keys, axis: axisName(run)});
+  // Canvas sizing needs a connected, visible panel even on the first frame.
   parent.append(panel);
+  plot(panel, {...settings, title, rows, series: keys, axis: axisName(run)});
 }
 
 function diagnostics(run) {
   const parent = byId("diagnostics");
   parent.replaceChildren();
-  const chunk = run.metrics.some(row => Number.isFinite(row.validation_l1));
+  const chunk = run.metrics.some(row => Number.isFinite(row.train_l1) || Number.isFinite(row.validation_l1));
   byId("diagnostics-context").textContent = run.stage === "bc"
     ? (chunk ? "Masked L1 per action chunk" : "Negative log-likelihood per transition")
-    : "On-policy rollouts and optimizer updates";
-  if (chunk) {
-    metricPanel(parent, run, "Future command error", "Lower is better. Copy repeats the last command across the validation chunk.",
-      [series("train_l1", "Train", "teal"), series("validation_l1", "Validation", "violet"),
-       series("copy_l1", "Copy", "orange", true)], {full: true});
+    : "Teacher labels and student loss";
+  if (run.stage === "dagger") {
+    metricPanel(parent, run, "Student loss", "Masked L1 at the end of each round.",
+      [series("train_l1", "Train", "teal")]);
+    metricPanel(parent, run, "Corrections", "Total labeled windows available for training.",
+      [series("aggregate_windows", "Windows", "violet")]);
+  } else if (chunk) {
+    const mixed = Number.isFinite(run.dataset.real_fraction) || run.metrics.some(row => Number.isFinite(row.real_validation_l1));
+    metricPanel(parent, run, "Future command error", "Normalized absolute L1 after decoding, before limiting. Copy repeats the last command.",
+      [series("train_l1", "Train", "teal"), series("validation_l1", mixed ? "Sim validation" : "Validation", "violet"),
+       series("copy_l1", mixed ? "Sim copy" : "Copy", "orange", true),
+       ...(mixed ? [series("real_validation_l1", "Real validation", "red"),
+                    series("real_validation_copy_l1", "Real copy", "slate", true)] : [])], {full: true});
+    if (run.representation === "relative" || run.representation === "hybrid") {
+      metricPanel(parent, run, "Relative prediction loss",
+        "Training uses L1 on offsets from the previous command, scaled by the available motion at each step.",
+        [series("train_reconstruction", "Train", "teal"), series("validation_reconstruction", "Validation", "violet")]);
+    }
     metricPanel(parent, run, "Acquisition", "Fraction of validation episodes reaching each stage.",
       [series("contact_rate", "Contact", "slate"), series("grasp_rate", "Grasp", "violet"),
        series("early_pickup", "Pickup by 225", "orange"), series("pickup_rate", "Pickup by 300", "teal")],
@@ -425,31 +507,39 @@ function diagnostics(run) {
   } else if (run.stage === "bc") {
     metricPanel(parent, run, "Behavior cloning loss", "Lower means higher demonstrated-action likelihood.",
       [series("train_nll", "Train", "teal"), series("validation_nll", "Validation", "violet", true)], {full: true});
-  } else {
-    metricPanel(parent, run, "Shaped reward", "Mean reward per collected transition.",
-      [series("reward", "Reward", "teal")]);
-    metricPanel(parent, run, "Approximate KL", Number.isFinite(run.target_kl)
-      ? "Configured target " + fmt(run.target_kl) + " (dashed)." : "Mean estimate per optimizer update.",
-      [series("kl", "KL", "violet")],
-      {threshold: Number.isFinite(run.target_kl) ? {value: run.target_kl} : null});
-    metricPanel(parent, run, "Collection throughput", "Collected transitions per second.",
-      [series("collection_steps_s", "Steps/s", "teal")]);
-    metricPanel(parent, run, "PPO loss", "Combined policy and value loss.",
-      [series("loss", "Loss", "violet")]);
-    const outcomes = run.metrics.map(row => ({
-      step: row.step, success: row.outcomes.success || 0,
-      timeout: row.outcomes.timeout || 0, fall: row.outcomes.fall || 0,
-    }));
-    if (outcomes.some(row => row.success + row.timeout + row.fall > 0)) {
-      metricPanel(parent, run, "Completed training episodes", "Episode outcomes by PPO update.",
-        [series("success", "Success", "teal"), series("timeout", "Timeout", "slate"), series("fall", "Fall", "red")],
-        {rows: outcomes, stacked: true, full: true});
-    }
   }
   if (!parent.childElementCount) parent.append(element("p", "panel empty", "Waiting for the first training metrics."));
 }
 
 function render() {
+  const interactive = byId("interactive");
+  interactive.hidden = false;
+  try {
+    renderStudy();
+    byId("preview").hidden = true;
+    byId("head-tools").hidden = false;
+  } catch (error) {
+    console.error("Could not display the interactive study", error);
+    interactive.hidden = true;
+    byId("head-tools").hidden = true;
+    byId("preview").hidden = false;
+    const grid = byId("preview").querySelector(".preview-grid");
+    if (!grid.childElementCount || grid.dataset.fallback) {
+      grid.dataset.fallback = "true";
+      grid.replaceChildren();
+      for (const run of data.runs) {
+        const panel = element("section", "panel");
+        panel.append(element("h2", "", run.name));
+        latestMetrics(panel, run);
+        grid.append(panel);
+      }
+    }
+    byId("preview").querySelector(".preview-note").textContent =
+      "Interactive charts could not load. " + (live ? "Restart only the viewer and reload this page. " : "") + error.message;
+  }
+}
+
+function renderStudy() {
   for (const observer of observerList) observer.disconnect();
   observerList = [];
   byId("as-of").textContent = "As of " + new Date(data.as_of).toLocaleString(undefined,
@@ -477,9 +567,9 @@ function render() {
     button.dataset.task = name;
     return button;
   }));
-  if (showStudy(candidates)) return;
+  if (studyTools && showStudy(candidates)) return;
   byId("dashboard").hidden = byId("training-controls").hidden = false;
-  const current = candidates.find(row => row.id === runId) || candidates.findLast(row => row.stage === "ppo") ||
+  const current = candidates.find(row => row.id === runId) || candidates.slice().reverse().find(row => row.stage === "dagger") ||
     candidates[candidates.length - 1];
   runId = current.id;
   const run = trainingRun(current);
@@ -489,8 +579,23 @@ function render() {
   const meta = [labels[run.stage]];
   if (typeof run.device === "string") meta.push(run.device.toUpperCase());
   if (run.seed !== undefined && run.seed !== null) meta.push("seed " + run.seed);
-  if (run.dataset.train) meta.push(run.dataset.train + " train demos");
-  if (run.dataset.validation) meta.push(run.dataset.validation + " validation demos");
+  if (["D5", "D6", "D7"].includes(run.dataset.demo_variant)) {
+    meta.push(run.dataset.demo_variant, run.dataset.train + " train clips", run.dataset.validation + " validation demos");
+    if (Number.isFinite(run.dataset.removed_steps)) meta.push(run.dataset.removed_steps + " post-placement commands removed");
+    if (run.dataset.added_segments) meta.push(run.dataset.added_segments + " extra segments");
+    if (run.dataset.demo_variant === "D7") meta.push("Shared acquisition pretraining");
+  } else if (run.dataset.demo_variant) {
+    meta.push(run.dataset.demo_variant, run.dataset.clean_train + " clean of " + run.dataset.train + " train demos",
+      run.dataset.validation + " validation demos");
+    if (run.dataset.warmup_epochs) meta.push(run.dataset.warmup_epochs + " clean epochs before recovery");
+  } else if (Number.isFinite(run.dataset.real_fraction)) {
+    meta.push(run.representation.replaceAll("_", " "), pct(run.dataset.real_fraction) + " real starts",
+      run.dataset.train + " sim train demos", run.dataset.real_train_eligible + " eligible real train starts",
+      run.dataset.real_validation_eligible + " real validation starts");
+  } else {
+    if (run.dataset.train) meta.push(run.dataset.train + " train demos");
+    if (run.dataset.validation) meta.push(run.dataset.validation + " validation demos");
+  }
   byId("run-meta").textContent = meta.join("  ·  ");
 
   const latest = run.validation[run.validation.length - 1];
@@ -499,10 +604,11 @@ function render() {
   const lossNames = {validation_l1: "Validation L1", validation_nll: "Validation NLL", validation_issued_mae: "Issued command MAE"};
   const byLoss = best?.metric in lossNames;
   const bestReport = run.validation.find(row => row.step === best?.step);
-  const bestInfo = byPickup ? "Pickup by step 300" : byLoss ? lossNames[best.metric] :
+  const bestInfo = best?.metric === "height_success_rate_by_300" ? "Height by step 300" :
+    byPickup ? "Pickup by step 300" : byLoss ? lossNames[best.metric] :
     "95% CI " + interval(bestReport?.interval);
   const position = Math.max(run.metrics[run.metrics.length - 1]?.step ?? 0, latest?.step ?? 0);
-  const count = run.metrics.reduce((sum, row) => sum + (row.transitions || 0), 0);
+  const count = run.metrics.reduce((sum, row) => sum + (row.new_queries || 0), 0);
   const label = axisName(run);
   byId("summary").append(
     stat("Latest validation", pct(latest?.rate), latest
@@ -510,11 +616,12 @@ function render() {
       : "Awaiting seeded evaluation"),
     stat("Best checkpoint", byLoss ? fmt(best.value) : pct(best?.value), best
       ? bestInfo + " · " + label.toLowerCase() + " " + best.step
-      : "Awaiting seeded evaluation"),
+      : latest ? "Selection unavailable" : "Awaiting seeded evaluation"),
     stat(label + " progress", position + (run.budget ? " / " + run.budget : ""),
-      run.stage === "ppo" ? Number(count).toLocaleString() + " transitions collected" : "Completed epochs",
+      run.stage === "dagger" ? Number(count).toLocaleString() + " queries" : "Completed epochs",
       run.budget ? [position, run.budget] : null),
   );
+  latestMetrics(byId("summary"), run);
   const lead = byId("validation-chart");
   lead.replaceChildren();
   byId("validation-subtitle").textContent = run.task === "lift" ? "Three-second hold and original height crossing" :
@@ -542,8 +649,9 @@ function render() {
 
 }
 
-byId("zip").hidden = !live;
-byId("json").onclick = () => download(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}), "results.json");
+byId("zip").hidden = !live || !studyTools;
+byId("json").hidden = !studyTools;
+if (studyTools) byId("json").onclick = () => download(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}), "results.json");
 byId("mode").textContent = live ? "Live · 5 s" : "Snapshot";
 byId("tasks").addEventListener("click", event => {
   if (event.target.dataset.task && task !== event.target.dataset.task) {
@@ -569,7 +677,7 @@ if (live) {
     try {
       const response = await fetch("/data.json", {cache: "no-store"});
       if (!response.ok) throw new Error("Unable to read run data");
-      const updated = await response.json();
+      const updated = readStudy(await response.json());
       const changed = JSON.stringify({...updated, as_of: null}) !== JSON.stringify({...data, as_of: null});
       data = updated;
       if (changed) render();

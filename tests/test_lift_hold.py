@@ -6,8 +6,18 @@ import numpy as np
 import sapien
 
 from so101.config import compose_run
-from so101.data.teleop_recorder import reference_actions
 from so101.simulator.lift_env import LiftEnv
+
+
+def reference_actions(env, config):
+    hold_grip_stages = config.get("hold_grip_stages", [len(config.targets) - 1])
+    for index, target in enumerate(config.targets):
+        start = env.drives["right"].read()
+        if index in hold_grip_stages:
+            # Maintain the loaded grip during transport.
+            start[-1] = target[-1]
+        for tick in range(config.ramp_steps + config.hold_steps):
+            yield start + (np.array(target) - start) * min(1, (tick + 1) / config.ramp_steps)
 
 
 class LiftHoldTest(unittest.TestCase):

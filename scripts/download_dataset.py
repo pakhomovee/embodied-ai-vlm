@@ -35,11 +35,19 @@ def main(argv=None, *, default_domain=None):
     use_bc = (default_domain == "sim" and args.domain != "real" and
               all(t in cfg.bc_release.tasks + cfg.bc_release.optional for t in (args.task or ())))
     prefix = (args.prefix or (cfg.bc_release.prefix if use_bc else cfg.prefix)).rstrip("/")
-    curated = not args.version and prefix == cfg.bc_release.prefix
-    if curated and args.domain == "real":
-        parser.error("The BC release contains simulation only")
-    allowed = cfg.bc_release.tasks + cfg.bc_release.optional if curated else cfg.tasks
-    tasks = args.task or (cfg.bc_release.tasks if curated else cfg.tasks)
+    domain = args.domain or default_domain
+    allowed = defaults = cfg.tasks
+    pin = None
+    if not args.version:
+        for kind, release in (("sim", cfg.bc_release), ("real", cfg.real_bc_release)):
+            if prefix == release.prefix:
+                if domain and domain != kind:
+                    parser.error(f"{prefix} contains only the {kind} domain")
+                domain = kind
+                defaults = release.tasks
+                allowed = list(defaults) + list(release.get("optional", []))
+                pin = release.checksums_sha256
+    tasks = args.task or defaults
     if not bucket or any(task not in allowed or not re.fullmatch(r"[a-zA-Z0-9_-]+", task) for task in tasks):
         parser.error(f"Supply a bucket and one of the configured tasks: {list(allowed)}")
 
@@ -70,7 +78,6 @@ def main(argv=None, *, default_domain=None):
         download_release(client, bucket, files, destination)
         count = len(files)
     else:
-        domain = args.domain or default_domain or ("sim" if curated else None)
         domains = (domain,) if domain else ("real", "sim")
         collections = [(item, task) for item in domains for task in tasks]
         print(f"Staging {', '.join('/'.join(item) for item in collections)} from s3://{bucket}/{prefix}/", flush=True)
@@ -80,8 +87,7 @@ def main(argv=None, *, default_domain=None):
                 print(f"Verified {done}/{total} files", flush=True)
 
         count = download_lerobot_release(client, bucket, prefix, destination, collections,
-                                         workers=cfg.workers, progress=progress,
-                                         checksums_sha256=cfg.bc_release.checksums_sha256 if curated else None)
+                                         workers=cfg.workers, progress=progress, checksums_sha256=pin)
     print(f"Verified {count} files in {destination}")
 
 

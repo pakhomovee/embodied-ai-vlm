@@ -11,13 +11,6 @@ dependencies = [
 
 [project.optional-dependencies]
 data = ["boto3>=1.35,<2"]
-raytrace = [
-    "mitsuba>=3.9.1",
-]
-leader = [
-    "feetech-servo-sdk>=1.0,<2",
-    "pyserial>=3.5,<4",
-]
 policy = [
     "torch>=2.6,<3",
     "torchvision>=0.21,<1",

@@ -24,6 +24,8 @@ class Demonstration:
     diagnostics: Path | None = None
     pickup_phase_start: int | None = None
     replay_frames: Path | None = None
+    valid_lengths: np.ndarray | None = None
+    cached_video: tuple[Path, int] | None = None
 
     @property
     def seed(self):
@@ -87,11 +89,16 @@ def stack_pickup_prefixes(demos, max_steps):
     return prefixes
 
 
+def phase_weights(phases):
+    n = len(phases)
+    _, ids, counts = np.unique(phases, return_inverse=True, return_counts=True)
+    return n / (len(counts) * counts[ids])
+
+
 def sampling_weights(demo, start, keyframes):
     phases = demo.metadata["phases"][start:len(demo.actions)]
     n = len(phases)
-    _, ids, counts = np.unique(phases, return_inverse=True, return_counts=True)
-    balanced = n / (len(counts) * counts[ids])
+    balanced = phase_weights(phases)
     if not keyframes:
         return .5 + .5 * balanced
     change = np.abs(np.diff(demo.actions[:, -1], prepend=demo.states[0, -1])) >= 2
@@ -119,7 +126,7 @@ def sampling_weights(demo, start, keyframes):
 class DemonstrationDataset(Dataset):
     def __init__(self, demos, targets, size, augment=False, balance_pickup=False, *,
                  horizon=None, history_stride=1, phase_balance=False, keyframes=False,
-                 auxiliary=False, strong_augmentation=False):
+                 auxiliary=False, strong_augmentation=False, target_weights=None, video_cache_size=5):
         self.demos = demos
         self.targets = targets
         self.size = size
@@ -128,12 +135,19 @@ class DemonstrationDataset(Dataset):
         self.auxiliary = [supervision(d) for d in demos] if auxiliary else None
         self.horizon = horizon
         self.history_stride = history_stride
+        self.target_weights = target_weights
+        if target_weights is not None and (not horizon or len(target_weights) != len(demos) or auxiliary):
+            raise ValueError("Target weights need one vector per demonstration and a chunk horizon")
         self.labels = []
         self.phase_weights = [] if phase_balance or keyframes else None
         self.index = []
         self.episode_offsets = [0]
         for i, demo in enumerate(demos):
             length = len(demo.actions)
+            if target_weights is not None:
+                w = target_weights[i]
+                if w.shape != (length,) or not np.isfinite(w).all() or np.any(w < 0):
+                    raise ValueError("Invalid per-action weights")
             # Keep the learner's prefix for observation history only. Intervention runs
             # always end with a contiguous expert-controlled suffix.
             first = demo.metadata.get("expert_start", 0)
@@ -143,7 +157,13 @@ class DemonstrationDataset(Dataset):
                 self.labels.append(np.stack([targets.label(a) for a in demo.actions]))
             if self.phase_weights is not None:
                 self.phase_weights.extend(sampling_weights(demo, first, keyframes))
-            self.index.extend((i, t) for t in range(first, length))
+            if demo.valid_lengths is not None:
+                if (not horizon or self.phase_weights is not None or balance_pickup or auxiliary
+                        or demo.valid_lengths.shape != (length,)):
+                    raise ValueError("Masked real episodes require uniform chunk sampling")
+                self.index.extend((i, t) for t in range(first, length) if demo.valid_lengths[t])
+            else:
+                self.index.extend((i, t) for t in range(first, length))
             if balance_pickup and self.phase_weights is None:
                 start = demo.pickup_phase_start
                 if start is None:
@@ -153,6 +173,7 @@ class DemonstrationDataset(Dataset):
                 self.index.extend((i, t) for t in np.linspace(start, length - 1, extra, dtype=int))
             self.episode_offsets.append(len(self.index))
         self.video_cache = OrderedDict()
+        self.video_cache_size = video_cache_size
 
     def __len__(self):
         return len(self.index)
@@ -162,13 +183,16 @@ class DemonstrationDataset(Dataset):
         if key in self.video_cache:
             self.video_cache.move_to_end(key)
             return self.video_cache[key]
-        if demo.replay_frames is not None:
+        if demo.cached_video is not None:
+            path, start = demo.cached_video
+            frames = np.load(path, mmap_mode="r")[start:start+len(demo.actions)]
+        elif demo.replay_frames is not None:
             with np.load(demo.replay_frames) as data:
                 frames = data["rgb"]
         else:
             frames = self.decode_video(demo)
         self.video_cache[key] = frames
-        if len(self.video_cache) > 5:
+        if demo.cached_video is None and len(self.video_cache) > self.video_cache_size:
             self.video_cache.popitem(last=False)
         return frames
 
@@ -222,10 +246,23 @@ class DemonstrationDataset(Dataset):
                         pair[v] = cv2.imdecode(buf, cv2.IMREAD_COLOR)[:, :, ::-1].transpose(2, 0, 1)
         if self.horizon is None:
             return inputs, self.targets.label(demo.actions[t])
-        valid = self.labels[i][t:t+self.horizon]
+        length = self.horizon if demo.valid_lengths is None else min(self.horizon, demo.valid_lengths[t])
+        valid = self.labels[i][t:t+length]
         padded = np.zeros((self.horizon, 6), dtype=np.float32)
         padded[:len(valid)] = valid
-        item = inputs, padded, np.arange(self.horizon) < len(valid)
+        mask = np.arange(self.horizon) < len(valid)
+        if self.target_weights is not None:
+            weights = self.target_weights[i][t:t+len(valid)]
+            if not weights[0]:
+                raise ValueError("Sampler selected an excluded action")
+            # A zero ends this segment. Never bridge a gap into another recovery.
+            stop = int(np.argmax(weights == 0)) if np.any(weights == 0) else len(weights)
+            mask[stop:] = False
+            padded[stop:] = 0
+            importance = np.zeros(self.horizon, dtype=np.float32)
+            importance[:stop] = weights[:stop]
+            return inputs, padded, mask, importance
+        item = inputs, padded, mask
         if self.auxiliary is not None:
             return *item, visible_labels(self.auxiliary[i][t], current_rgb)
         return item

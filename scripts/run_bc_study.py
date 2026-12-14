@@ -7,6 +7,7 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
+from time import perf_counter
 
 from so101.data.lerobot_download import verify_bc_release, verify_interventions
 from so101.evaluation.protocol import SETS, diagnostic_seeds
@@ -55,6 +56,9 @@ def run(args, folder, name, command, checkpoint=None):
                 checkpoint=file_hash(checkpoint) if checkpoint else None,
                 manifest=file_hash(checkpoint.with_name("dataset.json")) if checkpoint else None,
                 corrections=verify_interventions(args.corrections) if name == "training" and args.corrections else None)
+    for option in ("--segments", "--acquisition"):
+        if option in command:
+            spec[option] = file_hash(Path(command[command.index(option)+1]))
     fingerprint = digest(spec)
     if log.exists():
         previous = json.loads(log.read_text())
@@ -63,14 +67,17 @@ def run(args, folder, name, command, checkpoint=None):
         if previous["status"] == "complete" and destination.exists():
             print(f"Already completed {name}")
             return
-    record = dict(spec=spec, sha256=fingerprint, status="running")
+    record = dict(spec=spec, sha256=fingerprint, status="running", resumed=log.exists())
     write_json(log, record)
+    start = perf_counter()
     try:
         subprocess.run(command, check=True)
     except BaseException:
         write_json(log, dict(record, status="interrupted"))
         raise
-    write_json(log, dict(record, status="complete"))
+    elapsed = perf_counter() - start
+    write_json(log, dict(record, status="complete", elapsed_seconds=elapsed))
+    print(f"{folder.name} {name} completed in {elapsed/60:.1f} minutes", flush=True)
 
 
 def evaluate(args, folder, checkpoint, name, *options):

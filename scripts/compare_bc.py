@@ -17,6 +17,11 @@ def wilson(p, n):
 def compare(paths, repeats=False):
     reports = [json.loads(p.read_text()) for p in paths]
     ref = reports[0]
+    metrics = ["success", "pickup"]
+    if ref["task"] == "lift" and all("height_success_rate_by_300" in r for r in reports):
+        metrics.append("height")
+    if ref["task"] == "stack" and all("relaxed_stack_rate" in r for r in reports):
+        metrics.append("relaxed_stack")
     rows = []
     baseline = None
     for path, report in zip(paths, reports):
@@ -31,8 +36,18 @@ def compare(paths, repeats=False):
                 "pickup": report["pickup_rate_by_300"], "grasp": report["grasp_rate"],
                 "pickup_wilson_95": wilson(report["pickup_rate_by_300"], len(trials)),
                 "contact": report["contact_rate"], "execution": report.get("execution")}
-        for key in ("success", "pickup"):
+        if "height" in metrics:
+            item["height"] = report["height_success_rate_by_300"]
+            item["height_wilson_95"] = wilson(item["height"], len(trials))
+        if "relaxed_stack" in metrics:
+            item["relaxed_stack"] = report["relaxed_stack_rate"]
+            item["relaxed_stack_wilson_95"] = wilson(item["relaxed_stack"], len(trials))
+        for key in metrics:
             def reached(trial):
+                if key == "relaxed_stack":
+                    return trial["relaxed_stack"]
+                if key == "height":
+                    return trial["height_success_by_300"]
                 return trial["reason"] == "success" if key == "success" else trial["pickup_by_300"]
             diff = [int(reached(row)) - int(reached(baseline[seed])) for seed, row in trials.items()]
             item[key + "_paired"] = dict(gains=diff.count(1), losses=diff.count(-1),
@@ -43,13 +58,14 @@ def compare(paths, repeats=False):
         info = [json.loads((p.parent / "run.json").read_text()) for p in paths]
         for item, run in zip(rows, info):
             item["training_seed"] = run["seed"]
-        splits = [json.loads((p.parent / "dataset.json").read_text())["episodes"] for p in paths]
+        manifests = [json.loads((p.parent / "dataset.json").read_text()) for p in paths]
+        splits = [(m["episodes"], m.get("real")) for m in manifests]
         if (sorted(i["seed"] for i in info) != [42, 43, 44] or len(trials) != 100
                 or any(i["training"] != info[0]["training"] for i in info)
                 or any(s != splits[0] for s in splits)
                 or any(r["execution"] != rows[0]["execution"] for r in rows)):
             raise ValueError("Expected matched repeats on 100 seeds with initialization seeds 42, 43 and 44")
-        for key in ("success", "pickup"):
+        for key in metrics:
             scores = [r[key] for r in rows]
             result[key] = dict(mean=statistics.mean(scores), std=statistics.stdev(scores),
                                median=statistics.median(scores))

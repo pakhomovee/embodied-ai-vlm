@@ -1,6 +1,6 @@
 # Policy
 
-Lift and Stack have separate checkpoints selected by the console prompt. Both use the same [observation processing](../../src/so101/policy/observation.py) and [command adapter](../actuation/README.md). The actor receives the front and right wrist images plus measured right-arm joints. Simulator geometry, phase annotations, pickup flags and the seed stay outside the actor.
+Lift and Stack have separate checkpoints selected by the console prompt. Both use the same [observation processing](../../src/so101/policy/observation.py) and [command adapter](../../src/so101/actuator/targets.py). The actor receives the front and right wrist images plus measured right-arm joints. Simulator geometry, phase annotations, pickup flags and the seed stay outside the actor.
 
 ## BC study actors (checkpoint v3)
 
@@ -14,11 +14,17 @@ The default [ChunkActor](../../src/so101/policy/actor.py) is a deterministic tra
 
 1. Take frames at steps t−5 and t, padding early history with the first observation. Resize each RGB view to 192 × 144 and use ImageNet normalization with the pretrained encoder. Apply independent per-camera brightness and contrast jitter consistently across both times during training.
 2. Share a fine-tuned ResNet-18 across the four images. Preserve the final 5 × 6 spatial grid per image, project to 192 channels and add learned positions that distinguish camera, time and location. Append one token for the two six-joint measurements. The default omits the previous command from the network to reduce the incentive to copy it. The adapter still tracks every issued target.
-3. Three decoder layers with six attention heads and dropout 0.1 produce 30 normalized absolute six-joint targets through a tanh output. Only real future steps contribute to the masked L1 loss. Windows stop at episode boundaries. See [training](../training/README.md#3-prepare-the-demos-and-establish-a-bc-baseline).
+3. Three decoder layers with six attention heads and dropout 0.1 produce 30 normalized absolute six-joint targets through a tanh output. Only real future steps contribute to the masked L1 loss. Windows stop at episode boundaries. See [training](../training/bc-study.md#data-and-optimization).
 4. Execute the first five proposals, then predict again from updated history. Each call consumes a fresh observation and returns a single bounded, slew-limited vector. At 30 Hz this replans about every 167 ms. A slip can go uncorrected between plans. Compare `chunk.execute=1` on development seeds if timing permits. Reset clears the queue, image history and previous command.
 
-[Settings](../../configs/training.yaml) and weights travel in `best.pt`. The console loads them without downloading pretrained weights. Use [the runbook](../training/runbook.md) for staging and evaluation and [the console adapter](../adapters/README.md) for packaging.
+[Settings](../../configs/training.yaml) and weights travel in `best.pt`. The evaluator loads them without downloading pretrained weights. Use [the runbook](../training/runbook.md) for staging and evaluation.
 
 ## Single-command baseline (checkpoint v1)
 
-`bc.architecture=single` selects the adjacent-frame, pooled ResNet-18 and squashed Gaussian head. It includes the previous issued target, learns per-joint scales by negative log-likelihood and uses the squashed location at inference. The existing PPO implementation expects this version. All three checkpoint versions load in the evaluator and console. The current PPO warm start requires v1.
+`bc.architecture=single` selects the adjacent-frame, pooled ResNet-18 and squashed Gaussian head. It includes the previous issued target, learns per-joint scales by negative log-likelihood and uses the squashed location at inference.
+
+## Residual actors (checkpoints v3 and v4)
+
+The [residual head](../../src/so101/policy/actor.py) takes the first decoder token and joint features from a frozen chunk actor. A 128-unit hidden layer predicts one six-joint correction shared by the whole plan. The output layer starts at zero. The correction is scaled in joint slew units after the base plan is decoded. The adapter still limits every issued command.
+
+Version 3 stores the residual head alongside the base. Version 4 adds fixed feature means and scales from the initial rollout. The standardizer clamps normalized features to ±5. Loading restores these buffers, so evaluation needs no calibration data. The [streamed Lift trainer](../../scripts/lift_dagger/aggregate.py) uses a plain A1 actor.

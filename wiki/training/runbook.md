@@ -2,12 +2,101 @@
 
 Use one CUDA VM for all reported comparisons. Keep the existing checkout, v1/v2 runs and S3 release. [Design and experiment matrix](bc-study.md) · [Results and limitations](bc-results.md) · [Launcher](../../scripts/run_bc_study.py)
 
-## One command for reproducibility and A1/A2
+## Stable placements and shared pickup
 
-From the existing VM checkout on `main`, preferably inside tmux, run the [VM script](../../scripts/run_bc_vm.sh). It covers both tasks through development evaluation. The remaining sections explain individual stages and optional follow-ups.
+Run [D5–D7](../../experiments/stack-segmentation.md) from the repository root. The checkout must stay at the same commit throughout a study. In the existing CUDA VM terminal on `dagger`, run
 
 ```bash
-git pull --ff-only origin main && bash scripts/run_bc_vm.sh
+bash scripts/run_segment_bc_vm.sh
+```
+
+The [script](../../scripts/run_segment_bc_vm.sh) uses the existing training environment, S3 configuration, CUDA, NVIDIA Vulkan, FFmpeg and pretrained ResNet-18 weights. It verifies the curated Lift and timed Stack release plus the [original Stack archive](../data/README.md#stack-segments). It downloads missing collections through the project downloader. The original Stack archive adds about 144 MiB and the local reconstruction used about 237 MiB for supplementary clips. Allow additional space for the four training directories and shared optimizer state. No uploads are needed.
+
+1. Run regression tests and one-demo fits on both tasks. Reconstruct the extra Stack clips with the actual VM simulator. Inspect `segments/extras.json` for admissions, rejected starts and checksums. The local six-clip result can differ across hosts.
+2. Train and evaluate Stack D5, then Stack D6. Each uses 20 epochs, five selection evaluations of 20 episodes and one development evaluation of 100 episodes.
+3. Run shared acquisition pretraining once. The prefix lengths and loss history are in `shared/acquisition.json`. Both D7 runs initialize from `shared/acquisition.pt`. The two independent training runs are Stack then Lift, each with the same evaluation schedule as D5.
+4. Inspect `stack-segments-comparison.json` for D6 and D7 versus D5 and `stack-acquisition-comparison.json` for D7 versus D6. The export includes strict success and **Stable ≤10 mm** separately. D1 controls from the previous study remain available for paired comparisons. No confirmation or test seeds are touched.
+
+### Time and monitoring
+
+**Budget about 9 hours on one VM, with a planning range of 7–12 hours.** This estimate assumes the current training environment and a warm model cache. The earlier Lift M0 progress snapshots put eight epochs at roughly 26–28 minutes including one selection check. Stack has more updates per epoch, and this study skips real-data validation. Throughput on this exact configuration is still unmeasured.
+
+| Work | Estimated time |
+|---|---:|
+| Verify or download data, tests, fits, reconstruct clips, shared pretraining and export | 15–40 min |
+| Four 20-epoch jobs including offline diagnostics and 400 selection episodes | 5–7 h |
+| 400 additional development episodes assuming 14–35 seconds each | 1.6–3.9 h |
+
+After an uninterrupted D5 the launcher projects remaining time from its logged durations, using roughly 2.9 times D5 training time plus three development blocks. This allows for the smaller Lift dataset and the extra shared updates. Every completed job saves `elapsed_seconds` for the latest attempt in its `*.job.json`. Rendering speed, downloads and replay variation can move the total outside this range.
+
+The default study root is `runs/bc-segments-v1/`. It is independent of `STUDY` and `DEMO_STUDY`. Override it with `SEGMENT_STUDY`. Set `PYTHON_BIN`, `BC_DATA` or `STACK_ARCHIVE` for a different interpreter or release roots.
+
+- Preview the scheduled commands with `bash scripts/run_segment_bc_vm.sh --dry-run`.
+- Follow `tail -f runs/bc-segments-v1/vm.log`. For the live view use `python3 scripts/plot_training.py runs/bc-segments-v1 --serve 8767` and forward port 8767.
+- Resume with `bash scripts/run_segment_bc_vm.sh` at the same revision. Completed jobs are skipped. Interrupted training continues at the last saved epoch. A changed job fingerprint requires a separate study root.
+- The launcher creates `dashboard.html` and `results.zip` at completion. Run `bash scripts/run_segment_bc_vm.sh --export-only` for an interim snapshot.
+
+If D1 has finished in the default D0–D4 directory, compare strict outcomes with the same development seeds using
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/compare_bc.py runs/bc-demos-v2/stack-D1-s42/development.json runs/bc-segments-v1/stack-D5-s42/development.json
+PYTHONPATH=src .venv/bin/python scripts/compare_bc.py runs/bc-demos-v2/lift-D1-s42/development.json runs/bc-segments-v1/lift-D7-s42/development.json
+```
+
+## Demonstration recovery study
+
+Start [D0–D4](../../experiments/demonstration-recovery.md) in a separate study directory. From the project root on `dagger`, run
+
+```bash
+bash scripts/run_mixed_bc_vm.sh --demo-study
+```
+
+The same CUDA environment and pinned simulation release are sufficient. The launcher verifies the files or stages them from S3, runs the test suite and one-demo fits, then trains and evaluates D0 through D4 on Lift and Stack sequentially. The default destination is `runs/bc-demos-v2/` for the [updated Stack placement labels](../../experiments/demonstration-recovery.md#stack-placement-corrections). Keep any v1 run on its original revision and in its own directory. The demo study ignores the mixed launcher's `STUDY` variable. Set `DEMO_STUDY` for another destination. `PYTHON_BIN` and `BC_DATA` work as in the mixed study.
+
+- Preview the ten jobs with `bash scripts/run_mixed_bc_vm.sh --demo-study --dry-run`.
+- Resume at the original Git revision with `bash scripts/run_mixed_bc_vm.sh --demo-study`. Completed jobs are skipped. The saved sampler state and epoch determine the curriculum stage.
+- For the [live dashboard](progress.md#live-monitoring), run `python3 scripts/plot_training.py runs/bc-demos-v2 --serve 8766` in another terminal and forward port 8766. The log is `runs/bc-demos-v2/vm.log`.
+- The launcher writes `dashboard.html`, `results.zip` and a paired comparison against D0 for each task. Use `bash scripts/run_mixed_bc_vm.sh --demo-study --export-only` for an interim snapshot.
+
+The first ten D4 epochs use clean starts. From epoch 11, check the clean and recovery counts in Training. D2 reports both ordinary and weighted L1. The ZIP includes the additional offline groups in `offline.csv`. The simulation-only comparison leaves the confirmation and test sets untouched.
+
+Expect 15/31 clean Lift and 11/40 clean Stack training episodes in the logs. D0–D2 use the entire training split. For Stack, check **Off-center placements** under Results and `attempt/realignment` in the offline export. A dash for completion after a miss means no qualifying off-center trials were observed.
+
+## Mixed data and measured pose study
+
+On the CUDA VM, use a checkout containing the [mixed study launcher](../../scripts/run_mixed_bc_vm.sh) with Python 3.12, the training extra, CUDA, NVIDIA Vulkan, FFmpeg with AV1 decoding and ImageNet ResNet-18 weights. The first run verifies both pinned releases and downloads missing files from S3. Install the data extra for boto3 or have `uv` available. A fully staged VM can run offline. Budget about 5.6 GB for the shared resized real video cache in addition to the datasets, checkpoints, optimizer states and reports.
+
+```bash
+bash scripts/run_mixed_bc_vm.sh
+```
+
+1. Run regression tests and fit one demonstration per task using the measured-pose head. Keep simulation parent assignments at seed 42. The [real split and masks](../../experiments/mixed-bc-plan.md#mask-the-repaired-real-data) are identical across variants.
+2. Train M0, M1 and M2 for both tasks at 0%, 25% and 50% real starts. M0 reads real data for separate validation and unaugmented diagnostics only. Each run uses 20 epochs, batch size 32, two workers, and the M0 optimizer schedule. The launcher disables early stopping to match budgets. It evaluates 20 selection resets at epochs 1, 5, 10, 15 and 20. M0 includes separate expert handoffs.
+3. Evaluate `best.pt` on 100 development seeds per run. For Lift, rank by height, pickup and hold. For Stack, rank by completion, pickup and supported release. Break epoch ties using lower simulation validation command error. At the mix decision, prefer less real data on a tie. The launcher saves the outcome and hashes in `{task}-selection.json`.
+4. Train R0 and R1 at the selected fraction for each task. Both have linear arm outputs and an absolute tanh gripper. R1 adds the pre-action measured arm pose to all 30 predictions before limiting. Review the paired R1 versus R0 differences and both comparisons against the selected M control. The launcher never runs confirmation or test.
+
+The default location is `runs/bc-mixed-v1/`. The subdirectories identify task, variant, selected mix for R0/R1 and seed. Each includes `run.json`, `dataset.json`, `real-timing.json`, `metrics.jsonl`, selection reports, `best.pt`, separate `best_task.pt` and `best_pickup.pt`, and `development.json`. Real starts use a uniformly sampled replacement quota with fractional carry across short batches. The split manifest includes edit indices and per-episode valid length histograms. `real-timing.json` is a training-only lag diagnostic. The [dashboard](progress.md) and `results.zip` separate simulation and real validation, with sample counts and optimizer steps in the CSV export.
+
+Re-run the same command at the same revision to resume. Set `STUDY` for a new independent run, `PYTHON_BIN` for another interpreter, or `BC_DATA` and `REAL_BC_DATA` for the two release roots. Monitor `tail -f runs/bc-mixed-v1/vm.log`.
+
+For the [live dashboard](progress.md#live-monitoring), run `python3 scripts/plot_training.py runs/bc-mixed-v1 --serve 8765` in a second terminal and forward port 8765. Use your study directory if you changed the default.
+
+| Optional flag | Effect |
+|---|---|
+| `--dry-run` | Preview the ten jobs. The selected mix remains a placeholder until development finishes. |
+| `--task lift` or `--task stack` | Restrict the study to one task. |
+| `--mix-only` | Stop after M0–M2 and the development choice. Run again without the flag to continue. |
+| `--repeats` | Reuse seed 42, repeat R0/R1 at seeds 43 and 44, and repeat M0 versus the selected mix when it differs from M0. |
+| `--export-only` | Refresh the dashboard and ZIP from available results without training. |
+
+For standalone training, pass the simulation collection to `scripts/train_bc.py --data`, the matching `real/<task>` directory to `--real-data`, a fraction to `--real-fraction`, and the shared frame directory to `--frame-cache`. Use `chunk.action_representation=linear_absolute` for R0 or `chunk.action_representation=measured_relative` for R1. The original CLI without a real directory keeps its previous selection rules. The standalone `scripts/diagnose_bc.py` accepts a relocated real **release root** via `--real-data` and the same cache via `--frame-cache`.
+
+## One command for reproducibility and A1/A2
+
+From the existing VM checkout on `dagger`, preferably inside tmux, run the [VM script](../../scripts/run_bc_vm.sh). It covers both tasks through development evaluation. The remaining sections explain individual stages and optional follow-ups.
+
+```bash
+bash scripts/run_bc_vm.sh
 ```
 
 The script uses `.venv/bin/python` and expects `best.pt` and `dataset.json` in both `runs/lift-chunk-bc-v1-s42/` and `runs/stack-chunk-bc-v1-s42/`. To use different locations set `PYTHON_BIN` to the training interpreter, `BC_BASELINES` to the directory containing both original run folders, or `BC_DATA` to the pinned release root. Keep the original `development.json` files for historical comparisons. The script reuses a verified local release and fetches missing data using the existing S3 configuration. Set `AWS_PROFILE` if needed.
@@ -24,11 +113,10 @@ Share **`runs/bc-v3/results.zip`** for the [offline dashboard, CSV tables and JS
 
 ## 1. Prepare the GPU server
 
-From the existing GitHub checkout on the branch containing this change, fast-forward a clean tree and keep the working Python 3.12 CUDA environment. Run in one shell, including inside tmux. A fresh install can use `uv sync --locked --extra training --extra data` with a compatible driver. SAPIEN requires NVIDIA Vulkan support. Torchvision needs cached ImageNet ResNet-18 weights or access to download them.
+From the existing GitHub checkout on the branch containing this change, keep the working Python 3.12 CUDA environment. Run in one shell, including inside tmux. A fresh install can use `uv sync --locked --extra training --extra data` with a compatible driver. SAPIEN requires NVIDIA Vulkan support. Torchvision needs cached ImageNet ResNet-18 weights or access to download them.
 
 ```sh
 git status --short
-git pull --ff-only
 git rev-parse HEAD
 export PYTHONPATH="$PWD/src"
 export PYTHON_BIN="$PWD/.venv/bin/python"
@@ -77,7 +165,7 @@ Inspect `dataset.json` for `alignment=prepared`, `criterion`, `used_steps`, the 
 
 ### Lift hold coverage
 
-The 22 hold demonstrations contain a full three-second dwell. The remaining 18 end at the first qualifying 5 cm crossing. Ten of the 40 retained examples cross after action 300. Only 14 training demonstrations cover holding, so check the closed-loop hold rate and duration alongside height success. Add varied holds with active corrections if stable grasping remains rare.
+The original operator recordings end at height. The [replay builder](https://github.com/pakhomovee/embodied-ai-vlm/blob/261f079cd97b2f52aa2fa00a0891c66fa5911448/scripts/build_bc_release.py) continued the last target in simulation, producing 22 verified three-second holds. The remaining 18 retained examples end at the first qualifying 5 cm crossing. Ten of the 40 retained examples cross after action 300. Only 14 training examples cover holding, so check the closed-loop hold rate and duration alongside height success. See the [coverage by split](../../experiments/demonstrations.md#lift).
 
 
 ## 3. Train Lift then Stack

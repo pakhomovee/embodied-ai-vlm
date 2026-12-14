@@ -2,7 +2,18 @@
 
 The [one-VM launcher](runbook.md) creates `runs/bc-v3/dashboard.html` and **`runs/bc-v3/results.zip`** after development evaluation. Share the ZIP. Unzip it and open `dashboard.html` locally in a modern browser. All chart logic, styles and data are embedded. The snapshot works without a server or Python.
 
+For [D5–D7](runbook.md#stable-placements-and-shared-pickup), open `runs/bc-segments-v1/results.zip`. Training shows the number of clips, removed commands, extra segment starts per epoch and D7 initialization. Extra draws are included in simulated starts. Results compares **Stable ≤10 mm** with task success. The former counts an uninterrupted relaxed dwell at any time, including trials that later lose the stack. The latter requires the strict 5 mm placement. Per-episode `relaxed_stack` and aggregate `relaxed_stack_rate` appear in new Stack reports. Older runs have no measurement for these fields.
+
 ## Export or refresh
+
+The viewer can rebuild a prior version 2 export directly from a ZIP, an extracted folder, or its `results.json`. It reads only the JSON from an archive and renders with the current viewer. Keep the original ZIP and choose a new output name.
+
+```bash
+python3 scripts/plot_training.py ~/Downloads/results_bc_v3.zip \
+  --output runs/bc-v3-dashboard/dashboard.html --export runs/bc-v3-dashboard/results_bc_v3_fixed.zip
+```
+
+In previews that disable JavaScript, the embedded summary shows both tasks, pickup and completion rates, and training trends. The same summary is used when printing. Open the HTML in a browser to switch views and save individual charts. The Training view separates decoded absolute command L1 from the relative reconstruction loss used by A2.
 
 From the checkout containing the updated launcher, this command rebuilds both files using the currently available results, including the two original baseline folders. It runs no simulation or training.
 
@@ -24,18 +35,28 @@ python3 scripts/plot_training.py runs/bc-v3/lift-A1-5-s42-base runs/bc-v3/lift-A
 
 ### Live monitoring
 
-On the VM, open a second shell in the project root and run the following command. The viewer binds only to loopback and checks for new runs and reports every five seconds.
+On the VM, open a second shell in the project root. For the M0–M2 and R0–R1 study, use the same `STUDY` directory as the trainer. The viewer binds to loopback and checks for new runs and reports every five seconds.
 
 ```bash
-python3 scripts/plot_training.py runs/{lift,stack}-chunk-bc-v1-s42 runs/bc-v3 --serve 8765
+python3 scripts/plot_training.py "${STUDY:-runs/bc-mixed-v1}" --serve 8765
 ```
 
 Forward with `ssh -N -L 8765:127.0.0.1:8765 user@gpu-server` from the laptop. Open [the viewer](http://127.0.0.1:8765). **Download ZIP** saves a fresh snapshot through the tunnel. A live response can include newer rows than the last screen refresh.
 
+For the earlier A series, supply `runs/bc-v3` and any baseline run directories instead. Each viewer keeps the page code it loaded at startup. After updating the checkout, restart the viewer to pick up new features.
+
+**If the dashboard is blank or shows `DASHBOARD_PREVIEW`**, an older viewer may still be serving an incompatible page or watching another study. Keep the trainer running at its original Git revision because the launcher checks that revision on resume. Start a fresh viewer on a different port, forward that port and open [the new page](http://127.0.0.1:8766). Check the printed directory against the location of the current run's `metrics.jsonl`.
+
+```bash
+python3 scripts/plot_training.py "${STUDY:-runs/bc-mixed-v1}" --serve 8766
+```
+
+The **Training** view shows the latest epoch's L1 losses, sample counts and optimizer steps as soon as the trainer logs them. M0 has zero real training starts and still measures real validation L1. Seeded rollout scores update separately at epochs 1, 5, 10, 15 and 20. To save an offline copy during training, run `bash scripts/run_mixed_bc_vm.sh --export-only` with the same `STUDY` setting.
+
 ## Read the dashboard
 
 - **Results** compares a single task and evaluation group at a time. Choose the reference run and metric. Run labels, episode counts and Wilson intervals appear on the chart. The tables cover acquisition, completion and command quality. Use the coloured seed grid to see the last recorded stage and select one reset for its timing. Missing measurements appear as dashes. A recorded zero remains zero.
-- **Training** retains BC, ACT and legacy PPO plots. Select a run, inspect the validation history and choose a checkpoint. BC uses epoch numbers and PPO uses update numbers. The validation plot supports pointer selection and the arrow keys followed by Enter. Training and validation losses, clipping, grip discrepancy, phase errors and latent diagnostics appear when recorded.
+- **Training** retains BC, ACT and DAgger plots. Select a run, inspect the validation history and choose a checkpoint. BC uses epoch numbers and DAgger uses round numbers. The validation plot supports pointer selection and the arrow keys followed by Enter. Training and validation losses, clipping, grip discrepancy, phase errors and latent diagnostics appear when recorded.
 - **Checks** covers the one-demo learning check, replay differences, historical disagreements, offline horizon errors and held-out camera or command swaps. Select a diagnostic report to compare train and validation. The offline tables in the ZIP also include per-phase and per-source errors.
 - **Save PNG** downloads an individual chart with a title and identifying context. **Summary CSV** and **Episodes CSV** export the selected task and evaluation group. **Save JSON** downloads all data loaded into the dashboard.
 

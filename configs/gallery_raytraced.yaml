@@ -1,8 +1,0 @@
-defaults:
-  - gallery
-  - renderer: path_traced
-  - override appearance: photorealistic
-  - _self_
-
-light_rig: side
-output: runs/gallery-raytraced.png

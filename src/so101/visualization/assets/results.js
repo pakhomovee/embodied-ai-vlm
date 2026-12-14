@@ -21,15 +21,6 @@ const measures = {
   supported_release_rate: "Supported release", clip_rate: "Clipped commands", stalled: "Stalled episodes",
 };
 
-function trainingRun(run) {
-  const view = {...run, validation: []};
-  for (const row of data.evaluations.filter(row => row.run_id === run.id)) {
-    if (row.group === "validation") view.validation.push(row);
-    else view[row.group] = row;
-  }
-  return view;
-}
-
 function download(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = element("a");
@@ -135,7 +126,7 @@ function modeLabel(row) {
 
 function rowLabel(row) {
   if (row.group === "execution") return modeLabel(row) || row.name;
-  return row.name + (row.step ? " · " + (row.stage === "ppo" ? "update " : "epoch ") + row.step : "");
+  return row.name + (row.step ? " · " + (row.stage === "dagger" ? "round " : "epoch ") + row.step : "");
 }
 
 function wilson(rate, count) {
@@ -152,7 +143,8 @@ function paired(row, base, field) {
   const original = new Map(base.episodes.map(r => [r.seed, r]));
   if (original.size !== base.total || new Set(row.episodes.map(r => r.seed)).size !== row.total) return null;
   let gains = 0, losses = 0;
-  const outcome = trial => field === "rate" ? (trial.reason === "unknown" ? null : trial.reason === "success") : trial.pickup_by_300;
+  const outcome = trial => field === "rate" ? (trial.reason === "unknown" ? null : trial.reason === "success") :
+    field === "height_rate" ? trial.height_success_by_300 : trial.pickup_by_300;
   for (const trial of row.episodes) {
     if (!original.has(trial.seed)) return null;
     const a = outcome(trial), b = outcome(original.get(trial.seed));
@@ -271,9 +263,7 @@ function showResults(root, all) {
   scroll.append(canvas);
   chart.append(scroll);
   bars(canvas, rows, measure, base, confidence, label);
-  const observer = new ResizeObserver(() => bars(canvas, rows, measure, base, confidence, label));
-  observer.observe(scroll);
-  observerList.push(observer);
+  watchSize(scroll, () => bars(canvas, rows, measure, base, confidence, label));
 
   const detail = panel(root, handoff ? "Policy continuation" : "Manipulation stages",
     "Each row uses the same denominator across its stages. Missing measurements appear as a dash.",
@@ -283,17 +273,28 @@ function showResults(root, all) {
   const metrics = handoff ? [] : [["contact_rate","Contact"], ["grasp_rate","Grasp"], ["early_pickup","Pickup ≤225"],
     ["pickup_rate","Pickup ≤300"], task === "lift" ? ["height_rate","Height ≤300"] : ["supported_release_rate","Release"]];
   const compare = rows.length > 1 && !handoff;
+  const changes = compare ? [["pickup_rate", "Δ Pickup"], ...(task === "lift" ? [["height_rate", "Δ Height"]] : []),
+    ["rate", "Δ Complete"]] : [];
   scrollTable(detail, ["Run", "Trials", ...metrics.map(m => m[1]), "Complete",
-    ...(compare ? ["Δ Pickup", "Δ Complete"] : [])], rows.map(r => {
+    ...changes.map(m => m[1])], rows.map(r => {
     const cell = element("span", "", label(r));
     cell.append(element("small", "", [r.checkpoint, r.selected_epoch ? "epoch " + r.selected_epoch : "",
       r.group === "execution" ? "" : modeLabel(r),
       r.verified ? "" : "Unverified exclusions"].filter(Boolean).join(" · ")));
     return [cell, r.total, ...metrics.map(([k]) => pct(r[k])), r.successes + "/" + r.total,
-      ...(compare ? [pairedCell(r, base, "pickup_rate"), pairedCell(r, base, "rate")] : [])];
+      ...changes.map(([key]) => pairedCell(r, base, key))];
   }));
   if (compare) detail.append(element("p", "hint",
     "Differences in percentage points use paired seeds against the reference. Dashes indicate incomplete data, unverified exclusions or different protocols."));
+  const placement = rows.filter(r => Number.isFinite(r.off_center_episodes));
+  if (task === "stack" && placement.length) {
+    const corrections = panel(root, "Off-center placements",
+      "Trials with red supported on green outside the centering tolerance for at least three consecutive commands after pickup. Completion includes the full stable dwell.");
+    scrollTable(corrections, ["Run", "Trials", "Off-center", "Released off-center", "Completed after miss", "Stable ≤10 mm", "Task success"],
+      placement.map(r => [label(r), r.total, r.off_center_episodes, r.off_center_releases,
+        r.off_center_episodes ? r.successes_after_off_center + "/" + r.off_center_episodes + " · " + pct(r.success_given_off_center) : "—",
+        Number.isFinite(r.relaxed_stack_rate) ? pct(r.relaxed_stack_rate) : "—", pct(r.rate)]));
+  }
   if (!handoff) showEpisodes(root, rows.filter(r => r.episodes.length), label, id);
   if (rows.some(r => [r.clip_rate, r.jitter, r.latency_ms_p95, r.gap].some(Number.isFinite))) {
     const commands = panel(root, "Execution quality", "Latency includes queued calls. Grip gap measures the difference between command and opening.");
@@ -348,20 +349,20 @@ function showStudy(candidates) {
   if (all.length) available.push("Results");
   if (candidates.length) available.push("Training");
   if (probes.length || data.checks.some(r => r.task === task) || data.replays.some(r => r.task === task)) available.push("Checks");
-  if (!available.includes(page)) {
-    page = candidates.length && !all.some(r => r.group !== "validation") ? "Training" : available[0];
-  }
+  // Follow incoming training data after preflight until a view is explicitly selected.
+  const defaultPage = candidates.length && (live || !all.some(r => r.group !== "validation")) ? "Training" : available[0];
+  const selected = available.includes(page) ? page : defaultPage;
   byId("pages").replaceChildren(...available.map(name => {
     const btn = element("button", "", name);
-    btn.setAttribute("aria-pressed", String(name === page));
+    btn.setAttribute("aria-pressed", String(name === selected));
     btn.onclick = () => { page = name; render(); };
     return btn;
   }));
   const root = byId("results");
   root.replaceChildren();
-  if (page === "Training") return false;
+  if (selected === "Training") return false;
   root.hidden = false;
-  if (page === "Results") showResults(root, all);
+  if (selected === "Results") showResults(root, all);
   else showChecks(root, probes);
   return true;
 }

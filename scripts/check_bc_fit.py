@@ -22,6 +22,8 @@ def main():
     parser.add_argument("--task", choices=("lift", "stack"), required=True)
     parser.add_argument("--data", type=Path, default=Path("dataset/lerobot-v3-bc-v1"))
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--representation", default="relative")
+    parser.add_argument("--conditioning", default="full", choices=("none", "full", "gripper"))
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     torch.manual_seed(42)
@@ -30,8 +32,8 @@ def main():
     train, _ = split_demos(demos, .2, 42)
     demo = next(d for d in train if d.metadata["criterion"] in ("hold", "stack"))
     model = dict(architecture="chunk", width=96, height=72, horizon=30, history_stride=5, execute=5,
-                 hidden=96, heads=6, layers=2, dropout=0., action_representation="relative",
-                 command_conditioning="full", imagenet_normalize=True)
+                 hidden=96, heads=6, layers=2, dropout=0., action_representation=args.representation,
+                 command_conditioning=args.conditioning, imagenet_normalize=True)
     ds = DemonstrationDataset([demo], targets, (96, 72), horizon=30, history_stride=5)
     x, y, mask = default_collate([ds[i] for i in np.linspace(0, len(ds)-1, 16, dtype=int)])
     x = {k: v.to(args.device) for k, v in x.items()}
@@ -52,6 +54,7 @@ def main():
         optimizer.step()
     final = float(error.detach())
     report = dict(task=args.task, episode=demo.directory.name, windows=16, updates=150,
+                  representation=args.representation, conditioning=args.conditioning,
                   initial=initial, final=final, passed=bool(final < initial * .3))
     print(report)
     if args.output:
