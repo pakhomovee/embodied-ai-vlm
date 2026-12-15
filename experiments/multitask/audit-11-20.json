@@ -1,0 +1,385 @@
+{
+  "scores": {
+    "10": {
+      "lift": 1.0,
+      "stack": 0.95,
+      "sort": 0.98
+    },
+    "11": {
+      "lift": 1.0,
+      "stack": 0.87,
+      "sort": 0.8
+    },
+    "12": {
+      "lift": 1.0,
+      "stack": 0.99,
+      "sort": 0.92
+    },
+    "13": {
+      "lift": 1.0,
+      "stack": 0.9,
+      "sort": 0.9
+    },
+    "14": {
+      "lift": 1.0,
+      "stack": 0.9,
+      "sort": 0.95
+    },
+    "15": {
+      "lift": 1.0,
+      "stack": 0.93,
+      "sort": 0.97
+    },
+    "16": {
+      "lift": 0.99,
+      "stack": 0.95,
+      "sort": 0.96
+    },
+    "17": {
+      "lift": 0.99,
+      "stack": 0.92,
+      "sort": 0.94
+    },
+    "18": {
+      "lift": 0.97,
+      "stack": 0.98,
+      "sort": 0.9
+    },
+    "19": {
+      "lift": 0.99,
+      "stack": 0.93,
+      "sort": 0.94
+    },
+    "20": {
+      "lift": 0.99,
+      "stack": 0.96,
+      "sort": 0.95
+    }
+  },
+  "sampling": {
+    "11": {
+      "lift": {
+        "episodes": 200,
+        "success": 190,
+        "windows": 4000,
+        "latency": 83,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 90,
+        "calibrated": 150
+      },
+      "stack": {
+        "episodes": 200,
+        "success": 123,
+        "windows": 4000,
+        "latency": 73,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 576,
+        "calibrated": 150
+      },
+      "sort": {
+        "episodes": 200,
+        "success": 160,
+        "windows": 4000,
+        "latency": 81,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 408,
+        "calibrated": 150
+      }
+    },
+    "12": {
+      "lift": {
+        "episodes": 200,
+        "success": 200,
+        "windows": 4000,
+        "latency": 83,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 40,
+        "calibrated": 150
+      },
+      "stack": {
+        "episodes": 200,
+        "success": 152,
+        "windows": 4000,
+        "latency": 72,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 232,
+        "calibrated": 150
+      },
+      "sort": {
+        "episodes": 200,
+        "success": 143,
+        "windows": 4000,
+        "latency": 77,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 356,
+        "calibrated": 150
+      }
+    },
+    "13": {
+      "lift": {
+        "episodes": 200,
+        "success": 198,
+        "windows": 4000,
+        "latency": 73,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 29,
+        "calibrated": 150
+      },
+      "stack": {
+        "episodes": 200,
+        "success": 183,
+        "windows": 4000,
+        "latency": 78,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 123,
+        "calibrated": 150
+      },
+      "sort": {
+        "episodes": 200,
+        "success": 172,
+        "windows": 4000,
+        "latency": 80,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 404,
+        "calibrated": 150
+      }
+    },
+    "14": {
+      "lift": {
+        "episodes": 200,
+        "success": 200,
+        "windows": 4000,
+        "latency": 85,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 14,
+        "calibrated": 150
+      },
+      "stack": {
+        "episodes": 200,
+        "success": 167,
+        "windows": 4000,
+        "latency": 75,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 211,
+        "calibrated": 150
+      },
+      "sort": {
+        "episodes": 200,
+        "success": 173,
+        "windows": 4000,
+        "latency": 71,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 356,
+        "calibrated": 150
+      }
+    },
+    "15": {
+      "lift": {
+        "episodes": 200,
+        "success": 199,
+        "windows": 4000,
+        "latency": 72,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 16,
+        "calibrated": 150
+      },
+      "stack": {
+        "episodes": 200,
+        "success": 170,
+        "windows": 3999,
+        "latency": 83,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 156,
+        "calibrated": 150
+      },
+      "sort": {
+        "episodes": 200,
+        "success": 183,
+        "windows": 4000,
+        "latency": 68,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 337,
+        "calibrated": 150
+      }
+    },
+    "16": {
+      "lift": {
+        "episodes": 200,
+        "success": 200,
+        "windows": 4000,
+        "latency": 69,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 7,
+        "calibrated": 150
+      },
+      "stack": {
+        "episodes": 200,
+        "success": 166,
+        "windows": 4000,
+        "latency": 73,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 165,
+        "calibrated": 150
+      },
+      "sort": {
+        "episodes": 200,
+        "success": 188,
+        "windows": 4000,
+        "latency": 77,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 282,
+        "calibrated": 150
+      }
+    },
+    "17": {
+      "lift": {
+        "episodes": 200,
+        "success": 199,
+        "windows": 4000,
+        "latency": 69,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 10,
+        "calibrated": 150
+      },
+      "stack": {
+        "episodes": 200,
+        "success": 171,
+        "windows": 4000,
+        "latency": 63,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 143,
+        "calibrated": 150
+      },
+      "sort": {
+        "episodes": 200,
+        "success": 182,
+        "windows": 4000,
+        "latency": 81,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 355,
+        "calibrated": 150
+      }
+    },
+    "18": {
+      "lift": {
+        "episodes": 200,
+        "success": 198,
+        "windows": 4000,
+        "latency": 81,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 21,
+        "calibrated": 150
+      },
+      "stack": {
+        "episodes": 200,
+        "success": 173,
+        "windows": 4000,
+        "latency": 83,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 127,
+        "calibrated": 150
+      },
+      "sort": {
+        "episodes": 200,
+        "success": 182,
+        "windows": 4000,
+        "latency": 66,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 336,
+        "calibrated": 150
+      }
+    },
+    "19": {
+      "lift": {
+        "episodes": 200,
+        "success": 199,
+        "windows": 4000,
+        "latency": 86,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 2,
+        "calibrated": 150
+      },
+      "stack": {
+        "episodes": 200,
+        "success": 185,
+        "windows": 4000,
+        "latency": 77,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 106,
+        "calibrated": 150
+      },
+      "sort": {
+        "episodes": 200,
+        "success": 185,
+        "windows": 4000,
+        "latency": 74,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 272,
+        "calibrated": 150
+      }
+    },
+    "20": {
+      "lift": {
+        "episodes": 200,
+        "success": 199,
+        "windows": 4000,
+        "latency": 78,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 18,
+        "calibrated": 150
+      },
+      "stack": {
+        "episodes": 200,
+        "success": 182,
+        "windows": 4000,
+        "latency": 73,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 88,
+        "calibrated": 150
+      },
+      "sort": {
+        "episodes": 200,
+        "success": 176,
+        "windows": 4000,
+        "latency": 72,
+        "physics": 150,
+        "visuals": 150,
+        "recoveries": 317,
+        "calibrated": 150
+      }
+    }
+  },
+  "best": 10,
+  "optimizer_steps": 37860,
+  "updates": 7500,
+  "episodes": 6000
+}

@@ -56,13 +56,13 @@ Decode the entire chunk before queueing. Apply joint bounds and slew limits sequ
 
 ## Calibration randomization
 
-For rounds 11–15 the training profile is **sim2real**. The 2× setting doubles the range of the original joint calibration errors. For each active arm and each of its five joints, independently sample a gain $a$ and an offset $b$ once per episode. If $u$ denotes the console angle and $q$ denotes the physical angle, the map is
+For rounds 11–20 the training profile is **sim2real**. The 2× setting doubles the range of the original joint calibration errors. For each active arm and each of its five joints, independently sample a gain $a$ and an offset $b$ once per episode. If $u$ denotes the console angle and $q$ denotes the physical angle, the map is
 
 $$
 q=au+b, \qquad u=(q-b)/a.
 $$
 
-| Choice | Round 11–15 setting |
+| Choice | Round 11–20 setting |
 |---|---|
 | Nominal calibration | 50 of every 200 student episodes per task use $a=1$, $b=0$ on all arms |
 | Randomized calibration | 150 of 200 use uniform gains in [0.96, 1.04] and offsets in [−4°, +4°] |
@@ -125,6 +125,10 @@ Resume the round-10 actor and AdamW state with a fresh correction buffer. Keep 1
 Each round collects 200 complete student trajectories per task, with the task deadline of 1,350 commands. Run five blocks of 150 optimizer updates with batch size 64. Use a constant head learning rate of $10^{-5}$ and a backbone rate of $10^{-6}$. Round 11 draws 32 current corrections and 32 BC samples per update. Subsequent rounds draw 32 current corrections, 16 corrections from earlier continuation rounds and 16 BC samples. [Sampling](../training/streamed-sampling.md) gives extra weight to failed episodes and recovery windows.
 
 Compare checkpoints on 100 fixed validation seeds per task with the legacy profile and current success criteria. This measures retention. Evaluate robustness separately with matched randomized profiles.
+
+## Round 16–20 continuation
+
+Continue the same schedule from round 15 with the full AdamW state, BC data and corrections dating back to round 11. The [handoff guide](../training/multitask-handoff.md) links the release and documents measured results and replay requirements.
 
 ## Training loss
 

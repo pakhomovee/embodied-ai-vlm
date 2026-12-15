@@ -3,7 +3,7 @@
 The [multitask policy](wiki/policy/multitask.md) handles Lift, Stack and two-arm Sort. It uses four synchronized RGB and joint observations, predicts 30 actions and executes five before replanning. The earlier Lift-only experiments are documented below.
 
 - [Test the published checkpoint or resume training](wiki/training/multitask-handoff.md)
-- [Download round 15 from Hugging Face](https://huggingface.co/StanleyYang/so101-multitask-dagger-mt01/tree/round-15)
+- [Download round 20 from Hugging Face](https://huggingface.co/StanleyYang/so101-multitask-dagger-mt01/tree/round-20)
 - [Training schedule and recovery sampling](wiki/training/multitask-training.md)
 - [Validation history with separate scoring rules](experiments/multitask/validation.csv)
 
