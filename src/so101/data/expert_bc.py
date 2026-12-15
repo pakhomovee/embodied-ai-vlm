@@ -35,22 +35,28 @@ def episode_settings(config, arms, seed, nominal_joints, nominal_visuals, *, pro
     scene = cfg.setup.scene
     layout = cfg.setup.layout
     if not nominal_visuals:
-        cfg.reset_profile = "augmented"
         if profile == "legacy":
+            cfg.reset_profile = "augmented"
+            brightness, channel = (.8, 1.12), .05
             for key in ("ambient_rgb", "light_rgb"):
                 scene[key] = (np.array(scene[key]) * visual.uniform(.75, 1.25)
                               * visual.uniform(.94, 1.06, 3)).tolist()
             scene.light_direction = (np.array(scene.light_direction)
                                      + visual.uniform(-.3, .3, 3)).tolist()
         else:
+            cfg.reset_profile = "augmented_wide"
+            brightness, channel = (.65, 1.3), .12
             # Keep the original table and camera RNG positions across profiles.
             visual.random(11)
         for key in ("table_rgb", "tape_rgb"):
-            rgb = np.array(layout[key]) * visual.uniform(.8, 1.12) * visual.uniform(.95, 1.05, 3)
+            rgb = np.array(layout[key]) * visual.uniform(*brightness) * visual.uniform(1-channel, 1+channel, 3)
             layout[key] = np.clip(rgb, 0, 1).tolist()
     offsets = {}
     for view in ["front", *(side + "_wrist" for side in arms)]:
-        distance, angle = (.008, 2.) if view == "front" else (.002, 1.5)
+        if profile == "legacy":
+            distance, angle = (.008, 2.) if view == "front" else (.002, 1.5)
+        else:
+            distance, angle = (.015, 5.) if view == "front" else (.005, 10.)
         xyz = np.zeros(3) if nominal_visuals else visual.uniform(-distance, distance, 3)
         rot = np.zeros(3) if nominal_visuals else visual.uniform(-angle, angle, 3)
         offsets[view] = [*xyz.tolist(), *rot.tolist()]
@@ -66,6 +72,10 @@ def mount(world, offsets):
             matrix[:3, :3] = cv2.Rodrigues(np.deg2rad(values[3:]))[0]
             matrix[:3, 3] = values[:3]
             cam.local_pose = cam.local_pose * sapien.Pose(matrix)
+            # Local +X points down. A backward shift can expose the inside of
+            # the fixed front housing beyond the usual 10 mm near plane.
+            if name == "front" and values[0] < -.008:
+                cam.set_near(.04)
         cameras[name] = cam
     return cameras
 

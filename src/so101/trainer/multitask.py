@@ -7,6 +7,7 @@ import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
+from itertools import islice
 
 import numpy as np
 import torch
@@ -135,8 +136,9 @@ def _correction_counts(path, size):
 class WindowPool:
     """Small indices stay in RAM. RGB comes from the four requested time offsets only."""
 
-    def __init__(self, paths, *, prioritize_corrections=False, camera_seeds=None):
+    def __init__(self, paths, *, prioritize_corrections=False, camera_seeds=None, camera_profile="sim2real"):
         self.camera_seeds = camera_seeds
+        self.camera_profile = camera_profile
         self.paths = [p.with_suffix(".rgb") for p in paths]
         arrays = [np.load(p, allow_pickle=False) for p in paths]
         self.rows = np.concatenate(arrays)
@@ -155,7 +157,7 @@ class WindowPool:
             for i in rng.permutation(self.order):
                 j = self.file[i]
                 item = (self.paths[j], self.rows[i])
-                yield item if self.camera_seeds is None else (*item, self.camera_seeds[j])
+                yield item if self.camera_seeds is None else (*item, self.camera_seeds[j], self.camera_profile)
 
 
 def batches(sources, steps, seed):
@@ -184,8 +186,8 @@ def _load(group, arms, pinned):
     target = rgb.numpy()
     size = target[0, 0].nbytes
     for i, (path, row, *augmentation) in enumerate(group):
-        seed = augmentation[0] if augmentation else None
-        effects = camera_effects(seed, arms + 1) if seed is not None else None
+        seed, profile = augmentation if augmentation else (None, None)
+        effects = camera_effects(seed, arms + 1, profile) if seed is not None else None
         values[i] = row
         fd = os.open(path, os.O_RDONLY)
         try:
@@ -276,12 +278,19 @@ def learning_rate(step, total, bc):
     )
 
 
+def interleaved_batches(sources, seeds, count, skip=0):
+    """Independent shuffles of the same pools, one batch per member per update."""
+    streams = [islice(batches(sources, count, seed), skip, None) for seed in seeds]
+    for group in zip(*streams, strict=True):
+        yield from group
+
+
 def train_steps(
-    model,
-    opt,
+    models,
+    optimizers,
     sources,
     count,
-    seed,
+    seeds,
     offset,
     total,
     *,
@@ -289,34 +298,41 @@ def train_steps(
     coefficients=(1.0, 0.05, 0.1, 0.05),
     progress=None,
     fixed_lr=None,
+    skip=0,
 ):
-    model.train()
-    device = next(model.parameters()).device
+    if not (len(models) == len(optimizers) == len(seeds)) or not 0 <= skip < count:
+        raise ValueError("Invalid member count or resume point")
+    for model in models:
+        model.train()
+    device = next(models[0].parameters()).device
     weights = torch.tensor(coefficients, device=device)
-    losses = torch.zeros_like(weights)
+    losses = torch.zeros((len(models), len(weights)), device=device)
     t = time.monotonic()
-    for i, pair in enumerate(prefetch(batches(sources, count, seed), device)):
-        lr = fixed_lr if fixed_lr is not None else learning_rate(offset + i, total, bc)
+    stream = interleaved_batches(sources, seeds, count, skip)
+    for j, pair in enumerate(prefetch(stream, device)):
+        i, member = divmod(j, len(models))
+        model, opt = models[member], optimizers[member]
+        step = offset + skip + i
+        lr = fixed_lr if fixed_lr is not None else learning_rate(min(step, total-1), total, bc)
         opt.param_groups[0]["lr"], opt.param_groups[1]["lr"] = lr * 0.1, lr
         opt.zero_grad(set_to_none=True)
         for part in pair:
-            with torch.autocast(
-                "cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"
-            ):
+            with torch.autocast("cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"):
                 value = model.losses(part).sum(0) / 64
                 loss = (value * weights).sum()
             loss.backward()
-            losses += value.detach()
+            losses[member] += value.detach()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
         opt.step()
-        if progress and (i + 1) % 250 == 0:
-            progress(i + 1, time.monotonic() - t, lr)
-    summary = (losses / count).tolist()
-    if not all(map(math.isfinite, summary)):
+        if progress and member == len(models)-1 and ((step+1) % 250 == 0 or step+1 == count):
+            progress(step+1, time.monotonic()-t, lr, (losses/(i+1)).tolist())
+    summary = losses / (count-skip)
+    if not torch.isfinite(summary).all():
         raise ValueError("Nonfinite loss")
     return {
         "steps": count,
-        "losses": summary,
+        "losses": summary.mean(0).tolist(),
+        "member_losses": summary.tolist(),
         "lr": lr,
         "seconds": time.monotonic() - t,
     }

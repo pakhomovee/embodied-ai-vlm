@@ -26,13 +26,33 @@ def configure_scene(scene, settings, domain=None):
                                     color*fill, shadow=False)
 
 
+def _left_camera(builder):
+    """Move the optical center and board across the gripper, retaining the course contact model."""
+    links = {link.name: link for link in builder.link_builders}
+    joint = links["camera_link"].joint_record
+    # Half-turn about gripper Z takes -Y to +Y and keeps the camera aimed inward.
+    joint.pose_in_parent = sapien.Pose(q=[0, 0, 0, 1]) * joint.pose_in_parent
+    # Aim at the pinch area on approach. Camera X points forward, Y left, Z up.
+    aim = np.eye(4)
+    aim[:3, :3] = cv2.Rodrigues(np.deg2rad([0., 18., -13.]))[0]
+    joint.pose_in_parent = joint.pose_in_parent * joint.pose_in_child.inv() * sapien.Pose(aim) * joint.pose_in_child
+    # The printed carrier and fixed jaw share one mesh. Reflect only the visual
+    # in Y to keep the jaw on the correct side of the moving finger.
+    for record in links["gripper_link"].visual_records:
+        if "Wrist_Cam_Mount" in record.filename:
+            record.scale = np.asarray(record.scale) * [1, -1, 1]
+            record.pose = sapien.Pose(record.pose.p * [1, -1, 1], record.pose.q)
+
+
 @lru_cache(maxsize=2)
-def _collision_template(path):
+def _collision_template(path, left_mount):
     """Parse the follower once per worker. Keep no live simulation in the cache."""
     scene = sapien.Scene([sapien.physx.PhysxCpuSystem()])
     loader = scene.create_urdf_loader()
     loader.fix_root_link = True
     builder = loader.load_file_as_articulation_builder(path)
+    if left_mount:
+        _left_camera(builder)
     for link in builder.link_builders:
         link.visual_records.clear()
     return builder.set_scene(None)
@@ -40,17 +60,20 @@ def _collision_template(path):
 
 def _add_follower(scene, layout, lateral_center, angles, opening, settings, *, physics_only=False, side="right"):
     path = str(Path(__file__).resolve().parents[3] / settings.urdf)
+    left_mount = settings.get("domain", {}).get("wrist_mount") == "left"
     if physics_only:
-        arm = copy(_collision_template(path)).set_scene(scene).build()
+        arm = copy(_collision_template(path, left_mount)).set_scene(scene).build()
     else:
         loader = scene.create_urdf_loader()
         loader.fix_root_link = True
         material = settings.get("domain", {}).get("robot")
-        if material:
+        if material or left_mount:
             builder = loader.load_file_as_articulation_builder(path)
+            if left_mount:
+                _left_camera(builder)
             for link in builder.link_builders:
                 for visual in link.visual_records:
-                    if visual.material is None:
+                    if not material or visual.material is None:
                         continue
                     rgb = np.array(visual.material.base_color[:3]) * material["color"]
                     visual.material = sapien.render.RenderMaterial(

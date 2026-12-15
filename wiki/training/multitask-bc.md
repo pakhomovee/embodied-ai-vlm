@@ -12,7 +12,7 @@ Use a single generator for a directory. With the same code and settings, rerunni
 
 Independent shuffled assignments per task give 25% nominal joints and 25% default visuals. Remaining calibrations use the design's scale and offset ranges per joint and arm before homing. The teacher plans in physical degrees. The recorder limits the physical command to be feasible in reported units as well, steps the simulator with that command, and saves both versions. The row counts changes in `limited_steps`. Do not apply the stored transform twice.
 
-New generation defaults to the [sim2real profile](../policy/multitask.md#domain-randomization-profiles) with 2× joint calibration, randomized cameras, light, materials, physics and control. The original version-1 dataset uses the legacy profile. Keep the two recipes in separate directories.
+New generation defaults to the [sim2real profile](../policy/multitask.md#domain-randomization-profiles) with 3× joint calibration, randomized cameras, light, materials, physics and control. Range version 3 uses a left-side mount on both grippers with ±5 mm and ±10° per wrist mount component. Existing recordings retain their original viewpoints and physics. The original version-1 dataset uses the legacy profile. Keep the two recipes in separate directories.
 
 Version 2 records the resolved domain parameters in each metadata row. Subtract `joint_noise` from the five sensed angles before checking the affine calibration. Apply the recorded gripper feedback bias to physical jaw readings. `initial_command` is the feasible console target used for the first slew limit. `executed_actions` contains the physical commands reaching the motor after any delay.
 

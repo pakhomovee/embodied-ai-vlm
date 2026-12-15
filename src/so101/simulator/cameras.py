@@ -1,8 +1,9 @@
 """Track 1 camera approximations from Figure 1 and the supplied calibration."""
 
-import cv2
 import numpy as np
 import sapien
+
+from .lens import front_projection
 
 
 def add_wrist_camera(scene, arm, calibration):
@@ -48,18 +49,12 @@ def add_front_camera(scene, station):
     builder.build_static(name="Front camera and articulated boom")
     # Local +X looks down, local +Z points toward the follower bases.
     size = (c.width_px, c.height_px)
-    k = np.array([[c.fx_px, 0, c.cx_px], [0, c.fy_px, c.cy_px], [0, 0, 1.]])
-    distortion = np.asarray(c.distortion)
-    projection, _ = cv2.getOptimalNewCameraMatrix(k, distortion, size, rig.projection_alpha, size)
+    fx, fy, sampling_map = front_projection(c)
     cx, cy = c.width_px / 2, c.height_px / 2
-    projection[:2, 2] = [cx, cy]
-    fovy = 2 * np.arctan(cy / projection[1, 1])
+    fovy = 2 * np.arctan(cy / fy)
     camera = scene.add_camera("Front", *size, fovy, rig.near_m, rig.far_m)
     camera.entity.pose = sapien.Pose([x, y, z], c.front_orientation_wxyz)
-    camera.set_perspective_parameters(rig.near_m, rig.far_m, projection[0, 0], projection[1, 1], cx, cy, 0)
-    pixels = np.indices(size[::-1], dtype=np.float32)[::-1].transpose(1, 2, 0).copy()
-    sampling_map = cv2.undistortPoints(pixels.reshape(-1, 1, 2), k, distortion,
-                                      P=projection).reshape(pixels.shape)
+    camera.set_perspective_parameters(rig.near_m, rig.far_m, fx, fy, cx, cy, 0)
     return camera, sampling_map
 
 

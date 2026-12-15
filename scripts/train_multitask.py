@@ -23,11 +23,14 @@ def options(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--data", type=Path, default=Path("dataset/sim/multitask-bc-01"))
     p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--members", type=int, choices=(1, 3), default=1)
+    p.add_argument("--bc-decay-epochs", type=int, help="Hold the final BC LR after these epochs")
     p.add_argument("--profile", choices=PROFILES, default="sim2real")
     p.add_argument("--validation-profile", choices=PROFILES, default="legacy")
     p.add_argument("--replay-start", type=int, default=2, help="First round in the correction buffer")
     p.add_argument("--head-lr", type=float, help="Constant continuation LR, backbone uses one tenth")
     p.add_argument("--streams", type=int, default=6)
+    p.add_argument("--validation-streams", type=int, help="Concurrent validation simulators, defaults to --streams")
     p.add_argument("--workers", type=int, default=12)
     p.add_argument(
         "--bc-per-task",
@@ -69,7 +72,10 @@ def options(argv=None):
         help="Three tiny rounds, including replay, training and validation",
     )
     a = p.parse_args(argv)
+    if a.validation_streams is None:
+        a.validation_streams = a.streams
     if a.smoke:
+        a.validation_streams = min(a.validation_streams, 3)
         a.bc_per_task = 4
         a.student_per_task, a.block, a.rounds, a.updates, a.validation = 4, 2, 3, 2, 1
         a.workers = min(a.workers, 3)
@@ -81,6 +87,7 @@ def options(argv=None):
             a.rounds,
             a.workers,
             a.streams,
+            a.validation_streams,
             a.block,
             a.validation,
             a.bc_epochs,
@@ -95,6 +102,10 @@ def options(argv=None):
         p.error("Seed ranges exceeded")
     if not 2 <= a.replay_start <= max(a.rounds, 2) or (a.head_lr is not None and not 0 < a.head_lr < 1):
         p.error("Invalid replay start or continuation learning rate")
+    if a.bc_decay_epochs is None:
+        a.bc_decay_epochs = a.bc_epochs
+    if not 1 <= a.bc_decay_epochs <= a.bc_epochs:
+        p.error("Invalid BC decay duration")
     validate_budget(a.budget)
     return a
 
@@ -152,7 +163,9 @@ def main(a):
                     raise ValueError("BC seeds overlap rollout or validation seeds")
     use_camera_aug = (a.profile in ("visual_dr", "sim2real", "stress")
                       and metadata.get("format_version", 1) == 1 and not a.smoke)
+    member_seeds = [a.seed + i * 10_000_000 for i in range(a.members)]
     spec = {
+        "member_seeds": member_seeds,
         "cached_bc_camera_augmentation": use_camera_aug,
         **vars(a),
         "data": str(source),
@@ -175,27 +188,50 @@ def main(a):
         raise ValueError("Output belongs to a different training recipe")
     config.write_text(json.dumps(spec, indent=2))
     latest = out / "latest.pt"
-    model = MultitaskPolicy(pretrained=not latest.exists()).to(
-        device="cuda", memory_format=torch.channels_last
-    )
-    opt = optimizer(model)
-    done, best = 0, -1.0
+    models = torch.nn.ModuleList()
+    for seed in member_seeds:
+        torch.manual_seed(seed)
+        models.append(MultitaskPolicy(pretrained=not latest.exists()).to(
+            device="cuda", memory_format=torch.channels_last
+        ))
+    optimizers = [optimizer(m) for m in models]
+
+    def weights():
+        if a.members == 1:
+            return {"actor": models[0].state_dict()}
+        return {"actors": [m.state_dict() for m in models], "switch_seed": a.seed}
+
+    def full_state(state):
+        opts = [opt.state_dict() for opt in optimizers]
+        return dict(**state, best=best, optimizer=opts[0] if a.members == 1 else opts,
+                    rng=torch.get_rng_state(), cuda_rng=torch.cuda.get_rng_state(),
+                    elapsed=time.monotonic() - start)
+
+    done, best, bc_done = 0, -1.0, 0
     if latest.exists():
         ck = torch.load(latest, map_location="cpu", weights_only=True)
-        model.load_state_dict(ck["actor"])
-        opt.load_state_dict(ck["optimizer"])
+        actors = [ck["actor"]] if a.members == 1 else ck["actors"]
+        opts = [ck["optimizer"]] if a.members == 1 else ck["optimizer"]
+        for model, opt, state, opt_state in zip(models, optimizers, actors, opts, strict=True):
+            model.load_state_dict(state)
+            opt.load_state_dict(opt_state)
+        bc_done = ck.get("bc_done", 0)
         done, best = ck["round"], ck["best"]
         if not a.replay_start-1 <= done <= a.rounds and a.replay_start > 2:
             raise ValueError("Incompatible checkpoint round")
         if a.replay_start > 2 and done == a.replay_start-1:
             origin = torch.load(parent, weights_only=True, map_location="cpu")
-            if origin["round"] != done or any(not torch.equal(v, ck["actor"][k]) for k,v in origin["actor"].items()):
+            originals = [origin["actor"]] if a.members == 1 else origin["actors"]
+            if origin["round"] != done or any(
+                not torch.equal(v, current[k])
+                for old, current in zip(originals, actors, strict=True) for k, v in old.items()
+            ):
                 raise ValueError("Starting weights differ from the pinned parent")
             del origin
         start -= ck["elapsed"]
         torch.set_rng_state(ck["rng"])
         torch.cuda.set_rng_state(ck["cuda_rng"])
-        del ck
+        del ck, actors, opts, state, opt_state
         if done == a.rounds:
             return
 
@@ -214,10 +250,13 @@ def main(a):
             seeds[t] = [None if e["nominal_visuals"] else e["seed"] for e in subset[:a.bc_per_task]]
         (out / "bc-camera-seeds.json").write_text(json.dumps(seeds))
     with ThreadPoolExecutor(5) as io:
-        bc = {t: WindowPool(list(io.map(prepare_bc, bc_files(t))), camera_seeds=seeds[t]) for t in TASKS}
-    total_bc = a.bc_epochs * math.ceil(sum(len(s.rows) for s in bc.values()) / 64)
+        bc = {t: WindowPool(list(io.map(prepare_bc, bc_files(t))), camera_seeds=seeds[t],
+                            camera_profile=a.profile) for t in TASKS}
+    epoch_steps = math.ceil(sum(len(s.rows) for s in bc.values()) / 64)
+    total_bc = a.bc_epochs * epoch_steps
+    decay_steps = a.bc_decay_epochs * epoch_steps
     if a.smoke:
-        total_bc = 3
+        total_bc = decay_steps = 3
     log(
         out,
         stage="prepared",
@@ -262,11 +301,11 @@ def main(a):
                 else [(32, current), (32, bc)]
             )
             return train_steps(
-                model,
-                opt,
+                models,
+                optimizers,
                 mix,
                 updates,
-                a.seed + 10000 * r + block,
+                [seed + 10000 * r + block for seed in member_seeds],
                 (r - 2) * a.updates + updates * block,
                 (a.rounds - 1) * a.updates,
                 coefficients=a.coefficients,
@@ -288,6 +327,7 @@ def main(a):
                     if (
                         row["seed"] != seed
                         or row["task"] != t
+                        or (a.members == 3) != ("member_ids" in row)
                         or row["version"] != VERSION
                         or row["domain"]["profile"] != a.profile
                         or row["reason"] not in ("success", "fall", "timeout")
@@ -329,7 +369,7 @@ def main(a):
                     )
 
             finish(None)
-            rows = collector.collect(todo, policy, finish)
+            rows = collector.collect(todo, policy, finish, streams=a.streams)
             if len(futures) != len(counts):
                 raise RuntimeError("Missing training blocks")
             for i, f in enumerate(futures):
@@ -344,48 +384,47 @@ def main(a):
             timeouts=sum(row["reason"] == "timeout" for row in rows),
         )
 
-    if done == 0:
+    if done == 0 and bc_done < total_bc:
 
-        def bc_progress(steps, elapsed, lr):
-            log(
-                out,
-                stage="bc_progress",
-                steps=steps,
-                total=total_bc,
-                lr=lr,
-                remaining_seconds=(total_bc - steps) * elapsed / steps,
-            )
+        def bc_progress(steps, elapsed, lr, losses):
+            log(out, stage="bc_progress", steps=steps, total=total_bc, lr=lr,
+                member_losses=losses, remaining_seconds=(total_bc - steps) * elapsed / (steps-bc_done))
+            if steps % 1000 == 0 or steps == total_bc:
+                save(latest, full_state(dict(**weights(), round=0, bc_done=steps)))
 
         log(
             out,
             stage="bc",
             **train_steps(
-                model,
-                opt,
-                [(64, bc)],
-                total_bc,
-                a.seed,
-                0,
-                total_bc,
-                bc=True,
-                progress=bc_progress,
-                coefficients=a.coefficients,
+                models, optimizers, [(64, bc)], total_bc, member_seeds, 0, decay_steps,
+                bc=True, progress=bc_progress, coefficients=a.coefficients, skip=bc_done,
             ),
         )
     torch.cuda.empty_cache()
-    with ParallelCollector(a.streams, a.workers) as collector:
-        snapshot = deepcopy(model).eval().requires_grad_(False)
-        policy = BatchPolicy(snapshot, graphs=not a.no_graphs)
+    # The ensemble uses a single-request graph per selected member. It gains
+    # nothing from waiting for other workers to form a larger batch.
+    wait_ms = 0 if a.members == 3 else 1.5
+    with ParallelCollector(max(a.streams, a.validation_streams), a.workers, wait_ms) as collector:
+        snapshot = deepcopy(models).eval().requires_grad_(False)
+        if a.members == 3:
+            from so101.trainer.ensemble import EnsemblePolicy
+            policy = EnsemblePolicy(snapshot, a.seed, graphs=not a.no_graphs)
+        else:
+            policy = BatchPolicy(snapshot[0], graphs=not a.no_graphs)
         for r in range(done + 1, a.rounds + 1):
             mark = time.monotonic()
             if r > 1:
                 policy.counts.clear()
                 collect_train(r, collector, policy)
-                snapshot.load_state_dict(model.state_dict())
+                snapshot.load_state_dict(models.state_dict())
                 torch.cuda.synchronize()
+                # Give the native-resolution Vulkan renderers the allocator's
+                # unused training blocks before increasing simulator count.
+                if a.validation_streams > a.streams:
+                    torch.cuda.empty_cache()
             tests = [job(r, t, i, True) for i in range(a.validation) for t in TASKS]
             val_start = time.monotonic()
-            results = collector.collect(tests, policy)
+            results = collector.collect(tests, policy, streams=a.validation_streams)
             val_duration = time.monotonic() - val_start
             scores = {
                 t: sum(x["task"] == t and x["reason"] == "success" for x in results)
@@ -394,21 +433,11 @@ def main(a):
             }
             (out / f"validation-{r:02d}.json").write_text(json.dumps(results, indent=2))
             macro = sum(scores.values()) / len(TASKS)
-            state = {"actor": model.state_dict(), "round": r, "scores": scores}
+            state = dict(**weights(), round=r, scores=scores)
             if macro > best:
                 best = macro
                 save(out / "best.pt", state)
-            save(
-                latest,
-                dict(
-                    **state,
-                    best=best,
-                    optimizer=opt.state_dict(),
-                    rng=torch.get_rng_state(),
-                    cuda_rng=torch.cuda.get_rng_state(),
-                    elapsed=time.monotonic() - start,
-                ),
-            )
+            save(latest, full_state(state))
             pinned = out / "checkpoints" / f"round-{r:02d}.pt"
             pinned.parent.mkdir(exist_ok=True)
             if not pinned.exists():

@@ -54,8 +54,8 @@ def _physical_state(env):
 
 def branch_state(env):
     state = _physical_state(env)
-    if getattr(env, "pending_target", None) is not None:
-        return np.concatenate((state, env.pending_target))
+    if getattr(env, "pending_targets", None) is not None:
+        return np.concatenate((state, env.pending_targets.ravel()))
     return state
 
 
@@ -141,9 +141,9 @@ def _score_prefix(env, seed, commands, steps, states, candidates):
 def _replay_angles(env, commands):
     """Convert already applied targets once for all prefixes of this episode."""
     targets = np.asarray(commands, dtype=np.float32).reshape(-1, len(env.arms), 6)
-    if env.pending_target is not None and len(targets):
-        initial = env.pending_target.reshape(1, len(env.arms), 6)
-        targets = np.concatenate((initial, targets[:-1]))
+    if env.pending_targets is not None and len(targets):
+        initial = env.pending_targets.reshape(-1, len(env.arms), 6)
+        targets = np.concatenate((initial, targets))[:len(targets)]
     angles = np.deg2rad(targets)
     for i, drive in enumerate(env.drives.values()):
         gap = drive.gripper_max - drive.gripper_min
@@ -162,8 +162,11 @@ def _replay_physics(env, commands, score, *, angles=None):
             set_target(value)
         for _ in range(env.substeps):
             scene.step()
-    if env.pending_target is not None and len(commands):
-        env.pending_target = np.asarray(commands[-1], np.float32).ravel().copy()
+    if env.pending_targets is not None and len(commands):
+        queue = env.pending_targets
+        count = min(len(queue), len(commands))
+        queue[:-count] = queue[count:]
+        queue[-count:] = np.asarray(commands[-count:], np.float32).reshape(count, -1)
     env.steps = len(commands)
     env.physics_ticks = len(commands) * env.substeps
     for name, value in score.items():

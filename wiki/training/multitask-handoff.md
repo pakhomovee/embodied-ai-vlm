@@ -19,7 +19,7 @@ The inference file is `model.safetensors`. The full checkpoint `latest.pt` inclu
 
 ## Closed-loop simulation
 
-Use the `dagger` branch with a Vulkan-capable SAPIEN renderer. Start at the project root with the downloaded files under `runs/hf-r20/`. The project evaluator reads the full checkpoint directly. The optional SafeTensors path requires the `safetensors` package. The example below uses the full checkpoint, so the standalone loader is optional.
+Use revision `1efb6b6` on the `dagger` branch with a Vulkan-capable SAPIEN renderer to reproduce the evaluation and training settings below. Current code uses [wider randomization ranges](../policy/multitask.md#domain-randomization-profiles) and a revised front-camera model. Evaluate checkpoints on the same revision for a matched comparison. Start at the project root with the downloaded files under `runs/hf-r20/`. The project evaluator reads the full checkpoint directly. The optional SafeTensors path requires the `safetensors` package. The example below uses the full checkpoint, so the standalone loader is optional.
 
 ```bash
 uv sync --locked --extra training

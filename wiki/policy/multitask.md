@@ -56,22 +56,22 @@ Decode the entire chunk before queueing. Apply joint bounds and slew limits sequ
 
 ## Calibration randomization
 
-For rounds 11–20 the training profile is **sim2real**. The 2× setting doubles the range of the original joint calibration errors. For each active arm and each of its five joints, independently sample a gain $a$ and an offset $b$ once per episode. If $u$ denotes the console angle and $q$ denotes the physical angle, the map is
+New **sim2real** runs use 3× the original joint calibration range. Rounds 11–20 used 2× (±4% gain and ±4° offset). For each active arm and each of its five joints, independently sample a gain $a$ and an offset $b$ once per episode. If $u$ denotes the console angle and $q$ denotes the physical angle, the map is
 
 $$
 q=au+b, \qquad u=(q-b)/a.
 $$
 
-| Choice | Round 11–20 setting |
+| Choice | Current `sim2real` setting |
 |---|---|
 | Nominal calibration | 50 of every 200 student episodes per task use $a=1$, $b=0$ on all arms |
-| Randomized calibration | 150 of 200 use uniform gains in [0.96, 1.04] and offsets in [−4°, +4°] |
+| Randomized calibration | 150 of 200 use uniform gains in [0.94, 1.06] and offsets in [−6°, +6°] |
 | Reset | Transform the home pose and clamp it at the mechanical stops. If contact pushes a measured joint outside the feasible command range, anchor the slew limiter to the nearest feasible target and preserve the actual observation. |
 | Commands and labels | Transform issued commands to physical angles. Convert teacher targets back to console units after enforcing joint and slew limits. |
 | Observations | Apply the inverse map to measured angles, then add sensor noise to the policy input. Keep calibration parameters hidden from the policy. |
 | Gripper | Keep binary intent and jaw travel in percent. Apply a separate feedback bias to the jaw sensor. |
 
-These are experimental ranges. The round-10 sweep on the current 45-second environments scored 291/300 at nominal calibration, 290/300 at 1×, 292/300 at 1.5× and 280/300 at 2×. On the 284 identical starting layouts, Stack fell from 85/89 at 1× to 76/89 at 2×. The wider range targets that weakness.
+These are experimental ranges. The round-10 sweep on the current 45-second environments scored 291/300 at nominal calibration, 290/300 at 1×, 292/300 at 1.5× and 280/300 at 2×. On the 284 identical starting layouts, Stack fell from 85/89 at 1× to 76/89 at 2×. The sweep did not test 3×.
 
 ## Domain randomization profiles
 
@@ -82,41 +82,50 @@ Select a profile with `--profile` in [BC generation](../../scripts/generate_mult
 | `course` | Course specimens and placement sampling, nominal sensor settings and dynamics |
 | `legacy` | Original mixed 1× joint calibration, appearance and camera mounts for comparable round-10 validation |
 | `visual_dr` | Expanded appearance, imaging, camera poses and intrinsics with nominal joints and dynamics |
-| `sim2real` | Expanded visuals, 2× calibration and randomized physics and control |
-| `stress` | Evaluation with up to ±5% and ±5° joint errors, 1.5× wider selected lighting, imaging and dynamics ranges, and JPEG quality down to 55 |
+| `sim2real` | Expanded visuals, 3× calibration and randomized physics and control |
+| `stress` | Evaluation with ±8% and ±8° joint errors, stronger imaging and dynamics perturbations, and up to three periods of latency |
 
 The [episode settings](../../src/so101/data/expert_bc.py) and [domain sampler](../../src/so101/data/domain.py) use separate random streams. During collection, joint calibration, visuals and physics each have 50 nominal assignments per aligned block of 200 seeds. Their permutations are independent. An episode can have nominal joints and perturbed cameras. Cube dimensions remain 3 cm, red and green retain their roles, and task scoring, target zones, kinematics and policy interfaces remain fixed.
 
+The tables below describe `sim2real` range version 3. The same visual ranges apply to `visual_dr`. New BC recipes and episode metadata record `ranges_version`. Use a fresh output directory for new runs. For the original round 11–20 settings and front-camera model, use revision `1efb6b6`.
+
 ### Visual randomization
+
+For the ensemble experiment, [mount the camera](../../src/so101/simulator/station.py) on the **left side of each gripper**. The nominal optical center is (0, +38.3, −68) mm in the gripper frame. Turn the original mount 180° about gripper Z, then apply the local rotation vector (0°, 18°, −13°) toward the pinch area. Apply the random offsets below around that pose. This moves the rendered sensor, board and carrier while retaining the original gripper collision model. The right arm still supplies the single-arm wrist view. `course` and `legacy` retain the original right-side mount.
+
+In a 24-episode rendering check covering both resolutions and selected extremes from 1,000 seeds, the simple side swap kept 20 of 40 target centers visible at the first close phase of each arm. Re-aiming increased this to 40 of 40. These measurements describe visibility on expert trajectories.
 
 | Parameter | Range on randomized episodes |
 |---|---|
-| Ambient and directional light | ±30% and ±40% before a warm-to-daylight RGB tint approximating 3500–6500 K |
-| Direction and shadows | Rotate the light by up to 30°. Use 0–30% unshadowed fill and shadow map scale 2–10 to vary contrast and edge filtering. |
-| Table and tape | RGB multiplier 0.8–1.12 with a further ±5% per channel. Table roughness 0.65–1 and specular 0.02–0.20. |
-| Robot | Color ±6% per channel, roughness 0.7–1 and specular 0.01–0.15 |
-| Cubes | Course specimens, randomized markings, pigment multiplier 0.8–1.15 per channel and optional fine or end grain |
-| Front and wrist mounts | Front ±8 mm and ±2° per component. Wrists ±2 mm and ±1.5° per component. Rotations use rotation vectors. |
-| Focal length | ±2%, independently for front and wrist camera groups. Use the resulting geometry for projection, distortion and visibility labels. |
-| Exposure and white balance | Per camera ±20% exposure and ±10% per color channel |
-| Blur and compression | Each enabled independently with probability 0.5 per camera. Gaussian blur σ 0.35–0.8 model pixels and JPEG quality 70–95. |
-| Sensor noise | Gaussian noise with σ sampled between 0 and 3 on the 8-bit scale |
+| Wrist camera mounts | **±5 mm per local axis and ±10° per rotation-vector component**, sampled independently for each active wrist relative to its arm. Combined displacement and rotation can reach 8.66 mm and 17.32°. |
+| Front camera mount | ±15 mm per local axis and ±5° per rotation-vector component |
+| Focal length | ±5%, independently for front and wrist camera groups. Use the resulting geometry for projection, distortion and visibility labels. |
+| Ambient and directional light | ±45% and ±55% before an RGB tint approximating 2800–8000 K |
+| Direction and shadows | Rotate the light by up to 45°. Use 0–50% unshadowed fill, fill direction offsets up to ±0.2 per component and shadow map scale 1–14. Keep both lights above the table. |
+| Table and tape | RGB multiplier 0.65–1.30 with a further ±12% per channel. Table roughness 0.45–1 and specular 0–0.35. |
+| Robot | Color ±15% per channel, roughness 0.5–1 and specular 0–0.30 |
+| Cubes | Course specimens, randomized markings, pigment multiplier 0.65–1.30 per channel and optional fine or end grain |
+| Exposure and white balance | Per camera ±35% exposure and ±18% per color channel |
+| Blur and compression | Each enabled independently with probability 0.5 per camera. Gaussian blur σ 0.25–1.25 model pixels and JPEG quality 55–95. |
+| Sensor noise | Gaussian noise with σ sampled between 0 and 6 on the 8-bit scale |
 
-Keep parameters fixed across an episode. Generate fresh sensor noise from the seed and control step. Apply image effects at 192 × 144 after rendering. The same stored frame receives the same corruption in overlapping histories. Training uses direct 192 × 144 rendering for student collection and 640 × 480 rendering followed by area resizing for validation.
+In `stress`, multiply the light intensity, focal length, exposure and white balance deviations and the maximum blur and noise σ by 1.5. Light rotation reaches 50° and JPEG quality goes down to 40. Camera mount ranges stay the same.
+
+Keep parameters fixed across an episode. Generate fresh sensor noise from the seed and control step. Apply image effects at 192 × 144 after rendering. For color gains above one, compress highlights so bright jaws and tabletops retain contrast. The same stored frame receives the same corruption in overlapping histories. Training uses direct 192 × 144 rendering for student collection and 640 × 480 rendering followed by area resizing for validation.
 
 ### Physics and control
 
 | Parameter | Range on randomized episodes |
 |---|---|
-| Jaw, cube and table friction | Independent multipliers 0.85–1.15. Keep static and dynamic coefficients paired within each material. |
-| Cube mass | ±15% via density, with unchanged size and collision geometry |
-| Motor stiffness and damping | Independent multipliers 0.9–1.1 applied to both arm and gripper drives |
-| Mounting position | ±2 mm independently in tabletop X and Y for each arm |
-| Joint measurement noise | Gaussian σ 0–0.15° per episode, redrawn at each observed step |
-| Jaw feedback | Independent constant bias of ±1 percentage point per active arm |
-| Command latency | Uniformly zero or one 30 Hz control period, fixed per episode |
+| Jaw, cube and table friction | Independent multipliers 0.70–1.30. Keep static and dynamic coefficients paired within each material. |
+| Cube mass | ±30% via density, with unchanged size and collision geometry |
+| Motor stiffness and damping | Independent multipliers 0.8–1.2 applied to both arm and gripper drives |
+| Arm mounting position | ±5 mm independently in tabletop X and Y for each arm |
+| Joint measurement noise | Gaussian σ 0–0.35° per episode, redrawn at each observed step |
+| Jaw feedback | Independent constant bias of ±2 percentage points per active arm |
+| Command latency | Uniformly 0, 1 or 2 control periods at 30 Hz, fixed per episode |
 
-The delayed drive acknowledges the current clipped target while executing the preceding target. At reset it holds the starting position for the first delayed step. The [replay code](../../src/so101/expert/branches.py) restores the pending target, physical trajectory and task bookkeeping before every teacher branch. The [collector](../../src/so101/trainer/parallel.py) verifies the domain settings, branch state, first teacher action and phase. Episode metadata records the sampled domain, seed, spawn, calibration, camera offsets and signal parameters. Raw DAgger commands are the acknowledged commands. Noise samples can be regenerated from the episode seed and step.
+In `stress`, multiply these deviations by 1.5 and sample latency uniformly from 0 through 3 periods. The drive acknowledges the clipped target immediately and executes it after the sampled delay. At reset the queue starts with one copy of the starting position per delayed period. The [replay code](../../src/so101/expert/branches.py) restores the full queue, physical trajectory and task bookkeeping before every teacher branch. The [collector](../../src/so101/trainer/parallel.py) verifies the domain settings, branch state, first teacher action and phase. Episode metadata records the sampled domain, seed, spawn, calibration, camera offsets and signal parameters. Raw DAgger commands are the acknowledged commands. Noise samples can be regenerated from the episode seed and step.
 
 ## Round 11–15 continuation
 
@@ -129,6 +138,15 @@ Compare checkpoints on 100 fixed validation seeds per task with the legacy profi
 ## Round 16–20 continuation
 
 Continue the same schedule from round 15 with the full AdamW state, BC data and corrections dating back to round 11. The [handoff guide](../training/multitask-handoff.md) links the release and documents measured results and replay requirements.
+
+## Three-policy ensemble
+
+The ensemble experiment tests whether switching policies helps the robot escape repeated actions that make no progress. In 29 of 40 replayed timeouts from rounds 22 and 25, neither cube moved 1 mm and no gripper intent changed during the final 15 seconds. The [training recipe](../training/multitask-training.md#three-member-experiment) uses fresh demonstrations from the left-mounted cameras.
+
+- **Training.** Train three copies of the same multitask architecture with the same hyperparameters, BC demonstrations and aggregated DAgger corrections. Give each member its own initialization and shuffle seeds and its own optimizer state.
+- **Action selection.** At each replanning boundary, independently draw one member with equal probability. Execute its first five commands for all active arms, then draw again. At 30 Hz this gives one draw every 167 ms. Consecutive draws can select the same member.
+- **History.** Each selected member uses the latest four observations from the actual rollout, including the gripper intents issued by whichever member acted previously. Keep command limiting and gripper control continuous across switches.
+- **DAgger collection.** Use the same five-step selection rule during student rollouts and evaluation. Label the resulting states with the expert and share those corrections across all three members so each learns to recover from its peers' actions.
 
 ## Training loss
 

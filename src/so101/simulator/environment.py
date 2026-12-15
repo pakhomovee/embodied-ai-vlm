@@ -49,11 +49,13 @@ class TabletopEnv:
         for side, drive in self.drives.items():
             drive.feedback_bias = domain.get("jaw_bias_pct", {}).get(side, 0.)
         manifest = self.spawn(seed)
-        self.pending_target = None
-        if domain.get("latency"):
-            self.pending_target = np.concatenate([
+        self.pending_targets = None
+        latency = domain.get("latency", 0)
+        if latency:
+            initial = np.concatenate([
                 np.clip(d.read(), *d.limits.T).astype(np.float32) for d in self.drives.values()
             ])
+            self.pending_targets = np.repeat(initial[None], latency, axis=0)
         self.steps = 0
         self.physics_ticks = 0
         self.done = False
@@ -74,14 +76,16 @@ class TabletopEnv:
         if action.shape != (6 * len(self.arms),) or not np.isfinite(action).all():
             raise ValueError(f"Expected {6 * len(self.arms)} finite targets")
         # The console acknowledges the clipped command immediately. The motor may
-        # execute the previous one. Branch labels always describe the new command.
-        queued = self.pending_target
+        # execute an earlier one. Branch labels always describe the new command.
+        queued = self.pending_targets
         if queued is not None:
-            self.pending_target = np.concatenate([
+            acknowledged = np.concatenate([
                 np.clip(row, *drive.limits.T).astype(np.float32)
                 for drive, row in zip(self.drives.values(), action.reshape(-1, 6), strict=True)
             ])
-            action = queued
+            action = queued[0].copy()
+            queued[:-1] = queued[1:]
+            queued[-1] = acknowledged
         applied = [drive.apply(row) for drive, row in zip(self.drives.values(), action.reshape(-1, 6), strict=True)]
         self.steps += 1
         hold_interruptions = set()
@@ -104,5 +108,5 @@ class TabletopEnv:
                 "reason": "timeout" if truncated else reason, "step": self.steps}
         if queued is not None:
             info["executed_action"] = info["applied_action"]
-            info["applied_action"] = self.pending_target.tolist()
+            info["applied_action"] = acknowledged.tolist()
         return self.observe(), float(reason == "success"), terminated, truncated, info

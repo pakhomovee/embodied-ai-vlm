@@ -15,11 +15,12 @@ for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
 
 import cv2
 import numpy as np
+import sapien
 from omegaconf import OmegaConf
 
 from so101.actuator.targets import JointTargets
 from so101.config import compose_run
-from so101.data.domain import PROFILES
+from so101.data.domain import FRONT_MODEL, PROFILES, RANGES_VERSION
 from so101.data.expert_bc import EXPERTS, SIZE, record
 from so101.evaluation.rollouts import composed_config, make_env
 
@@ -37,7 +38,8 @@ def jobs(count, start):
 
 
 def init(folder, target_cfg, profile="sim2real"):
-    global root, targets, environments, domain_profile
+    global root, targets, environments, domain_profile, render_context
+    render_context = sapien.render.RenderSystem()
     domain_profile = profile
     cv2.setNumThreads(1)
     root = folder
@@ -135,7 +137,8 @@ def main():
     for task in TASKS:
         (out / task).mkdir(parents=True, exist_ok=True)
     target_cfg = OmegaConf.to_container(compose_run("training").targets, resolve=True)
-    recipe = dict(format_version=2, profile=args.profile, seed_start=args.seed_start, per_task=args.per_task,
+    recipe = dict(format_version=2, front_model=FRONT_MODEL, ranges_version=RANGES_VERSION,
+                  profile=args.profile, seed_start=args.seed_start, per_task=args.per_task,
                   targets=target_cfg, size=SIZE, control_hz=30, binary_gripper=True,
                   experts={k: v.version for k, v in EXPERTS.items()},
                   configs={t: OmegaConf.to_container(composed_config(t), resolve=True) for t in TASKS})

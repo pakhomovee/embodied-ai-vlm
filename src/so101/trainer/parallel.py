@@ -10,6 +10,7 @@ from multiprocessing.connection import wait as ready
 
 import cv2
 import numpy as np
+import sapien
 
 from so101.actuator.gripper import BinaryGripper
 from so101.actuator.targets import JointTargets
@@ -42,7 +43,7 @@ from so101.expert.sampling import (
 )
 from so101.trainer.fast_env import setup
 
-VERSION = 5
+VERSION = 8
 SLOT = (3, 144, 192, 3)
 
 
@@ -60,7 +61,7 @@ def _capture(world, cameras, small):
     )
 
 
-def episode(job, query):
+def episode(job, query, *, diagnostics=False):
     task, seed, path, small, limit, budget, *profiles = job
     profile = profiles[0] if profiles else "sim2real"
     env, a, b, offsets = setup(
@@ -72,6 +73,10 @@ def episode(job, query):
     obs, reset = env.reset(seed=seed)
     cameras = mount(env.world, offsets)
     train = path is not None
+    tracker = None
+    if diagnostics and not train:
+        from so101.evaluation.milestones import Milestones
+        tracker = Milestones(task)
     projection = CameraLabels(env, cameras) if train else None
     previous = np.stack(list(obs["state"].values()))
     if profile != "legacy":
@@ -114,7 +119,7 @@ def episode(job, query):
                 physical[j, 5] = gripper.target(
                     previous[j, 5], measured[j, 5], close=bits[j], step=env.steps
                 )
-            obs, _, _, _, info = env.step(physical.ravel())
+            obs, _, _, _, info = env.step(physical.ravel(), observe_tick=tracker)
             previous = np.asarray(info["applied_action"], np.float32).reshape(-1, 6)
             measured = np.stack(list(obs["state"].values()))
             if train:
@@ -130,6 +135,8 @@ def episode(job, query):
         "domain": domain.manifest(env.config, env.domain, a, b, offsets),
         "spawn": reset["spawn"],
     }
+    if tracker is not None:
+        result["milestones"] = tracker.summary(env, info)
     env.close()
     if not train:
         return result, None
@@ -267,8 +274,11 @@ def replay(payload):
     return result
 
 
-def _run_worker(conn, slot):
+def _run_worker(conn, slot, diagnostics=False):
     cv2.setNumThreads(1)
+    # Keep Vulkan resources alive between worlds. Every episode still gets
+    # a new scene, camera components, physics system and seeded parameters.
+    render_context = sapien.render.RenderSystem()
     buf = np.frombuffer(slot, np.uint8).reshape(SLOT)
 
     def ask(task, step, frame, state):
@@ -278,7 +288,7 @@ def _run_worker(conn, slot):
 
     try:
         while (job := conn.recv()) is not None:
-            result, payload = episode(job, ask)
+            result, payload = episode(job, ask, diagnostics=diagnostics)
             conn.send(("done", result, payload))
     except (EOFError, BrokenPipeError):
         pass
@@ -286,15 +296,17 @@ def _run_worker(conn, slot):
         conn.send(("error", traceback.format_exc()))
     finally:
         conn.close()
+        del render_context
 
 
 class ParallelCollector:
     """One shared-memory frame slot per simulator. Never send CUDA state to a worker."""
 
-    def __init__(self, streams=6, workers=12, wait_ms=1.5):
+    def __init__(self, streams=6, workers=12, wait_ms=1.5, *, diagnostics=False):
         if min(streams, workers) < 1:
             raise ValueError("Expected positive pool sizes")
         self.streams, self.workers, self.wait_ms = streams, workers, wait_ms
+        self.diagnostics = diagnostics
         self.context = get_context("spawn")
         self.processes = {}
         self.slots = {}
@@ -306,7 +318,7 @@ class ParallelCollector:
         for _ in range(self.streams):
             parent, child = ctx.Pipe()
             slot = ctx.RawArray("B", int(np.prod(SLOT)))
-            proc = ctx.Process(target=_run_worker, args=(child, slot))
+            proc = ctx.Process(target=_run_worker, args=(child, slot, self.diagnostics))
             proc.start()
             child.close()
             self.processes[parent] = proc
@@ -323,8 +335,10 @@ class ParallelCollector:
                 proc.join()
         self.pool.shutdown(cancel_futures=True)
 
-    def collect(self, jobs, predict, finished=None):
-        waiting = set(self.processes)
+    def collect(self, jobs, predict, finished=None, *, streams=None):
+        if streams is not None and not 1 <= streams <= self.streams:
+            raise ValueError("Invalid number of active simulators")
+        waiting = set(list(self.processes)[:streams])
         indices = {c: i for i, c in enumerate(self.processes)}
         jobs = iter(jobs)
         active = set()
@@ -346,6 +360,8 @@ class ParallelCollector:
                 if job is None:
                     break
                 c = waiting.pop()
+                if hasattr(predict, "start_episode"):
+                    predict.start_episode(indices[c], job[1])
                 c.send(job)
                 active.add(c)
             if not active:
@@ -367,9 +383,11 @@ class ParallelCollector:
                 if kind == "error":
                     raise RuntimeError(data[0])
                 if kind == "done":
+                    row, payload = data
+                    if hasattr(predict, "choices"):
+                        row["member_ids"] = predict.choices[indices[c]]
                     active.remove(c)
                     waiting.add(c)
-                    row, payload = data
                     if payload is None:
                         emit(row)
                     else:

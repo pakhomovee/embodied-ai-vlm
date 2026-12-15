@@ -35,9 +35,10 @@ def sample_specimen(visual, catalogue, specimens, role, profile):
     if (block.shape != "box" or block.size_cm != (3, 3, 3) or
             block.color[channel] <= max(c for i, c in enumerate(block.color) if i != channel)):
         raise ValueError(f"{role} requires a matching 3 cm cube")
-    if profile == "augmented":
+    if profile in ("augmented", "augmented_wide"):
         mark = visual.choice([b for b in catalogue.values() if b.shape == "box" and b.face_mask])
-        color = np.clip(np.array(block.color) * visual.uniform(0.8, 1.15, 3), 0, 1)
+        pigment = (.65, 1.3) if profile == "augmented_wide" else (.8, 1.15)
+        color = np.clip(np.array(block.color) * visual.uniform(*pigment, 3), 0, 1)
         finish = visual.choice([None, "fine_grain", "end_grain"])
         block = replace(block, symbols=mark.symbols, face_mask=mark.face_mask, color=tuple(color),
                         wood_finish=finish, tint_grain=bool(finish),

@@ -25,6 +25,9 @@ def main():
     parser.add_argument("--streams", type=int, default=8)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--member", type=int, choices=range(3),
+                        help="Use this ensemble member throughout every episode (default: switch every five steps)")
+    parser.add_argument("--diagnostics", action="store_true", help="Record physics milestones for failure analysis")
     args = parser.parse_args()
     if not 1 <= args.per_task <= 10000 or args.streams < 1 or args.seed_start < 0:
         parser.error("Use 1–10,000 trials per task, positive streams and nonnegative seeds")
@@ -34,24 +37,34 @@ def main():
     if args.checkpoint.suffix == ".safetensors":
         from safetensors.torch import load_file
 
-        state = load_file(str(args.checkpoint), device="cpu")
+        checkpoint = {"actor": load_file(str(args.checkpoint), device="cpu")}
     else:
-        state = torch.load(args.checkpoint, map_location="cpu", weights_only=True)["actor"]
-    model = MultitaskPolicy(pretrained=False)
-    model.load_state_dict(state, strict=True)
-    model.to(device=args.device, memory_format=torch.channels_last)
-    policy = BatchPolicy(model.eval().requires_grad_(False))
+        checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
 
-    def predict(requests):
-        # Keep the inference batch shape independent of simulator scheduling.
-        return np.concatenate([policy([request]) for request in requests])
+    def load_model(state):
+        model = MultitaskPolicy(pretrained=False)
+        model.load_state_dict(state, strict=True)
+        return model.to(device=args.device, memory_format=torch.channels_last).eval().requires_grad_(False)
+
+    if "actors" in checkpoint:
+        from so101.trainer.ensemble import EnsemblePolicy
+        predict = EnsemblePolicy([load_model(s) for s in checkpoint["actors"]], checkpoint["switch_seed"],
+                                 member=args.member)
+    else:
+        if args.member is not None:
+            parser.error("--member requires an ensemble checkpoint")
+        policy = BatchPolicy(load_model(checkpoint["actor"]))
+
+        def predict(requests):
+            # Keep the inference batch shape independent of simulator scheduling.
+            return np.concatenate([policy([request]) for request in requests])
 
     jobs = [
         (task, args.seed_start + 10000 * j + i, None, False, None, 28, args.profile)
         for i in range(args.per_task)
         for j, task in enumerate(TASKS)
     ]
-    with ParallelCollector(args.streams, 1, wait_ms=0) as collector:
+    with ParallelCollector(args.streams, 1, wait_ms=0, diagnostics=args.diagnostics) as collector:
         rows = collector.collect(jobs, predict)
     rows.sort(key=lambda r: r["seed"])
     assert len(rows) == len({r["seed"] for r in rows}) == len(jobs)
@@ -63,7 +76,7 @@ def main():
     report = dict(
         sha256=hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),
         profile=args.profile, device=args.device, per_task=args.per_task,
-        seed_start=args.seed_start, scores=scores, episodes=rows,
+        seed_start=args.seed_start, member=args.member, scores=scores, episodes=rows,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x") as f:

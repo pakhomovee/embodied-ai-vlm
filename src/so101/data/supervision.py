@@ -7,6 +7,8 @@ import xml.etree.ElementTree as ET
 import cv2
 import numpy as np
 
+from so101.simulator.lens import distort
+
 
 def diagnostics(demo):
     if not demo.diagnostics:
@@ -74,8 +76,10 @@ def project(point, pose, intrinsics, distortion, size):
     forward, left, up = r.T @ (point - p)
     if forward <= .01:
         return [-1., -1.]
-    pixel = cv2.projectPoints(np.array([-left, -up, forward]), np.zeros(3), np.zeros(3),
-                              intrinsics, distortion)[0].reshape(2)
+    x, y = -left / forward, -up / forward
+    if distortion is not None:
+        x, y = distort(x, y, distortion)
+    pixel = intrinsics[:2, :2] @ [x, y] + intrinsics[:2, 2]
     return pixel / size
 
 
