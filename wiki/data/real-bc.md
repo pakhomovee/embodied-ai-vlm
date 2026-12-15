@@ -1,6 +1,6 @@
 # Real Lift and Stack target repair
 
-**14 December 2026** · [Builder](https://github.com/pakhomovee/embodied-ai-vlm/blob/261f079cd97b2f52aa2fa00a0891c66fa5911448/scripts/build_real_bc_release.py) · [Download settings](../../configs/download_dataset.yaml) · [Original data audit](../../experiments/demonstrations.md#real-data-compatibility)
+**14 December 2026** · [Builder](../../scripts/build_real_bc_release.py) · [Download settings](../../configs/download_dataset.yaml) · [Original data audit](../../experiments/demonstrations.md#real-data-compatibility)
 
 The release at `s3://so-101-demos/lerobot-v3-real-bc-v1/` contains all 50 Lift and 100 Stack episodes from the course recordings. The LeRobot `action` column now contains six absolute targets that round-trip through the same command adapter as our simulation BC data. Each task also includes the original recorded actions and a frame-by-frame change log. The source `lerobot-v3/`, the curated simulation release and Sort are unchanged.
 
@@ -85,3 +85,17 @@ PY
 For a conservative first BC comparison, use starts without changed recent history and mask changed target offsets inside each chunk. Keep complete episode sequences when building history. Do not concatenate filtered rows or bridge episode boundaries. Exclude windows with no valid future targets. The flags identify edited labels and recent commands only. They cannot establish that later physical states would be identical under the revised sequence. Split real episodes before fitting normalization and keep simulation metrics separate.
 
 A stricter filter can retain only full 30-command windows with no marked changes in the window or its preceding five commands (shorter history at reset). Before splitting, this leaves 6,491 of 7,484 possible Lift windows and 18,074 of 21,983 Stack windows. All 150 episodes contribute at least one such window. These overlapping windows share observations.
+
+## Rebuild
+
+Use the locked project environment with the `data` and `lerobot-data` extras, plus FFmpeg's `ffprobe`. The builder pins the source list and reads only the two real collections. A rerun needs an unused output path.
+
+```sh
+.venv/bin/python scripts/download_dataset.py --prefix lerobot-v3 --domain real --task lift --task stack
+.venv/bin/python scripts/build_real_bc_release.py --output dataset/lerobot-v3-real-bc-rebuild
+cmp dataset/lerobot-v3-real-bc-v1/SHA256SUMS dataset/lerobot-v3-real-bc-rebuild/SHA256SUMS
+```
+
+On the build host a second build reproduced the same checksum list. Independent checks validated all command chains, original-action sidecars, measurements, timestamps, video offsets and action statistics. All 67,634 camera frames decoded across the two views. A different Parquet writer version may change file digests even when decoded rows agree.
+
+The published release contains 44 objects including `SHA256SUMS` (402,604,386 bytes). Every remote size and S3 ETag matched the local bytes, including 13 multipart objects. A separate downloader check reused the 16 byte-identical AV1 files from the original release, fetched all tables, sidecars and metadata from S3, and verified the pinned checksum list and all 43 entries. The command-chain and alignment checks also passed on that copy.
