@@ -107,13 +107,7 @@ class CubeEnv(TabletopEnv):
         self.table_body = None
         super().close()
 
-    def spawn(self, seed):
-        pose_seed, visual_seed = np.random.SeedSequence(seed).spawn(2)
-        rng = np.random.default_rng(pose_seed)
-        visual = np.random.default_rng(visual_seed)
-        catalogue = block_catalog(self.station.objects)
-        blocks = {role: sample_specimen(visual, catalogue, self.config[f"{role}_specimens"], role,
-                                        self.config.reset_profile) for role in self.roles}
+    def _prepare_contacts(self):
         self.jaws_by_arm = {
             side: {link: link.name for link in getattr(self.world, side).links
                    if link.name in ("gripper_link", "moving_jaw_so101_v1_link")}
@@ -121,6 +115,15 @@ class CubeEnv(TabletopEnv):
         }
         self.jaws = self.jaws_by_arm["right"]
         self.table_body = self.world.table.find_component_by_type(sapien.physx.PhysxRigidStaticComponent)
+
+    def spawn(self, seed):
+        pose_seed, visual_seed = np.random.SeedSequence(seed).spawn(2)
+        rng = np.random.default_rng(pose_seed)
+        visual = np.random.default_rng(visual_seed)
+        catalogue = block_catalog(self.station.objects)
+        blocks = {role: sample_specimen(visual, catalogue, self.config[f"{role}_specimens"], role,
+                                        self.config.reset_profile) for role in self.roles}
+        self._prepare_contacts()
         zone = self.station.layout.zones[self.start_zone]
         scene = self.world.scene
         self.half = np.full(3, .015)

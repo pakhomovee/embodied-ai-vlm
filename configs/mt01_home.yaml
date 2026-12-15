@@ -1,0 +1,19 @@
+# Provisional home rig only. Table origin at chair edge on the base centerline.
+# x is away from the chair, y to the left when facing the work surface.
+cube_edge_mm: 29
+table_depth_mm: 600  # visible edges suggest about 600 mm, pending a ruler check
+table_width_mm: 800  # off-screen extent only
+opening_center_mm: [250, 2]
+opening_width_depth_mm: [166, 164]
+tape_mm: 20
+stack_centers_mm:
+  red: [232, 44]
+  green: [268, -40]
+# Illustrative materials and lighting. Robot pose from Track 1.
+table_rgb: [0.85, 0.77, 0.69]
+cube_rgb:
+  red: [0.56, 0.012, 0.016]
+  green: [0.035, 0.205, 0.085]
+ambient_rgb: [0.34, 0.33, 0.31]
+light_direction: [0.38, 2.4, -1.0]
+light_rgb: [1.50, 1.48, 1.44]

@@ -5,6 +5,7 @@ Start with the [GPU training runbook](training/runbook.md) to sync `lerobot-v3-b
 | Component | Start here |
 |---|---|
 | Architecture | [Repository layout](architecture/README.md) and [Hydra composition](architecture/configuration.md) |
+| Home simulator | [Run Lift and Stack with the relocated iPhone and left-mounted wrist camera](home_simulator.md) |
 | Simulation | [Station, cameras, physics and three task environments](simulation/README.md) · [Raster and path-traced galleries](simulation/gallery.md#render-modes-and-files) · [Interactive quality review](simulation/interactive-review.md) |
 | Actuation | [Joint order, drive gains and initial poses](actuation/README.md) |
 | Adapters | [Console inputs, outputs and timing](adapters/README.md) |
