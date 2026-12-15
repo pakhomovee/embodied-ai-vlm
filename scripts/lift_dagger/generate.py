@@ -28,14 +28,17 @@ def init():
     env = make_env("lift")
     env.capture_images = True
     targets = JointTargets(**compose_run("training").targets)
-    assert env.required_ticks == 720 and env.config.max_steps == 390 and LiftExpert.version == 4
+    assert env.required_ticks == 720 and env.config.max_steps == 45 * env.config.control_hz
 
 
 def collect(index):
     path = root / f"{index:04}.npz"
     if path.exists():
         with np.load(path) as data:
-            return json.loads(str(data["row"]))
+            row = json.loads(str(data["row"]))
+            if row["version"] != LiftExpert.version:
+                raise ValueError(f"Different expert in {path}. Use a new run directory.")
+            return row
     for retry in range(8):
         seed = 1200000 + index + retry * 10000
         obs, _ = env.reset(seed=seed)
@@ -68,7 +71,7 @@ def collect(index):
         "seed": seed,
         "steps": len(actions),
         "split": "train" if index < 1000 else "validation",
-        "version": 4,
+        "version": expert.version,
         "reason": info["reason"],
         "bytes": len(encoded),
         "hash": hashlib.sha256(encoded).hexdigest(),
@@ -97,9 +100,11 @@ if __name__ == "__main__":
     if not 1 <= n <= 1100 or workers < 1:
         parser.error("Use 1–1100 episodes and at least one worker")
     root.mkdir(exist_ok=True)
-    (root / "environment.json").write_text(
-        json.dumps(OmegaConf.to_container(compose_run("lift_hold_env"), resolve=True), indent=2)
-    )
+    environment = OmegaConf.to_container(compose_run("lift_hold_env"), resolve=True)
+    config = root / "environment.json"
+    if config.exists() and json.loads(config.read_text()) != environment:
+        parser.error("Existing demonstrations use a different environment. Use a new run directory.")
+    config.write_text(json.dumps(environment, indent=2))
     rows = []
     with ProcessPoolExecutor(workers, mp_context=get_context("spawn"), initializer=init) as pool:
         for row in pool.map(collect, range(n)):

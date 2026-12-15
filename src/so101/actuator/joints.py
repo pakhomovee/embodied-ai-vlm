@@ -5,6 +5,7 @@ import numpy as np
 class JointDrive:
     def __init__(self, arm, settings):
         self.arm = arm
+        self.feedback_bias = 0.
         self.names = [*settings.joints, settings.gripper_joint]
         active = arm.get_active_joints()
         indices = {joint.name: i for i, joint in enumerate(active)}
@@ -15,10 +16,12 @@ class JointDrive:
         self.limits = np.rad2deg(limits)
         self.limits[-1] = [0, 100]
 
-    def read(self):
+    def read(self, *, physical=False):
         angles = self.arm.qpos[self.indices]
         state = np.rad2deg(angles)
         state[-1] = 100 * (angles[-1] - self.gripper_min) / (self.gripper_max - self.gripper_min)
+        if self.feedback_bias and not physical:
+            state[-1] = np.clip(state[-1] + self.feedback_bias, 0, 100)
         return state.astype(np.float32)
 
     def apply(self, target):

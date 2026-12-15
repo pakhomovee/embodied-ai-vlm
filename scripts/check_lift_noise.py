@@ -16,10 +16,10 @@ from so101.actuator.targets import JointTargets
 from so101.config import compose_run
 from so101.evaluation.rollouts import make_env
 from so101.expert.legacy_lift import LiftExpertV3
-from so101.expert.lift import LiftExpert, LiftExpertV2
+from so101.expert.lift import LiftExpert, LiftExpertV2, LiftExpertV4, LiftExpertV5
 
 PHASES = ("clear", "approach", "descend", "close", "lift", "hold")
-CONTROLLERS = {cls.version: cls for cls in (LiftExpertV2, LiftExpertV3, LiftExpert)}
+CONTROLLERS = {cls.version: cls for cls in (LiftExpertV2, LiftExpertV3, LiftExpertV4, LiftExpertV5, LiftExpert)}
 
 
 class InsetLiftExpert(LiftExpert):
@@ -81,8 +81,8 @@ def batch(args, seeds):
     env.capture_images = False
     limits = JointTargets(**compose_run("training").targets)
     try:
-        if env.config.control_hz != 30 or env.config.max_steps != 390 or env.required_ticks != 720:
-            raise ValueError("Expected Lift with 30 Hz control, 390 actions and a three-second hold")
+        if env.config.control_hz != 30 or env.config.max_steps != 45 * env.config.control_hz or env.required_ticks != 720:
+            raise ValueError("Expected Lift with 30 Hz control, 1,350 actions and a three-second hold")
         return [rollout(env, seed, sigma, args.noise_offset, version, limits, inset=args.inset,
                         stop_at_hold=args.stop_at_hold)
                 for seed in seeds for sigma in args.sigma for version in args.version]
@@ -109,7 +109,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sigma", type=float, nargs="+", default=[0, .25, .4, .5, 1., 10.])
     parser.add_argument("--version", type=int, nargs="+", choices=sorted(CONTROLLERS), default=[LiftExpert.version])
-    parser.add_argument("--inset", action="store_true", help="Move the v4 carry pose 3 degrees inside the limits")
+    parser.add_argument("--inset", action="store_true", help="Move the current carry pose 3 degrees inside the limits")
     parser.add_argument("--stop-at-hold", action="store_true",
                         help="Switch off noise permanently starting with the first hold command")
     parser.add_argument("--seed-start", type=int, default=810000)

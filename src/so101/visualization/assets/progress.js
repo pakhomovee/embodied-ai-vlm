@@ -413,7 +413,7 @@ function inspect(run) {
     }
     if (Number.isFinite(record.off_center_episodes)) {
       mini.append(smallMetric("Off-center placements", record.off_center_episodes + "/" + record.total),
-                  smallMetric("Completed after miss", record.off_center_episodes
+                  smallMetric("Success among off-center trials", record.off_center_episodes
                     ? record.successes_after_off_center + "/" + record.off_center_episodes : "—"));
     }
   }
@@ -625,7 +625,7 @@ function renderStudy() {
   const lead = byId("validation-chart");
   lead.replaceChildren();
   byId("validation-subtitle").textContent = run.task === "lift" ? "Three-second hold and original height crossing" :
-    "Centered, released and stable red-on-green stack";
+    "Released and stable red-on-green stack";
   if (run.validation.length) {
     const keys = [series("rate", run.task === "lift" ? "Hold success" : "Stack success", "teal")];
     if (run.validation.some(row => Number.isFinite(row.pickup_rate))) {

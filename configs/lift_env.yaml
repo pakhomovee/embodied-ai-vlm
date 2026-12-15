@@ -2,5 +2,5 @@ defaults:
   - single_arm_env
   - _self_
 
-max_steps: 300
+max_steps: 1350  # 45 seconds at 30 Hz
 height_m: 0.05

@@ -26,6 +26,7 @@ class TabletopEnv:
         self.world = None
         self.drives = {}
         self.capture_images = True
+        self.physics_only = False
         self.done = True
 
     def close(self):
@@ -41,9 +42,18 @@ class TabletopEnv:
         # On macOS, creating the first SAPIEN scene can switch the process
         # directory to Python.app/Contents/Resources. Keep run paths stable.
         with chdir(Path.cwd()) if sys.platform == "darwin" else nullcontext():
-            self.world = TabletopScene(self.station, self.config.arm_settle_steps)
+            self.world = TabletopScene(self.station, self.config.arm_settle_steps,
+                                       physics_only=self.physics_only)
         self.drives = {side: JointDrive(getattr(self.world, side), self.station.arm) for side in self.arms}
+        domain = self.station.arm.get("domain", {})
+        for side, drive in self.drives.items():
+            drive.feedback_bias = domain.get("jaw_bias_pct", {}).get(side, 0.)
         manifest = self.spawn(seed)
+        self.pending_target = None
+        if domain.get("latency"):
+            self.pending_target = np.concatenate([
+                np.clip(d.read(), *d.limits.T).astype(np.float32) for d in self.drives.values()
+            ])
         self.steps = 0
         self.physics_ticks = 0
         self.done = False
@@ -63,6 +73,15 @@ class TabletopEnv:
         action = np.asarray(action, dtype=np.float64)
         if action.shape != (6 * len(self.arms),) or not np.isfinite(action).all():
             raise ValueError(f"Expected {6 * len(self.arms)} finite targets")
+        # The console acknowledges the clipped command immediately. The motor may
+        # execute the previous one. Branch labels always describe the new command.
+        queued = self.pending_target
+        if queued is not None:
+            self.pending_target = np.concatenate([
+                np.clip(row, *drive.limits.T).astype(np.float32)
+                for drive, row in zip(self.drives.values(), action.reshape(-1, 6), strict=True)
+            ])
+            action = queued
         applied = [drive.apply(row) for drive, row in zip(self.drives.values(), action.reshape(-1, 6), strict=True)]
         self.steps += 1
         hold_interruptions = set()
@@ -83,4 +102,7 @@ class TabletopEnv:
         info = {**metrics, "applied_action": np.concatenate(applied).tolist(),
                 "physics_ticks": self.physics_ticks,
                 "reason": "timeout" if truncated else reason, "step": self.steps}
+        if queued is not None:
+            info["executed_action"] = info["applied_action"]
+            info["applied_action"] = self.pending_target.tolist()
         return self.observe(), float(reason == "success"), terminated, truncated, info

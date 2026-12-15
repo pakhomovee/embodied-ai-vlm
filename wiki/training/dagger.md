@@ -1,6 +1,6 @@
 # Lift DAgger
 
-The [trainer](../../src/so101/trainer/dagger.py) fine-tunes a v2 Lift chunk policy using the [privileged teacher](../../src/so101/expert/lift.py). It measures the student alone before training and after every round. The simulation teacher needs collision geometry, contacts and velocities. The saved actor uses the same RGB and joint observations as BC.
+The [trainer](../../src/so101/trainer/dagger.py) fine-tunes a v2 Lift chunk policy using the [privileged teacher](../../src/so101/expert/lift.py). It measures the student alone before training and after every round. The simulation teacher uses collision geometry, contact information and measured joints. The saved actor uses the same RGB and joint observations as BC.
 
 ## Run a pilot
 
@@ -22,13 +22,13 @@ Omit the Hydra overrides for the [default schedule](../../configs/dagger.yaml). 
 2. For each query a [worker](../../src/so101/expert/branches.py) resets to the same seed and replays the actual student commands up to that point. It checks joint positions and velocities, cube pose and velocities, contact and hold state. A mismatch stops training. The worker follows the expert for one prediction horizon, normally 30 actions. This produces one coherent target chunk. Padding after termination is masked out.
 3. The teacher resumes an aligned descent or a clear approach when possible. It also attempts a full recovery after the last student query. If this succeeds, the trainer adds up to three examples per phase so that closure, lifting and holding appear even when the student rarely reaches them. Use `dagger.recovery_per_phase=0` for only student-state queries. A failed recovery never removes earlier query labels.
 4. Each epoch shuffles all accumulated examples with an equal number of uniformly sampled BC training windows. The loader checks the BC manifest, command compatibility and original split. The loss is masked L1 on normalized absolute commands. The encoder and its batch normalization statistics stay frozen by default. The process caches decoded training episodes and keeps all corrections in memory.
-5. The updated student drives the next round. Validation uses the regular three-second hold scorer under the 390-action deadline. Best-checkpoint selection ranks full success, height by action 300, pickup by 300 and grasp rate in that order. Exact ties keep the earlier checkpoint, including the original BC actor at round zero.
+5. The updated student drives the next round. Validation uses the regular three-second hold scorer under the 1,350-action deadline. Best-checkpoint selection ranks full success, height by action 300, pickup by 300 and grasp rate in that order. Exact ties keep the earlier checkpoint, including the original BC actor at round zero.
 
 ## Check expert consistency
 
-Lift experts v2 through v4 choose their next action from the current simulator state, clock and last applied command. A new controller can continue an aligned descent or a partly closed grasp. A low hand that needs clearance rises until it clears the cube. In v2 and v3, holding preserves the last commanded arm target so that restarting cannot accumulate joint tracking error. The phase name describes the action just issued.
+Lift experts v2 through v6 choose their next action from the current simulator state, clock and last applied command. A new controller can continue an aligned descent or a partly closed grasp. A low hand that needs clearance rises until it clears the cube. In v2 and v3, holding preserves the last commanded arm target so that restarting cannot accumulate joint tracking error. The phase name describes the action just issued.
 
-New runs record `lift_expert_version` in `dataset.json`. The [episode viewer](../../scripts/visualize_dagger.py) uses [v1](../../src/so101/expert/legacy_lift.py) for unversioned runs, including the original pilot and overnight study. It selects the archived v2 or v3 controller for recordings with those versions. New runs use [expert v4](../../src/so101/expert/lift.py), which corrects toward a fixed carry pose after each applied action. Collect fresh data to train with its labels. Replaying an old episode in the viewer will show the original targets.
+New runs record `lift_expert_version` in `dataset.json`. The [episode viewer](../../scripts/visualize_dagger.py) uses [v1](../../src/so101/expert/legacy_lift.py) for unversioned runs, including the original pilot and overnight study. It selects the corresponding archived controller for v2 through v5. New runs use [expert v6](../../src/so101/expert/lift.py) with measured jaw feedback and [geometry-based pickup](../../src/so101/expert/pickup.py). Collect fresh data to train with its labels. The [current hold rule](../../README.md#lift-success-and-teacher-control) changes episode termination, so archived scores and terminal masks can differ from fresh replays.
 
 The [replanning check](../../scripts/check_lift_replanning.py) verifies the saved prefix and regenerates reference chunks if the expert version differs. Run it from the project root with the original A-recovery dataset.
 
@@ -38,7 +38,7 @@ python scripts/check_lift_replanning.py "$run" --v2 --output runs/lift-replan-v2
 python scripts/check_lift_replanning.py "$run" --legacy --output runs/lift-replan-v1
 ```
 
-For each student query, execute five teacher commands, construct a new controller and compare its next 25 commands with actions 6–30 of the uninterrupted plan. Exact agreement includes the gripper. The full takeovers start from the last query in each episode and must finish a stable three-second hold by action 390.
+For each student query, execute five teacher commands, construct a new controller and compare its next 25 commands with actions 6–30 of the uninterrupted plan. Exact agreement includes the gripper. Full takeovers start from the last query in each episode. New runs allow 1,350 actions for the episode, including the three-second hold. The archived results below used a 390-action deadline.
 
 | Check | Original expert | Expert v2 |
 |---|---:|---:|

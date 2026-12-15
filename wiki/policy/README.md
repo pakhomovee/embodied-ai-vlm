@@ -1,5 +1,7 @@
 # Policy
 
+**Next design** · [One policy for Lift, Stack and Sort](multitask.md) covers the two input streams, calibration randomization and weighted action loss. The sections below describe existing checkpoints.
+
 Lift and Stack have separate checkpoints selected by the console prompt. Both use the same [observation processing](../../src/so101/policy/observation.py) and [command adapter](../../src/so101/actuator/targets.py). The actor receives the front and right wrist images plus measured right-arm joints. Simulator geometry, phase annotations, pickup flags and the seed stay outside the actor.
 
 ## BC study actors (checkpoint v3)

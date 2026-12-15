@@ -19,7 +19,7 @@ import numpy as np
 
 from so101.evaluation.rollouts import make_env
 from so101.expert.branches import branch_state
-from so101.expert.lift import LiftExpert, LiftExpertV2
+from so101.expert.lift import LiftExpert, LiftExpertV2, LiftExpertV4, LiftExpertV5
 from so101.expert.legacy_lift import LegacyLiftExpert, LiftExpertV3
 
 
@@ -220,12 +220,14 @@ def main():
     versions.add_argument("--legacy", action="store_true", help="Use the archived v1 expert")
     versions.add_argument("--v2", action="store_true", help="Use the archived v2 expert")
     versions.add_argument("--v3", action="store_true", help="Use the archived v3 expert")
+    versions.add_argument("--v4", action="store_true", help="Use the archived v4 expert")
+    versions.add_argument("--v5", action="store_true", help="Use the archived v5 expert")
     probe = parser.add_mutually_exclusive_group()
     probe.add_argument("--retain", action="store_true", help="Keep the arm goal during high, grasped resets")
     probe.add_argument("--stages", action="store_true", help="Isolate pre/post-grasp reset effects only")
     args = parser.parse_args()
     if args.retain:
-        if args.v2 or args.v3:
+        if args.v2 or args.v3 or args.v4 or args.v5:
             parser.error("--retain is a diagnostic for the v1 expert")
         args.legacy = True
     if args.stride < 1 or args.fresh_count < 0 or args.workers < 1:
@@ -251,6 +253,10 @@ def main():
         controller = LiftExpertV2
     elif args.v3:
         controller = LiftExpertV3
+    elif args.v4:
+        controller = LiftExpertV4
+    elif args.v5:
+        controller = LiftExpertV5
     print(f"Saved teacher v{version}, evaluating v{controller.version}", flush=True)
     with ProcessPoolExecutor(max_workers=args.workers, mp_context=multiprocessing.get_context("spawn"),
                              initializer=init, initargs=(cfg["arguments"]["env_override"], controller, version)) as pool:

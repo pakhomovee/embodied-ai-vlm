@@ -10,7 +10,7 @@ The [announcement, §§4.2–4.5](https://github.com/pakhomovee/embodied-ai-vlm/
 
 The [grasp attempt audit](demonstration-recovery.md) tracks unsuccessful closures, recoveries and off-center releases within the retained Lift and Stack replays. The D-series experiments keep the pinned data and split unchanged.
 
-**The original Lift demonstrations have no three-second operator hold.** The course asks for a grasp and a rise of at least 5 cm. Our [height scorer](../src/so101/simulator/lift_env.py) measures the lowest transformed collision corner above the table while the jaws grasp red. We report that event by command 300. The extra [hold preset](../configs/lift_hold_env.yaml) requires three continuous seconds of elevation with drift and speed constraints by command 390.
+**The original Lift demonstrations have no three-second operator hold.** The course asks for a grasp and a rise of at least 5 cm. Our [height scorer](../src/so101/simulator/lift_env.py) measures the lowest transformed collision corner above the table while the jaws grasp red. We report that event by command 300. The original study scored three seconds of elevation with drift and speed constraints by command 390. The [current hold preset](../configs/lift_hold_env.yaml) measures displacement and rotation over those three seconds.
 
 1. The original `lerobot-v3/sim/lift` archive contains 50 successful leader recordings and five failures. The 50 eligible successes supplied first-generation BC. Seventeen were longer than the 300-command height budget.
 2. The release builder decoded the commands through the shared limiter, stepped physics and continued requesting the last recorded target. Each retained frame has the corresponding pre-command image and measurement. This is simulated continuation of a target. It supplies **no additional human examples of correcting slip**.
@@ -33,7 +33,7 @@ The [first stable placement audit](stack-segmentation.md) compares original comm
 
 Human collection and policy evaluation have different deadlines. The original archive contains 50 successful leader recordings, three timeouts, three aborts and a scripted success. Manual recording can run to 1,800 commands. Only 17 of the 50 leader successes ended by the 390-command benchmark. Forty-eight had a grasped 2 cm lift for 15 successive recorded frames by then, a control-rate pickup proxy.
 
-The [Stack scorer](../src/so101/simulator/stack_env.py) implements the course's centered and stable placement with [project thresholds](../configs/stack_env.yaml). After an opposing-jaw red grasp, green must be supported by the table, red supported above green, both blocks clear of the arms and their horizontal centers within 5 mm. Both must remain at or below 0.01 m/s and 0.2 rad/s. All conditions must persist for 120 consecutive physics ticks at 240 Hz. A violation resets dwell.
+The original replay study used a 5 mm centering requirement. The [current Stack scorer](../src/so101/simulator/stack_env.py) accepts any offset and allows [1,350 commands](../configs/stack_env.yaml). After an opposing-jaw red grasp, green must be supported by the table, red supported above green, and both blocks clear of the arms. Both must remain at or below 0.01 m/s and 0.2 rad/s. All conditions must persist for 120 consecutive physics ticks at 240 Hz. A violation resets dwell.
 
 | Recovery of 50 successful parents | Direct replay | Retimed operator motion | Assisted suffix | By 390 | Labeled commands |
 |---|---:|---:|---:|---:|---:|

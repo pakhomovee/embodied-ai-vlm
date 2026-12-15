@@ -12,7 +12,7 @@ import numpy as np
 from omegaconf import OmegaConf
 
 from so101.evaluation.rollouts import episode_metrics, make_env
-from so101.expert.lift import LiftExpert
+from so101.expert.lift import LiftExpert, LiftExpertV4, LiftExpertV5
 from so101.simulator.pickup import PickupTracker
 
 
@@ -69,7 +69,8 @@ def evaluate_batch(args, seeds):
         if checkpoint["task"] != "lift":
             raise ValueError("Expected a Lift checkpoint")
         student = InferencePolicy(actor, "lift", checkpoint["model"], checkpoint["targets"], device)
-    expert = LiftExpert(student.history.targets if student else None)
+    controller = {4: LiftExpertV4, 5: LiftExpertV5, 6: LiftExpert}[args.version]
+    expert = controller(student.history.targets if student else None)
     env = make_env("lift", args.env_override)
     try:
         return [rollout(env, expert, seed, student, args.prefix, args.force_release) for seed in seeds]
@@ -98,6 +99,7 @@ def summarize(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", type=int, choices=(4, 5, 6), default=LiftExpert.version)
     parser.add_argument("--seed-start", type=int, default=810000)
     parser.add_argument("--episodes", type=int, default=100)
     parser.add_argument("--workers", type=int, default=1)
@@ -127,7 +129,7 @@ def main():
     summary = summarize(rows)
     print(json.dumps(summary, indent=2))
     if args.output:
-        report = dict(**summary, environment=config, episodes=rows, prefix=args.prefix, force_release=args.force_release,
+        report = dict(**summary, version=args.version, environment=config, episodes=rows, prefix=args.prefix, force_release=args.force_release,
                       checkpoint_sha256=hashlib.sha256(args.checkpoint.read_bytes()).hexdigest()
                       if args.checkpoint else None)
         args.output.parent.mkdir(parents=True, exist_ok=True)

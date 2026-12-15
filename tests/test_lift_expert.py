@@ -15,6 +15,45 @@ class LiftExpertTest(unittest.TestCase):
         self.env.capture_images = False
         self.expert = LiftExpert()
 
+    def test_gripper_ramp_and_measured_feedback(self):
+        grip = self.expert.gripper
+        self.assertEqual(self.expert.version, 6)
+        self.assertEqual(grip.target(24., 27., close=False, carrying=False, step=0), 34.)
+        self.assertEqual(grip.target(44., 45., close=False, carrying=False, step=1), 46.)
+        previous = 46.
+        for step, expected in enumerate([42., 38., 34., 30., 26., 22., 18., 17.]):
+            previous = grip.target(previous, 30., close=True, carrying=False, step=step)
+            self.assertEqual(previous, expected)
+        self.assertEqual(grip.target(17., 30., close=True, carrying=True, step=8), 17.)
+        self.assertEqual(grip.target(17., 30., close=True, carrying=True, step=9), 18.5)
+        self.assertEqual(grip.target(21., 23., close=True, carrying=True, step=12), 19.)
+        self.assertEqual(grip.target(17., 15., close=True, carrying=True, step=15), 12.)
+
+    def test_first_centimeter_of_lift_cannot_retrigger_close(self):
+        # An earlier feedback prototype stalled at this seed on its first lift command.
+        env, expert = self.env, self.expert
+        previous = env.reset(seed=1950000)[0]["state"]["right_arm"]
+        lifting = adjusted = False
+        while not env.done:
+            height = env.bounds()[0][2]
+            command = expert.act(env, previous)
+            if expert.phase == "lift":
+                lifting = True
+                if height < .01:
+                    self.assertAlmostEqual(command[5], 17., places=4)
+                elif command[5] > previous[5] + .01:
+                    self.assertEqual(env.steps % 3, 0)
+                    self.assertLessEqual(command[5] - previous[5], 1.50001)
+                    adjusted = True
+            if lifting:
+                self.assertIn(expert.phase, ("lift", "hold"))
+            info = env.step(command)[-1]
+            previous = command
+        self.assertTrue(lifting and adjusted)
+        self.assertEqual(info["reason"], "success")
+        self.assertLessEqual(info["hold_drift_m"], .003)
+        self.assertLessEqual(info["hold_rotation_deg"], 3.)
+
     def test_vertical_ik_matches_reference(self):
         reference = compose_run("lift_reference")
         self.env.reset(seed=reference.seed)
@@ -105,7 +144,7 @@ class LiftExpertTest(unittest.TestCase):
 
         env = self.env
         limits = JointTargets(**compose_run("training").targets)
-        shocks = np.random.default_rng(1810000).standard_normal((390, 5))
+        shocks = np.random.default_rng(1810000).standard_normal((env.config.max_steps, 5))
         original_act, original_step = LiftExpert.act, env.step
         applied = []
         requested = []
@@ -137,6 +176,13 @@ class LiftExpertTest(unittest.TestCase):
     def test_noise_stops_on_first_hold_command_even_after_a_retry(self):
         from scripts.check_lift_noise import rollout as noise_rollout
 
+        legacy = noise_rollout(self.env, 865004, 1., 7350000, version=5, stop_at_hold=True)
+        self.assertTrue(legacy["rollbacks"])
+        self.assertEqual(legacy["reason"], "success")
+        revised = noise_rollout(self.env, 865004, 1., 7350000, stop_at_hold=True)
+        self.assertEqual(revised["reason"], "success")
+        self.assertFalse(revised["rollbacks"])
+
         def run(stop):
             actions = []
 
@@ -145,7 +191,7 @@ class LiftExpertTest(unittest.TestCase):
                 if not injecting:
                     np.testing.assert_array_equal(applied, nominal)
 
-            result = noise_rollout(self.env, 865004, 1., 7350000, stop_at_hold=stop, observe=record)
+            result = noise_rollout(self.env, 2100016, 1.5, 13000000, stop_at_hold=stop, observe=record)
             return result, np.array(actions)
 
         quiet, stopped = run(True)

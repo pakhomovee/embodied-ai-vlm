@@ -1,123 +1,37 @@
-"""Student-only trajectories with replayed v4 teacher branches on decision boundaries."""
+"""Student-only trajectories with replayed teacher branches on decision boundaries."""
 
 import argparse
 import hashlib
 import json
 import shutil
 import time
-from concurrent.futures import ProcessPoolExecutor
-from multiprocessing import get_context
 from pathlib import Path
 
 import numpy as np
 import torch
 from torch.utils.data import default_collate
 
-from so101.evaluation.rollouts import make_env
-from so101.expert.branches import branch_state, label_episode
 from so101.expert.lift import LiftExpert
+from so101.expert.sampling import BUDGET, SAMPLER_VERSION, choose
 from so101.policy.actor import InferencePolicy, load_actor, save_actor, save_checkpoint
-from so101.policy.observation import ObservationHistory
 from so101.trainer.bc import chunk_loss
 from so101.trainer.runtime import write_json
+from so101.trainer.streamed import gather_policy, label_and_save, rollout
 
 from .train_stream import (
     dataset,
     evaluate_actor,
     model,
     target_cfg,
-    targets,
     validate_offline,
 )
 
-
-def choose(phases, rng):
-    ids = np.arange(len(phases))
-    if len(ids) <= 20:
-        return ids
-    chosen = {int(rng.choice(group)) for group in np.array_split(ids, 8)}
-    for labels, n in [(("descend", "close"), 5), (("lift",), 4), (("hold",), 3)]:
-        cand = [i for i, p in enumerate(phases) if i not in chosen and p in labels]
-        if cand:
-            chosen.update(rng.choice(cand, size=min(n, len(cand)), replace=False).tolist())
-    chosen.update(
-        rng.choice([i for i in ids if i not in chosen], size=20 - len(chosen), replace=False).tolist()
-    )
-    return np.asarray(sorted(chosen))
-
-
-@torch.inference_mode()
-def rollout(env, policy, seed):
-    env.capture_images = True
-    obs, _ = env.reset(seed=seed)
-    history = ObservationHistory(targets, (192, 144), 1)
-    teacher = LiftExpert(targets)
-    phases, items, states, steps, commands, refs = [], [], [], [], [], []
-    while not env.done:
-        item = history.encode(obs)
-        items.append(item)
-        steps.append(env.steps)
-        states.append(branch_state(env))
-        refs.append(teacher.act(env, history.previous_target))
-        phases.append(teacher.phase)
-        batch = {k: torch.as_tensor(v, device=policy.device)[None] for k, v in item.items()}
-        plan = policy.predict_chunk(batch)[0, :5].cpu().numpy()
-        for i, a in enumerate(plan):
-            cmd = history.command(a)
-            env.capture_images = i == 4
-            obs, _, _, _, info = env.step(cmd)
-            assert np.array_equal(cmd, info["applied_action"])
-            commands.append(cmd)
-            if env.done:
-                break
-    ids = choose(phases, np.random.default_rng(seed))
-    steps = np.asarray(steps)[ids]
-    inputs = {k: np.stack([items[i][k] for i in ids]) for k in ("rgb", "joints")}
-    return dict(
-        **inputs,
-        seed=seed,
-        commands=np.stack(commands),
-        phases=np.array(phases)[ids],
-        steps=steps,
-        states=np.stack(states)[ids],
-        refs=np.stack(refs)[ids],
-        reason=info["reason"],
-        errors=np.asarray(commands)[::5] - np.stack(refs),
-        all_phases=phases,
-    )
-
-
-def label_and_save(path, d):
-    a, m = label_episode(int(d["seed"]), d["commands"], d["steps"], d.pop("states"), 30, target_cfg, [])
-    assert np.array_equal(a[:, 0], np.stack([targets.label(c) for c in d.pop("refs")]))
-    tmp = path.with_suffix(".tmp")
-    with tmp.open("wb") as stream:
-        np.savez_compressed(stream, actions=a, mask=m, **d)
-    tmp.replace(path)
+__all__ = ["choose", "gather", "label_and_save", "rollout"]
 
 
 def gather(actor, folder, seeds, workers):
-    folder.mkdir(exist_ok=True, parents=True)
-    files = [folder / f"{seed}.npz" for seed in seeds]
     policy = InferencePolicy(actor.eval(), "lift", model, target_cfg, "cuda")
-    todo = [(s, p) for s, p in zip(seeds, files) if not p.exists()]
-    if todo:
-        env = make_env("lift")
-        try:
-            with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
-                jobs = []
-                for j, (seed, path) in enumerate(todo, 1):
-                    data = rollout(env, policy, seed)
-                    jobs.append(pool.submit(label_and_save, path, data))
-                    if len(jobs) >= workers * 2:
-                        jobs.pop(0).result()
-                    if j % 10 == 0 or j == len(todo):
-                        print(folder, j, len(todo), seed, data["reason"], time.ctime(), flush=True)
-                for job in jobs:
-                    job.result()
-        finally:
-            env.close()
-    return files
+    return gather_policy(policy, folder, seeds, workers, task="lift")
 
 
 def read_samples(files):
@@ -228,6 +142,8 @@ def main():
     best, best_round = score(first_score), previous
     selected = dest / f"best{suffix}.pt"
     manifest = json.loads(Path("bc/dataset.json").read_text())
+    if manifest.get("lift_expert_version") != LiftExpert.version:
+        raise ValueError("BC data and DAgger teacher versions differ. Use a new run directory.")
     test_seed = 1600000 if args.extend else 1500000
     used = {r["seed"] for r in manifest["episodes"]}
     if len(used) != 1100 or any(
@@ -240,7 +156,8 @@ def main():
         "task": "lift",
         "rounds": rounds,
         "episodes": 100,
-        "queries": 20,
+        "queries": BUDGET,
+        "sampler_version": SAMPLER_VERSION,
         "validation_start": 1300000,
         "training_start": 1400000,
         "updates": 250,
@@ -249,11 +166,13 @@ def main():
         "model": model,
         "learning_rate": 1e-5,
         "freeze_encoder": True,
-        "expert": 4,
+        "expert": LiftExpert.version,
         "bc_sha256": sha(Path("bc/best.pt")),
     }
     if args.extend:
         history = json.loads((dest / "run.json").read_text())
+        if history.get("sampler_version") != SAMPLER_VERSION:
+            raise ValueError("Parent rounds use a different DAgger sampler. Collect fresh rounds.")
         if history["bc_sha256"] != run["bc_sha256"]:
             raise ValueError("The parent BC checkpoint changed")
         run.update(parent_sha256=sha(source), optimizer_sha256=sha(parent / "optimizer.pt"), continued_from=5)

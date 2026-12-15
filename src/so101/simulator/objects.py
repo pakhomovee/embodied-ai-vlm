@@ -78,7 +78,7 @@ def _texture(rgb):
                                   "R8G8B8A8Unorm", address_mode="edge")
 
 
-def build_block(scene, block, xy=(0, 0), settings=None, *, pose=None):
+def build_block(scene, block, xy=(0, 0), settings=None, *, pose=None, physics_only=False):
     """Create a dynamic block at rest height, with its local origin at the base."""
     if settings is None:
         settings = default_station().objects
@@ -93,6 +93,11 @@ def build_block(scene, block, xy=(0, 0), settings=None, *, pose=None):
     if block.shape in ("box", "cylinder"):
         half_size = np.asarray(block.size_cm) / 200
         upright = sapien.Pose(center.p, [2**-0.5, 0, 2**-0.5, 0])
+        if physics_only:
+            if block.shape != "box":
+                raise ValueError("Physics replay requires a cube")
+            builder.add_box_collision(center, half_size, material=contact, density=settings.get("density", 1000))
+            return builder.build(name=block.name)
         if block.face_mask:
             root = Path(__file__).resolve().parents[3]
             mask = cv2.imread(str(root / block.face_mask), cv2.IMREAD_GRAYSCALE)
@@ -118,7 +123,7 @@ def build_block(scene, block, xy=(0, 0), settings=None, *, pose=None):
         else:
             builder.add_cylinder_visual(upright, width / 200, height / 200, block.color)
         if block.shape == "box":
-            builder.add_box_collision(center, half_size, material=contact)
+            builder.add_box_collision(center, half_size, material=contact, density=settings.get("density", 1000))
         else:
             builder.add_cylinder_collision(upright, width / 200, height / 200, material=contact)
         return builder.build(name=block.name)

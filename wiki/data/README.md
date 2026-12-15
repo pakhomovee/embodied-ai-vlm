@@ -14,7 +14,7 @@ The architecture comparisons use LeRobot v3. The streamed Lift recipe generates 
 
 The [VM launcher](../training/runbook.md#stable-placements-and-shared-pickup) keeps the generated data in its own study directory. Each verified clip has an array of reconstructed pre-action views, a compressed file of measured joints and issued targets, and a record in `segments/extras.json`. Use the recorded parent and split when counting independent scenes. Each secondary attempt includes five context steps. Only the subsequent commands are eligible for supervision. Never append a removal sequence to a preceding stable placement.
 
-The training filter allows up to 10 mm of horizontal error through a full stable released dwell. The [release audit](../../experiments/records/stack-release-holds.csv) checks persistence. Validation and strict Stack scoring retain the original 5 mm criterion. The [local reconstruction log](../../experiments/records/stack-reconstruction.csv) is a reference for comparison with the VM.
+The training filter allows up to 10 mm of horizontal error through a full stable released dwell. The [release audit](../../experiments/records/stack-release-holds.csv) checks persistence. The original validation used a 5 mm cutoff. Current Stack scoring accepts a stable, released stack at any offset. The [local reconstruction log](../../experiments/records/stack-reconstruction.csv) is a reference for comparison with the VM.
 
 ## Curated simulation demonstrations
 

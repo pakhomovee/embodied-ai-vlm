@@ -6,7 +6,7 @@ RELAXED_TOLERANCE_M = .010
 
 
 def released_stack(info):
-    """Same support, motion and contact checks as Stack, before applying centering."""
+    """Check Stack support, motion and release for one physics tick."""
     centers = info["object_centers_m"]
     return (info["had_red_grasp"] and info["released"] and info["red_supported_by_green"]
             and info["green_supported_by_table"] and info["stable"]

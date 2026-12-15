@@ -1,4 +1,4 @@
-"""One phase-balanced A1 epoch streamed in blocks as v4 rollouts finish."""
+"""One phase-balanced A1 epoch streamed in blocks as expert rollouts finish."""
 
 import hashlib
 import json
@@ -17,6 +17,7 @@ from so101.config import compose_run
 from so101.data.alignment import executable
 from so101.data.demonstrations import Demonstration, DemonstrationDataset, VideoBatches
 from so101.evaluation.rollouts import evaluate
+from so101.expert.lift import LiftExpert
 from so101.policy.actor import (
     ChunkActor,
     InferencePolicy,
@@ -54,14 +55,14 @@ def demo(i):
     p = root / f"{i:04}.npz"
     with np.load(p) as f:
         r = json.loads(str(f["row"]))
-        assert r["index"] == i and r["version"] == 4 and r["reason"] == "success"
+        assert r["index"] == i and r["version"] == LiftExpert.version and r["reason"] == "success"
         assert r["split"] == ("train" if i < 1000 else "validation")
         d = Demonstration(
             p,
             {
                 "reset": {"seed": r["seed"]},
                 "phases": f["phases"].tolist(),
-                "source": "lift_v4",
+                "source": f"lift_v{LiftExpert.version}",
                 "outcome": "success",
             },
             f["states"],
@@ -108,6 +109,8 @@ def wait_for(files):
 def evaluate_actor(path, report_path, n=100, start=1300000, workers=3):
     if report_path.exists():
         existing = json.loads(report_path.read_text())
+        if existing.get("environment") != OmegaConf.to_container(compose_run("lift_hold_env"), resolve=True):
+            raise ValueError(f"Incompatible evaluation environment in {report_path}")
         if not existing["autonomous"] or [r["seed"] for r in existing["episodes"]] != list(
             range(start, start + n)
         ):
@@ -139,13 +142,16 @@ def evaluate_actor(path, report_path, n=100, start=1300000, workers=3):
 def train():
     torch.manual_seed(42)
     out.mkdir(exist_ok=True)
+    prior = out / "run.json"
+    if prior.exists() and json.loads(prior.read_text()).get("expert") != LiftExpert.version:
+        raise ValueError("The existing BC run used a different teacher. Use a new run directory.")
     write_json(
         out / "run.json",
         {
             "task": "lift",
             "stage": "bc",
             "seed": 42,
-            "expert": 4,
+            "expert": LiftExpert.version,
             "training": OmegaConf.to_container(cfg),
             "model": model,
             "runtime": runtime_info("cuda"),
@@ -212,7 +218,7 @@ def train():
         out / "dataset.json",
         {
             "episodes": [dict(r, episode=f"{r['index']:04}.npz", used_steps=r["steps"]) for r in manifest],
-            "lift_expert_version": 4,
+            "lift_expert_version": LiftExpert.version,
             "data_root": str(root.resolve()),
         },
     )

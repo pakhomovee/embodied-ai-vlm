@@ -289,8 +289,8 @@ function showResults(root, all) {
   const placement = rows.filter(r => Number.isFinite(r.off_center_episodes));
   if (task === "stack" && placement.length) {
     const corrections = panel(root, "Off-center placements",
-      "Trials with red supported on green outside the centering tolerance for at least three consecutive commands after pickup. Completion includes the full stable dwell.");
-    scrollTable(corrections, ["Run", "Trials", "Off-center", "Released off-center", "Completed after miss", "Stable ≤10 mm", "Task success"],
+      "Off-center trials have red supported on green more than 5 mm from center for at least three consecutive commands after pickup. Current scoring accepts any offset through the stable dwell.");
+    scrollTable(corrections, ["Run", "Trials", "Off-center", "Released off-center", "Success among off-center trials", "Stable ≤10 mm", "Task success"],
       placement.map(r => [label(r), r.total, r.off_center_episodes, r.off_center_releases,
         r.off_center_episodes ? r.successes_after_off_center + "/" + r.off_center_episodes + " · " + pct(r.success_given_off_center) : "—",
         Number.isFinite(r.relaxed_stack_rate) ? pct(r.relaxed_stack_rate) : "—", pct(r.rate)]));

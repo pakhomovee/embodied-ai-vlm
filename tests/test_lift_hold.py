@@ -21,6 +21,25 @@ def reference_actions(env, config):
 
 
 class LiftHoldTest(unittest.TestCase):
+    def test_lift_deadline_is_45_seconds_with_or_without_hold(self):
+        for config in ("lift_env", "lift_hold_env"):
+            with self.subTest(config=config):
+                env = LiftEnv(compose_run(config))
+                self.addCleanup(env.close)
+                env.capture_images = False
+                env.physics_only = True
+                self.assertEqual(env.config.max_steps, 45 * env.config.control_hz)
+                action = env.reset(seed=37)[0]["state"]["right_arm"]
+                env.steps = 1348
+                env.physics_ticks = env.steps * env.substeps
+                self.assertFalse(env.step(action)[3])
+                _, _, terminated, truncated, info = env.step(action)
+                self.assertFalse(terminated)
+                self.assertTrue(truncated)
+                self.assertEqual((info["step"], info["reason"]), (1350, "timeout"))
+                self.assertEqual(info["physics_ticks"], 45 * env.station.scene.physics_hz)
+                env.close()
+
     def test_timer_counts_elapsed_ticks_and_restarts_after_a_slip(self):
         env = LiftEnv(compose_run("lift_hold_env"))
         self.addCleanup(env.close)
@@ -33,8 +52,7 @@ class LiftHoldTest(unittest.TestCase):
         env.contacts = lambda: ()
         grasped = True
         env.grasp = lambda _: (["fixed", "moving"] if grasped else [], grasped)
-        env.hold_anchor = env.first_crossing_tick = None
-        env.hold_ticks = env.longest_hold_ticks = env.physics_ticks = 0
+        env.physics_ticks = 0
 
         def tick():
             env.physics_ticks += 1
@@ -60,8 +78,6 @@ class LiftHoldTest(unittest.TestCase):
         cube.pose = sapien.Pose([0.27, 0.1, 0.06])
         self.assertIsNone(tick()[0]["hold_anchor_m"])
         cube.pose = cube_pose
-        # Isolate the exact dwell boundary from the motion filter settling time.
-        env._reset_hold()
         tick()
         for _ in range(719):
             info, reason = tick()
@@ -90,7 +106,7 @@ class LiftHoldTest(unittest.TestCase):
         self.assertTrue(info["grasped"])
         self.assertGreaterEqual(info["bottom_height_m"], .05)
 
-    def test_oscillation_cannot_cancel_out_in_hold_filter(self):
+    def test_fast_motion_inside_pose_limits_qualifies(self):
         env = LiftEnv(compose_run("lift_hold_env"))
         self.addCleanup(env.close)
         body = SimpleNamespace(entity=SimpleNamespace(pose=sapien.Pose()))
@@ -101,8 +117,44 @@ class LiftHoldTest(unittest.TestCase):
         for tick in range(1, 722):
             env.physics_ticks = tick
             x = .0015 * np.sin(2 * np.pi * 10 * (tick - 1) / 240)
-            cube.pose = sapien.Pose([.25 + x, .1, .075])
+            half = np.deg2rad(1.4 * np.sin(2 * np.pi * 10 * (tick - 1) / 240))
+            cube.pose = sapien.Pose([.25 + x, .1, .075], [np.cos(half), 0, 0, np.sin(half)])
             info, reason = env.measure_tick()
-            self.assertIsNone(reason)
-        self.assertGreater(info["linear_m_s"], env.config.hold_linear_m_s)
-        self.assertEqual(info["hold_ticks"], 0)
+            if tick < 721:
+                self.assertIsNone(reason)
+        self.assertGreater(info["linear_m_s"], .02)
+        self.assertGreater(info["angular_rad_s"], .25)
+        self.assertEqual((reason, info["hold_ticks"]), ("success", 720))
+
+    def test_overlapping_starts_and_rotation_about_any_axis(self):
+        env = LiftEnv(compose_run("lift_hold_env"))
+        self.addCleanup(env.close)
+        self.assertEqual((env.max_drift, env.config.hold_rotation_deg), (.003, 3.))
+
+        def tick(t, mm, angle, sign=1):
+            env.physics_ticks = t
+            half = np.deg2rad(angle / 2)
+            quat = sign * np.array([np.cos(half), np.sin(half), 0, 0])
+            return env._advance_hold(np.array([mm / 1000, 0., .08]), quat, True, .05)
+
+        tick(1, 0, 0)
+        tick(2, 2, 2)
+        self.assertEqual(tick(3, 3, 3, -1), [])
+        self.assertEqual(env.hold_ticks, 2)
+        self.assertEqual(tick(4, 3.1, 3), ["drift"])
+        self.assertEqual(env.hold_ticks, 2)  # Start at tick 2 remains valid.
+        self.assertEqual(tick(5, 3.1, 5.1), ["rotation"])
+        self.assertEqual(env.hold_ticks, 2)
+        self.assertEqual(tick(6, 3.1, 9), ["rotation"])
+        self.assertEqual(env.hold_ticks, 0)
+
+    def test_slow_rotation_beyond_three_degrees_prevents_success(self):
+        env = LiftEnv(compose_run("lift_hold_env"))
+        self.addCleanup(env.close)
+        center = np.array([.25, .1, .075])
+        for t in range(721):
+            env.physics_ticks = t
+            half = np.deg2rad(t * 4 / 720 / 2)
+            env._advance_hold(center, np.array([np.cos(half), 0, np.sin(half), 0]), True, .06)
+        self.assertEqual(env.longest_hold_ticks, 540)
+        self.assertLess(env.hold_ticks, env.required_ticks)

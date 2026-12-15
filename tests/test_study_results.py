@@ -202,7 +202,7 @@ class StudyResultsTest(unittest.TestCase):
                 throw Error("Missing Stack recovery table");
             Array.from(document.querySelectorAll("#pages button")).find(b => b.textContent === "Training").click();
             const inspection = document.querySelector("#inspection").textContent;
-            if (!inspection.includes("Completed after miss") || !inspection.includes("1/2"))
+            if (!inspection.includes("Success among off-center trials") || !inspection.includes("1/2"))
                 throw Error("Missing Stack recovery counts");
             document.body.dataset.tested = "passed";
         """)

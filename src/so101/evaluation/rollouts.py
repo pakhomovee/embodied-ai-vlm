@@ -12,7 +12,7 @@ from .placement import RelaxedPlacement, misplacements, placement_flags, placeme
 def composed_config(task, overrides=()):
     from so101.config import compose_run
 
-    names = {"lift": "lift_hold_env", "stack": "stack_env"}
+    names = {"lift": "lift_hold_env", "stack": "stack_env", "sort": "sort_env"}
     if task not in names:
         raise ValueError(f"Unknown training task {task}")
     return compose_run(names[task], overrides)
@@ -26,6 +26,9 @@ def make_env(task, overrides=()):
     if task == "stack":
         from so101.simulator.stack_env import StackEnv
         return StackEnv(config)
+    if task == "sort":
+        from so101.simulator.sort_env import SortEnv
+        return SortEnv(config)
     raise ValueError(f"Unknown training task {task}")
 
 
@@ -87,7 +90,7 @@ class EpisodeDiagnostics:
         self.previous_grasp = info["grasped"]
         if self.env.task == "stack" and pickup.first_pickup_tick is not None:
             if (info["step"] - 1) * self.env.substeps >= pickup.first_pickup_tick:
-                self.placements.append(placement_flags(info, self.env.config.center_tolerance_m))
+                self.placements.append(placement_flags(info, self.env.diagnostic_center_tolerance_m))
             self.supported |= bool(info["red_supported_by_green"])
             self.released |= bool(info["released"] and info["red_supported_by_green"])
             self.lost_before_support |= not self.supported and not self.previous_grasp

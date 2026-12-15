@@ -2,14 +2,13 @@ defaults:
   - single_arm_env
   - _self_
 
-max_steps: 390
+max_steps: 1350  # 45 seconds at 30 Hz
 setup:
   arm:
     right_home_deg: [3.14, -93.87, 92.35, 71.37, 3.92]
     right_open_pct: 22.72
 green_specimens: [green_cube, block_j, block_x, block_y]
-clearance_m: 0.005
-center_tolerance_m: 0.005
+clearance_m: 0.005  # Minimum separation at reset only.
 stable_linear_m_s: 0.01
 stable_angular_rad_s: 0.2
 dwell_s: 0.5

@@ -3,8 +3,10 @@ from math import acos, asin, atan2, cos, hypot, pi, sin
 
 import numpy as np
 
+from so101.actuator.gripper import BinaryGripper, LiftGripper
 from so101.actuator.targets import JointTargets
 from so101.config import compose_run
+from .pickup import capture, descent
 
 
 def grasp_yaw(pose, shoulder):
@@ -168,7 +170,7 @@ class _AlignedLiftExpert(LiftExpertV2):
         return min(previous + 1.5, super()._pressure(previous, measured))
 
 
-class LiftExpert(_AlignedLiftExpert):
+class LiftExpertV4(_AlignedLiftExpert):
     """Causal Lift controller. All corrections are computed before issuing a target."""
 
     version = 4
@@ -194,10 +196,21 @@ class LiftExpert(_AlignedLiftExpert):
         if previous[5] > 17.05 and height < .01:
             return "close", previous[:5], max(17, previous[5] - 4), 2.5
 
+        phase, goal = self._carry(previous, q, height, env.config.height_m)
+        clearance = height - env.config.height_m
+        opening = 17
+        if clearance >= .010 or (clearance >= .001 and env.hold_motion[0] < .025):
+            opening = np.clip(previous[5], 12, max(12, q[5] - 3))
+            if env.hold_motion[1] > .24 and env.steps % 15 == 0:
+                opening = self._pressure(previous[5], q[5])
+                self.adjustments += 1
+        return phase, goal, opening, 2.4
+
+    def _carry(self, previous, q, height, threshold):
         # Return toward a fixed reference each tick so a disturbance does not
         # become the reference for the rest of the hold.
         goal = self._carry_goal()
-        clearance = height - env.config.height_m
+        clearance = height - threshold
         holding = (clearance > .005 and np.max(abs(previous[:5] - goal)) < 4
                    and np.max(abs(q[:5] - goal)) < 12)
         if holding:
@@ -205,11 +218,83 @@ class LiftExpert(_AlignedLiftExpert):
             # a small displacement. The measured loaded elbow settles about
             # 0.6 degrees above its target on the simulated arm.
             goal[2] += np.clip(.5 * (q[2] - goal[2] - .6), -.9, .9)
+        return ("hold" if holding else "lift"), goal
 
-        opening = 17
-        if clearance >= .010 or (clearance >= .001 and env.hold_motion[0] < .025):
-            opening = np.clip(previous[5], 12, max(12, q[5] - 3))
-            if env.hold_motion[1] > .24 and env.steps % 15 == 0:
-                opening = self._pressure(previous[5], q[5])
-                self.adjustments += 1
-        return "hold" if holding else "lift", goal, opening, 2.4
+
+class LiftExpertV5(LiftExpertV4):
+    """V5 coordinates lift clearance with measured-jaw feedback."""
+
+    version = 5
+    gripper = LiftGripper()
+    binary_gripper = None
+    close_phases = ("close", "lift", "hold")
+    pickup_clearance_m = .010
+
+    def _motion(self, env, previous, drive, q, grasped):
+        carrying = False
+        if not grasped:
+            shoulder = drive.arm.links[1].entity_pose.p.astype(float)
+            self._track(shoulder, env.cubes["red"].pose, previous)
+            phase, goal, _, speed = self._approach(env, q, previous)
+        else:
+            height = env.bounds()[0][2]
+            # The binary decoder reserves a band of targets for pressure
+            # regulation. Easing within that band must not restart closure.
+            if self.binary_gripper:
+                building = self.binary_gripper.building_pressure(previous[5])
+            else:
+                carrying = height >= self.pickup_clearance_m
+                building = not carrying and previous[5] > self.gripper.closed_pct + .05
+            if building:
+                phase, goal, speed = "close", previous[:5], 2.5
+            else:
+                phase, goal = self._carry(previous, q, height, env.config.height_m)
+                speed = 2.4
+        close = phase in self.close_phases
+        if self.binary_gripper:
+            opening = self.binary_gripper.target(previous[5], q[5], close=close, step=env.steps)
+        else:
+            opening = self.gripper.target(previous[5], q[5], close=close, carrying=carrying, step=env.steps)
+        regulating = (close and not self.binary_gripper.building_pressure(previous[5])
+                      if self.binary_gripper else carrying)
+        if regulating and abs(opening - previous[5]) > .001:
+            self.adjustments += 1
+        return phase, goal, opening, speed
+
+
+class LiftExpert(LiftExpertV5):
+    """V6 uses finger-frame pickup geometry and feedback around a fixed hold pose."""
+
+    version = 6
+
+    def __init__(self, targets=None, *, binary_gripper=False):
+        super().__init__(targets)
+        self.binary_gripper = BinaryGripper() if binary_gripper else None
+
+    @property
+    def close_intents(self):
+        return {"right": self.phase in self.close_phases}
+
+    def _approach(self, env, q, previous):
+        hand = next(link for link in env.jaws if link.name == "gripper_link")
+        transform = hand.entity_pose.to_transformation_matrix()
+        local = transform[:3, :3].T @ (env.cubes["red"].pose.p - transform[:3, 3])
+        error = np.max(abs(q[:5] - self.low))
+        if capture(local, error, q[5], previous[5]):
+            return "close", self.low, 17, 2.5
+        waypoint = descent(q, previous, self.hover, self.low, local)
+        if waypoint is not None:
+            return "descend", waypoint, 46, 2.65
+        if transform[2] @ [.018, 0, -.094, 1] < .055:
+            return "clear", previous[:5] + [0, 0, -2.5, 2, 0], 46, 2.5
+        return "approach", self.hover, 46, 2.8
+
+    def _carry(self, previous, q, height, threshold):
+        goal = self._carry_goal()
+        if (height < threshold + .005 or np.max(abs(previous[:5] - goal)) >= 4
+                or np.max(abs(q[:5] - goal)) >= 12):
+            return "lift", goal
+        # The loaded elbow settles ~0.6 degrees above target. Oppose
+        # deflections around that equilibrium while leaving the other axes fixed.
+        goal[2] -= np.clip(2 * (q[2] - goal[2] - .6), -1.8, 1.8)
+        return "hold", goal

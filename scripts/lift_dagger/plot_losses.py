@@ -23,6 +23,7 @@ def metric(p, key="l1"):
     return read(p)[key] if Path(p).is_file() else None
 
 
+version = read("bc/run.json")["expert"] if Path("bc/run.json").exists() else 4
 base = rows("bc/progress.jsonl")
 rep = rows("loss-replay/progress.jsonl") if Path("loss-replay/progress.jsonl").exists() else []
 train = {r["episodes"]: r["l1"] for r in base}
@@ -78,7 +79,7 @@ fig = plt.figure(figsize=(14.5, 7.2), facecolor="white")
 fig.text(
     0.055,
     0.93,
-    "SO-101    /    LIFT     •     EXPERT V4     /     A1",
+    f"SO-101    /    LIFT     •     EXPERT V{version}     /     A1",
     color=teal,
     weight="bold",
     fontsize=10,

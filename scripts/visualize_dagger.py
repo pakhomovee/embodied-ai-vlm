@@ -89,6 +89,12 @@ def replay(path):
     elif version == 3:
         from so101.expert.legacy_lift import LiftExpertV3
         expert = LiftExpertV3()
+    elif version == 4:
+        from so101.expert.lift import LiftExpertV4
+        expert = LiftExpertV4()
+    elif version == 5:
+        from so101.expert.lift import LiftExpertV5
+        expert = LiftExpertV5()
     elif version == LiftExpert.version:
         expert = LiftExpert()
     else:

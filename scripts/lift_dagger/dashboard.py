@@ -92,6 +92,7 @@ def state():
         [[int(p.stem.split("-")[1]), read(p)["l1"]] for p in (root / "loss-replay").glob("val-*.json")]
     )
     return {
+        "expert": read("bc/run.json", {}).get("expert", 4),
         "limit": limit,
         "stage": status,
         "round": idx,
