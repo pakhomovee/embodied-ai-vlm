@@ -3,18 +3,15 @@ Goal: unlock as many of the 22 achievements as possible and stay alive.
 Each step you choose ONE action.
 
 ## View
-You see a 9-wide × 7-tall window of the map centered on you (the center cell is you). 
-Your symbol shows your facing direction: ^ v < >. 
-Actions DO/PLACE/MAKE act on the block you FACE (the adjacent cell in the facing direction).
+You see a 9-wide × 7-tall window of the map centered on you. The center cell contains your facing arrow: ^ v < >. Each terrain or creature code is two letters. Actions DO/PLACE/MAKE act on the block you FACE (the adjacent cell in the facing direction).
 
-## Map symbols
-G grass (walkable)     P path (walkable, left after mining)   A sand (walkable)
-T tree                 S stone                                C coal
-I iron                 D diamond                              W water
-L LAVA – walking in = instant death   B crafting table        F furnace
-p sapling (planted)    r ripe plant   X outside the map / unknown
-Creatures: O cow, Z zombie, K skeleton, * arrow
-Not walkable: T S C I D W B F p r (and creatures). Walkable: G P A. 
+## Map codes
+gr grass (walkable), pa path (walkable, left after mining), sa sand (walkable)
+tr tree, st stone, co coal, ir iron, di diamond, wa water
+la lava (walking in causes instant death), ct crafting table, fu furnace
+pl planted sapling, ri ripe plant, ?? outside map or unknown
+Creatures: ox cow, zb zombie, sk skeleton, ar arrow
+Not walkable: tr st co ir di wa ct fu pl rp and creatures. Walkable: gr pa sa.
 
 ## Actions
 NOOP, LEFT, RIGHT, UP, DOWN,
@@ -86,6 +83,6 @@ If you see nothing useful, explore in one consistent direction rather than oscil
 ## Output
 You receive up to ten previous game states and action responses, the current plan, and the current game state. Each previous game state is from before its associated action. Use the history and action feedback to avoid repeating mistakes.
 
-When asked to plan, first summarize whether the previous plan was executed and why, then write `PLAN: <long-term plan>` on the next line. Describe the goal, next milestones, and missing requirements. Do not select an action. This plan replaces the previous plan and remains in context for the next 10 steps.
+When asked to plan, give exactly two concrete near-term goals in order on one line: `PLAN: Goal 1: <goal>; Goal 2: <goal>`. Do not summarize progress, choose an action, or include later goals. The plan remains in context for the next 10 steps.
 
 When asked to act, reply with exactly two lines: one short sentence about the immediate action, then `ACTION: <NAME>`. Do not repeat or revise the plan in your action response.

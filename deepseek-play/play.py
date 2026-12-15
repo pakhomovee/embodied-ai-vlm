@@ -45,9 +45,9 @@ ACTION_REQUEST = "\n\n" + (PROMPTS / "action.txt").read_text().strip()
 CURRENT_PLAN = (PROMPTS / "current-plan.txt").read_text().strip()
 LOG = ROOT / "runs" / f"seed-{SEED}.jsonl"
 
-SYMBOLS = {"INVALID": "X", "OUT_OF_BOUNDS": "X", "GRASS": "G", "WATER": "W", "STONE": "S", "TREE": "T", "WOOD": "?", "PATH": "P", "COAL": "C", "IRON": "I", "DIAMOND": "D", "CRAFTING_TABLE": "B", "FURNACE": "F", "SAND": "A", "LAVA": "L", "PLANT": "p", "RIPE_PLANT": "r"}
+SYMBOLS = {"INVALID": "??", "OUT_OF_BOUNDS": "??", "GRASS": "gr", "WATER": "wa", "STONE": "st", "TREE": "tr", "WOOD": "??", "PATH": "pa", "COAL": "co", "IRON": "ir", "DIAMOND": "di", "CRAFTING_TABLE": "ct", "FURNACE": "fu", "SAND": "sa", "LAVA": "la", "PLANT": "pl", "RIPE_PLANT": "ri"}
 NAMES = {v: k.lower().replace("_", " ") for k, v in SYMBOLS.items()}
-NAMES.update({"O": "cow", "Z": "zombie", "K": "skeleton", "*": "arrow", "X": "unknown"})
+NAMES.update({"ox": "cow", "zb": "zombie", "sk": "skeleton", "ar": "arrow", "??": "unknown"})
 DIRECTION_SYMBOL = {Action.LEFT.value: "<", Action.RIGHT.value: ">", Action.UP.value: "^", Action.DOWN.value: "v"}
 
 
@@ -61,7 +61,7 @@ def observation(state):
             y, x = row + dr, col + dc
             line.append(SYMBOLS.get(BlockType(int(terrain[y, x])).name, "?") if 0 <= y < terrain.shape[0] and 0 <= x < terrain.shape[1] else "X")
         grid.append(line)
-    for attr, symbol in (("cows", "O"), ("zombies", "Z"), ("skeletons", "K"), ("arrows", "*")):
+    for attr, symbol in (("cows", "ox"), ("zombies", "zb"), ("skeletons", "sk"), ("arrows", "ar")):
         mobs = getattr(state, attr)
         for pos, active in zip(np.asarray(mobs.position), np.asarray(mobs.mask)):
             y, x = int(pos[0]) - row + 3, int(pos[1]) - col + 4
@@ -73,7 +73,7 @@ def observation(state):
     nearest = {}
     for y, line in enumerate(grid):
         for x, symbol in enumerate(line):
-            if (y, x) == (3, 4) or symbol in ("G", "P", "A", "X", "?"):
+            if (y, x) == (3, 4) or symbol in ("gr", "pa", "sa", "??"):
                 continue
             dr, dc = y - 3, x - 4
             distance = abs(dr) + abs(dc)
@@ -127,15 +127,15 @@ def is_planning_turn(step):
 
 
 def build_messages(prompt, plan, history, view, planning):
-    # Keep one system message; the user message groups history and current state.
+    # Keep the plan and stable history at the front so successive requests share a prefix.
     previous = []
     for number, (past_view, past_answer) in enumerate(history, 1):
         previous.append(f"### Previous turn {number}: game state before action\n{past_view}\n\n### Previous turn {number}: decision and action\n{past_answer}")
     history_text = "\n\n".join(previous) if previous else "No previous actions."
     plan_text = CURRENT_PLAN.replace("{plan}", plan) if plan else "No current plan yet."
     task = (PLAN_REQUEST if planning else ACTION_REQUEST).strip()
-    content = (f"## LAST 10 ACTIONS AND GAME STATES (oldest first)\n{history_text}"
-               f"\n\n## CURRENT PLAN\n{plan_text}"
+    content = (f"## CURRENT PLAN\n{plan_text}"
+               f"\n\n## ACTIONS SINCE THE CURRENT PLAN (oldest first)\n{history_text}"
                f"\n\n## CURRENT GAME STATE (before your next action)\n{view}"
                f"\n\n## YOUR TASK\n{task}")
     return [{"role": "system", "content": "# SYSTEM\n" + prompt},
@@ -158,6 +158,7 @@ def model_reply(messages, requests, kind):
                "messages": messages, "temperature": 0, "max_tokens": 512}
     entry = {"kind": kind, "payload": payload}
     requests.append(entry)
+    request_started = time.monotonic()
     request = Request(API_URL, data=json.dumps(payload).encode(),
                       headers={"Content-Type": "application/json", "Authorization": "Bearer " + key})
     for attempt in range(3):
@@ -174,6 +175,7 @@ def model_reply(messages, requests, kind):
     if "usage" in reply:
         entry["usage"] = reply["usage"]
         entry["cost_usd"] = request_cost(reply["usage"])
+    entry["latency_seconds"] = round(time.monotonic() - request_started, 3)
     if "error" in reply:
         raise RuntimeError(f"DeepSeek request failed: {reply['error']}")
     entry["response"] = reply["choices"][0]["message"]["content"]
@@ -184,11 +186,12 @@ def choose_action(prompt, plan, history, view, planning, requests):
     new_plan = None
     if planning:
         plan_reply, _ = model_reply(build_messages(prompt, plan, history, view, True), requests, "plan")
-        match = re.fullmatch(r"\s*([^\n]+)\n\s*PLAN:[ \t]*(\S[^\n]*)\s*", plan_reply, re.IGNORECASE)
+        match = re.fullmatch(r"\s*(?:([^\n]+)\n\s*)?PLAN:[ \t]*(\S[^\n]*)\s*", plan_reply, re.IGNORECASE)
         if not match:
             raise ValueError(f"Invalid plan response, stopping episode: {plan_reply!r}")
         new_plan = match.group(2).strip()
         plan = new_plan
+        history = []
     answer, prompt_tokens = model_reply(build_messages(prompt, plan, history, view, False), requests, "action")
     match = re.fullmatch(r"\s*(.+?)\s*\n\s*ACTION:[ \t]*([A-Z_]+)\s*", answer, re.IGNORECASE | re.DOTALL)
     if (not match or match.group(2).upper() not in Action.__members__
@@ -228,9 +231,10 @@ def main(resume=False):
             if record["step"] != start_index or observation(state) != record["observation"]:
                 raise ValueError(f"Replay mismatch at step {start_index}")
             view = record["observation"] + "\nLAST ACTION FEEDBACK: " + feedback
-            history.append((view, record["response"]))
             if record["plan"] is not None:
                 plan = record["plan"]
+                history.clear()
+            history.append((view, record["response"]))
             key, step_key = jax.random.split(key)
             _, next_state, reward, done, _ = step(step_key, state, Action[record["action"]].value, params)
             if float(reward) != record["reward"] or bool(done) != record["done"]:
@@ -254,6 +258,7 @@ def main(resume=False):
                 raise
             if new_plan is not None:
                 plan = new_plan
+                history.clear()
             history.append((view, answer))
             key, step_key = jax.random.split(key)
             _, next_state, reward, done, _ = step(step_key, state, action.value, params)

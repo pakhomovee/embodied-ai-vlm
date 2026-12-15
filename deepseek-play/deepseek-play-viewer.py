@@ -9,6 +9,7 @@ import webbrowser
 from collections import deque
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
 
 import jax
 import numpy as np
@@ -39,11 +40,22 @@ class Game:
         self.feedback = "No previous action."
         self.steps, self.reward = 0, 0.0
         self.cost_usd = 0.0
+        self.usage_totals = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0,
+                             "prompt_cache_hit_tokens": 0, "prompt_cache_miss_tokens": 0,
+                             "cache_cost_usd": 0.0, "uncached_cost_usd": 0.0, "output_cost_usd": 0.0,
+                             "latency_seconds": 0.0, "requests": 0}
         self.decision = None
+        self.timeline = []
         self.done, self.playing, self.error = False, False, None
         (play.ROOT / "runs").mkdir(exist_ok=True)
         self.log = play.ROOT / "runs" / ("viewer-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".jsonl")
         self.update_frame()
+        self.timeline.append(self.timeline_entry())
+
+    def timeline_entry(self):
+        return {"frame": self.frame, "context": play.build_messages(self.prompt, self.plan, list(self.history), self.current_view, play.is_planning_turn(self.steps)),
+                "step": self.steps, "reward": self.reward, "decision": self.decision,
+                "achievements": [a.name.lower() for a in Achievement if bool(self.state.achievements[a.value])]}
 
     def update_frame(self):
         pixels = np.asarray(self.render(self.state), dtype=np.uint8)
@@ -52,13 +64,16 @@ class Game:
         self.frame = base64.b64encode(buf.getvalue()).decode("ascii")
         self.current_view = play.observation(self.state) + "\nLAST ACTION FEEDBACK: " + self.feedback
 
-    def snapshot(self):
+    def snapshot(self, selected=None):
         with self.lock:
-            return {"frame": self.frame, "context": play.build_messages(self.prompt, self.plan, list(self.history), self.current_view, play.is_planning_turn(self.steps)),
-                    "step": self.steps, "playing": self.playing, "busy": self.busy,
-                    "done": self.done, "error": self.error, "reward": self.reward,
-                    "cost_usd": self.cost_usd, "decision": self.decision,
-                    "achievements": [a.name.lower() for a in Achievement if bool(self.state.achievements[a.value])]}
+            earliest = self.timeline[0]["step"]
+            item = self.timeline[-1] if selected is None else self.timeline[max(0, min(int(selected) - earliest, len(self.timeline)-1))]
+            return {"frame": item["frame"], "context": item["context"], "latest": self.steps,
+                    "earliest": earliest,
+                    "step": item["step"], "playing": self.playing, "busy": self.busy,
+                    "done": self.done, "error": self.error, "reward": item["reward"],
+                    "cost_usd": self.cost_usd, "usage_totals": self.usage_totals, "decision": item["decision"],
+                    "achievements": item["achievements"]}
 
     def control(self, command):
         with self.lock:
@@ -84,9 +99,11 @@ class Game:
             with self.lock:
                 self.key, step_key = jax.random.split(self.key)
                 _, next_state, reward, done, _ = self.env.step(step_key, self.state, action.value, self.params)
-                self.history.append((view, answer))
                 if new_plan is not None:
                     self.plan = new_plan
+                    self.history.clear()
+                    self.timeline.clear()
+                self.history.append((view, answer))
                 self.steps += 1
                 self.reward += float(reward)
                 self.done = bool(done) or self.steps >= play.MAX_STEPS
@@ -99,8 +116,19 @@ class Game:
                           "capped": self.steps >= play.MAX_STEPS and not bool(done)}
                 record["cost_usd"] = sum(r.get("cost_usd", 0) for r in requests)
                 self.cost_usd += record["cost_usd"]
+                for request in requests:
+                    usage = request.get("usage", {})
+                    totals = self.usage_totals
+                    for key in ("prompt_tokens", "completion_tokens", "total_tokens", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens"):
+                        totals[key] += usage.get(key, 0)
+                    totals["cache_cost_usd"] += usage.get("prompt_cache_hit_tokens", 0) * play.RATES["cache_hit"] / 1_000_000
+                    totals["uncached_cost_usd"] += usage.get("prompt_cache_miss_tokens", 0) * play.RATES["cache_miss"] / 1_000_000
+                    totals["output_cost_usd"] += usage.get("completion_tokens", 0) * play.RATES["output"] / 1_000_000
+                    totals["latency_seconds"] += request.get("latency_seconds", 0)
+                    totals["requests"] += 1
                 record["total_cost_usd"] = self.cost_usd
                 self.decision = record
+                self.timeline.append(self.timeline_entry())
                 with self.log.open("a") as log:
                     log.write(json.dumps(record) + "\n")
                 if self.done:
@@ -141,8 +169,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/":
             self.respond(200, HTML, "text/html; charset=utf-8")
-        elif self.path == "/state":
-            self.respond(200, json.dumps(game.snapshot()).encode(), "application/json")
+        elif urlparse(self.path).path == "/state":
+            query = parse_qs(urlparse(self.path).query)
+            selected = query.get("step", [None])[0]
+            self.respond(200, json.dumps(game.snapshot(selected)).encode(), "application/json")
         else:
             self.respond(404, b"Not found", "text/plain")
 
