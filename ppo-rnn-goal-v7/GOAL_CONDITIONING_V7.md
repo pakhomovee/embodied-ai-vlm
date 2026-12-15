@@ -1,6 +1,6 @@
 # Goal-conditioned PPO-RNN v7
 
-Train one seed-0 policy for 141 rounds in Craftax Classic. The frozen PPO-RNN 1000M teacher generates the base episodes and provides neutral logits. Two zero-initialized, bias-free 22 → 1024 projections condition its actor on the requested outcome. Goal 0 bypasses conditioning. Only the 45,056 FiLM parameters are trained.
+Train one seed-0 policy for 300 rounds in Craftax Classic. The frozen PPO-RNN 1000M teacher generates the base episodes and provides neutral logits. Two zero-initialized, bias-free 22 → 1024 projections condition its actor on the requested outcome. Goal 0 bypasses conditioning. Only the 45,056 FiLM parameters are trained.
 
 ## Collection
 
@@ -23,3 +23,5 @@ Use the original 200-trial validation set at round 0 and every three rounds for 
 Log eligibility, selected branch-goal groups, student attempts, successes, success rate, optimizer exposure, and action flags by goal. Track completion steps and how often groups reach three successes or the attempt cap. Log loss components, advantage statistics, fixed-batch PPO loss before and after each round, and periodic gradient diagnostics. Save evaluation records, best and latest checkpoints, and resumable state.
 
 See [run instructions](README.md) for environment setup and output paths.
+
+Rounds 142–300 use new teacher episode IDs while retaining the original validation split. Save numbered resumable checkpoints every 20 rounds and at the final round.

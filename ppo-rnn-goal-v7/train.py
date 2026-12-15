@@ -27,7 +27,7 @@ from training import Config as SharedConfig, keys, save
 
 @dataclass
 class Config(SharedConfig):
-    rounds: int = 141
+    rounds: int = 300
     split_rounds: int = 141
     panel_episodes: int = 500
     rollouts_per_goal: int = 20
@@ -86,7 +86,7 @@ def run(config):
             stream.flush()
 
         def checkpoint(number):
-            atomic_bytes(state_path, serialization.msgpack_serialize(dict(
+            state_bytes = serialization.msgpack_serialize(dict(
                 params=serialization.to_state_dict(params),
                 best_params=serialization.to_state_dict(best_params),
                 optimizer=serialization.to_state_dict(optimizer_state),
@@ -95,7 +95,9 @@ def run(config):
                     rng=[rng.bit_generator.state for rng in rngs],
                     offset=stream.tell(), neutral=neutral, config=resolved,
                     elapsed_seconds=elapsed_before_resume + monotonic() - started,
-                    manifest_sha256=manifest_hash)))))
+                    manifest_sha256=manifest_hash))))
+            atomic_bytes(out / f"checkpoint-{number:03}.msgpack", state_bytes)
+            atomic_bytes(state_path, state_bytes)
             save(out / "latest.msgpack", params)
             save(out / "best.msgpack", best_params)
 
@@ -104,8 +106,14 @@ def run(config):
         if state_path.exists():
             state = serialization.msgpack_restore(state_path.read_bytes())
             meta = json.loads(state["metadata"])
-            if meta["config"] != resolved or meta["manifest_sha256"] != manifest_hash:
+            previous_config = dict(meta["config"])
+            previous_rounds = previous_config.pop("rounds")
+            current_config = {key: value for key, value in resolved.items() if key != "rounds"}
+            if (previous_config != current_config or previous_rounds > config.rounds
+                    or meta["manifest_sha256"] != manifest_hash):
                 raise RuntimeError("Resume configuration or evaluation manifest changed")
+            if previous_rounds < config.rounds:
+                atomic_bytes(out / f"checkpoint-{meta['round']:03}.msgpack", state_path.read_bytes())
             params = serialization.from_state_dict(params, state["params"])
             best_params = serialization.from_state_dict(params, state["best_params"])
             optimizer_state = serialization.from_state_dict(optimizer_state, state["optimizer"])
@@ -153,6 +161,9 @@ def run(config):
 
         size = config.rollouts_per_goal
         schedule = np.array_split(ids, config.split_rounds)
+        for number in range(config.split_rounds, config.rounds):
+            start = number * config.episodes_per_round
+            schedule.append(np.arange(start, start + config.episodes_per_round))
         for number in range(first, config.rounds + 1):
             round_start = monotonic()
             eligible_this_round.fill(0)
@@ -313,12 +324,14 @@ def run(config):
                               evaluation_seconds=monotonic() - evaluation_start)
                 if conditioned["success_rate"] > best:
                     best, best_params = conditioned["success_rate"], params
+                    save(out / "best.msgpack", best_params)
                     report["best_checkpoint"] = True
             seconds = monotonic() - round_start
             log(dict(report, seconds=seconds,
                      elapsed_seconds=elapsed_before_resume + monotonic() - started,
                      rollouts_per_second=float(counts.sum() / seconds)))
-            checkpoint(number)
+            if number % 20 == 0 or number == config.rounds:
+                checkpoint(number)
             print(f"Round {number}/{config.rounds}, {counts.sum()} trials, {seconds:.1f}s", flush=True)
 
         final_start = monotonic()
@@ -334,7 +347,7 @@ def run(config):
 if __name__ == "__main__":
     job = os.getenv("SLURM_JOB_ID")
     if job:
-        out = Path("/work/ullmann4/embodied-ai-vlm") / HERE.name / "runs" / job
+        out = Path("/work/ullmann4/embodied-ai-vlm") / HERE.name / "runs" / "1996996"
     else:
         out = HERE / "artifacts"
     print(f"Output {out}", flush=True)

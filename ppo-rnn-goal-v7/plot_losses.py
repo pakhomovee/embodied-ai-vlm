@@ -1,4 +1,4 @@
-"""Plot the saved v6 optimizer losses and diagnostics."""
+"""Plot the saved v7 optimizer losses and diagnostics."""
 import json
 from pathlib import Path
 
@@ -6,11 +6,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-METRICS = HERE / 'results' / '1996314' / 'metrics.jsonl'
+METRICS = HERE / 'results' / '1996996' / 'metrics.jsonl'
 rows = [json.loads(line) for line in METRICS.read_text().splitlines()]
 updates = [row for row in rows if 'loss' in row and 'update' in row]
-per_round = rows[0]['config']['updates']
-x = np.array([(row['round'] - 1) * per_round + row['update'] for row in updates])
+x = np.arange(1, len(updates) + 1)
 fig, axes = plt.subplots(3, 2, figsize=(14, 11), sharex=True, layout='constrained')
 plots = [
     ('Total loss', [('loss', 'Total')]),
@@ -31,7 +30,7 @@ for ax, (title, series) in zip(axes.flat, plots):
     ax.grid(alpha=.2)
     ax.legend(fontsize=8)
     ax.set_xlabel('Optimizer update')
-fig.suptitle('PPO-RNN goal v6 — job 1996314 | faint: each update; solid: 25-update moving average')
+fig.suptitle('PPO-RNN goal v7 — job 1996996 | faint: each update; solid: 25-update moving average')
 fig.savefig(HERE / 'loss_curves.png', dpi=160)
 plt.close(fig)
 print(HERE / 'loss_curves.png')

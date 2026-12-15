@@ -15,3 +15,11 @@ Open http://127.0.0.1:8765. For a terminal run use `(cd llm-play-nanbeige && uv 
 ## Results
 
 No runs yet. The model and Ollama compatibility have not been tested. The older Ollama image used by `llm-play` on the HPC may not support this model; validate a current CUDA-compatible image before running there.
+
+For questions about a fixed example board, start Ollama and run:
+
+```sh
+(cd llm-play-nanbeige && uv run board_viewer.py)
+```
+
+Open http://127.0.0.1:8766. The board text is editable; the displayed illustration stays fixed. Two-letter codes are not guaranteed to be single tokens.

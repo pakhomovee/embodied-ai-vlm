@@ -1,4 +1,4 @@
-"""Summarize evaluation and per-goal exposure for the v6 run."""
+"""Summarize evaluation and per-goal exposure for the v7 run."""
 import json
 from pathlib import Path
 
@@ -33,8 +33,10 @@ def summarize(path):
         if goals:
             axis.legend()
     if diagnostics:
-        rate = rows[0]["config"]["updates"]
-        time = [row["round"] - 1 + row["update"] / rate for row in diagnostics]
+        updates_per_round = {row["round"]: row["applied_updates"] for row in rounds}
+        time = [row["round"] - 1 + row["update"] / updates_per_round[row["round"]]
+                for row in diagnostics if row["round"] in updates_per_round]
+        diagnostics = [row for row in diagnostics if row["round"] in updates_per_round]
         for index, name in enumerate(("PPO", "KL", "Action penalty")):
             axes[1, 1].plot(time, [row["gradient_norms"][index] for row in diagnostics], label=name)
         axes[1, 1].legend()
