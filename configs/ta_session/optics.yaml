@@ -1,5 +1,10 @@
-# Global RGB transforms for the 640 x 480 TA streams, derived from neutral
-# surfaces, tape and cube colors. The fourth column is an 8-bit bias.
+# Common 640 x 480 Stack and Sort focus fit. The fourth RGB column is an 8-bit bias.
+arm:
+  ta:
+    right:
+      near_sigma_px: 9.9375
+    left:
+      near_sigma_px: 10.875
 cameras:
   show_wrist_board: true
   response:
@@ -15,7 +20,7 @@ cameras:
         - [-0.019, 0.070, 1.161, -42.42]
       near_m: 0.115
       far_m: 0.260
-      far_sigma_px: 2.0
+      far_sigma_px: 4.0
     left:
       rgb:
         - [0.711, -0.450, 0.788, -36.71]
@@ -23,4 +28,4 @@ cameras:
         - [-0.011, 0.003, 1.042, -36.21]
       near_m: 0.115
       far_m: 0.260
-      far_sigma_px: 2.6
+      far_sigma_px: 5.2

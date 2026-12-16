@@ -4,7 +4,7 @@
 
 [Fly around the simulator](interactive-review.md) with `uv run --locked python -m scripts.view_ta --task sort`. To verify the results with the recording archive, see [Run locally](#run-locally).
 
-Use [`setup=ta_refined`](../../configs/setup/ta_refined.yaml) for the updated Stack and Sort simulator. [`ta_fixed`](ta-fixed.md) remains available for comparisons. Lift and Lift Hold resolve to their existing `ta_fixed` settings. The default `track1`, hardware runners and MT-06 policy are unchanged.
+Use [`setup=ta_refined`](../../configs/setup/ta_refined.yaml) for the current simulator. See the [camera calibration and validation plan](camera-validation.md) for the latest comparison against the TA recordings. [`ta_fixed`](ta-fixed.md) retains the original lens remap. The default `track1`, hardware runners and MT-06 policy are unchanged.
 
 **Stack placement improved. Sort results are mixed.** The new profile reduces image differences on all five camera streams. It also brings the simulated green cube closer to its recorded final position in Sort, but loses one net success on the 20 reserved Sort episodes.
 
@@ -25,7 +25,7 @@ These are physical replays of recorded demonstrations. The five measured arm joi
 
 ### Lift
 
-Both profiles use the same calibration. The [Lift replay](tasks/lift.md) requires an opposing grasp with the cube underside at least 50 mm above the table. The separate Lift Hold benchmark also requires three seconds of stable support. This report scores the height crossing.
+Both profiles use the same physics. Lift and Lift Hold now share a [right wrist camera fit](../../configs/ta_session/ta_refined_lift.yaml) with depth-dependent focus. The [Lift replay](tasks/lift.md) requires an opposing grasp with the cube underside at least 50 mm above the table. The separate Lift Hold benchmark also requires three seconds of stable support. This report scores the height crossing.
 
 ### Stack
 
@@ -72,6 +72,8 @@ A contact can register a grasp even if the cube never clears the table. The 5 mm
 For Sort, the position metric compares the final simulated cube center with the last top-view color contour projected onto a plane 15 mm above the table. The plane approximates the center of a resting 30 mm cube. Occlusion, perspective, tape geometry and rolling introduce uncertainty. A smaller median position error can coexist with more missed pickups.
 
 ### Cameras
+
+The table below records the earlier `ta_fixed` to `ta_refined` comparison at `4e98215`. For the subsequent 300 px edge correction, updated wrist fits, Lift focus and measurements for all three tasks, use [Camera validation](camera-validation.md).
 
 The previous blur filter only affected surfaces within 65 mm of the optical center. Relocating the lens left much of the near workspace outside that range. The new [camera response](../../configs/ta_session/optics.yaml) blends near and distant blur with inverse depth between 115 and 260 mm. A fixed RGB transform per stream approximates the recorded exposure and color. The model also renders a small board behind the lens, without adding collisions. The front poses stay fixed. Wrist focal lengths and mounting transforms were fitted separately to the observed cube silhouettes before and during grasps.
 

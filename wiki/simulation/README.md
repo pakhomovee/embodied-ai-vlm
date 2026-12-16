@@ -1,5 +1,7 @@
 # Simulation
 
+See the [experimental wrist and contact replay](ta-contact.md) for the latest comparison and remaining alignment errors.
+
 ## Calibrated TA simulator
 
 ```sh

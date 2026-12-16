@@ -1,6 +1,6 @@
 # Cameras
 
-For the [calibrated TA replay](ta-refined.md#cameras), `ta_refined` uses separate wrist poses, focal lengths and [camera response settings](../../configs/ta_session/optics.yaml) in Stack and Sort. Sort uses front pose A through episode 48 and B from episode 49 onward. The [viewer](interactive-review.md) selects the correct pose for a recording. The free camera is independent of the robot observations. The drawings below describe the original station geometry.
+For the [calibrated TA replay](ta-refined.md#cameras), `ta_refined` uses a continuous outer lens map, task-specific wrist calibration and depth-dependent focus. See [measurements and remaining discrepancies](camera-validation.md). Sort uses front pose A through episode 48 and B from episode 49 onward. The [viewer](interactive-review.md) selects the correct pose for a recording. The free camera is independent of the robot observations. The drawings below describe the original station geometry.
 
 ![Plan and elevation of the overhead optical center](figures/front-mount.svg)
 

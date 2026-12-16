@@ -78,16 +78,32 @@ def replay_env(task, episode, setup):
     overrides = [f"setup={setup}"]
     if task == "sort" and episode is not None and episode < 49:
         overrides.append("setup.front_view=sort_A")
-    return ENVS[task](compose_run(task + "_env", overrides))
+    config = compose_run(task + "_env", overrides)
+    if setup == "ta_contact" and episode is not None:
+        # The archive supplies yaw but no printed-face identity. Use one visual
+        # orientation per task and color, independent of episode and outcome.
+        from omegaconf import open_dict
+
+        with open_dict(config):
+            config.red_specimens = ["red_cube"]
+            if task != "lift":
+                config.green_specimens = ["green_cube"]
+            config.replay_face_wxyz = {
+                "red": [0.5, -0.5, 0.5, 0.5],
+                "green": ([2**-0.5, 2**-0.5, 0, 0] if task == "sort"
+                          else [2**-0.5, 0, 2**-0.5, 0]),
+            }
+    return ENVS[task](config)
 
 
-def replay_frames(env, path, requests):
-    """Advance one recording interval per yield, stopping on the first terminal tick."""
+def replay_frames(env, path, requests, *, stop_at_terminal=True):
+    """Score at every tick. Only visual audits continue to the recording's end."""
     for t in range(1, len(path)):
         start = path[t - 1]
         delta = path[t] - start
         velocity = delta * (env.station.scene.physics_hz / env.substeps)
         velocity[:, 5] = 0
+        reason = None
         for j in range(env.substeps):
             targets = start + delta * (j / env.substeps)
             for i, d in enumerate(env.drives.values()):
@@ -101,11 +117,12 @@ def replay_frames(env, path, requests):
                     joint.set_drive_velocity_target(v)
             env.world.scene.step()
             env.physics_ticks += 1
-            _, reason = env.measure_tick()
-            if reason:
+            _, event = env.measure_tick()
+            reason = reason or event
+            if reason and stop_at_terminal:
                 break
         yield reason
-        if reason:
+        if reason and stop_at_terminal:
             return
 
 
@@ -121,15 +138,24 @@ def replay(row, setup="ta_fixed"):
         env.close()
 
 
-def cases():
+def cases(setup="ta_refined"):
     with ARCHIVE_CASES.open() as stream:
-        return {(r["task"], int(r["episode"])): r for r in csv.DictReader(stream)}
+        rows = {(r["task"], int(r["episode"])): r for r in csv.DictReader(stream)}
+    if setup == "ta_contact":
+        with FIXTURES.with_name("ta-contact-outcomes.csv").open() as stream:
+            outcomes = {(r["task"], int(r["episode"])): r["expected_pass"]
+                        for r in csv.DictReader(stream)}
+        if outcomes.keys() != rows.keys():
+            raise ValueError("Contact replay fixture must cover the original archive")
+        for key, row in rows.items():
+            row["expected_pass"] = outcomes[key]
+    return rows
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--setup", choices=["ta_fixed", "ta_refined"], default="ta_fixed"
+        "--setup", choices=["ta_fixed", "ta_refined", "ta_contact"], default="ta_fixed"
     )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--suite", action="store_true", help="Run the original 52 cases")
@@ -148,7 +174,7 @@ def main():
             selected = {(r["task"], int(r["episode"])) for r in csv.DictReader(stream)}
     elif not (args.archive or args.held_out):
         selected = EXAMPLES
-    rows = cases()
+    rows = cases(args.setup)
     expected = "baseline_pass" if args.setup == "ta_fixed" else "expected_pass"
     changed = []
     counts, passes = Counter(), Counter()

@@ -1,0 +1,8 @@
+defaults:
+  - ta_refined_lift
+  - _self_
+
+scene:
+  ambient_rgb: [0.39, 0.39, 0.39]
+  light_rgb: [1.62, 1.62, 1.62]
+  shadow_scale: 1.25

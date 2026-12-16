@@ -96,6 +96,7 @@ class Cameras:
     cx_px: float
     cy_px: float
     distortion: list[float]
+    front_edge_radius_px: float | None = None
     show_wrist_board: bool = False
     response: dict | None = None
 

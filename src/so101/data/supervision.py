@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 
 from so101.actuator.ta import joint_offsets_deg, root_offset_m
+from so101.simulator.front import sensor_pixel
 from so101.simulator.wrist import ta_camera_pose
 
 
@@ -93,11 +94,14 @@ def wrist_pose(layout, chain, state, *, side="right"):
     return p, r
 
 
-def project(point, pose, intrinsics, distortion, size):
+def project(point, pose, intrinsics, distortion, size, edge_radius_px=None):
     p, r = pose
     forward, left, up = r.T @ (point - p)
     if forward <= .01:
         return [-1., -1.]
+    if edge_radius_px is not None:
+        ray = np.array([-left, -up]) / forward
+        return sensor_pixel(ray, intrinsics, distortion, edge_radius_px) / size
     pixel = cv2.projectPoints(np.array([-left, -up, forward]), np.zeros(3), np.zeros(3),
                               intrinsics, distortion)[0].reshape(2)
     return pixel / size
@@ -118,7 +122,8 @@ def supervision(demo):
     chain = wrist_chain(setup["arm"])
     result = []
     for (centers, grasp), state in zip(aligned_geometry(demo), demo.states, strict=True):
-        xy = [project(centers[color], front, k, np.array(c["distortion"]), size)
+        xy = [project(centers[color], front, k, np.array(c["distortion"]), size,
+                      c.get("front_edge_radius_px"))
               for color in ("red", "green") if color in centers]
         wrist = wrist_pose(layout, chain, state)
         xy.append(project(centers["red"], wrist, wk, None, size))
