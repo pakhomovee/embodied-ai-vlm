@@ -43,13 +43,13 @@ def placement(arm, plan, source, destination, height):
         landing = arm.root[:2, 3] + b[:2] * np.linalg.norm(a[:2]) / np.linalg.norm(
             b[:2]
         )
-        if not np.all((low + 0.025 < landing) & (landing < high - 0.025)):
-            return None
         path = np.array([plan.lift[-1]])
         path[:, 0] -= angle
-        if np.all(path >= arm.limits[0]) and np.all(path <= arm.limits[1]):
+        if (np.all((low + 0.025 < landing) & (landing < high - 0.025))
+                and np.all(path >= arm.limits[0]) and np.all(path <= arm.limits[1])):
             return path
-        return None
+        # A shoulder sweep keeps the pickup radius fixed, which often misses
+        # the destination zone. Solve a full Cartesian transfer instead.
     c, s = np.cos(angle), np.sin(angle)
     turn = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
     end = arm.ik.forward_kinematics(np.rad2deg(plan.approach[-1]))

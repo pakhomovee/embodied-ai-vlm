@@ -22,3 +22,7 @@ Results and individual error messages are in `final/track1_benchmark.csv`. Error
 Stack failed on seeds 4 (placement stalled) and 9 (approach did not settle). For each Sort mapping, nine seeds failed to find a reachable grasp and placement path, and seed 3 failed to detect the assigned cube. No Vulkan resource errors occurred in this isolated-process rerun.
 
 The Sort reference seed 75 previously passed both mappings, but this sample shows poor robustness to randomized scenes. Prioritize reach and placement planning, then detection.
+
+## Placement investigation
+
+The original Sort placement only turns the shoulder while preserving the pickup radius. When that radius misses the destination zone, it rejects the grasp even if a different radius is reachable. A Cartesian placement fallback was added in `final/tasks.py`. On seed 0 it found paths for both arms, but the right arm missed its pickup and the trial failed. This change has not been benchmarked across the seed set and is not a complete Sort fix. The previous benchmark CSV was overwritten by an interrupted rerun and contains only partial results; the table above records the earlier completed run.
