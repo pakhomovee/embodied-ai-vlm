@@ -2,6 +2,8 @@
 
 Lift and Stack have separate checkpoints selected by the console prompt. Both use the same [observation processing](../../src/so101/policy/observation.py) and [command adapter](../actuation/README.md). The actor receives the front and right wrist images plus measured right-arm joints. Simulator geometry, phase annotations, pickup flags and the seed stay outside the actor.
 
+A non-learned alternative, the scripted Lift, Stack and Sort controllers (with simulator poses for collection, or the front camera alone as a deployable policy), is described in [Scripted controllers](scripted-expert.md). They run on the default station and on the calibrated TA profile (`setup=ta_fixed`).
+
 ## BC study actors (checkpoint v3)
 
 [Architecture diagrams and action equations](../training/bc-study.md#policy-boundary) describe the deterministic chunk and reduced ACT variants. The training defaults preserve the original chunk settings. The [study launcher](../../scripts/run_bc_study.py) explicitly selects command history, action representation and execution per experiment. V3 stores the architecture, observation specification, normalization, target limits, horizon, execution defaults and actor weights. ACT consumes only current observations at inference and fixes the style vector to zero. The exported actor excludes the posterior and auxiliary heads.

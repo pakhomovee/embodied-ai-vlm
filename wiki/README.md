@@ -11,7 +11,7 @@ Start with the [GPU training runbook](training/runbook.md) to sync `lerobot-v3-b
 | Adapters | [Console inputs, outputs and timing](adapters/README.md) |
 | Data | [LeRobot v3 inventory, backup and cloud verification](data/README.md) |
 | Experiments | [Training history, paired outcomes, diagnostics and real-data audit](../experiments/README.md) |
-| Policy | [Actor architecture, checkpoint and console inference](policy/README.md) |
+| Policy | [Actor architecture, checkpoint and console inference](policy/README.md) · [Scripted controllers and camera-only policy](policy/scripted-expert.md) |
 | Training | [BC study](training/bc-study.md) · [Results](training/bc-results.md) · [GPU runbook](training/runbook.md) · [BC and PPO methodology](training/README.md) · [Progress dashboard](training/progress.md) |
 | Evaluation | [Task success criteria, seeded comparison and real-robot evidence](evaluation/README.md) |
 
