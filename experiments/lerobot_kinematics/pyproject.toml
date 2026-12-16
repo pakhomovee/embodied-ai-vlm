@@ -2,7 +2,11 @@
 name = "so101-lerobot-kinematics-experiment"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["lerobot[kinematics]==0.7.0", "so101"]
+dependencies = [
+    "lerobot[kinematics]==0.7.0",
+    "scipy>=1.13,<2",
+    "so101",
+]
 
 [tool.uv.sources]
 so101 = { path = "../..", editable = true }

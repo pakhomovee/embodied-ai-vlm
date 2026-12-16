@@ -124,7 +124,15 @@ class DummyPolicy:
         self.views = (
             ("front", "left_wrist", "right_wrist") if dual else ("front", "wrist")
         )
-        self.offset = np.array([B[s] for s in self.sides], dtype=np.float32)
+        offsets = B.copy()
+        calibration = os.environ.get("SO101_JOINT_PROFILE")
+        if calibration:
+            values = json.loads(Path(calibration).expanduser().read_text())["right_arm"]
+            right = np.asarray(values, dtype=float)
+            if right.shape != (6,) or right[-1] != 0 or not np.all(np.abs(right) <= 25):
+                raise ValueError("Invalid right-arm joint profile")
+            offsets["right_arm"] = right
+        self.offset = np.array([offsets[s] for s in self.sides], dtype=np.float32)
         self.seed = config.episode_seed
         self.model, self.gripper, cfg = _load()
         self.tasks = cfg["tasks"]

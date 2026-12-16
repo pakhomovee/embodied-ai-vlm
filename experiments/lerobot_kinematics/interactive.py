@@ -11,9 +11,12 @@ from scripts.view_ta import Camera, render
 
 ROOT = Path(__file__).resolve().parents[2]
 URDF = ROOT / 'guidance/track1_details/track1_reference_scripts/assets/SO101/so101.urdf'
-# Four corners of a 6 cm square. Z is fingertip height above the table.
-CORNERS = {'1': (0.16, -0.03), '2': (0.22, -0.03),
-           '3': (0.22, 0.03), '4': (0.16, 0.03)}
+def taped_corners(layout):
+    """Clockwise inner tape corners of the right arm's work area."""
+    (near, right), (far, left) = layout.right_zone
+    return dict(zip('1234', ((near, right), (far, right), (far, left), (near, left)), strict=True))
+
+
 HEIGHTS = {'low': 0.035, 'high': 0.07}
 VIEWS = {
     'j': ('free', 'Free-fly camera'),
@@ -32,14 +35,26 @@ class OrbitCamera(Camera):
         super().mouse(event, x, y, flags, param)
 
 
-def move_to_target(ik, arm, joints, key, height):
+def move_to_target(ik, arm, joints, key, xy, height):
+    # Far tape corners can exceed the reach of a vertical gripper. Try inward
+    # along the same side of the work area, keeping the requested height.
+    x, y = xy
+    for inset_cm in range(16):
+        status = try_target(ik, arm, joints, key, (x - inset_cm / 100, y), height)
+        if status.startswith('Corner'):
+            return f'{status}   ({inset_cm} cm inside tape)' if inset_cm else status
+    return f'Corner {key} unreachable at {height * 100:.1f} cm height'
+
+
+def try_target(ik, arm, joints, key, xy, height):
     # SAPIEN returns float32, but Placo's bindings require double precision.
     current = np.rad2deg(np.asarray(arm.get_qpos()[:len(joints)], dtype=np.float64))
-    x, y = CORNERS[key]
+    target = arm.get_root_pose().inv().to_transformation_matrix() @ (*xy, height, 1)
+    x, y, z = target[:3]
     yaw = np.arctan2(y, x) + np.pi
     c, s = np.cos(yaw), np.sin(yaw)
     pose = np.array([[c, s, 0, x], [s, -c, 0, y],
-                     [0, 0, -1, height - arm.get_root_pose().p[2]], [0, 0, 0, 1]])
+                     [0, 0, -1, z], [0, 0, 0, 1]])
     try:
         solution = ik.inverse_kinematics(current, pose, orientation_weight=0.1, max_iters=100)
     except RuntimeError:
@@ -63,6 +78,7 @@ def main():
     try:
         env.capture_images = False
         env.reset(seed=3)
+        corners = taped_corners(env.station.layout)
         arm = env.world.right
         joints = arm.get_active_joints()[:5]
         names = [j.name for j in joints]
@@ -98,14 +114,14 @@ def main():
             if code < 0:
                 continue
             key = chr(code & 255).lower()
-            if key in CORNERS:
+            if key in corners:
                 corner = key
-                status = move_to_target(ik, arm, joints, corner, HEIGHTS[height])
+                status = move_to_target(ik, arm, joints, corner, corners[corner], HEIGHTS[height])
             elif key == 'h':
                 height = 'high' if height == 'low' else 'low'
                 status = f'{height.title()} height selected'
                 if corner is not None:
-                    status = move_to_target(ik, arm, joints, corner, HEIGHTS[height])
+                    status = move_to_target(ik, arm, joints, corner, corners[corner], HEIGHTS[height])
             elif key in VIEWS:
                 view, _ = VIEWS[key]
             elif key in 'wasdqer+-=':
