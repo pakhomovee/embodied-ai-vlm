@@ -1,7 +1,6 @@
 """Shared joint order, normalization and command limits for the right follower."""
 import numpy as np
 
-
 JOINTS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper")
 
 
@@ -49,7 +48,8 @@ class JointTargets:
         raise ValueError("Cannot represent this demonstration command with the configured adapter")
 
     def validate_drive(self, drive):
-        if tuple(drive.names) != JOINTS or np.any(self.lower < drive.limits[:, 0]) or np.any(
-            self.upper > drive.limits[:, 1]
+        limits = getattr(drive, "command_limits", drive.limits)
+        if tuple(drive.names) != JOINTS or np.any(self.lower < limits[:, 0]) or np.any(
+            self.upper > limits[:, 1]
         ):
             raise ValueError("Policy joint order or bounds disagree with the simulator drive")

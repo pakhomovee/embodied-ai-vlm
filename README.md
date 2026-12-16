@@ -10,6 +10,8 @@ Run the [mixed simulation and real BC study](experiments/mixed-bc-plan.md) with 
 
 To operate the simulated arm or record a demonstration, see the [Lift](wiki/simulation/tasks/lift.md#run-or-record-an-episode), [Stack](wiki/simulation/tasks/stack.md), and [Sort](wiki/simulation/tasks/sort.md) recording guides.
 
+Use [`setup=ta_fixed`](wiki/simulation/ta-fixed.md) to simulate the calibrated TA followers, grippers, wrist cameras and front view. Existing experiments keep their original `track1` default.
+
 For interactive quality review, open the [path-traced Lift viewer](wiki/simulation/interactive-review.md).
 
 ## Simulation smoke test

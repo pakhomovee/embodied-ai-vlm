@@ -1,0 +1,44 @@
+# Fitted to the TA demonstration archive. These are simulator frame corrections.
+# Inputs and readback remain in follower degrees and jaw percentage.
+defaults:
+  - ta
+  - _self_
+
+arm:
+  ta:
+    right:
+      joint_delta_deg: [-1.5086845669148663, 1.932497789223178, -10.907224185092067, -2.3681138712829455, 0.5826891444627567]
+      root_delta_world_mm: [-12.028629685019355, -1.2477396431894954, -0.43353971949022413]
+      wrist_delta_gripper_mm: [2.0, 28.0, 60.0]
+      wrist_delta_optical_rotvec_deg: [1.0023471641977604, -2.367301898365102, -0.5476829498692385]
+      wrist_focal_px: 1205.9423050528765
+    left:
+      joint_delta_deg: [-2.930968150881945, -0.7961877810930895, -5.558422125019749, 0.2267456256098602, -0.12274192504435065]
+      root_delta_world_mm: [-2.619102102203751, -7.95335133194691, -0.5083165223008332]
+      wrist_delta_gripper_mm: [2.0, 28.0, 60.0]
+      wrist_delta_optical_rotvec_deg: [3.636287010543572, -2.404144590883027, 0.31991093609380317]
+      wrist_focal_px: 1139.3574800677827
+
+# Tape-based front poses. Lift and Stack share a view. Sort changed at episode 49.
+front_view: single
+front_poses:
+  single:
+    near: 0.25356
+    left: 0.28068
+    height: 0.38178
+    wxyz: [0.02892871625, 0.73391909933, -0.04066577578, -0.6774010479]
+  sort_A:
+    near: 0.26363
+    left: 0.29564
+    height: 0.38211
+    wxyz: [0.00704505607, -0.71349565852, -0.00364010941, 0.70061477437]
+  sort_B:
+    near: 0.25793
+    left: 0.29652
+    height: 0.38234
+    wxyz: [0.01112167935, 0.72128145793, -0.01440388991, -0.69240298573]
+cameras:
+  front_from_near_m: ${..front_poses.${..front_view}.near}
+  front_from_left_m: ${..front_poses.${..front_view}.left}
+  front_height_m: ${..front_poses.${..front_view}.height}
+  front_orientation_wxyz: ${..front_poses.${..front_view}.wxyz}

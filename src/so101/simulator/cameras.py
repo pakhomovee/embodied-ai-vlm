@@ -1,14 +1,30 @@
 """Track 1 camera approximations from Figure 1 and the supplied calibration."""
 
+from itertools import pairwise
+
 import cv2
 import numpy as np
 import sapien
 
+from .wrist import lens_from_mount
 
-def add_wrist_camera(scene, arm, calibration):
-    """The URDF camera link is the optical center. Keep the board behind it."""
+
+def add_wrist_camera(scene, arm, calibration, wrist=None):
+    """Mount the lens independently of the physical gripper and its collision meshes."""
     rig = calibration.rig
     mount = next(link.entity for link in arm.get_links() if link.name == rig.wrist_link)
+    if wrist is not None and "wrist_focal_px" in wrist:
+        # The fitted lens sits behind the old decorative board. Leave that
+        # visual out so it cannot hide the workspace from the new camera.
+        gripper = next(link.entity for link in arm.get_links() if link.name == "gripper_link")
+        rotation = (gripper.pose.inv() * mount.pose).to_transformation_matrix()[:3, :3]
+        pose = np.eye(4)
+        pose[:3, 3], pose[:3, :3] = lens_from_mount(rotation, wrist)
+        focal = wrist["wrist_focal_px"] * calibration.height_px / 480
+        fovy = 2 * np.arctan(calibration.height_px / (2 * focal))
+        return scene.add_mounted_camera("Wrist", mount, sapien.Pose(pose),
+                                        calibration.width_px, calibration.height_px,
+                                        fovy, rig.near_m, rig.far_m)
     builder = scene.create_actor_builder()
     builder.add_box_visual(sapien.Pose([rig.bracket_x_m, 0, 0]), rig.bracket_half_m,
                            rig.bracket_rgb)
@@ -35,7 +51,7 @@ def add_front_camera(scene, station):
         [rig.elbow_xz_m[0], y, rig.elbow_xz_m[1]],
         [x, y, z + rig.tip_above_lens_m],
     ])
-    for start, end in zip(pivots, pivots[1:]):
+    for start, end in pairwise(pivots):
         delta = end - start
         pitch = -np.arctan2(delta[2], delta[0])
         rotation = [np.cos(pitch/2), 0, np.sin(pitch/2), 0]

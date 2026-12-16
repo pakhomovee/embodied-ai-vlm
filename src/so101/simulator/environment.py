@@ -1,11 +1,12 @@
 """Shared control clock and Gym-style episode lifecycle."""
+import sys
 from contextlib import chdir, nullcontext
 from pathlib import Path
-import sys
 
 import numpy as np
 
 from so101.actuator.joints import JointDrive
+
 from .setup import station_from
 from .station import TabletopScene
 
@@ -43,7 +44,8 @@ class TabletopEnv:
         with chdir(Path.cwd()) if sys.platform == "darwin" else nullcontext():
             self.world = TabletopScene(self.station, self.config.arm_settle_steps,
                                        split_fixed_jaw=self.config.get("lift_object", {}).get("split_fixed_jaw", False))
-        self.drives = {side: JointDrive(getattr(self.world, side), self.station.arm) for side in self.arms}
+        self.drives = {side: JointDrive(getattr(self.world, side), self.station.arm, side=side)
+                       for side in self.arms}
         manifest = self.spawn(seed)
         self.steps = 0
         self.physics_ticks = 0

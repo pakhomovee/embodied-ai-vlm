@@ -109,7 +109,9 @@ class Station:
 
 def station_from(config):
     layout = OmegaConf.to_object(OmegaConf.merge(OmegaConf.structured(Layout), config.layout))
-    camera = OmegaConf.to_object(OmegaConf.merge(OmegaConf.structured(Cameras), config.cameras))
+    # Resolve task-specific pose references while the setup is still attached.
+    camera_values = OmegaConf.to_container(config.cameras, resolve=True)
+    camera = OmegaConf.to_object(OmegaConf.merge(OmegaConf.structured(Cameras), camera_values))
     return Station(layout, camera, config.objects, config.arm, config.scene)
 
 

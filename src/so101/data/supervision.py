@@ -1,11 +1,14 @@
 """Training-only geometric labels aligned to the observation BEFORE each command."""
 import gzip
 import json
-from pathlib import Path
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 import cv2
 import numpy as np
+
+from so101.actuator.ta import joint_offsets_deg, root_offset_m
+from so101.simulator.wrist import ta_camera_pose
 
 
 def diagnostics(demo):
@@ -43,14 +46,15 @@ def aligned_geometry(demo):
         grasp = row["grasped"]
 
 
-def wrist_chain(arm, *, camera=True):
+def wrist_chain(arm, *, camera=True, side="right"):
     path = Path(__file__).resolve().parents[3] / arm["urdf"]
     robot = ET.parse(path)
     chain = []
     names = list(arm["joints"])
     if camera:
         names.append("gripper_camera_joint")
-    for name in names:
+    offsets = np.deg2rad(joint_offsets_deg(arm, side))
+    for i, name in enumerate(names):
         joint = robot.find(f"./joint[@name='{name}']")
         origin = joint.find("origin")
         xyz = np.fromstring(origin.get("xyz"), sep=" ")
@@ -58,14 +62,27 @@ def wrist_chain(arm, *, camera=True):
         matrix = np.eye(3)
         for axis, angle in zip(np.eye(3), rpy, strict=True):
             matrix = cv2.Rodrigues(axis * angle)[0] @ matrix
-        axis = joint.find("axis")
-        chain.append((xyz, matrix, np.fromstring(axis.get("xyz"), sep=" ") if axis is not None else np.zeros(3)))
+        if name == "gripper_camera_joint" and "ta" in arm:
+            xyz, matrix = ta_camera_pose(xyz, matrix, arm["ta"][side])
+        tag = joint.find("axis")
+        axis = np.fromstring(tag.get("xyz"), sep=" ") if tag is not None else np.zeros(3)
+        # Bake the static calibration into the chain. Callers still pass the
+        # same follower angles that JointDrive.read exposes to the policy.
+        if i == 0:
+            xyz += root_offset_m(arm, side)
+        if i < len(offsets) and offsets[i]:
+            matrix = matrix @ cv2.Rodrigues(axis * offsets[i])[0]
+        chain.append((xyz, matrix, axis))
     return chain
 
 
-def wrist_pose(layout, chain, state):
+def wrist_pose(layout, chain, state, *, side="right"):
     p = np.array([layout["root_forward_m"], layout["mount_edge_margin_m"] + layout["mount_width_m"] / 2,
                   layout["root_height_m"]])
+    if side == "left":
+        p[1] = layout["working_width_m"] - p[1]
+    elif side != "right":
+        raise ValueError(f"Unknown follower {side}")
     r = np.eye(3)
     angles = list(np.deg2rad(state[:5]))
     if len(chain) == 6:
@@ -94,6 +111,9 @@ def supervision(demo):
                        c["front_height_m"]]), rotation(c["front_orientation_wxyz"]))
     k = np.array([[c["fx_px"], 0, c["cx_px"]], [0, c["fy_px"], c["cy_px"]], [0, 0, 1.]])
     f = size[1] / (2 * np.tan(np.deg2rad(c["wrist_fovy_deg"]) / 2))
+    wrist_cal = setup["arm"].get("ta", {}).get("right", {})
+    if "wrist_focal_px" in wrist_cal:
+        f = wrist_cal["wrist_focal_px"] * size[1] / 480
     wk = np.array([[f, 0., size[0] / 2], [0., f, size[1] / 2], [0, 0, 1]])
     chain = wrist_chain(setup["arm"])
     result = []
@@ -102,7 +122,7 @@ def supervision(demo):
               for color in ("red", "green") if color in centers]
         wrist = wrist_pose(layout, chain, state)
         xy.append(project(centers["red"], wrist, wk, None, size))
-        row = dict(xy=np.asarray(xy, np.float32), grasp=np.float32(grasp))
+        row = {"xy": np.asarray(xy, np.float32), "grasp": np.float32(grasp)}
         if "green" in centers:
             row["alignment"] = ((centers["red"] - centers["green"])[:2] / .166).astype(np.float32)
         result.append(row)

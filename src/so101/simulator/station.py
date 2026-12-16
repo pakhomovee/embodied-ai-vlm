@@ -6,9 +6,12 @@ import cv2
 import numpy as np
 import sapien
 
+from so101.actuator.ta import jaw_range, joint_offsets_deg, root_offset_m
+
 from .cameras import add_front_camera, add_wrist_camera
 from .objects import build_tape
 from .setup import default_station
+from .wrist import near_focus, ta_mount_pose
 
 
 def configure_scene(scene, settings):
@@ -17,51 +20,82 @@ def configure_scene(scene, settings):
     scene.add_directional_light(settings.light_direction, settings.light_rgb, shadow=settings.shadows)
 
 
-def _split_jaw_arm(loader, urdf, scene):
+def _attach_sections(entity, link, record, axis, cuts):
+    """Approximate a stepped finger with local convex hulls in the link frame."""
+    component = entity.find_component_by_type(sapien.physx.PhysxArticulationLinkComponent)
+    visual = entity.find_component_by_type(sapien.render.RenderBodyComponent)
+    mesh, = [s for s in visual.render_shapes if Path(s.filename).name == Path(record.filename).name]
+    transform = mesh.local_pose.to_transformation_matrix()
+    vertices = np.vstack([part.vertices for part in mesh.parts]) * mesh.scale
+    points = np.einsum("ij,kj->ik", vertices, transform[:3, :3]) + transform[:3, 3]
+    if not np.isfinite(points).all():
+        raise ValueError("Non-finite jaw geometry")
+    sections = np.digitize(points[:, axis], cuts)
+    for i in range(len(cuts) + 1):
+        subset = points[sections == i]
+        shape = sapien.physx.PhysxCollisionShapeConvexMesh(subset * 1000, [.001] * 3, record.material)
+        shape.set_collision_groups(link.collision_groups)
+        component.attach(shape)
+    return component
+
+
+def _split_jaw_arm(loader, urdf, scene, calibration=None):
     """Keep the bundled fixed finger separate from the bulky camera mount above it."""
     builder = loader.load_file_as_articulation_builder(urdf)
     jaw = next(link for link in builder.link_builders if link.name == "gripper_link")
     filename = "Wrist_Cam_Mount_32x32_UVC_Module_SO101.stl"
+    if calibration is not None:
+        joint = next(b for b in builder.link_builders if b.name == "camera_link").joint_record
+        pose = (joint.pose_in_parent * joint.pose_in_child.inv()).to_transformation_matrix()
+        pose[:3, 3], pose[:3, :3] = ta_mount_pose(pose[:3, 3], pose[:3, :3], calibration)
+        joint.pose_in_parent = sapien.Pose(pose) * joint.pose_in_child
+        # The mount and fixed finger share a mesh. Reflect across the gripper's
+        # XZ plane, keeping the fixed finger opposite the moving jaw. The split
+        # collision hulls below are built from the same reflected vertices.
+        carrier, = [v for v in jaw.visual_records if Path(v.filename).name == filename]
+        carrier.scale = np.asarray(carrier.scale) * [1, -1, 1]
+        carrier.pose = sapien.Pose(carrier.pose.p * [1, -1, 1], carrier.pose.q)
+        moving = next(b for b in builder.link_builders if b.name == "moving_jaw_so101_v1_link")
+        moving_collision, = moving.collision_records
+        moving.collision_records.remove(moving_collision)
     original, = [r for r in jaw.collision_records if Path(r.filename).name == filename]
     jaw.collision_records.remove(original)
     entities = builder.build_entities()
-    entity = entities[jaw.index]
-    component = entity.find_component_by_type(sapien.physx.PhysxArticulationLinkComponent)
-    visual = entity.find_component_by_type(sapien.render.RenderBodyComponent)
-    mount, = [s for s in visual.render_shapes if Path(s.filename).name == filename]
-    transform = mount.local_pose.to_transformation_matrix()
-    vertices = np.vstack([part.vertices for part in mount.parts]) * mount.scale
-    # Avoid spurious float warnings from Accelerate's large thin matrix multiply.
-    points = np.einsum("ij,kj->ik", vertices, transform[:3, :3]) + transform[:3, 3]
-    if not np.isfinite(points).all():
-        raise ValueError("Non-finite fixed jaw geometry")
     # Below -39 mm in the URDF gripper frame only the finger remains. A single
     # convex hull bridges the empty space from the camera bracket to the tip.
-    finger = points[:, 2] < -.039
-    for subset in (points[finger], points[~finger]):
-        shape = sapien.physx.PhysxCollisionShapeConvexMesh(subset * 1000, [.001] * 3, original.material)
-        shape.set_collision_groups(jaw.collision_groups)
-        component.attach(shape)
+    component = _attach_sections(entities[jaw.index], jaw, original, 2, [-.039])
+    if calibration is not None:
+        # Local -Y runs from the moving pivot to the tip. Split at the pad
+        # and pivot shoulders to keep the recessed gripping surface clear.
+        _attach_sections(entities[moving.index], moving, moving_collision, 1, [-.069, -.027])
     for entity in entities:
         scene.add_entity(entity)
     return component.articulation
 
 
-def _add_follower(scene, layout, lateral_center, angles, opening, settings, *, split_fixed_jaw=False):
+def _add_follower(scene, layout, lateral_center, angles, opening, settings, *, split_fixed_jaw=False, side="right"):
     loader = scene.create_urdf_loader()
     loader.fix_root_link = True
     urdf = str(Path(__file__).resolve().parents[3] / settings.urdf)
-    arm = _split_jaw_arm(loader, urdf, scene) if split_fixed_jaw else loader.load(urdf)
+    calibration = settings.get("ta", {}).get(side)
+    if split_fixed_jaw or calibration is not None:
+        arm = _split_jaw_arm(loader, urdf, scene, calibration)
+    else:
+        arm = loader.load(urdf)
     # Bounds of base_so101_v2.stl after its base_link collision origin transform.
     # Align the shell's rear face with x=0 and its underside with z=0.
-    arm.set_root_pose(sapien.Pose([layout.root_forward_m, lateral_center, layout.root_height_m]))
-    home = dict(zip(settings.joints, np.deg2rad(angles), strict=True))
+    origin = np.array([layout.root_forward_m, lateral_center, layout.root_height_m])
+    arm.set_root_pose(sapien.Pose(origin + root_offset_m(settings, side)))
+    home_angles = np.asarray(angles) + joint_offsets_deg(settings, side)
+    home = dict(zip(settings.joints, np.deg2rad(home_angles), strict=True))
     targets = []
     for joint in arm.get_active_joints():
         drive = settings
         if joint.name == settings.gripper_joint:
             drive = settings.get("gripper_drive", settings)
-            lower, upper = joint.get_limits()[0]
+            lower, upper, reachable = jaw_range(settings, side, *joint.get_limits()[0])
+            if calibration is not None:
+                opening = np.clip(opening, *reachable)
             target = lower + (upper - lower) * opening / 100
         else:
             target = home[joint.name]
@@ -98,7 +132,7 @@ def build_followers(scene, layout, settings=None, *, split_fixed_jaw=False):
     right = _add_follower(scene, layout, center, settings.right_home_deg, settings.right_open_pct, settings,
                           split_fixed_jaw=split_fixed_jaw)
     left = _add_follower(scene, layout, layout.working_width_m - center,
-                         settings.left_home_deg, settings.left_open_pct, settings)
+                         settings.left_home_deg, settings.left_open_pct, settings, side="left")
     return right, left
 
 
@@ -112,8 +146,10 @@ class TabletopScene:
         self.table = build_table(self.scene, station.layout)
         self.tape = build_tape(self.scene, station.layout)
         self.right, self.left = build_followers(self.scene, station.layout, station.arm, split_fixed_jaw=split_fixed_jaw)
-        self.left_wrist = add_wrist_camera(self.scene, self.left, station.cameras)
-        self.wrist = add_wrist_camera(self.scene, self.right, station.cameras)
+        self.wrist_calibration = station.arm.get("ta")
+        wrists = self.wrist_calibration or {}
+        self.left_wrist = add_wrist_camera(self.scene, self.left, station.cameras, wrists.get("left"))
+        self.wrist = add_wrist_camera(self.scene, self.right, station.cameras, wrists.get("right"))
         self.front, self.front_map = add_front_camera(self.scene, station)
 
         # Let both mounted arms settle into their drive targets before spawning the cube.
@@ -136,5 +172,9 @@ class TabletopScene:
             if role == "front":
                 image = cv2.remap(image, self.front_map, None, cv2.INTER_LINEAR,
                                   borderMode=cv2.BORDER_REPLICATE)
+            elif self.wrist_calibration is not None:
+                side = "left" if role == "left_wrist" else "right"
+                sigma = self.wrist_calibration[side].near_sigma_px * image.shape[0] / 480
+                image = near_focus(image, -camera.get_picture("Position")[:, :, 2], sigma)
             result[role] = image
         return result
