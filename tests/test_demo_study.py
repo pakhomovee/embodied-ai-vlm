@@ -53,6 +53,21 @@ class DemoStudyTest(unittest.TestCase):
         states[:, 0] = np.arange(n) / 3.
         return Demonstration(path, meta, states, states + 1, "digest", diagnostics=path)
 
+    def test_off_center_success_is_a_valid_final_placement(self):
+        from so101.data.attempts import analyze
+        from so101.data.supervision import diagnostics
+        demo = self.demo(False, "stack")
+        rows = list(diagnostics(demo))
+        for t in range(130, len(rows)):
+            rows[t].update(center_offset_m=.009, red_supported_by_green=True, released=True,
+                           stable_ticks=(t - 129) * 8, required_ticks=120)
+        with gzip.open(demo.diagnostics, "wt") as stream:
+            for row in rows:
+                print(json.dumps(row), file=stream)
+        labels = analyze(demo)
+        self.assertEqual(labels.summary["final_placement"], 130)
+        self.assertTrue(labels.clean)
+
     def test_first_grasp_is_not_the_successful_closure(self):
         from so101.data.attempts import analyze, audit, schedule
         from so101.data.demonstrations import sampling_weights

@@ -53,8 +53,8 @@ class TrainingTask:
             raised = 1 - progress(max(0, height), .045)
             alignment = progress(np.linalg.norm(delta[:2]), .12)
             above_goal = progress(delta[2] - .03, .04)
-            placed = (info["red_supported_by_green"] and info["green_supported_by_table"] and
-                      info["released"] and info["stable"] and info["centered"])
+            # Use the same instantaneous placement condition as the Stack scorer.
+            placed = info["stable_ticks"] > 0
             dwell = info["stable_ticks"] / info["required_ticks"]
             potential = (.18 * near + grasped * (.18 + .16 * raised + .18 * raised * alignment +
                          .10 * alignment * above_goal) + .12 * placed + .08 * dwell)

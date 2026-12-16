@@ -11,12 +11,14 @@ from .pickup import PickupTracker
 class StackEnv(CubeEnv):
     roles = ("red", "green")
     task = "stack"
+    # Keep the historical 5 mm metric for rollout diagnostics only.
+    diagnostic_center_tolerance_m = 0.005
 
     def __init__(self, config=None):
         config = compose_run("stack_env") if config is None else config
         super().__init__(config, ("right",), "stack the red cube on the green cube")
         self.required_ticks = ceil(config.dwell_s * self.station.scene.physics_hz)
-        if self.required_ticks < 1 or min(config.clearance_m, config.center_tolerance_m,
+        if self.required_ticks < 1 or min(config.clearance_m,
                                           config.stable_linear_m_s, config.stable_angular_rad_s) < 0:
             raise ValueError("Invalid Stack placement or stability thresholds")
 
@@ -46,11 +48,10 @@ class StackEnv(CubeEnv):
         angular = {r: float(np.linalg.norm(c.body.angular_velocity)) for r, c in self.cubes.items()}
         stable = (max(linear.values()) <= self.config.stable_linear_m_s and
                   max(angular.values()) <= self.config.stable_angular_rad_s)
-        centered = offset <= self.config.center_tolerance_m
         if advance:
             self.had_grasp |= grasped
             qualifies = (self.had_grasp and released and red_supported and green_supported and
-                         delta[2] > 0 and centered and stable)
+                         delta[2] > 0 and stable)
             self.stable_ticks = self.stable_ticks + 1 if qualifies else 0
         bottoms = {r: float(c.bounds()[0][2]) for r, c in self.cubes.items()}
         reason = None
@@ -63,7 +64,8 @@ class StackEnv(CubeEnv):
                 "contact_jaws": jaws, "grasped": grasped, "had_red_grasp": self.had_grasp,
                 "released": released, "red_supported_by_green": red_supported,
                 "green_supported_by_table": green_supported, "center_offset_m": offset,
-                "centered": centered, "stable": stable, "linear_m_s": linear,
+                "centered": offset <= self.diagnostic_center_tolerance_m,
+                "stable": stable, "linear_m_s": linear,
                 "angular_rad_s": angular, "stable_ticks": self.stable_ticks,
                 "required_ticks": self.required_ticks, "bottom_heights_m": bottoms}, reason
 

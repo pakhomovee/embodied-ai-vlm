@@ -78,8 +78,26 @@ class StackScoringTest(unittest.TestCase):
         self.assertTrue(held_aloft, diagnosis)
         self.assertEqual((reward, terminated, truncated, info["reason"]), (1, True, False, "success"), diagnosis)
         for key in ("had_red_grasp", "red_supported_by_green", "green_supported_by_table",
-                    "released", "centered", "stable"):
+                    "released", "stable"):
             self.assertTrue(info[key], key)
+        self.assertEqual(info["stable_ticks"], 120)
+
+    def test_off_center_support_completes_dwell(self):
+        env = self.env
+        env.capture_images = False
+        for role, xyz in (("red", [.307, .14, .03]), ("green", [.30, .14, 0])):
+            body = env.cubes[role].body
+            body.entity.pose = sapien.Pose(xyz)
+            body.linear_velocity = np.zeros(3)
+            body.angular_velocity = np.zeros(3)
+        env.had_grasp = True
+        for _ in range(20):
+            _, reward, done, truncated, info = env.step(self.obs["state"]["right_arm"])
+            if done or truncated:
+                break
+        self.assertEqual((reward, done, truncated, info["reason"]), (1, True, False, "success"))
+        self.assertFalse(info["centered"])
+        self.assertGreater(info["center_offset_m"], .005)
         self.assertEqual(info["stable_ticks"], 120)
 
     def test_incomplete_placements_and_interrupted_dwell(self):
@@ -111,11 +129,6 @@ class StackScoringTest(unittest.TestCase):
         self.assertFalse(advance(20)["red_supported_by_green"])  # reversed
         place([.33, .14, 0], base)
         self.assertFalse(advance(20)["red_supported_by_green"])  # side contact
-        place([.307, .14, .03], base)
-        info = advance(20)
-        self.assertTrue(info["red_supported_by_green"])
-        self.assertFalse(info["centered"])
-        self.assertEqual(info["stable_ticks"], 0)
         place(top, base)
         ticks = advance(8)["stable_ticks"]
         self.assertGreater(ticks, 0)

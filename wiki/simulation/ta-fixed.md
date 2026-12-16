@@ -35,7 +35,7 @@ The previously assumed joint zeros put the modeled right fingertips below the ta
 
 ## Reproduce the comparison
 
-The [verification script](../../scripts/replay_ta_fixed.py) reads the original TA LeRobot v3 Parquet files under `dataset/lerobot-v3/real/{lift,stack,sort}/data`. The [fixtures](../../experiments/records/ta-fixed-replays.csv) store the original estimated cube placements and the expected success flag from the offline calibration trial. The trial used the previous top-view centroid projected at 15 mm height and an image-based yaw estimate. It kept the cube placements and scoring criteria identical between variants.
+The [verification script](../../scripts/replay_ta_fixed.py) reads the original TA LeRobot v3 Parquet files under `dataset/lerobot-v3/real/{lift,stack,sort}/data`. The [fixtures](../../experiments/records/ta-fixed-replays.csv) store the original estimated cube placements and the expected success flag from the offline calibration trial. The current Stack check uses the [physical placement rule](tasks/stack.md), with 5 mm retained for diagnostics. The trial used the previous top-view centroid projected at 15 mm height and an image-based yaw estimate. It kept the cube placements and scoring criteria identical between variants.
 
 ```sh
 uv run --locked --extra lerobot-data python -m scripts.replay_ta_fixed
@@ -48,8 +48,9 @@ The first command checks Lift 0, Stack 13, Sort 43 and Sort 68. The suite compar
 |---|---:|---:|
 | Lift 0 and every fifth episode from 3 to 48 | 0/11 | 11/11 |
 | Sort every fifth episode from 3 to 98 | 0/20 | 13/20 |
-| Stack every fifth episode from 0 to 95 | 0/20 | 2/20 |
+| Stack every fifth episode from 0 to 95, original 5 mm rule | 0/20 | 2/20 |
+| Stack, same episodes under physical placement scoring | — | 13/20 |
 
-The replay uses measured follower positions and finite differences for five joints, recorded gripper requests and the ordinary SAPIEN contacts. It scores the existing task condition every physics tick. The original model and the corrected model use the same friction, table, task thresholds and recorded movements. In Stack, 18 of 20 recordings ended with red supported by green, but most placements missed the 5 mm centering threshold. Lift 0 is sensitive to rounding of the position path before velocity calculation. The replay uses SAPIEN's native joint-position precision.
+The replay uses measured follower positions and finite differences for five joints, recorded gripper requests and the ordinary SAPIEN contacts. It scores the task condition every physics tick. Stack 13 also passes the physical placement rule at a 7.61 mm offset. The original model and the corrected model use the same friction, table, task thresholds and recorded movements. In Stack, 18 of 20 recordings ended with red supported by green, but most placements missed the historical 5 mm centering threshold. The physical rule requires a prior grasp, full release, support and 120 consecutive stable ticks. Lift 0 is sensitive to rounding of the position path before velocity calculation. The replay uses SAPIEN's native joint-position precision.
 
 These are demonstration replays. They provide no closed-loop MT-06 success estimate or hardware validation.

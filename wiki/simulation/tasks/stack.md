@@ -23,7 +23,7 @@ uv run --locked --extra leader python scripts/record_stack.py --input leader \
 
 The course preset samples B/1 or G/6 for red, and C/2, J/9, X/7 or Y/8 for green. For each cube, it draws a resting face and yaw, then fits the rotated footprint inside the clear right zone. Both placements are resampled together if they violate the 5 mm clearance. The simulator checks the settled cubes for table contact, separation, containment and low velocity. The augmented preset also varies each cube's paint shade, markings and finish. Append `reset_profile=augmented` to a recording command. [Stack configuration](../../../configs/stack_env.yaml)
 
-A right-arm opposing-jaw grasp of red must occur during the episode. Green must rest on the table and support red on its upper face. Both cubes must clear the followers, with horizontal center distance at most 5 mm, linear speed at most 0.01 m/s and angular speed at most 0.2 rad/s. These conditions must hold together for 0.5 s, or 120 consecutive ticks at 240 Hz. A broken condition resets the timer. A fall by either cube ends the episode. The benchmark horizon is 390 actions at 30 Hz. Manual recordings default to 1,800 actions and store the configured horizon. [Stack environment](../../../src/so101/simulator/stack_env.py)
+A right-arm opposing-jaw grasp of red must occur during the episode. Green must rest on the table and support red on its upper face. Red’s center must be above green’s. Both cubes must clear the followers and stay at or below 0.01 m/s linear speed and 0.2 rad/s angular speed. These conditions must hold together for 0.5 s, or 120 consecutive ticks at 240 Hz. A broken condition resets the timer. As in [Stanley’s Stack scorer](https://github.com/pakhomovee/embodied-ai-vlm/blob/888a77f74f8f17d6348ad1500aa9b56198a8dc0f/src/so101/simulator/stack_env.py#L49-L68), horizontal offset and the 5 mm `centered` flag are diagnostics only. A fall by either cube ends the episode. The benchmark horizon is 390 actions at 30 Hz. Manual recordings default to 1,800 actions and store the configured horizon. [Stack environment](../../../src/so101/simulator/stack_env.py)
 
 The pickup tracker requires an opposing-jaw grasp with at least 2 cm of red underside clearance for 120 consecutive ticks at 240 Hz. It measures horizontal green displacement from the collision center. Stack and Sort both block release on touching or penetrating arm contacts and on force-bearing contacts even with a small positive gap.
 
@@ -40,7 +40,7 @@ The fixed seed-3 reference physically picks, carries and releases red through th
 
 ### Cross-platform reference check
 
-The original seed-3 script at `8d2bb23` settled 6.14 mm off center in a local Linux x86-64 replay with SAPIEN 3.0.3. Red stayed supported and released through step 390, but the 5 mm limit prevented dwell from starting. The revised waypoints seat the jaws 5 mm deeper, adjust shoulder pan by 0.1° at grasp and compensate for the carried cube's offset at release.
+The original seed-3 script at `8d2bb23` settled 6.14 mm off center in a local Linux x86-64 replay with SAPIEN 3.0.3. Red stayed supported and released through step 390, but the historical 5 mm limit prevented dwell from starting. The revised waypoints seat the jaws 5 mm deeper, adjust shoulder pan by 0.1° at grasp and compensate for the carried cube's offset at release.
 
 | Local simulator | Original offset | Revised offset | Step reaching 120 ticks with revised targets |
 |---|---:|---:|---:|

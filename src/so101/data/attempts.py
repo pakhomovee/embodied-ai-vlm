@@ -127,13 +127,17 @@ def analyze(demo):
         released = np.array([r["released"] for r in rows])
         supported = np.array([r["red_supported_by_green"] and r["green_supported_by_table"] for r in rows])
         good = supported & released & np.array([r["center_offset_m"] <= tolerance for r in rows])
+        # A completed physical dwell also validates an off-center release.
+        # Older archives can lack dwell fields and retain their original labels.
+        if not good[-1] and rows[-1].get("stable_ticks", 0) >= rows[-1].get("required_ticks", np.inf):
+            good = np.array([r.get("stable_ticks", 0) > 0 for r in rows]) & supported
         if not good[-1]:
             raise ValueError(f"{demo.directory}: missing final supported Stack placement")
         placement = spans(good)[-1][0]
         if placement <= event:
             raise ValueError(f"{demo.directory}: placement precedes pickup")
         after_pickup = np.arange(n) > event
-        off, off_released = misplacements([placement_flags(r, tolerance) if t > event else (False, False)
+        off, off_released = misplacements([placement_flags(r, tolerance) if event < t < placement else (False, False)
                                           for t, r in enumerate(rows)])
         # A deliberate release is not a loss unless a sustained regrasp follows.
         carry_losses = [(a, b) for a, b in spans(~grasp & after_pickup)

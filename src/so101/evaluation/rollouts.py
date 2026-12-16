@@ -115,7 +115,7 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
                     previous_grasp = info["grasped"]
                     if policy.task == "stack" and pickup.first_pickup_tick is not None:
                         if (info["step"] - 1) * env.substeps >= pickup.first_pickup_tick:
-                            placements.append(placement_flags(info, env.config.center_tolerance_m))
+                            placements.append(placement_flags(info, env.diagnostic_center_tolerance_m))
                         supported |= bool(info["red_supported_by_green"])
                         released |= bool(info["released"] and info["red_supported_by_green"])
                         lost_before_support |= not supported and not previous_grasp
