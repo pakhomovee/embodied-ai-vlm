@@ -12,3 +12,4 @@ __pycache__/
 /dataset/.lerobot-v3*.partial*/
 /runs/*
 !/runs/.gitkeep
+AGENTS.md
