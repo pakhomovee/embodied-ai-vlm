@@ -139,7 +139,9 @@ class CubeEnv(TabletopEnv):
             manifest = {}
             for role, (pose, face, yaw) in samples.items():
                 key, block = blocks[role]
-                entity = build_block(scene, block, settings=self.station.objects, pose=pose)
+                rotation = self.config.get("replay_face_wxyz", {}).get(role)
+                entity = build_block(scene, block, settings=self.station.objects, pose=pose,
+                                     visual_rotation=rotation)
                 body = entity.find_component_by_type(sapien.physx.PhysxRigidDynamicComponent)
                 shape, = body.get_collision_shapes()
                 self.cubes[role] = Cube(body, shape)

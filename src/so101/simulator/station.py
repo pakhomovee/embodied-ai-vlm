@@ -17,7 +17,10 @@ from .wrist import focus_by_depth, near_focus, ta_mount_pose
 def configure_scene(scene, settings):
     scene.set_timestep(1 / settings.physics_hz)
     scene.set_ambient_light(settings.ambient_rgb)
-    scene.add_directional_light(settings.light_direction, settings.light_rgb, shadow=settings.shadows)
+    scene.add_directional_light(
+        settings.light_direction, settings.light_rgb, shadow=settings.shadows,
+        shadow_scale=settings.get("shadow_scale", 10.0),
+    )
 
 
 def _attach_sections(entity, link, record, axis, cuts):
@@ -100,7 +103,10 @@ def _add_follower(scene, layout, lateral_center, angles, opening, settings, *, s
         else:
             target = home[joint.name]
         targets.append(target)
-        joint.set_drive_properties(drive.stiffness, drive.damping, force_limit=drive.force_limit)
+        damping = drive.damping
+        if joint.name == settings.gripper_joint and calibration is not None:
+            damping = calibration.get("jaw_damping", damping)
+        joint.set_drive_properties(drive.stiffness, damping, force_limit=drive.force_limit)
         joint.set_drive_target(target)
     if "jaw_material" in settings:
         material = scene.create_physical_material(**settings.jaw_material)
@@ -151,6 +157,7 @@ class TabletopScene:
         self.rgb_transform = {
             stream: np.asarray(settings["rgb"], dtype=np.float32)
             for stream, settings in self.response.items()
+            if "rgb" in settings
         }
         wrists = self.wrist_calibration or {}
         self.left_wrist = add_wrist_camera(self.scene, self.left, station.cameras, wrists.get("left"))

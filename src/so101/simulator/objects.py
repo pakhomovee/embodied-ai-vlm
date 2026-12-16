@@ -78,7 +78,7 @@ def _texture(rgb):
                                   "R8G8B8A8Unorm", address_mode="edge")
 
 
-def build_block(scene, block, xy=(0, 0), settings=None, *, pose=None):
+def build_block(scene, block, xy=(0, 0), settings=None, *, pose=None, visual_rotation=None):
     """Create a dynamic block at rest height, with its local origin at the base."""
     if settings is None:
         settings = default_station().objects
@@ -111,7 +111,8 @@ def build_block(scene, block, xy=(0, 0), settings=None, *, pose=None):
             rgb = (1 - ink) * background + ink
             material = render.RenderMaterial()
             material.base_color_texture = _texture(rgb)
-            builder.add_visual_from_file(str(root / block.visual_mesh), center,
+            visual = center if visual_rotation is None else sapien.Pose(center.p, visual_rotation)
+            builder.add_visual_from_file(str(root / block.visual_mesh), visual,
                                          2 * half_size, material)
         elif block.shape == "box":
             builder.add_box_visual(center, half_size, block.color)

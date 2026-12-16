@@ -158,6 +158,7 @@ def explore(env, title, frames, snapshot=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--setup", choices=["ta_contact", "ta_refined"], default="ta_refined")
     parser.add_argument("--task", choices=ENVS, default="sort")
     group = parser.add_mutually_exclusive_group()
     group.add_argument(
@@ -174,7 +175,7 @@ def main():
         row = cases().get((task, episode))
         if row is None:
             parser.error(f"No {task} episode {episode} in the TA archive")
-    env = replay_env(task, episode, "ta_refined")
+    env = replay_env(task, episode, args.setup)
     try:
         env.capture_images = False
         if episode is None:

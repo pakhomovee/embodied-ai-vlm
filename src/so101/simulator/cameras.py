@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 import sapien
 
+from .front import source_pixels
 from .wrist import lens_from_mount
 
 
@@ -91,8 +92,7 @@ def add_front_camera(scene, station):
     camera.entity.pose = sapien.Pose([x, y, z], c.front_orientation_wxyz)
     camera.set_perspective_parameters(rig.near_m, rig.far_m, projection[0, 0], projection[1, 1], cx, cy, 0)
     pixels = np.indices(size[::-1], dtype=np.float32)[::-1].transpose(1, 2, 0).copy()
-    sampling_map = cv2.undistortPoints(pixels.reshape(-1, 1, 2), k, distortion,
-                                      P=projection).reshape(pixels.shape)
+    sampling_map = source_pixels(pixels, k, distortion, c.front_edge_radius_px, projection)
     return camera, sampling_map
 
 
