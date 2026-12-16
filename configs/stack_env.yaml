@@ -1,6 +1,7 @@
 defaults:
   - single_arm_env
   - _self_
+  - optional ta_session@setup: ${setup}_stack
 
 max_steps: 390
 setup:

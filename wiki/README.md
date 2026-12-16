@@ -1,5 +1,7 @@
 # SO-101 project wiki
 
+**Explore the TA simulator** with `uv run --locked python -m scripts.view_ta --task sort`. The [free-camera guide](simulation/interactive-review.md) covers all three tasks. The [replay report](simulation/ta-refined.md) explains the 50/50 Lift, 85/100 Stack and 77/100 Sort results.
+
 Start with the [GPU training runbook](training/runbook.md) to sync `lerobot-v3-bc-v1` with `scripts/download_sim_demos.py` and train separate Lift and Stack [action-chunk policies](policy/README.md). Read [how recovery works](data/README.md#how-the-replays-were-produced) for the distinction between demonstration replay and learned success. The [first run analysis](first_bc_failure_analysis.md) covers the earlier single-command model.
 
 | Component | Start here |

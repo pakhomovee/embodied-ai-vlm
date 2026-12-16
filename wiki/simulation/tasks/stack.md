@@ -1,5 +1,7 @@
 # Stack
 
+Explore the calibrated scene with `uv run --locked python -m scripts.view_ta --task stack`. The [TA regression](../ta-refined.md#stack) passes 85/100 replays under the support and dwell rule. [Replay episode 38](../interactive-review.md#fly-during-a-demonstration) to inspect an off-center success.
+
 Use the right arm to pick up the red cube, place it centrally on the green cube, and withdraw the jaws. Both 3 cm cubes are dynamic. Pushing green changes where red must be placed. The prompt and six starting joint targets come from the course console. [Course task definitions](../../../guidance/track1_robot_console/scripts/robot_console.py)
 
 ## Operate and record

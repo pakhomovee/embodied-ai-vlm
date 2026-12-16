@@ -11,7 +11,7 @@ from so101.actuator.ta import jaw_range, joint_offsets_deg, root_offset_m
 from .cameras import add_front_camera, add_wrist_camera
 from .objects import build_tape
 from .setup import default_station
-from .wrist import near_focus, ta_mount_pose
+from .wrist import focus_by_depth, near_focus, ta_mount_pose
 
 
 def configure_scene(scene, settings):
@@ -147,6 +147,11 @@ class TabletopScene:
         self.tape = build_tape(self.scene, station.layout)
         self.right, self.left = build_followers(self.scene, station.layout, station.arm, split_fixed_jaw=split_fixed_jaw)
         self.wrist_calibration = station.arm.get("ta")
+        self.response = station.cameras.response or {}
+        self.rgb_transform = {
+            stream: np.asarray(settings["rgb"], dtype=np.float32)
+            for stream, settings in self.response.items()
+        }
         wrists = self.wrist_calibration or {}
         self.left_wrist = add_wrist_camera(self.scene, self.left, station.cameras, wrists.get("left"))
         self.wrist = add_wrist_camera(self.scene, self.right, station.cameras, wrists.get("right"))
@@ -160,21 +165,26 @@ class TabletopScene:
         """Capture every requested RGB image at the same physics state."""
         self.scene.update_render()
         result = {}
-        cameras = {"front": self.front}
+        cameras = {"front": ("front", self.front)}
         if dual_arm:
-            cameras.update(left_wrist=self.left_wrist, right_wrist=self.wrist)
+            cameras.update(left_wrist=("left", self.left_wrist), right_wrist=("right", self.wrist))
         else:
-            cameras["wrist"] = self.wrist
-        for role, camera in cameras.items():
+            cameras["wrist"] = ("right", self.wrist)
+        for role, (stream, camera) in cameras.items():
             camera.take_picture()
             color = camera.get_picture("Color")[:, :, :3]
             image = (color.clip(0, 1) * 255).astype(np.uint8)
+            if stream in self.rgb_transform:
+                image = cv2.transform(image, self.rgb_transform[stream])
             if role == "front":
                 image = cv2.remap(image, self.front_map, None, cv2.INTER_LINEAR,
                                   borderMode=cv2.BORDER_REPLICATE)
             elif self.wrist_calibration is not None:
-                side = "left" if role == "left_wrist" else "right"
-                sigma = self.wrist_calibration[side].near_sigma_px * image.shape[0] / 480
-                image = near_focus(image, -camera.get_picture("Position")[:, :, 2], sigma)
+                sigma = self.wrist_calibration[stream].near_sigma_px * image.shape[0] / 480
+                depth = -camera.get_picture("Position")[:, :, 2]
+                if stream in self.response:
+                    image = focus_by_depth(image, depth, sigma, self.response[stream])
+                else:
+                    image = near_focus(image, depth, sigma)
             result[role] = image
         return result

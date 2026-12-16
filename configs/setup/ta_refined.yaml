@@ -1,0 +1,5 @@
+# Stack and Sort select their recording-session fits in the task defaults.
+# Other tasks keep the verified TA calibration.
+defaults:
+  - ta_fixed
+  - _self_

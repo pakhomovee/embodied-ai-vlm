@@ -1,0 +1,26 @@
+# Global RGB transforms for the 640 x 480 TA streams, derived from neutral
+# surfaces, tape and cube colors. The fourth column is an 8-bit bias.
+cameras:
+  show_wrist_board: true
+  response:
+    front:
+      rgb:
+        - [0.697, -0.301, 0.501, 3.63]
+        - [-0.005, 0.528, 0.378, 3.49]
+        - [0.045, -0.070, 0.916, 3.86]
+    right:
+      rgb:
+        - [0.828, -0.467, 0.871, -43.10]
+        - [-0.033, 0.531, 0.697, -41.84]
+        - [-0.019, 0.070, 1.161, -42.42]
+      near_m: 0.115
+      far_m: 0.260
+      far_sigma_px: 2.0
+    left:
+      rgb:
+        - [0.711, -0.450, 0.788, -36.71]
+        - [-0.023, 0.423, 0.596, -34.84]
+        - [-0.011, 0.003, 1.042, -36.21]
+      near_m: 0.115
+      far_m: 0.260
+      far_sigma_px: 2.6

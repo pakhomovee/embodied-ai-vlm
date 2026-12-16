@@ -74,7 +74,8 @@ class SortEnv(CubeEnv):
 
         both_carried = any(left != right for left in self.carried["left"] for right in self.carried["right"])
         if advance:
-            qualifies = both_carried and all(item["placed"] for item in objects.values())
+            # Match the dagger scorer. Keep per-arm transport as a diagnostic.
+            qualifies = all(item["placed"] for item in objects.values())
             self.stable_ticks = self.stable_ticks + 1 if qualifies else 0
         reason = None
         if any(item["bottom_height_m"] < -self.station.layout.table_thickness_m for item in objects.values()):

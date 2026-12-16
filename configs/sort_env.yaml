@@ -1,8 +1,9 @@
 defaults:
   - single_arm_env
   - _self_
+  - optional ta_session@setup: ${setup}_sort
 
-max_steps: 360
+max_steps: 1350  # 45 seconds at 30 Hz
 setup:
   front_view: sort_B
   arm:
@@ -13,7 +14,7 @@ green_specimens: [green_cube, block_j, block_x, block_y]
 clearance_m: 0.005
 # Figure 6 final panel, seen from the followers.
 destinations: {red: right, green: left}
-carry_distance_m: 0.01
+carry_distance_m: 0.01  # Diagnostic only, independent of placement success.
 stable_linear_m_s: 0.01
 stable_angular_rad_s: 0.2
 dwell_s: 0.5

@@ -96,6 +96,8 @@ class Cameras:
     cx_px: float
     cy_px: float
     distortion: list[float]
+    show_wrist_board: bool = False
+    response: dict | None = None
 
 
 @dataclass

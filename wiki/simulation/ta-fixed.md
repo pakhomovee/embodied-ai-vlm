@@ -1,5 +1,7 @@
 # TA simulator calibration
 
+This page documents the baseline. For the verified 50/50 Lift, 85/100 Stack and 77/100 Sort run, select [`setup=ta_refined`](ta-refined.md). [Fly around the scene](interactive-review.md) without a dataset.
+
 Select [`setup=ta_fixed`](../../configs/setup/ta_fixed.yaml) for Lift, Lift Hold, Stack or Sort. The default `track1` preserves previous experiments. The intermediate `ta` profile reproduces the earlier unit, jaw and fingertip calibration.
 
 ## Try it
@@ -42,12 +44,13 @@ uv run --locked --extra lerobot-data python -m scripts.replay_ta_fixed
 uv run --locked --extra lerobot-data python -m scripts.replay_ta_fixed --suite
 ```
 
-The first command checks Lift 0, Stack 13, Sort 43 and Sort 68. The suite compares all 52 outcomes, including the additional Stack 13 example outside the 20-episode Stack sample. A passing regression check means that recorded misses also match the experiment.
+The first command checks Lift 0, Stack 13, Sort 43 and Sort 68. The suite checks all 52 baseline outcomes. The current scores are 11/11 Lift, 14/21 Stack and 14/20 Sort. Stack 13 is the additional example outside the 20-episode Stack sample. A passing regression check means that recorded misses also match the experiment.
 
 | Demonstration sample | Previous TA profile | Fixed profile |
 |---|---:|---:|
 | Lift 0 and every fifth episode from 3 to 48 | 0/11 | 11/11 |
-| Sort every fifth episode from 3 to 98 | 0/20 | 13/20 |
+| Sort every fifth episode from 3 to 98, historical carry requirement | 0/20 | 13/20 |
+| Sort, same episodes under physical placement scoring | — | 14/20 |
 | Stack every fifth episode from 0 to 95, original 5 mm rule | 0/20 | 2/20 |
 | Stack, same episodes under physical placement scoring | — | 13/20 |
 

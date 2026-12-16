@@ -9,6 +9,21 @@ import sapien
 from .wrist import lens_from_mount
 
 
+def _wrist_board(scene, mount, lens_pose, rig):
+    """Render the back of the 32 mm camera module visible from above."""
+    # Lens looks along +X. Keep all visuals behind it, without a collision body.
+    builder = scene.create_actor_builder()
+    board = lens_pose * sapien.Pose([-0.013, 0, 0])
+    builder.add_box_visual(board, rig.board_half_m, [0.009, 0.011, 0.012])
+    for z in (-0.013, 0.013):
+        for y in np.linspace(-0.010, 0.010, 9):
+            pad = board * sapien.Pose([-0.0012, y, z])
+            builder.add_box_visual(pad, [0.0003, 0.00075, 0.001], [0.5, 0.45, 0.35])
+    connector = board * sapien.Pose([-0.002, 0.009, 0])
+    builder.add_box_visual(connector, [0.0015, 0.002, 0.005], [0.035] * 3)
+    mount.add_component(builder.build_render_component())
+
+
 def add_wrist_camera(scene, arm, calibration, wrist=None):
     """Mount the lens independently of the physical gripper and its collision meshes."""
     rig = calibration.rig
@@ -20,6 +35,8 @@ def add_wrist_camera(scene, arm, calibration, wrist=None):
         rotation = (gripper.pose.inv() * mount.pose).to_transformation_matrix()[:3, :3]
         pose = np.eye(4)
         pose[:3, 3], pose[:3, :3] = lens_from_mount(rotation, wrist)
+        if calibration.show_wrist_board:
+            _wrist_board(scene, mount, sapien.Pose(pose), rig)
         focal = wrist["wrist_focal_px"] * calibration.height_px / 480
         fovy = 2 * np.arctan(calibration.height_px / (2 * focal))
         return scene.add_mounted_camera("Wrist", mount, sapien.Pose(pose),

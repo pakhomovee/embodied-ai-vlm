@@ -41,3 +41,21 @@ def near_focus(rgb, depth_m, sigma_px):
     weight = cv2.GaussianBlur(expanded.astype(np.float32), (0, 0), sigma_px)[..., None]
     soft = cv2.GaussianBlur(rgb.astype(np.float32), (0, 0), sigma_px)
     return np.rint(rgb + weight * (soft - rgb)).clip(0, 255).astype(np.uint8)
+
+
+def focus_by_depth(rgb, depth_m, near_sigma_px, response):
+    """Interpolate optical blur in inverse depth for the carrier-mounted lens."""
+    if near_sigma_px <= 0:
+        return rgb
+    near, far = response["near_m"], response["far_m"]
+    h, w = depth_m.shape
+    # A position-buffer zero is empty space, not a surface at the lens.
+    distance = np.where(depth_m > 0, np.maximum(depth_m, near), far)
+    weight = np.clip((1 / distance - 1 / far) / (1 / near - 1 / far), 0, 1)
+    weight = cv2.GaussianBlur(weight, (0, 0), near_sigma_px)[..., None]
+    # A half-resolution pass keeps the broad near-field filter inexpensive.
+    small = cv2.resize(rgb, (max(w // 2, 1), max(h // 2, 1)), interpolation=cv2.INTER_AREA)
+    blurred = cv2.GaussianBlur(small, (0, 0), near_sigma_px / 2)
+    close = cv2.resize(blurred, (w, h), interpolation=cv2.INTER_LINEAR)
+    distant = cv2.GaussianBlur(rgb, (0, 0), response["far_sigma_px"] * h / 480)
+    return np.rint(weight * close + (1 - weight) * distant).astype(np.uint8)

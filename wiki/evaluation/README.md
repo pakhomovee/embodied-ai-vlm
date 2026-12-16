@@ -1,10 +1,12 @@
 # Evaluation
 
+The [TA demonstration regression](../simulation/ta-refined.md) replays measured follower motion and recorded jaw targets. On the full archive, `ta_refined` passes 50/50 Lift, 85/100 Stack and 77/100 Sort replays. These are simulator outcomes. The data contains no official per-episode success labels. The test checks the first qualifying physics tick and stops at the end of the recorded motion, without appending extra settling time.
+
 | Task | Initial scene | Successful episode |
 |---|---|---|
-| Lift | Right arm, one red cube in the right-hand zone | Keep the cube underside at least 5 cm above the tabletop for three continuous seconds with a stable opposing-jaw grasp. The course-height metric records a crossing within 300 actions. [Lift scoring](../simulation/tasks/lift.md#three-second-hold-for-policy-training) |
-| Stack | Right arm, red and green cubes in the right-hand zone | Release red onto green and clear the jaws. Require support, a horizontal center offset of at most 5 mm and low motion for 0.5 s. [Stack scoring](../simulation/tasks/stack.md#reset-and-scoring) |
-| Sort | Both arms, red and green cubes in the shared middle zone | Place red in the right follower's outer zone and green in the left follower's outer zone. Both cubes must be released, supported by the table and fully contained for the same stable 0.5 s. [Sort scoring](../simulation/tasks/sort.md) |
+| Lift | Right arm, one red cube in the right-hand zone | The TA replay uses an opposing-jaw grasp with 5 cm of underside clearance. The separate Lift Hold training task adds a three-second stable hold. [Lift scoring](../simulation/tasks/lift.md#three-second-hold-for-policy-training) |
+| Stack | Right arm, red and green cubes in the right-hand zone | Release red onto green and clear the jaws. Require a prior grasp, support on green with green on the table, and low motion for 0.5 s. The 5 mm flag is diagnostic. [Stack scoring](../simulation/tasks/stack.md#reset-and-scoring) |
+| Sort | Both arms, red and green cubes in the shared middle zone | Place red in the right follower's outer zone and green in the left follower's outer zone. Both cubes must be released, supported by the table and fully contained for the same stable 0.5 s. Per-arm carry is diagnostic. The live simulation budget is 45 s. [Sort scoring](../simulation/tasks/sort.md) |
 
 The Sort mapping follows the final scene in Figure 6 and the sampled completed course demonstrations. Confirm the conflicting figure legend with the course staff before reporting a course-facing Sort result. [Sort simulator configuration](../../configs/sort_env.yaml)
 

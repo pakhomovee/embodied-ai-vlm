@@ -1,4 +1,49 @@
-# Inspect the Lift reconstruction
+# Explore the simulator
+
+## Fly around a TA scene
+
+From the repository root with [graphics support](../../README.md#simulation-smoke-test), run one of these commands. The viewer selects `setup=ta_refined` automatically. Seeded scenes need no demonstration archive, model, physical cameras or robot.
+
+```sh
+uv run --locked python -m scripts.view_ta --task sort
+uv run --locked python -m scripts.view_ta --task stack --seed 3
+uv run --locked python -m scripts.view_ta --task lift --seed 7
+```
+
+![Free camera above the two-arm Sort scene, including the overhead boom and all three taped zones](figures/ta-overview.png)
+
+The initial scene is stationary. Click the window to focus it. Navigation moves the inspection camera and leaves the simulated robot and calibrated cameras in place.
+
+| Control | Action |
+|---|---|
+| **W/S**, **A/D** | Fly forward or back, strafe left or right |
+| **Q/E** | Move down or up |
+| Left drag | Look around from the current position |
+| Shift + left drag | Orbit the target |
+| Right drag | Pan in the image plane |
+| **+** or **−**, mouse wheel | Move closer to or farther from the target |
+| **R** | Restore the starting view |
+| **0**, **1** | Free camera, overhead camera |
+| **2**, **3** | In Sort, left and right wrist. In Lift and Stack, **2** selects the right wrist. |
+| **Esc** | Exit |
+
+For a still image, append `--snapshot scene.png`. This renders the opening view and exits without opening a window. A working graphics driver is still required.
+
+## Fly during a demonstration
+
+With the [original LeRobot v3 release](../data/README.md) in `dataset/lerobot-v3/real`, replace the seed with an episode number. The viewer reads joint data and saved cube estimates, so the video files are optional.
+
+```sh
+uv run --locked --extra lerobot-data python -m scripts.view_ta --task lift --episode 0
+uv run --locked --extra lerobot-data python -m scripts.view_ta --task stack --episode 38
+uv run --locked --extra lerobot-data python -m scripts.view_ta --task sort --episode 98
+```
+
+Playback starts paused. **Space** plays or pauses and **.** advances one recording interval. You can fly or switch cameras while paused. A terminal result freezes the scene. The [viewer](../../scripts/view_ta.py) and [batch verifier](../../scripts/replay_ta_fixed.py) use the same physics loop and stop at the same tick. The display rate depends on rendering speed.
+
+Episode numbers start at zero. Lift has 50 episodes and Stack and Sort each have 100. In Stack 38, watch red settle about 9.6 mm off center. In Sort 98, both cubes reach their zones even though only one arm earns transport credit. [Verified results and scoring](ta-refined.md)
+
+## Inspect the path-traced Lift reconstruction
 
 Open the viewer to move around the station, inspect what each robot camera sees, or compare lighting at a fixed pose. The default opens seed 3 at verified two-jaw contact under the overhead light. SAPIEN supplies the posed geometry and camera calibration. Mitsuba path traces new views on the selected backend (Metal on the project Mac, CUDA on compatible NVIDIA hosts, LLVM on CPU-only hosts) and keeps recently refined images in memory. The pose stays fixed while you inspect it.
 

@@ -8,6 +8,10 @@
 | `lerobot-v3-real-bc-v1/` | [Real Lift and Stack with bounded target labels, recorded actions and change masks](real-bc.md) | `python scripts/download_dataset.py --prefix lerobot-v3-real-bc-v1` |
 | `lerobot-v3/` | Course real data, original simulation outcomes, source metadata and Sort | `python scripts/download_dataset.py` |
 
+## TA replay inputs
+
+The [250-episode simulator check](../simulation/ta-refined.md#run-locally) uses the original `lerobot-v3/` release. It reads `dataset/lerobot-v3/real/{lift,stack,sort}/data/*/*.parquet`. The [replay fixture](../../experiments/records/ta-refined-replays.csv) contains frozen initial pose estimates and expected simulator outcomes. The training cuts have different coverage. To [explore a seeded scene](../simulation/interactive-review.md), no data download is needed.
+
 ## Stack segments
 
 [D5–D7](../../experiments/stack-segmentation.md) use two immutable sources. The [audited training cuts](../../experiments/records/stack-segments.csv) apply only to the timed Stack commands in `lerobot-v3-bc-v1`. The separate original `lerobot-v3/sim/stack` archive supplies candidates for extra attempts. The original release's SHA256SUMS digest is `d6a8b8ce89c97048f128c0ad9619fd4f1640941bcde6135b98fdf199c6894951`. Neither collection is rewritten.

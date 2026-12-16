@@ -10,7 +10,17 @@ Run the [mixed simulation and real BC study](experiments/mixed-bc-plan.md) with 
 
 To operate the simulated arm or record a demonstration, see the [Lift](wiki/simulation/tasks/lift.md#run-or-record-an-episode), [Stack](wiki/simulation/tasks/stack.md), and [Sort](wiki/simulation/tasks/sort.md) recording guides.
 
-Use [`setup=ta_fixed`](wiki/simulation/ta-fixed.md) to simulate the calibrated TA followers, grippers, wrist cameras and front view. Existing experiments keep their original `track1` default.
+## Fly around the TA simulator
+
+After the [graphics setup](#simulation-smoke-test), open the calibrated two-arm scene from the repository root.
+
+```sh
+uv run --locked python -m scripts.view_ta --task sort
+```
+
+Use **WASD** to move, **Q/E** to descend or rise and drag to look around. Press **R** to recenter or **Esc** to exit. Choose `--task lift` or `--task stack` for the single-arm scenes. The [viewer guide](wiki/simulation/interactive-review.md) also covers playback of individual demonstrations.
+
+The [verified TA profile](wiki/simulation/ta-refined.md) passed 50/50 Lift, 85/100 Stack and 77/100 Sort demonstration replays. The viewer selects `ta_refined`. Existing experiments keep the `track1` default. See [the baseline](wiki/simulation/ta-fixed.md) for `ta_fixed` and the [evaluation rules](wiki/evaluation/README.md) for the distinction between demonstration replay and policy evaluation.
 
 For interactive quality review, open the [path-traced Lift viewer](wiki/simulation/interactive-review.md).
 

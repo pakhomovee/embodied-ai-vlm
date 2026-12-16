@@ -6,10 +6,10 @@ files or hardware are needed. The fixture fixes the original top-view estimates.
 
 import argparse
 import csv
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
-import duckdb
 import numpy as np
 import sapien
 
@@ -21,13 +21,18 @@ from so101.simulator.stack_env import StackEnv
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "experiments/records/ta-fixed-replays.csv"
+ARCHIVE_CASES = FIXTURES.with_name("ta-refined-replays.csv")
 ENVS = {"lift": LiftEnv, "stack": StackEnv, "sort": SortEnv}
 EXAMPLES = {("lift", 0), ("stack", 13), ("sort", 43), ("sort", 68)}
 
 
 @lru_cache(maxsize=3)
 def archive(task):
+    import duckdb
+
     files = ROOT / "dataset/lerobot-v3/real" / task / "data" / "*" / "*.parquet"
+    if not any(files.parents[1].glob("*/*.parquet")):
+        raise FileNotFoundError(f"Missing TA joint recordings at {files}")
     return (
         duckdb.read_parquet(str(files))
         .project('episode_index, frame_index, "observation.state", action')
@@ -69,63 +74,105 @@ def initialize(env, row):
     return np.stack(paths, axis=1), requests
 
 
-def replay(row):
-    """Track measured motion with finite drives. Score at every physics tick."""
-    task, episode = row["task"], int(row["episode"])
-    overrides = ["setup=ta_fixed"]
-    if task == "sort" and episode < 49:
+def replay_env(task, episode, setup):
+    overrides = [f"setup={setup}"]
+    if task == "sort" and episode is not None and episode < 49:
         overrides.append("setup.front_view=sort_A")
-    env = ENVS[task](compose_run(task + "_env", overrides))
+    return ENVS[task](compose_run(task + "_env", overrides))
+
+
+def replay_frames(env, path, requests):
+    """Advance one recording interval per yield, stopping on the first terminal tick."""
+    for t in range(1, len(path)):
+        start = path[t - 1]
+        delta = path[t] - start
+        velocity = delta * (env.station.scene.physics_hz / env.substeps)
+        velocity[:, 5] = 0
+        for j in range(env.substeps):
+            targets = start + delta * (j / env.substeps)
+            for i, d in enumerate(env.drives.values()):
+                opening = np.clip(requests[t - 1, i], *d.limits[5])
+                span = d.gripper_max - d.gripper_min
+                targets[i, 5] = d.gripper_min + span * opening / 100
+                for joint, target, v in zip(
+                    d.joints, targets[i], velocity[i], strict=True
+                ):
+                    joint.set_drive_target(target)
+                    joint.set_drive_velocity_target(v)
+            env.world.scene.step()
+            env.physics_ticks += 1
+            _, reason = env.measure_tick()
+            if reason:
+                break
+        yield reason
+        if reason:
+            return
+
+
+def replay(row, setup="ta_fixed"):
+    """Track measured motion with finite drives. Score at every physics tick."""
+    env = replay_env(row["task"], int(row["episode"]), setup)
     try:
-        path, requests = initialize(env, row)
-        for t in range(1, len(path)):
-            start = path[t - 1]
-            delta = path[t] - start
-            velocity = delta * (env.station.scene.physics_hz / env.substeps)
-            velocity[:, 5] = 0
-            for j in range(env.substeps):
-                targets = start + delta * (j / env.substeps)
-                for i, d in enumerate(env.drives.values()):
-                    opening = np.clip(requests[t - 1, i], *d.limits[5])
-                    span = d.gripper_max - d.gripper_min
-                    targets[i, 5] = d.gripper_min + span * opening / 100
-                    for joint, target, v in zip(
-                        d.joints, targets[i], velocity[i], strict=True
-                    ):
-                        joint.set_drive_target(target)
-                        joint.set_drive_velocity_target(v)
-                env.world.scene.step()
-                env.physics_ticks += 1
-                _, reason = env.measure_tick()
-                if reason:
-                    return reason == "success"
+        for reason in replay_frames(env, *initialize(env, row)):
+            if reason:
+                return reason == "success"
         return False
     finally:
         env.close()
 
 
+def cases():
+    with ARCHIVE_CASES.open() as stream:
+        return {(r["task"], int(r["episode"])): r for r in csv.DictReader(stream)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--suite", action="store_true", help="Run all 52 recorded cases"
+        "--setup", choices=["ta_fixed", "ta_refined"], default="ta_fixed"
+    )
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--suite", action="store_true", help="Run the original 52 cases")
+    group.add_argument(
+        "--archive", action="store_true", help="Run all 250 recorded cases"
+    )
+    group.add_argument(
+        "--held-out",
+        action="store_true",
+        help="Run the 40 Stack and Sort validation cases",
     )
     args = parser.parse_args()
-    with FIXTURES.open() as stream:
-        rows = list(csv.DictReader(stream))
+    selected = None
+    if args.suite:
+        with FIXTURES.open() as stream:
+            selected = {(r["task"], int(r["episode"])) for r in csv.DictReader(stream)}
+    elif not (args.archive or args.held_out):
+        selected = EXAMPLES
+    rows = cases()
+    expected = "baseline_pass" if args.setup == "ta_fixed" else "expected_pass"
     changed = []
-    for row in rows:
-        key = row["task"], int(row["episode"])
-        if not args.suite and key not in EXAMPLES:
+    counts, passes = Counter(), Counter()
+    for key, row in rows.items():
+        if selected is not None and key not in selected:
             continue
-        result = replay(row)
+        if args.held_out and row["sample"] != "held_out":
+            continue
+        result = replay(row, args.setup)
+        counts[row["task"]] += 1
+        passes[row["task"]] += int(result)
         print(*key, "success" if result else "miss", flush=True)
-        if result != bool(int(row["expected_pass"])):
+        if result != bool(int(row[expected])):
             changed.append(key)
+    for task, total in counts.items():
+        print(f"{args.setup} {task} successes {passes[task]}/{total}")
+    total = 250 if args.archive else 40 if args.held_out else len(selected)
+    if counts.total() != total:
+        raise SystemExit(f"Expected {total} cases, found {counts.total()}")
     if changed:
         raise SystemExit(
             f"Changed outcomes relative to the calibration trial: {changed}"
         )
-    print("All requested outcomes match the calibration trial.")
+    print("All requested outcomes match the saved simulator results.")
 
 
 if __name__ == "__main__":

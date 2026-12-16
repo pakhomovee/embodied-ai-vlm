@@ -1,5 +1,7 @@
 # Lift
 
+Explore the calibrated scene with `uv run --locked python -m scripts.view_ta --task lift`. The [TA regression](../ta-refined.md) reaches the 5 cm grasped-clearance criterion in 50/50 replays. The three-second hold is evaluated separately. [Viewer controls and playback](../interactive-review.md)
+
 For the optional household-object transfer experiment, see [Shampoo-cap Lift](cap-lift.md). The default Lift target remains the course cube.
 
 ## Run or record an episode

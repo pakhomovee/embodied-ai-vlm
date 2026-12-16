@@ -102,12 +102,10 @@ class SortTest(unittest.TestCase):
         place("green", left)
         place("red", right)
         env.carried["right"].update(env.roles)
-        info = advance(20)
+        info = advance(8)
         self.assertTrue(all(v["placed"] for v in info["objects"].values()))
         self.assertFalse(info["both_carried"])
-        self.assertEqual(info["stable_ticks"], 0)
-        env.carried["left"].add("green")
-        self.assertGreater(advance(4)["stable_ticks"], 0)
+        self.assertGreater(info["stable_ticks"], 0)
         # The center is inside, but a rotated corner crosses the tape.
         place("red", [right[0], env.zones["right"][1][1] - .018], np.pi/4)
         info = advance(2)
@@ -126,6 +124,26 @@ class SortTest(unittest.TestCase):
         place("red", [.70, .12], z=-.05)
         _, reward, term, trunc, info = env.step(hold)
         self.assertEqual((reward, term, trunc, info["reason"]), (0, True, False, "fall"))
+
+    def test_placement_without_separate_arm_credit(self):
+        env = SortEnv()
+        self.addCleanup(env.close)
+        env.capture_images = False
+        env.reset(seed=37)
+        self.assertEqual(env.config.max_steps / env.config.control_hz, 45)
+        hold = np.concatenate([d.read() for d in env.drives.values()])
+        for role, cube in env.cubes.items():
+            xy = np.mean(env.zones[env.destinations[role]], axis=0)
+            cube.body.entity.pose = sapien.Pose([*xy, 0])
+            cube.body.linear_velocity = np.zeros(3)
+            cube.body.angular_velocity = np.zeros(3)
+        for _ in range(20):
+            _, reward, done, truncated, info = env.step(hold)
+            if done or truncated:
+                break
+        self.assertEqual((reward, done, truncated, info["reason"]), (1, True, False, "success"))
+        self.assertEqual(info["stable_ticks"], 120)
+        self.assertFalse(info["both_carried"])
 
     def test_record_and_replay_both_arm_orders(self):
         for first in ("right", "left"):
