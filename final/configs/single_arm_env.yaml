@@ -1,0 +1,30 @@
+defaults:
+  - setup: track1
+  - appearance: low_fidelity
+  - _self_
+
+control_hz: 30
+arm_settle_steps: 120
+cube_settle_steps: 24
+min_normal_impulse: 1.0e-8
+reset_profile: course  # course or augmented
+red_specimens: [red_cube, block_g]
+setup:
+  arm:
+    gripper_drive: {stiffness: 3, damping: "${..jaw_damping}", force_limit: 0.35}
+    jaw_material: {static_friction: 1.0, dynamic_friction: 0.9, restitution: 0.0}
+  objects:
+    primitive_static_friction: 0.9
+    primitive_dynamic_friction: 0.8
+    primitive_restitution: 0.0
+    wood:
+      fine_grain: assets/blocks/wood/fine_grain_scan.png
+      end_grain: assets/blocks/wood/end_grain_scan.png
+
+# Display camera for manual collection, centered on the right follower's workspace.
+operator_view:
+  focus_m: [0.16, 0.12, 0.095]
+  distance_m: 0.55
+  yaw_deg: -60
+  elevation_deg: 24
+  fovy_deg: 39

@@ -1,0 +1,92 @@
+import cv2
+import numpy as np
+from backend import Backend, BIAS
+from station import scene
+from vision import capture
+from tasks import run
+
+SEEDS = {"lift": 2, "stack": 75, "sort": 75}
+
+
+class Simulation(Backend):
+    def __init__(self, task, profile, color, seed, display=True):
+        super().__init__(task, "sim", profile)
+        self.env = scene(task, seed, color)
+        self.hz = self.env.station.scene.physics_hz
+        self.display = display
+        self.world = self.env.world
+        self.bias["right"] -= BIAS
+        self.reason = None
+
+    def read(self, side):
+        q = getattr(self.world, side).get_qpos().astype(float)
+        q[:5] += np.deg2rad(self.bias[side])
+        return q
+
+    def view(self, side):
+        camera = {
+            "left": self.world.left_wrist,
+            "right": self.world.wrist,
+            "front": self.world.front,
+        }[side]
+        return capture(self.world.scene, camera)
+
+    def stride(self, step):
+        return step
+
+    def step(self, side, q=None, jaw=None):
+        arm = getattr(self.world, side)
+        joints = arm.get_active_joints()
+        if q is not None:
+            for joint, value in zip(
+                joints[:5], q - np.deg2rad(self.bias[side]), strict=True
+            ):
+                joint.set_drive_target(float(value))
+        if jaw is not None:
+            joints[-1].set_drive_target(float(jaw))
+        force = arm.compute_passive_force(gravity=True, coriolis_and_centrifugal=False)
+        force[-1] = 0
+        arm.set_qf(force)
+        self.world.scene.step()
+        self.env.physics_ticks += 1
+        self.metrics, self.reason = self.env.measure_tick()
+        if self.display and self.env.physics_ticks % 20 == 1:
+            rgb = np.hstack([self.view(k).rgb for k in ("front", side)])
+            cv2.imshow(
+                "Track 1  |  Front and active wrist  |  Esc stops",
+                cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR),
+            )
+            if cv2.waitKey(1) == 27:
+                raise InterruptedError("Stopped")
+
+
+def simulate(
+    task, profile="default", color="red", mode="auto", seed=None, display=True
+):
+    io = Simulation(
+        task, profile, color, SEEDS[task] if seed is None else seed, display
+    )
+    try:
+        run(io, task, color, mode)
+        for _ in range(io.hz):
+            io.step("right")
+        print(io.metrics)
+        return io.reason == "success"
+    finally:
+        io.env.close()
+        cv2.destroyAllWindows()
+
+
+if __name__ == "__main__":
+    import os
+    import json
+
+    options = json.loads(os.environ["TRACK1"])
+    seed = int(np.random.SeedSequence().entropy) if options["random"] else None
+    try:
+        passed = simulate(
+            options["task"], options["profile"], options["color"], options["mode"], seed
+        )
+    except InterruptedError:
+        raise SystemExit(3)
+    raise SystemExit(0 if passed else 2)

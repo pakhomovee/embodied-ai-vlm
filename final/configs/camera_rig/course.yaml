@@ -1,0 +1,24 @@
+near_m: 0.01
+far_m: 100
+projection_alpha: 1.0
+wrist_link: camera_link
+bracket_x_m: -0.009
+bracket_half_m: [0.002, 0.018, 0.018]
+bracket_rgb: [0.85, 0.85, 0.83]
+board_x_m: -0.006
+board_half_m: [0.001, 0.016, 0.016]
+board_rgb: [0.055, 0.060, 0.055]
+wrist_lens_radius_m: 0.005
+wrist_lens_half_length_m: 0.0025
+wrist_lens_rgb: [0.03, 0.03, 0.03]
+boom_rgb: [0.035, 0.037, 0.04]
+foot_half_m: [0.021, 0.016, 0.017]
+elbow_xz_m: [-0.045, 0.43]
+tip_above_lens_m: 0.036
+bar_offset_m: 0.009
+bar_half_yz_m: [0.003, 0.004]
+housing_above_lens_m: 0.021
+housing_half_m: [0.020, 0.044, 0.013]
+front_lens_radius_m: 0.009
+front_lens_half_length_m: 0.005
+front_lens_rgb: [0.02, 0.02, 0.02]
