@@ -2,6 +2,8 @@
 
 The experimental `--refit-green` option changes only the initial green cube center in recorded Sort replays with `ta_contact`. It leaves both cameras, the red cube, cube yaw, mass, contact model, jaw requests, joint trajectories and scoring fixed. Seeded simulation, policy evaluation and hardware remain unchanged.
 
+See the [paired perturbation study](ta-robustness.md) for all 100 Sort episodes with shifts of ±0.5, ±1 and ±2 mm.
+
 ## Reproduce
 
 Use the TA LeRobot archive and SAPIEN setup described in [the replay guide](ta-refined.md). The first command requires the videos and writes a new estimate for comparison with the saved centers. Playback uses the saved centers.

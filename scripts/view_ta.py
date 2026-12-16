@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 
 from scripts.replay_ta_fixed import ENVS, cases, initialize, replay_env, replay_frames
+from so101.simulator import fingers
 from so101.simulator.cameras import Orbit
 
 
@@ -169,7 +170,10 @@ def main():
     )
     parser.add_argument("--snapshot", type=Path, help="Write the initial view and exit")
     parser.add_argument("--refit-green", action="store_true", help="Experimental Sort replay placement")
+    parser.add_argument("--finger-model", choices=fingers.MODELS, default="baseline")
     args = parser.parse_args()
+    if args.finger_model != "baseline" and args.setup != "ta_contact":
+        parser.error("Experimental fingers require --setup ta_contact")
     if args.refit_green and (args.setup != "ta_contact" or args.task not in (None, "sort")):
         parser.error("--refit-green requires ta_contact and Sort recordings")
     task, episode = args.task, args.episode
@@ -182,6 +186,7 @@ def main():
             parser.error(f"No {task} episode {episode} in the TA archive")
     env = replay_env(task, episode, args.setup)
     try:
+        fingers.configure(env, args.finger_model)
         env.capture_images = False
         if episode is None:
             env.reset(seed=seed)
@@ -189,6 +194,8 @@ def main():
         else:
             frames = replay_frames(env, *initialize(env, row))
             label = f"episode {episode}"
+        if args.finger_model != "baseline":
+            label += f"  /  fingers {args.finger_model}"
         explore(env, f"TA  /  {task.title()}  /  {label}", frames, args.snapshot)
     finally:
         env.close()

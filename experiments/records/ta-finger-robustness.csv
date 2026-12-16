@@ -1,0 +1,9 @@
+profile,radius_mm,trials,successes,all_directions,any_direction,lost_nominal,gained_over_nominal,opposing_grip,lifted_over_5mm,green_placed
+original,0,100,72,72,72,0,0,91,83,81
+original,0.5,400,285,68,75,7,4,357,331,323
+original,1.0,400,289,69,75,5,6,360,338,327
+original,2.0,400,284,65,77,12,8,360,331,322
+refit,0,100,74,74,74,0,0,90,85,84
+refit,0.5,400,290,69,75,9,3,360,337,330
+refit,1.0,400,286,68,73,10,0,360,334,324
+refit,2.0,400,283,63,76,17,4,360,333,323

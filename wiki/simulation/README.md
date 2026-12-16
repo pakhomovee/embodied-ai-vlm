@@ -1,5 +1,7 @@
 # Simulation
 
+See the [fingertip geometry and compliance study](ta-fingers.md) for the full replay comparison and the decision to retain the baseline.
+
 See the [experimental wrist and contact replay](ta-contact.md) for the latest comparison and remaining alignment errors.
 
 ## Calibrated TA simulator

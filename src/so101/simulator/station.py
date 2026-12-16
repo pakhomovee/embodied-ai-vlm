@@ -10,6 +10,7 @@ from so101.actuator.ta import jaw_range, joint_offsets_deg, root_offset_m
 
 from .cameras import add_front_camera, add_wrist_camera
 from .objects import build_tape
+from . import fingers
 from .setup import default_station
 from .wrist import focus_by_depth, near_focus, ta_mount_pose
 
@@ -23,7 +24,7 @@ def configure_scene(scene, settings):
     )
 
 
-def _attach_sections(entity, link, record, axis, cuts):
+def _attach_sections(entity, link, record, axis, cuts, *, clip=False):
     """Approximate a stepped finger with local convex hulls in the link frame."""
     component = entity.find_component_by_type(sapien.physx.PhysxArticulationLinkComponent)
     visual = entity.find_component_by_type(sapien.render.RenderBodyComponent)
@@ -34,15 +35,22 @@ def _attach_sections(entity, link, record, axis, cuts):
     if not np.isfinite(points).all():
         raise ValueError("Non-finite jaw geometry")
     sections = np.digitize(points[:, axis], cuts)
-    for i in range(len(cuts) + 1):
-        subset = points[sections == i]
+    pieces = (points[sections == i] for i in range(len(cuts) + 1))
+    if clip:
+        triangles = []
+        offset = 0
+        for part in mesh.parts:
+            triangles.append(part.triangles.reshape(-1, 3) + offset)
+            offset += len(part.vertices)
+        pieces = fingers.clipped_sections(points, np.vstack(triangles), axis, cuts)
+    for subset in pieces:
         shape = sapien.physx.PhysxCollisionShapeConvexMesh(subset * 1000, [.001] * 3, record.material)
         shape.set_collision_groups(link.collision_groups)
         component.attach(shape)
     return component
 
 
-def _split_jaw_arm(loader, urdf, scene, calibration=None):
+def _split_jaw_arm(loader, urdf, scene, calibration=None, *, side="right"):
     """Keep the bundled fixed finger separate from the bulky camera mount above it."""
     builder = loader.load_file_as_articulation_builder(urdf)
     jaw = next(link for link in builder.link_builders if link.name == "gripper_link")
@@ -63,14 +71,34 @@ def _split_jaw_arm(loader, urdf, scene, calibration=None):
         moving.collision_records.remove(moving_collision)
     original, = [r for r in jaw.collision_records if Path(r.filename).name == filename]
     jaw.collision_records.remove(original)
+    clip = calibration is not None and calibration.get("clip_fingers", False)
+    if calibration is not None and calibration.get("flex_stiffness", 0):
+        moving = fingers.add_flex_link(builder, moving)
     entities = builder.build_entities()
     # Below -39 mm in the URDF gripper frame only the finger remains. A single
     # convex hull bridges the empty space from the camera bracket to the tip.
-    component = _attach_sections(entities[jaw.index], jaw, original, 2, [-.039])
+    stepped = calibration is not None and calibration.get("stepped_pads", False)
+    fixed_cuts = [-.090, -.080, -.060, -.039] if stepped else [-.039]
+    if clip:
+        fixed_cuts = fingers.FIXED_CUTS
+    component = _attach_sections(entities[jaw.index], jaw, original, 2, fixed_cuts, clip=clip)
     if calibration is not None:
         # Local -Y runs from the moving pivot to the tip. Split at the pad
         # and pivot shoulders to keep the recessed gripping surface clear.
-        _attach_sections(entities[moving.index], moving, moving_collision, 1, [-.069, -.027])
+        moving_cuts = [-.069, -.059, -.027] if stepped else [-.069, -.027]
+        if clip:
+            moving_cuts = fingers.MOVING_CUTS
+        _attach_sections(entities[moving.index], moving, moving_collision, 1, moving_cuts, clip=clip)
+    if calibration is not None and calibration.get("flex_stiffness", 0):
+        # The extra joint makes the originally adjacent fixed/moving pair
+        # non-adjacent. Preserve the URDF parent-child collision exclusion.
+        for link in (jaw, moving):
+            body = entities[link.index].find_component_by_type(sapien.physx.PhysxArticulationLinkComponent)
+            for shape in body.get_collision_shapes():
+                groups = list(shape.get_collision_groups())
+                groups[2] |= 1 << 14
+                groups[3] = 1 if side == "right" else 2
+                shape.set_collision_groups(groups)
     for entity in entities:
         scene.add_entity(entity)
     return component.articulation
@@ -82,7 +110,7 @@ def _add_follower(scene, layout, lateral_center, angles, opening, settings, *, s
     urdf = str(Path(__file__).resolve().parents[3] / settings.urdf)
     calibration = settings.get("ta", {}).get(side)
     if split_fixed_jaw or calibration is not None:
-        arm = _split_jaw_arm(loader, urdf, scene, calibration)
+        arm = _split_jaw_arm(loader, urdf, scene, calibration, side=side)
     else:
         arm = loader.load(urdf)
     # Bounds of base_so101_v2.stl after its base_link collision origin transform.
@@ -93,6 +121,12 @@ def _add_follower(scene, layout, lateral_center, angles, opening, settings, *, s
     home = dict(zip(settings.joints, np.deg2rad(home_angles), strict=True))
     targets = []
     for joint in arm.get_active_joints():
+        if joint.name == fingers.FLEX_JOINT:
+            stiffness = float(calibration.flex_stiffness)
+            joint.set_drive_properties(stiffness, 2 * np.sqrt(stiffness * .0108))
+            joint.set_drive_target(0.)
+            targets.append(0.)
+            continue
         drive = settings
         if joint.name == settings.gripper_joint:
             drive = settings.get("gripper_drive", settings)

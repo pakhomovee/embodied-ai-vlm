@@ -163,7 +163,7 @@ def contact_rows(task, episode, state, held):
                    contact_spans=int(np.count_nonzero(np.diff(np.r_[0, track]) == 1)))
 
 
-def compare(row, setup="ta_refined", contacts=None, *, left_fit=False):
+def compare(row, setup="ta_refined", contacts=None, *, left_fit=False, finger_model="baseline", outcomes=None):
     task, episode = row["task"], int(row["episode"])
     data = replay.archive(task)
     state = np.stack(data["observation.state"][data["episode_index"] == episode])
@@ -172,16 +172,24 @@ def compare(row, setup="ta_refined", contacts=None, *, left_fit=False):
     videos = {v: recording(task, episode, v, times, len(state)) for v in views}
     env = replay.replay_env(task, episode, setup)
     try:
+        from so101.simulator import fingers
+        fingers.configure(env, finger_model)
         if left_fit and task == "sort":
             apply_left_fit(env)
         path, requests = replay.initialize(env, row)
         steps = replay.replay_frames(env, path, requests, stop_at_terminal=False)
+        slides = [(drive.arm, j) for drive in env.drives.values()
+                  for j, joint in enumerate(drive.arm.get_active_joints())
+                  if joint.name == fingers.FLEX_JOINT]
+        travel = []
         held = []
         first_event = None
         for t in range(len(state)):
             if t:
                 event = next(steps)
                 first_event = first_event or event
+            if slides:
+                travel.append([arm.qpos[j] * 1000 for arm, j in slides])
             if contacts is not None:
                 metrics, _ = env.measure()
                 if task == "sort":
@@ -197,7 +205,13 @@ def compare(row, setup="ta_refined", contacts=None, *, left_fit=False):
                            **measurements(videos[v][t], images[v][:, :, ::-1], v, task))
         if contacts is not None:
             contacts.extend(contact_rows(task, episode, state, held))
-        if (first_event == "success") != bool(int(row["expected_pass"])):
+        if outcomes is not None:
+            outcomes.append(dict(task=task, episode=episode, expected=int(row["expected_pass"]),
+                                 passed=int(first_event == "success"),
+                                 min_mm=float(np.min(travel)) if travel else None,
+                                 max_mm=float(np.max(travel)) if travel else None,
+                                 p99_mm=float(np.percentile(travel, 99)) if travel else None))
+        if (outcomes is None or finger_model == "baseline") and (first_event == "success") != bool(int(row["expected_pass"])):
             raise ValueError(f"Outcome changed in {task} {episode}: {first_event}")
     finally:
         env.close()
