@@ -1,74 +1,75 @@
-# SO-101 calibration at the TA station
+# SO-101 checkerboard calibration at the TA station
 
-The [calibration policy](calibrate.py) and [MT-06 evaluation policy](dummy_eval.py) are separate submissions. Select the appropriate file in the unchanged TA v2 console. This integrates [Stanley's paper calibration](https://github.com/pakhomovee/embodied-ai-vlm/commit/76546f6df0ebfb5325fc95c7a53785713cfe4c35) with an optional image alignment step. Neither policy writes motor calibration.
+Use [calibrate.py](calibrate.py) for calibration and [dummy_eval.py](dummy_eval.py) for MT-06 evaluation. Select each as a policy in the unchanged TA v2 console. Neither writes motor calibration.
 
-**The motion scan has been tested in simulation only.** Confirm recording permission, physical clearance and the stop procedure with the TA. The smallest modeled clearance was about 11 mm at the Sort left arm's starting pose. Actual clearance is unknown. Keep clear during motion. Press **Esc** for unexpected motion or tracking problems. The arm may still hold torque. Ask the TA before recovery.
+**Motion has only been tested in simulation.** Confirm recording permission, physical clearance and the stop procedure with the TA. The smallest modeled clearance was about 11 mm at the Sort left arm's starting pose. Actual clearance is unknown. Keep clear during motion. Press **Esc** for unexpected motion or tracking problems. Torque may remain on. Ask the TA before recovery.
 
-## Before the lab
+## Prepare the sheet
 
-Put the extracted `mt06_b/` next to `robot_console/`. Run the following commands from `mt06_b/` with the console's Python 3.12 environment. Install the [dependencies](README.md) including OpenCV 4.8 or later with ArUco support.
+Print the supplied [SO101-Checkerboard-A4.pdf](target.pdf) on flat A4 paper, preferably at actual size. Keep the white margins. The pattern has 10 × 7 squares and 9 × 6 inner corners. Measure the printed **100 mm bar** between its end ticks with a physical ruler. Use this length in millimetres, even when the printer scaled the page. For example, a 97.5 mm bar means each nominal 22 mm square measures 21.45 mm.
 
-Use the included [A4 target](target.pdf). To regenerate it, install ReportLab and run the following.
+Uniform scaling is assumed. Check that the printed grid is about 2.20 times the measured bar length along its long axis and 1.54 times across. Reprint if these disagree or if the bar is outside 80–107 mm. Do not enter the size of one cell.
 
-```bash
-python -m pip install reportlab
-python calibrate.py target "$HOME/SO101-target.pdf"
-```
+Use the lab's Python 3.12 environment with the [console and policy dependencies](README.md). Run the commands from `mt06_b/` with the TA v2 console in `../robot_console/`. Adjust the console path if needed. Keep the terminal visible for folder names.
 
-Print one A4 copy on flat white paper. **Before cutting**, measure the distance between the 0 and 140 end ticks on each printed ruler with a physical ruler. Record horizontal and vertical lengths separately in millimetres. The fit compensates for scaling on each axis. If either length is outside 112–149.8 mm, reprint closer to actual size. Cut along the dashed square and keep the white border.
+## 1. Capture the uncovered square
 
-Rehearse a stationary check using the bundled Lift recording and virtual followers. This recording has no printed target.
+Only the active square needs tape. Remove the sheet and objects. Keep the front camera fixed, including orientation, zoom, resolution and crop, from now through evaluation. Keep the robot bases fixed too.
 
 ```bash
-SO101_CALIB_DIR="$HOME/ta-rehearsal" python ../robot_console/scripts/robot_console.py calibrate.py \
-    --simulate --headless --operation check --task lift --no-normalized
-```
-
-## At the station
-
-Use the lab's LeRobot environment. Keep the working directory at `mt06_b/`. Keep the terminal visible for output paths.
-
-### 1. Check the front camera without motion
-
-```bash
+unset SO101_SCAN SO101_SQUARE SO101_SQUARE_REFERENCE SO101_CHECKER_MM SO101_RIGHT_BOARD_MM
 export SO101_CALIB_DIR="$HOME/ta-calibration"
+SO101_SQUARE=right python ../robot_console/scripts/robot_console.py calibrate.py --no-normalized
+```
+
+Select the task, cameras, serial ports and actual saved follower IDs. Leave **Normalized** unchecked. Verify the starting pose with the TA. Click **Check readiness only**. Inspect `square.png` in the printed folder. The four cyan segments should join the inside corners of the right square. The right arm should appear on the left in the front feed. Close the console.
+
+This image anchors the standard 164 mm deep × 166 mm wide opening to the station. The program retains the original front frame. Short interruptions of the tape are fine if enough of each inside edge is visible. The other two zones may be missing.
+
+## 2. Cover the square and check the cameras
+
+With the robot stopped, center the **printed grid** over the same square. The long dimension runs away from the robot bases. The short edge with black squares at both ends faces the bases. The paper extends past the square and may hide all the tape. Leave the far white margin visible. Secure the sheet flat without obstructing movement.
+
+Replace `BEFORE_FOLDER` with the path printed in step 1 and `97.5` with your ruler measurement. Keep these settings for the scan.
+
+```bash
+export SO101_SQUARE_REFERENCE="BEFORE_FOLDER"
+export SO101_CHECKER_MM=97.5
 python ../robot_console/scripts/robot_console.py calibrate.py --no-normalized
 ```
 
-Select the task, cameras, serial ports and each actual follower's saved calibration ID. Leave **Normalized** unchecked. Verify the starting pose with the TA, then select **Check readiness** only. This reads one observation without sending a target. The stationary check needs no printed sheet.
+Use the same task and devices. Click **Check readiness only** and check both overlays in the new folder.
 
-Open `overlay.png` in the folder printed by the terminal. Cyan lines should follow the tape centers, including the visible outer rails. The right arm should appear on the left of the front image. Check the wrist feeds too. A mirrored view can still fit the symmetric tape grid. Resolve any mismatch before proceeding. Close the console.
+- In `overlay.png`, red crosses should line up with visible checker intersections. Show the entire width and at least the six farthest inner rows. The gripper can obscure some near rows.
+- In `square_overlay.png`, cyan should run down the tape centers on the uncovered image.
 
-### 2. Scan one wrist at a time
+The software uses the checker to project the earlier tape image onto the table plane. It fits all four inside edges, then estimates the sheet's position and angle relative to the square. See `checker_fit` in `calibration.json` for the offset, yaw, scale and errors. Reposition the sheet if the estimated offset exceeds 20 mm on either axis. If the camera moved, **repeat both captures**. Camera movement between images can look like sheet movement.
 
-With the robot stopped, clear cubes, loose objects and cables from the movement area. Center the sheet inside the active arm's taped square with **ARM EDGE** facing the robot bases. Keep the tape visible and the sheet flat and still.
+For front-only alignment, use this second folder as `FRONT_FOLDER` in step 4. No motion is needed.
+
+## 3. Optional supervised wrist scan
+
+Close the console. Leave the sheet and camera fixed. Check clearances and cable routing with the TA. Relaunch with the same terminal settings.
 
 ```bash
 SO101_SCAN=right python ../robot_console/scripts/robot_console.py calibrate.py --no-normalized
 ```
 
-1. Select Lift, Stack or Sort and recheck the device settings. Confirm the starting pose and fingertip clearance with the TA.
-2. Select **Check readiness**. Inspect the overlay and verify the target is in the correct zone. The scan requires degree mode and at least six visible front markers.
-3. Select **Run policy** only in scan mode. The active arm should lift, visit nine poses and return to its measured starting target. The gripper target stays fixed. Wait for the console to finish, up to 45 seconds.
-4. Repeat **Check readiness** and **Run policy** with the same task, arm and sheet for an independent check. Keep both **Run** folders. Each contains `pose-01` through `pose-09`. Readiness folders contain only a snapshot.
-
-For Sort, repeat for the left arm. Stop and close the console, move the sheet to the left zone and relaunch with `SO101_SCAN=left`. Sort needs both followers configured. Lift and Stack use the right arm only.
-
-### 3. Fit and verify offline
-
-Replace `RUN_FOLDER` and `REPEAT_FOLDER` with the two run paths. Replace **136.5** and **137.5** with your horizontal and vertical measurements.
+1. Select the same task and devices. Check readiness and inspect the overlays before **Run policy**.
+2. The active arm lifts, visits nine views and returns to the measured start target. The jaw target stays fixed. Wait until the console finishes.
+3. Repeat Check readiness and Run policy for an independent scan. Use the two Run folders containing `pose-01` through `pose-09`.
+4. For Sort left, repeat from step 1 with `SO101_SQUARE=left`, the left square and `SO101_SCAN=left`. Sort requires both followers. Lift and Stack use the right arm.
 
 ```bash
 python calibrate.py compare RUN_FOLDER REPEAT_FOLDER
-python calibrate.py fit-wrist RUN_FOLDER \
-    --horizontal-mm 136.5 --vertical-mm 137.5 --verify REPEAT_FOLDER
+python calibrate.py fit-wrist RUN_FOLDER --verify REPEAT_FOLDER
 ```
 
-The comparison reports the maximum tape-grid shift in pixels. Inspect the overlays if the grid moved. The wrist fit needs at least seven usable poses and reserves two whole poses for validation. If there is only one scan, omit `--verify REPEAT_FOLDER` to run just the held-out check.
+The scan saved the ruler measurement. Omit `--verify REPEAT_FOLDER` if only one scan is available. The wrist sees a partial repeating grid. The software uses the measured joints and reference camera geometry to identify visible corners by position and checker polarity. Large mount changes can make corner identities ambiguous. Inspect the previews and keep the original settings if the fit fails.
 
-Accept a candidate only if the command passes. The median and 95th-percentile table errors must improve over the calibration commit’s reference, with the 95th percentile below 3 mm. With `--verify`, the repeat scan must pass too. These errors measure camera alignment to the target. They do not establish fingertip or grasp accuracy.
+The fit needs at least seven usable poses. Two complete poses are reserved for validation. The median and 95th-percentile table errors must improve over the reference, with the 95th percentile below 3 mm. The repeat must pass too when supplied. These checks measure camera-to-pattern agreement. They do not establish physical grasp accuracy.
 
-### 4. Export an optional image alignment for MT-06
+## 4. Export an optional image alignment for MT-06
 
 Use a fresh front capture with the correct task and unchanged camera position. A scan folder also works for the front view. Inspect its overlay first. A wrist folder must contain a passing `wrist_fit.json` for the same task and arm. Prefer a verified repeat. Each command creates a new file. Pick the appropriate example and substitute the actual folder paths.
 
@@ -85,12 +86,12 @@ python calibrate.py export-policy SORT_FRONT --wrist RIGHT_RUN --wrist LEFT_RUN 
 
 Inspect `aligned.png` in the front folder and `wrist_preview.png` in each scan folder. The latter shows the raw and aligned images side by side. The reference lens and mount definitions come from the calibration commit, which uses a different overhead lens fit from the original course example. A good fit to a flat sheet cannot guarantee better policy performance.
 
-### 5. Switch to evaluation
+## 5. Switch to evaluation
 
 Close the scan console. Remove the sheet with the robot stopped. Clear scan mode and launch the **evaluation** file. The following example loads the Lift profile. Match the task to the exported profile and check readiness before evaluating.
 
 ```bash
-unset SO101_SCAN
+unset SO101_SCAN SO101_SQUARE SO101_SQUARE_REFERENCE SO101_CHECKER_MM SO101_RIGHT_BOARD_MM
 SO101_ALIGNMENT="$PWD/lift.npz" python ../robot_console/scripts/robot_console.py dummy_eval.py
 ```
 
@@ -100,12 +101,12 @@ The fitted angles are used only to project image pixels. The policy still sees h
 
 ## What to keep
 
-Save both complete Run folders and the console logs.
+Keep the uncovered reference, the covered check, both complete Run folders and the console logs.
 
 | Output | What it contains |
 | --- | --- |
 | `capture.json`, camera PNGs, `pose-*/state.json` | Raw views, joint units, measured positions and settled pose requests |
-| `overlay.png`, `calibration.json` | Tape alignment, front pose under the calibration commit’s fixed lens model and approximate cube centers when visible |
+| `overlay.png`, `calibration.json` | Checker and tape registration, front pose under the fixed TA lens model and approximate cube centers when visible |
 | `wrist_fit.json` | Candidate joint and wrist geometry, focal length, per-pose errors and validation results |
 | `aligned.png`, `front_map.npy` | Optional preview and OpenCV remap generated by `python calibrate.py export-map RUN_FOLDER` for a plane 15 mm above the table |
 
@@ -113,6 +114,17 @@ The [A/B/C calibration guide](https://github.com/pakhomovee/embodied-ai-vlm/blob
 
 **Before evaluation**, remove the target with the robot stopped, load the evaluation policy and verify its expected units. The calibration script applies no corrections automatically.
 
+## Other modes and rehearsal
+
+Without board settings, Check readiness fits the complete course tape layout. The bundled recording has full tape and no target. Rehearse without devices in a fresh shell.
+
+```bash
+SO101_CALIB_DIR="$HOME/ta-rehearsal" python ../robot_console/scripts/robot_console.py calibrate.py \
+    --simulate --headless --operation check --task lift --no-normalized
+```
+
+The legacy 36-marker ArUco workflow remains available via `python calibrate.py aruco-target FILE.pdf` with ReportLab installed. It uses a different print and two 140 mm rulers. With the legacy sheet, use full tape or set `SO101_RIGHT_BOARD_MM=136.5,137.5` for a precisely centered right-side sheet with ARM EDGE toward the bases. Supply the same measured lengths to `fit-wrist --horizontal-mm 136.5 --vertical-mm 137.5`. Never mix those measurements with the checkerboard settings.
+
 ## Test coverage
 
-Recorded feeds exercised the unmodified v2 console. Synthetic targets exercised all four task and arm combinations, separate horizontal and vertical print scales, nine-pose scans, held-out and repeat validation, and image alignment. The PDF contains 36 ArUco markers. Physical calibration and closed-loop success with aligned images remain unverified.
+Offline tests cover the supplied PDF, a shifted and rotated checkerboard, a partially hidden grid, wrist fitting, validation and MT-06 image alignment. Recorded video checks exercise the console interface. Hardware movement and policy success after alignment remain unverified.

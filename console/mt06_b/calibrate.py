@@ -1,49 +1,46 @@
-"""SO-101 Track 1 calibration. From mt06_b/ in the TA environment:
+"""SO-101 calibration for the TA v2 console. Run from mt06_b/.
+
+Print target.pdf flat on A4. Measure the printed 100 mm bar in millimetres.
+Keep the front camera fixed across both checks. Confirm recording permission,
+home clearance and the stop procedure with the TA. See CALIBRATION.md.
+
+1. With no sheet or cubes, capture the standard square. Check readiness only.
 
     export SO101_CALIB_DIR="$HOME/ta-calibration"
+    SO101_SQUARE=right python ../robot_console/scripts/robot_console.py calibrate.py --no-normalized
+
+Inspect square.png in the printed folder. Close the console. Center the printed
+grid over the square. Point the SHORT edge with two black end squares toward
+the bases. Leave the margins intact. The sheet can cover all of the tape.
+
+2. Replace BEFORE with that folder and 97.5 with the measured ruler length.
+
+    export SO101_SQUARE_REFERENCE=BEFORE
+    export SO101_CHECKER_MM=97.5
     python ../robot_console/scripts/robot_console.py calibrate.py --no-normalized
 
-STATIONARY (default). Select task, cameras, follower ports and saved IDs.
-Confirm home and permission to record. Use Check readiness only. Inspect
-overlay.png. Cyan should follow the tape centers, right arm at image left.
-A check creates one snapshot folder. To rehearse with the bundled Lift video:
-
-    python ../robot_console/scripts/robot_console.py calibrate.py --simulate --headless --operation check --no-normalized
-
-MOTION (opt in). Use the A4 target, or regenerate it with the target command
-(requires reportlab only for generation). Measure both 0 to 140 rulers in mm,
-then cut along the dashed line. Close the stationary console and relaunch:
+Check readiness. Inspect square_overlay.png and overlay.png. Stop here for
+front-only calibration. For a supervised nine-pose scan, close and relaunch:
 
     SO101_SCAN=right python ../robot_console/scripts/robot_console.py calibrate.py --no-normalized
 
-For Sort, scan one side at a time. Relaunch with SO101_SCAN=left for the left
-arm. Clear objects and cables. With the robot stopped, place the sheet in the
-active arm's taped zone, ARM EDGE toward the bases. Verify the starting pose,
-finger clearance and stop procedure with the TA. Check readiness and inspect
-the overlay before Run policy. Keep clear. Esc stops new commands and torque
-may remain on. The arm should lift, visit nine views, then hold its start
-target. Wait for the console to finish. Only the Run folder has pose-01..09.
+Check readiness before Run policy. Keep clear. Esc stops new commands, but
+torque may remain on. Repeat for independent verification. For Sort left,
+repeat both checks with a left reference and SO101_SCAN=left.
 
-OFFLINE. Replace RUN and REPEAT with scan folders, H and V with measured mm.
+3. Use Run folders containing pose-01 through pose-09. Omit --verify for one run.
 
-    python calibrate.py fit-wrist RUN --horizontal-mm H --vertical-mm V --verify REPEAT
-    python calibrate.py compare RUN REPEAT
-    python calibrate.py export-map RUN
+    python calibrate.py fit-wrist RUN --verify REPEAT
+    python calibrate.py export-policy RUN --wrist RUN --output aligned.npz
 
-Omit --verify for a single scan. Repeat with the same arm, sheet and task.
-A passing fit improves median and p95 table error over ta_refined, with p95
-under 3 mm. These are camera-to-pattern errors, not physical grasp accuracy.
-Check calibration.json and wrist_fit.json. The joint and optical corrections
-are a coupled simulator fit, never motor calibration. The optional front_map.npy
-is for cv2.remap at z=15 mm only. No corrections are applied automatically.
-The A/B/C table compares whole joint vectors under common camera assumptions.
-Use it to check geometry, not to select policy offsets from pixel error alone.
-Switch to the evaluation policy and remove the target before actual trials.
+Omit --wrist for a front-only profile. See CALIBRATION.md for the opt-in
+evaluation command, accuracy limits and legacy full-tape and ArUco modes.
 """
 
 import argparse
 import json
 import os
+import shutil
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -217,7 +214,7 @@ def cube_estimates(rgb, pose):
     return found
 
 
-def overlay(rgb, pose, cubes):
+def overlay(rgb, pose, cubes, *, board=False):
     image = rgb.copy()
     cyan = (0, 235, 255)
 
@@ -229,13 +226,18 @@ def overlay(rgb, pose, cubes):
         for color, width in [((0, 0, 0), 4), ((255, 255, 255), 1)]:
             cv2.putText(image, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, .5, color, width, cv2.LINE_AA)
 
+    rails = (RAILS[-2:] if board == "left" else RAILS[:2]) if board else RAILS
     for x in BARS:
-        draw_line([x, RAILS[0], 0], [x, RAILS[-1], 0])
-    for y in RAILS:
-        draw_line([0 if y in RAILS[1:3] else BARS[0], y, 0], [BARS[1], y, 0])
+        draw_line([x, rails[0], 0], [x, rails[-1], 0])
+    for y in rails:
+        start = 0 if not board and y in RAILS[1:3] else BARS[0]
+        draw_line([start, y, 0], [BARS[1], y, 0])
     label("RIGHT ARM", 12, 24)
-    label("LEFT ARM", 545, 24)
-    label("Cyan = fitted tape centers     +x away (down)     +y left (image right)", 12, 463)
+    if board:
+        label("Cyan = tape centers   |   Red crosses = projected checker corners", 12, 463)
+    else:
+        label("LEFT ARM", 545, 24)
+        label("Cyan = fitted tape centers     +x away (down)     +y left (image right)", 12, 463)
     for i, (color, cube) in enumerate(cubes.items()):
         u, v = np.rint(cube["pixel"]).astype(int)
         cv2.drawMarker(image, (u, v), (255, 230, 0), cv2.MARKER_CROSS, 18, 2)
@@ -253,12 +255,26 @@ def save_json(path, data):
     path.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
-def calibrate(folder, rgb, task):
+def calibrate(folder, rgb, task, board_mm=None, *, checker=None, reference=None, side="right"):
     view = "sort_B" if task == "sort" else "single"
     prior = reference_pose(view)
-    pose, quality = fit_front(rgb, prior)
+    if checker is not None:
+        provisional, quality = fit_checker(rgb, prior, side, checker)
+        pose = register_square(folder, reference, task, side, provisional, quality)
+        source = "checker"
+    elif board_mm is None:
+        pose, quality = fit_front(rgb, prior)
+        source = "tape"
+    else:
+        pose, quality = fit_right_board(rgb, prior, board_mm)
+        source = "board"
     cubes = cube_estimates(rgb, pose)
-    save_rgb(folder / "overlay.png", overlay(rgb, pose, cubes))
+    preview = overlay(rgb, pose, cubes, board=side if source != "tape" else None)
+    if source == "checker":
+        xy = checker_world(quality)
+        for pixel in project(np.c_[xy, np.zeros(len(xy))], pose):
+            cv2.drawMarker(preview, tuple(np.rint(pixel).astype(int)), (255, 60, 70), cv2.MARKER_CROSS, 7, 1)
+    save_rgb(folder / "overlay.png", preview)
     change = np.linalg.norm(project(GRID, pose) - project(GRID, prior), axis=1)
     result = {
         "task": task,
@@ -269,12 +285,13 @@ def calibrate(folder, rgb, task):
         "world_to_cv_rotation": rotation(pose).tolist(),
         "camera_center_mm": pose[:3].tolist(),
         "setup": {"cameras": camera_settings(pose)},
-        "tape_fit": quality,
+        "front_source": source,
+        f"{source}_fit": quality,
         "max_grid_shift_from_reference_px": float(change.max()),
         "approximate_cube_centers": cubes,
     }
     save_json(folder / "calibration.json", result)
-    print(f"Tape fit p95 {quality['p95_mm']:.2f} mm. Max grid shift from {view} "
+    print(f"{source.title()} fit p95 {quality['p95_mm']:.2f} mm. Max grid shift from {view} "
           f"{change.max():.1f} px. Inspect overlay.png before use.", flush=True)
     return pose
 
@@ -427,6 +444,27 @@ class DummyPolicy:
         side = os.environ.get("SO101_SCAN", "")
         if side and self.normalized:
             raise ValueError("Motion scan requires --no-normalized. Uncheck Normalized.")
+        square = os.environ.get("SO101_SQUARE", "")
+        checker = os.environ.get("SO101_CHECKER_MM")
+        reference = os.environ.get("SO101_SQUARE_REFERENCE")
+        if square and (square not in ("right", "left") or (square == "left" and task != "sort")
+                       or side or checker is not None or reference):
+            raise ValueError("Use SO101_SQUARE=right (or left for Sort) alone for an uncovered check.")
+        if (checker is None) != (reference is None) or reference == "":
+            raise ValueError("Set SO101_CHECKER_MM and SO101_SQUARE_REFERENCE together.")
+        if checker is not None:
+            checker_pitch(checker)
+        board_mm = None
+        if "SO101_RIGHT_BOARD_MM" in os.environ:
+            if checker is not None or square:
+                raise ValueError("Unset SO101_RIGHT_BOARD_MM for checkerboard calibration.")
+            if side and side != "right":
+                raise ValueError("Right-square calibration only supports a right-arm scan.")
+            try:
+                board_mm = np.array(os.environ["SO101_RIGHT_BOARD_MM"].split(","), dtype=float)
+            except ValueError as exc:
+                raise ValueError("Set SO101_RIGHT_BOARD_MM to horizontal,vertical in mm.") from exc
+            print_scale(board_mm)
 
         now = datetime.now(UTC)
         root = Path(os.environ.get("SO101_CALIB_DIR", "outputs/calibration")).expanduser().resolve()
@@ -436,18 +474,37 @@ class DummyPolicy:
         for name in views:
             save_rgb(folder / f"{name}.png", images[name])
         save_json(folder / "capture.json", {
-            "captured_utc": now.isoformat(), "task": task, "prompt": prompt,
+            "uncovered_square": square, "captured_utc": now.isoformat(), "task": task, "prompt": prompt,
             "joint_order": JOINTS, "first_five_units": "normalized" if self.normalized else "degrees",
             "gripper_units": "percent", "state": {s: v.tolist() for s, v in state.items()},
             # The TA console does not supply these scales for normalized Lift.
             "degrees_per_native_unit": self.scales,
         })
         try:
-            pose = calibrate(folder, images["front"], task)
+            if square:
+                prior = reference_pose("sort_B" if task == "sort" else "single")
+                detected = square_edges(images["front"], prior, square)
+                pts = project(np.c_[detected, np.zeros(4)], prior)
+                preview = images["front"].copy()
+                cv2.polylines(preview, [np.rint(pts).astype(np.int32)], True, (0, 235, 255), 2)
+                save_rgb(folder / "square.png", preview)
+                print(f"Uncovered {square} square saved. Inspect square.png. Use Check readiness only.")
+                return measured.ravel().copy()
+            board_side = side or "right"
+            ref = None
+            if reference:
+                ref = Path(reference).expanduser()
+                meta = json.loads((ref / "capture.json").read_text())
+                board_side = meta.get("uncovered_square")
+                if board_side not in ("right", "left") or (side and side != board_side):
+                    raise ValueError("Select an uncovered reference for the active arm.")
+            pose = calibrate(folder, images["front"], task, board_mm, checker=checker,
+                             reference=ref, side=board_side)
         except ValueError as exc:
             raise RuntimeError(f"Calibration failed. {exc} Raw snapshot in {folder}") from exc
         if side:
-            locate_board(images["front"], pose, side, np.ones(2))
+            if board_mm is None and checker is None:
+                locate_board(images["front"], pose, side, np.ones(2))
             self.scan = Scan(task, side, measured, folder)
         # Check readiness validates the vector without sending it. The console
         # does not tell policies whether this is Check or the first call of Run.
@@ -535,6 +592,295 @@ def tag_xy(tag, scale):
     return (offsets + [24 * (tag % 6) - 60, 24 * (tag // 6) - 60]) * scale
 
 
+def print_scale(lengths):
+    scale = np.asarray(lengths, dtype=float) / 140
+    if scale.shape != (2,) or not np.all((scale >= .8) & (scale <= 1.07)):
+        raise ValueError("Supply both measured 0 to 140 lengths, horizontal then vertical, 112–149.8 mm each.")
+    return scale
+
+
+RIGHT_CENTER = np.array([np.mean(BARS), np.mean(RAILS[:2])])
+
+
+def fit_right_board(rgb, prior, board_mm):
+    """Estimate the front pose from an aligned sheet alone. No tape required."""
+    scale = print_scale(board_mm)
+    tags = markers(rgb)
+    if len(tags) < 12:
+        raise ValueError("Need 12 or more visible front tags. Check focus, lighting and occlusion.")
+    ids = sorted(tags)
+    # Use marker centers after removing lens distortion. Individual corners
+    # can be biased outward by thresholding at this resolution.
+    xy = np.stack([tag_xy(i, scale).mean(axis=0)[::-1] for i in ids]) + RIGHT_CENTER
+    directions = rays(np.vstack([tags[i] for i in ids])).reshape(-1, 4, 3).mean(axis=1)
+    pose, quality = plane_pose(prior, xy, directions)
+    quality.update(measured_rulers_mm=np.asarray(board_mm).tolist(),
+                   assumed_center_mm=RIGHT_CENTER.tolist(), visible_tags=len(ids))
+    return pose, quality
+
+
+def plane_pose(prior, xy, directions):
+    xyz = np.c_[xy, np.zeros(len(xy))]
+    held = np.arange(len(xy)) % 4 == 1
+    if np.min(np.ptp(xy[~held], axis=0)) < 70:
+        raise ValueError("Show markers across the width and height of the target.")
+    ok, rv, tv = cv2.solvePnP(xyz[~held], directions[~held, :2], np.eye(3), None,
+                              flags=cv2.SOLVEPNP_ITERATIVE)
+    if not ok:
+        raise ValueError("Front marker pose could not be recovered.")
+    world_to_cv = cv2.Rodrigues(rv)[0]
+    center = -world_to_cv.T @ tv.ravel()
+    turn = np.linalg.norm(cv2.Rodrigues(world_to_cv @ rotation(prior).T)[0])
+    if not (280 < center[2] < 500 and np.linalg.norm(center[:2] - prior[:2]) < 220 and turn < .55):
+        raise ValueError("Implausible pose. Check board placement, print scale and camera orientation.")
+    pose = np.r_[center, cv2.Rodrigues(world_to_cv.T @ CV_FROM_SIM)[0].ravel()]
+    err = np.linalg.norm(intersect(directions, pose) - xy, axis=1)
+    p95 = float(np.percentile(err[held], 95))
+    if p95 > 3 or np.max(err) > 5:
+        raise ValueError("Inconsistent marker positions. Check sheet flatness and ruler measurements.")
+    return pose, {"held_out_points": int(held.sum()), "p95_mm": p95,
+                  "median_mm": float(np.median(err[held]))}
+
+
+# The visible inner edges in the TA recordings vary by several mm, especially
+# near the outer rail. This gates registration separately from the wrist fit.
+SQUARE_TOLERANCE_MM = 7.
+
+
+def square_corners(side):
+    # Inside edges of the 18 mm tape. Clear opening is 164 by 166 mm.
+    return checker_center(side) + np.array([[-82, -83], [-82, 83], [82, 83], [82, -83]])
+
+
+def square_edges(rgb, pose, side):
+    """Fit the four inside tape edges even when fingers interrupt a strip."""
+    gray = checker_image(rgb, pose, side)
+    _, dark = cv2.threshold(gray, 0, 1, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)
+    lines = []
+    for axis, sign in [(0, -1), (1, 1), (0, 1), (1, -1)]:
+        # Each row runs from outside toward the clear opening.
+        rows = dark.T if axis == 0 else dark
+        rows = rows[:, ::-sign]
+        mid = len(rows) // 2
+        rows = rows[mid-140:mid+140:2]
+        target = rows.shape[1] // 2 - (164 if axis == 0 else 166)
+        row, edge = np.where((rows[:, :-1] == 1) & (rows[:, 1:] == 0))
+        good = (np.abs(edge - target) < 96) & (edge >= 8)
+        row, edge = row[good], edge[good]
+        good = (rows[row, edge-8] == 1) & (rows[row, edge+9] == 0)
+        x, y = 2*row[good] - 140, edge[good] + .5
+        # Vote for a nearly axis-aligned line before subpixel refinement.
+        # Favor the expected edge over a second parallel divider strip.
+        best, support = 0, None
+        for slope in np.linspace(-.32, .32, 33):
+            intercept = y - slope*x
+            hist = np.bincount(np.rint(intercept).astype(int), minlength=rows.shape[1])
+            votes = np.convolve(hist, np.ones(9), mode="same")
+            score = votes / (1 + np.abs(np.arange(len(votes)) - target) / 100)
+            if score.max() > best:
+                best = score.max()
+                support = np.abs(intercept - score.argmax()) < 5
+        if support is None or support.sum() < 44 or np.ptp(x[support]) < 110:
+            raise ValueError("Show all four inside edges of the empty square. Check framing and exposure.")
+        pts = np.stack((x[support], y[support] - rows.shape[1]/2), axis=1).astype(np.float32)
+        dx, dy, x0, y0 = cv2.fitLine(pts, cv2.DIST_HUBER, 0, .01, .01).ravel()
+        line = np.array([sign*dx, dy, (dx*y0 - dy*x0) / 2])
+        lines.append(line if axis == 0 else line[[1, 0, 2]])
+    corners = np.cross(np.roll(lines, 1, axis=0), lines)
+    points = corners[:, :2] / corners[:, 2:] + checker_center(side)
+    lengths = np.linalg.norm(points - np.roll(points, 1, axis=0), axis=1)
+    if not np.all((lengths > 135) & (lengths < 195)):
+        raise ValueError("Unexpected tape dimensions. Check square, camera orientation and visible edges.")
+    return points
+
+
+def register_square(folder, reference, task, side, provisional, quality):
+    """Recover world axes from the uncovered tape using the checkerboard pose."""
+    capture = json.loads((reference / "capture.json").read_text())
+    if capture["task"] != task or capture.get("uncovered_square") != side:
+        raise ValueError("Use an uncovered square check for the same task and side.")
+    before = read_rgb(reference / "front.png")
+    observed = square_edges(before, provisional, side)
+    nominal = square_corners(side)
+    # Orthogonal Procrustes, fixed metric scale from the printed ruler.
+    # observed @ R.T + translation maps sheet coordinates to station coordinates.
+    u, _, vt = np.linalg.svd((nominal - nominal.mean(0)).T @ (observed - observed.mean(0)))
+    rot = u @ vt
+    shift = nominal.mean(0) - rot @ observed.mean(0)
+    errors = np.linalg.norm(observed @ rot.T + shift - nominal, axis=1)
+    center = rot @ checker_center(side) + shift
+    if (np.linalg.det(rot) < 0 or rot[0, 0] < .97 or errors.max() > SQUARE_TOLERANCE_MM
+            or np.max(np.abs(center - checker_center(side))) > 20):
+        raise ValueError("Square and paper disagree. Check scale, centering and camera stability. Retake both checks.")
+    change = np.eye(3)
+    change[:2, :2] = rot
+    camera = change @ provisional[:3] + np.r_[shift, 0.]
+    axes = change @ cv2.Rodrigues(provisional[3:])[0]
+    pose = np.r_[camera, cv2.Rodrigues(axes)[0].ravel()]
+    quality.update(board_center_mm=center.tolist(), board_rotation=rot.tolist(),
+                   board_offset_mm=(center - checker_center(side)).tolist(),
+                   board_yaw_deg=float(np.degrees(np.arctan2(rot[1, 0], rot[0, 0]))),
+                   square_max_error_mm=float(errors.max()), reference=str(reference.resolve()))
+    print(f"Sheet offset {np.round(center-checker_center(side), 1)} mm, "
+          f"yaw {quality['board_yaw_deg']:.2f} degrees. Maximum square error {errors.max():.1f} mm. "
+          "Inspect square_overlay.png.")
+    save_rgb(folder / "uncovered.png", before)
+    save_rgb(folder / "square_overlay.png", overlay(before, pose, {}, board=side))
+    return pose
+
+
+def checker_world(quality):
+    side = quality["side"]
+    local = checker_xy(quality["square_mm"], side) - checker_center(side)
+    return local @ np.array(quality["board_rotation"]).T + quality["board_center_mm"]
+
+
+def stationary_checker(rgb, pose, quality):
+    """Check the sheet against its initial pose despite partial arm occlusion."""
+    xy = checker_world(quality)
+    image = checker_image(rgb, pose, quality["side"])
+    uv = ((xy - checker_center(quality["side"])) * 2 + [330, 300])[:, ::-1]
+    refined = cv2.cornerSubPix(image, uv.astype(np.float32), (9, 9), (-1, -1),
+                              (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 30, .01))
+    offsets = np.array([[-9, -9], [9, 9], [-9, 9], [9, -9]])
+    samples = (refined[:, None] + offsets).astype(np.float32)
+    values = cv2.remap(image, samples, None, cv2.INTER_LINEAR).astype(float)
+    polarity = 2 * (np.indices((9, 6)).sum(axis=0).ravel() % 2) - 1
+    contrast = (values[:, :2].mean(1) - values[:, 2:].mean(1)) * polarity
+    visible = contrast > 50
+    if visible.sum() < 12 or np.median(np.linalg.norm(uv[visible] - refined[visible], axis=1)) > 5:
+        raise ValueError("Checkerboard moved or obscured. Keep the sheet and camera fixed and repeat.")
+    return int(visible.sum())
+
+
+def checker_pitch(measurement):
+    """The landscape PDF uses a single 100 mm scale bar and square pixels."""
+    try:
+        mm = float(measurement)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Set SO101_CHECKER_MM to the measured length of the 100 mm bar.") from exc
+    if not 80 <= mm <= 107:
+        raise ValueError("Measure the 100 mm bar in mm. Reprint closer to actual size.")
+    return 22. * mm / 100.
+
+
+def checker_center(side):
+    return np.array([np.mean(BARS), np.mean(RAILS[:2] if side == "right" else RAILS[-2:])])
+
+
+def checker_xy(pitch, side):
+    # The PDF's long axis runs away from the bases. The short edge with
+    # black squares at both ends is nearest the bases. Inner corners only.
+    return checker_center(side) + np.indices((9, 6)).reshape(2, -1).T * pitch - np.array([4, 2.5]) * pitch
+
+
+def checker_image(rgb, pose, side):
+    """Remove front lens distortion and most perspective before grid detection."""
+    rc = np.indices((660, 600), dtype=float).reshape(2, -1).T
+    xy = (rc - [330, 300]) / 2 + checker_center(side)
+    uv = project(np.c_[xy, np.zeros(len(xy))], pose)
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    return cv2.remap(gray, uv.reshape(660, 600, 2).astype(np.float32), None,
+                     cv2.INTER_LINEAR, borderValue=255)
+
+
+def check_far_edge(gray, cells):
+    """Anchor an incomplete grid to the far white margin and check polarity."""
+    # Sample all seven squares of the last row and the margin beyond it.
+    # An occlusion at the near end is common. Never silently index a grid
+    # truncated at the far end, or accept a sheet turned through 180 degrees.
+    ij = np.indices(cells.shape[:2]).reshape(2, -1).T
+    transform, _ = cv2.findHomography(ij.astype(float), cells.reshape(-1, 2))
+    samples = np.array([[len(cells) - 1 + d, j - .5] for d in (.5, 1.4) for j in range(7)])
+    uv = cv2.perspectiveTransform(samples[None], transform)[0]
+    row, margin = cv2.remap(gray, uv.reshape(2, 7, 2).astype(np.float32),
+                            None, cv2.INTER_LINEAR).astype(float)
+    white, black = np.median(row[::2]), np.median(row[1::2])
+    if white - black < 40 or np.count_nonzero(margin > (white + black)/2) < 6:
+        raise ValueError("Show the far white margin. The two black end squares must face the bases.")
+
+
+def fit_checker(rgb, prior, side, measurement):
+    pitch = checker_pitch(measurement)
+    gray = checker_image(rgb, prior, side)
+    flags = cv2.CALIB_CB_LARGER | cv2.CALIB_CB_NORMALIZE_IMAGE
+    ok, corners, meta = cv2.findChessboardCornersSBWithMeta(gray, (6, 6), flags)
+    if not ok:
+        raise ValueError("Show the full checkerboard width and at least six inner rows.")
+    cells = corners.reshape(*meta.shape, 2)
+    if abs(cells[0, -1, 1] - cells[0, 0, 1]) > abs(cells[-1, 0, 1] - cells[0, 0, 1]):
+        cells = cells.transpose(1, 0, 2)
+    if cells[-1, 0, 1] < cells[0, 0, 1]:
+        cells = cells[::-1]
+    if cells[0, -1, 0] < cells[0, 0, 0]:
+        cells = cells[:, ::-1]
+    if cells.shape[1] != 6 or not 6 <= len(cells) <= 9:
+        raise ValueError("Expected the 9 by 6 target with its long axis pointing away from the bases.")
+    check_far_edge(gray, cells)
+    xy = checker_xy(pitch, side)[-(len(cells) * 6):]
+    approx = (cells.reshape(-1, 2)[:, ::-1] - [330, 300]) / 2 + checker_center(side)
+    pixels = project(np.c_[approx, np.zeros(len(approx))], prior)
+    if np.any(pixels < 4) or np.any(pixels > [635, 475]):
+        raise ValueError("Checkerboard at image edge. Check framing.")
+    # Refine at native resolution after identifying the grid in the rectified view.
+    uv = cv2.cornerSubPix(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), pixels.astype(np.float32),
+                          (3, 3), (-1, -1), (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 30, .01))
+    pose, quality = plane_pose(prior, xy, rays(uv))
+    quality.update(side=side, ruler_mm=float(measurement), square_mm=pitch,
+                   visible_corners=len(xy))
+    return pose, quality
+
+
+def wrist_checker(rgb, q, task, side, quality):
+    """Match a partial, unnumbered checker using the measured pose as a prior."""
+    model = wrist_model(task, side, np.zeros(11))
+    xy = checker_world(quality)
+    xyz = np.c_[xy, np.zeros(len(xy))]
+    uv = wrist_residual(model, side, (q, xyz, np.zeros_like(xy)))
+    # Rectify the visible subset in square units, with 40 pixels per cell.
+    grid = np.indices((9, 6)).reshape(2, -1).T
+    ref = (grid[:, ::-1] + 1) * 40.
+    corners = [0, 5, 48, 53]
+    matrix = cv2.getPerspectiveTransform(uv[corners].astype(np.float32), ref[corners].astype(np.float32))
+    raw = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    gray = cv2.warpPerspective(raw, matrix, (280, 400), borderValue=128)
+    peaks = cv2.goodFeaturesToTrack(gray, 100, .025, 16, blockSize=5)
+    if peaks is None:
+        return None
+    pts = cv2.cornerSubPix(gray, peaks, (6, 6), (-1, -1),
+                           (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 30, .01)).reshape(-1, 2)
+    # The two diagonally opposed quadrants must share their colour.
+    offsets = np.array([[-10, -10], [10, 10], [-10, 10], [10, -10]])
+    samples = (pts[:, None, :] + offsets).astype(np.float32)
+    inv = np.linalg.inv(matrix)
+    source = cv2.perspectiveTransform(samples, inv)
+    inside = ((source >= 3) & (source < [637, 477])).all(axis=(1, 2))
+    values = cv2.remap(gray, samples, None, cv2.INTER_LINEAR).astype(float)
+    diff = values[:, :2].mean(axis=1) - values[:, 2:].mean(axis=1)
+    spread = np.maximum(np.abs(values[:, 0] - values[:, 1]), np.abs(values[:, 2] - values[:, 3]))
+    keep = inside & (np.abs(diff) > 45) & (spread < np.abs(diff) * .5)
+    if keep.sum() < 5:
+        return None
+    # Same-polarity lattice aliases are one diagonal apart. Leave a guard
+    # band at their midpoint rather than guessing an absolute corner ID.
+    delta = pts[keep, None, :] - ref
+    distance = np.abs(delta).sum(axis=2)
+    white = grid.sum(axis=1) % 2 == 1
+    distance[(diff[keep, None] > 0) != white] = np.inf
+    ids = distance.argmin(axis=1)
+    residual = delta[np.arange(len(ids)), ids]
+    good = distance.min(axis=1) < .90 * 40
+    if good.sum() < 5:
+        return None
+    shift = np.median(residual[good], axis=0)
+    good &= np.linalg.norm(residual - shift, axis=1) < 12
+    ids = ids[good]
+    if len(ids) < 5 or len(np.unique(ids)) != len(ids) or np.min(np.ptp(grid[ids], axis=0)) < 1:
+        return None
+    pixels = cv2.perspectiveTransform(pts[keep][good, None], inv).reshape(-1, 2)
+    return q, xyz[ids], pixels
+
+
 def locate_board(rgb, pose, side, scale):
     """Register the measured print to the table using front marker centers."""
     tags = markers(rgb)
@@ -554,7 +900,7 @@ def locate_board(rgb, pose, side, scale):
         raise ValueError("Too little of the printed board is visible.")
     rot = transform[:, :2] / np.linalg.norm(transform[:, 0])
     center = np.median(xy[keep] - source[keep] @ rot.T, axis=0)
-    expected = [250, 121 if side == "right" else 479]
+    expected = RIGHT_CENTER if side == "right" else [250, 479]
     if rot[0, 0] < .98 or np.max(np.abs(center - expected)) > 15:
         raise ValueError(f"Center the target in the {side} zone, ARM EDGE nearest the bases.")
     return center, rot, np.linalg.norm(transform[:, 0]), int(keep.sum())
@@ -690,9 +1036,16 @@ def read_rgb(path):
 def scan_observations(folder, horizontal, vertical):
     data, pose = load_pose(folder)
     task = data["task"]
-    scale = np.array([horizontal, vertical]) / 140
-    if not np.all((scale >= .8) & (scale <= 1.07)):
-        raise ValueError("Check both 0 to 140 ruler lengths in mm. Reprint closer to actual size.")
+    checker = data.get("checker_fit")
+    if checker:
+        if horizontal is not None or vertical is not None:
+            raise ValueError("The checker scale was recorded during capture. Omit the ArUco ruler flags.")
+    else:
+        scale = print_scale([horizontal, vertical])
+    if "board_fit" in data and not np.allclose(
+        data["board_fit"]["measured_rulers_mm"], [horizontal, vertical]
+    ):
+        raise ValueError("Use the same measured ruler lengths as SO101_RIGHT_BOARD_MM during capture.")
     samples = {}
     registrations = []
     side = None
@@ -706,6 +1059,17 @@ def scan_observations(folder, horizontal, vertical):
         if np.max(np.abs(q[:5] - VIEWS[number-1])) > 3:
             raise ValueError(f"Unexpected joint readings in {directory}")
         name = f"{side}_wrist" if task == "sort" else "wrist"
+        if checker:
+            if side != checker["side"]:
+                raise ValueError("Checkerboard and scan arm differ.")
+            visible = stationary_checker(read_rgb(directory / "front.png"), pose, checker)
+            sample = wrist_checker(read_rgb(directory / f"{name}.png"), q, task, side, checker)
+            if sample is None:
+                print(f"Skipping {directory.name}, ambiguous or insufficient checker corners.")
+                continue
+            samples[number] = sample
+            print(f"{directory.name}   {visible} front corners   {len(sample[1])} wrist corners")
+            continue
         tags = markers(read_rgb(directory / f"{name}.png"))
         if len(tags) < 2:
             print(f"Skipping {directory.name}, fewer than two wrist markers.")
@@ -719,6 +1083,8 @@ def scan_observations(folder, horizontal, vertical):
         print(f"{directory.name}   {count} front tags   {len(tags)} wrist tags")
     if len(samples) < 7:
         raise ValueError("Need at least seven usable views. Check exposure, focus and target position.")
+    if checker:
+        return task, side, np.array(checker["board_center_mm"]), samples
     centers, rotations = map(np.array, zip(*registrations))
     center = np.median(centers, axis=0)
     angle = np.arctan2(rotations[:, 1, 0], rotations[:, 0, 0])
@@ -732,7 +1098,7 @@ def scan_observations(folder, horizontal, vertical):
     return task, side, center, samples
 
 
-def fit_wrist(folder, horizontal, vertical, verify=None):
+def fit_wrist(folder, horizontal=None, vertical=None, verify=None):
     task, side, center, samples = scan_observations(folder, horizontal, vertical)
     # Split by entire poses, never by adjacent corners of the same marker.
     keys = list(samples)
@@ -753,7 +1119,9 @@ def fit_wrist(folder, horizontal, vertical, verify=None):
     print(f"Held-out poses {held}. Table error p95 {before['p95_mm']:.2f} -> {after['p95_mm']:.2f} mm. "
           f"Pixel error p95 {before['p95_px']:.1f} -> {after['p95_px']:.1f}.")
     passed = after["p95_mm"] < min(3., before["p95_mm"]) and after["median_mm"] < before["median_mm"]
-    result = {"task": task, "side": side, "measured_rulers_mm": [horizontal, vertical],
+    data, _ = load_pose(folder)
+    lengths = [data["checker_fit"]["ruler_mm"]] if "checker_fit" in data else [horizontal, vertical]
+    result = {"task": task, "side": side, "measured_rulers_mm": lengths,
               "board_center_mm": center.tolist(), "held_out_poses": held,
               "prior_validation": before, "fit_validation": after,
               "per_pose": {k: score(model, [k]) for k in samples},
@@ -816,7 +1184,9 @@ def compare(folders):
         if first is None:
             first = grid
         drift = np.linalg.norm(grid - first, axis=1).max()
-        print(f"{folder.name}   tape p95 {data['tape_fit']['p95_mm']:.2f} mm   "
+        source = data.get("front_source", "tape")
+        quality = data[f"{source}_fit"]
+        print(f"{folder.name}   {source} p95 {quality['p95_mm']:.2f} mm   "
               f"max shift vs first {drift:.2f} px   "
               f"vs {data['reference']} {data['max_grid_shift_from_reference_px']:.2f} px")
 
@@ -829,7 +1199,7 @@ def export_map(folder):
     xy = intersect(rays(pixels), prior, z_mm=15)
     source = project(np.c_[xy, np.full(len(xy), 15.)], pose)
     grid = source.reshape(480, 640, 2).astype(np.float32)
-    front = cv2.imread(str(folder / "front.png"))
+    front = cv2.imread(str(folder / ("uncovered.png" if "checker_fit" in data else "front.png")))
     if front is None:
         raise ValueError("Missing front.png")
     aligned = cv2.remap(front, grid, None, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
@@ -882,8 +1252,12 @@ def export_policy(front, wrists, output):
     """Write an explicit task-specific camera profile. No images or motor settings."""
     data, _ = load_pose(front)
     task = data["task"]
-    if task not in HOMES or not 0 <= data["tape_fit"]["p95_mm"] <= 4:
-        raise ValueError("Invalid task or front tape fit")
+    source = data.get("front_source", "tape")
+    limit = {"tape": 4, "checker": 3, "board": 3}.get(source)
+    if task not in HOMES or limit is None or not 0 <= data[f"{source}_fit"]["p95_mm"] <= limit:
+        raise ValueError("Invalid task or front fit")
+    if source == "checker" and not 0 <= data["checker_fit"]["square_max_error_mm"] <= SQUARE_TOLERANCE_MM:
+        raise ValueError("Invalid square registration")
     models = {}
     for folder in wrists:
         result = json.loads((folder / "wrist_fit.json").read_text())
@@ -948,12 +1322,13 @@ class Alignment:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("target", help="Generate the A4 target (needs reportlab)").add_argument("path", type=Path)
+    sub.add_parser("target", help="Copy the supplied A4 checkerboard").add_argument("path", type=Path)
+    sub.add_parser("aruco-target", help="Generate the legacy ArUco target (needs reportlab)").add_argument("path", type=Path)
     fit = sub.add_parser("fit-wrist", help="Fit the moving arm from a complete target scan")
     fit.add_argument("folder", type=Path)
     fit.add_argument("--verify", type=Path, help="Independent repeat scan folder for this task and arm")
-    fit.add_argument("--horizontal-mm", type=float, required=True, help="Physical length from 0 to 140")
-    fit.add_argument("--vertical-mm", type=float, required=True, help="Physical length from 0 to 140")
+    fit.add_argument("--horizontal-mm", type=float, help="Legacy ArUco ruler length from 0 to 140")
+    fit.add_argument("--vertical-mm", type=float, help="Legacy ArUco ruler length from 0 to 140")
     sub.add_parser("compare", help="Compare tape fits and grid drift in pixels").add_argument(
         "folders", type=Path, nargs="+")
     sub.add_parser("export-map", help="Preview optional front alignment to ta_refined").add_argument(
@@ -965,6 +1340,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         if args.command == "target":
+            shutil.copyfile(Path(__file__).with_name("target.pdf"), args.path)
+        elif args.command == "aruco-target":
             print_target(args.path)
         elif args.command == "fit-wrist":
             fit_wrist(args.folder, args.horizontal_mm, args.vertical_mm, args.verify)

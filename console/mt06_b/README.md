@@ -4,11 +4,11 @@ Select **dummy_eval.py** in the unmodified TA console. Keep the adjacent **mt06/
 
 ## Paper calibration
 
-Use [calibrate.py](calibrate.py) for the station check and optional paper scan, then switch to [dummy_eval.py](dummy_eval.py) for evaluation. Follow the [station guide](CALIBRATION.md) and print the [A4 target](target.pdf). Use the exported task profile through `SO101_ALIGNMENT` to opt into camera alignment. With no profile the original MT-06 B behavior is unchanged.
+Use [calibrate.py](calibrate.py) for the station check and optional paper scan, then switch to [dummy_eval.py](dummy_eval.py) for evaluation. Follow the [station guide](CALIBRATION.md) and print the [SO101-Checkerboard-A4 sheet](target.pdf). With only one taped square, capture the uncovered square first, then the paper without moving the camera. Measure the printed 100 mm bar. Use the exported task profile through `SO101_ALIGNMENT` to opt into camera alignment. With no profile the original MT-06 B behavior is unchanged.
 
 ## Run locally with recorded video
 
-Use the console's Python 3.12 environment. Install its requirements and this folder's requirements. If PyTorch and torchvision are already installed as a compatible pair for the machine's CUDA version, keep them and install safetensors and an OpenCV build with ArUco. From the extracted TA v2 console root, with this folder beside it, run
+Use the console's Python 3.12 environment. Install its requirements and this folder's requirements. If PyTorch and torchvision are already installed as a compatible pair for the machine's CUDA version, keep them and install safetensors and OpenCV 4.8 or newer. From the extracted TA v2 console root, with this folder beside it, run
 
 ```sh
 python -m pip install -r requirements.txt -r ../mt06_b/requirements.txt
