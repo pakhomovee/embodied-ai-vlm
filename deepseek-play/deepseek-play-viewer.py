@@ -102,7 +102,6 @@ class Game:
                 if new_plan is not None:
                     self.plan = new_plan
                     self.history.clear()
-                    self.timeline.clear()
                 self.history.append((view, answer))
                 self.steps += 1
                 self.reward += float(reward)

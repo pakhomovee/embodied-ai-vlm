@@ -38,7 +38,9 @@ RATES = {"cache_hit": 0.006, "cache_miss": 0.30, "output": 1.20}
 SEED = 10000
 MAX_STEPS = 2048
 HISTORY_TURNS = 10
-PLAN_EVERY = 10
+PLAN_EVERY = 5
+STOP_ON_DIAMOND = False
+SYSTEM_PROMPT_OVERRIDE = None
 PROMPTS = ROOT / "prompts"
 PLAN_REQUEST = "\n\n" + (PROMPTS / "plan.txt").read_text().strip()
 ACTION_REQUEST = "\n\n" + (PROMPTS / "action.txt").read_text().strip()
@@ -70,20 +72,10 @@ def observation(state):
     direction = int(state.player_direction)
     dy, dx = map(int, np.asarray(DIRECTIONS[direction]))
     facing = NAMES.get(grid[3 + dy][4 + dx], "unknown")
-    nearest = {}
-    for y, line in enumerate(grid):
-        for x, symbol in enumerate(line):
-            if (y, x) == (3, 4) or symbol in ("gr", "pa", "sa", "??"):
-                continue
-            dr, dc = y - 3, x - 4
-            distance = abs(dr) + abs(dc)
-            if symbol not in nearest or distance < nearest[symbol][0]:
-                parts = ([f"{abs(dr)} {'down' if dr > 0 else 'up'}"] if dr else []) + ([f"{abs(dc)} {'right' if dc > 0 else 'left'}"] if dc else [])
-                nearest[symbol] = (distance, f"{NAMES[symbol]} {' '.join(parts)}")
     grid[3][4] = DIRECTION_SYMBOL[direction]
     inv = ", ".join(f"{field.name} {int(getattr(state.inventory, field.name))}" for field in dataclasses.fields(state.inventory) if int(getattr(state.inventory, field.name))) or "empty"
     stats = ", ".join(f"{name} {int(getattr(state, 'player_' + name))}" for name in ("health", "food", "drink", "energy"))
-    return ("GRID (you = " + DIRECTION_SYMBOL[direction] + ", facing " + Action(direction).name.lower() + ")\n" + "\n".join(" ".join(line) for line in grid) + "\n\nNEAR: " + (" | ".join(v[1] for v in sorted(nearest.values())) or "none") + f"\nFACING: {facing}\nSTATS: {stats} | INV: {inv}")
+    return ("GRID (you = " + DIRECTION_SYMBOL[direction] + ", facing " + Action(direction).name.lower() + ")\n" + "\n".join(" ".join(line) for line in grid) + f"\n\nFACING: {facing}\nSTATS: {stats} | INV: {inv}")
 
 
 def action_feedback(before, after, action):
@@ -186,10 +178,10 @@ def choose_action(prompt, plan, history, view, planning, requests):
     new_plan = None
     if planning:
         plan_reply, _ = model_reply(build_messages(prompt, plan, history, view, True), requests, "plan")
-        match = re.fullmatch(r"\s*(?:([^\n]+)\n\s*)?PLAN:[ \t]*(\S[^\n]*)\s*", plan_reply, re.IGNORECASE)
+        match = re.fullmatch(r"\s*REVIEW:[ \t]*(\S[^\n]*)\n\s*PLAN:[ \t]*(\S[^\n]*)\s*", plan_reply, re.IGNORECASE)
         if not match:
             raise ValueError(f"Invalid plan response, stopping episode: {plan_reply!r}")
-        new_plan = match.group(2).strip()
+        new_plan = "REVIEW: " + match.group(1).strip() + "\nPLAN: " + match.group(2).strip()
         plan = new_plan
         history = []
     answer, prompt_tokens = model_reply(build_messages(prompt, plan, history, view, False), requests, "action")
@@ -207,7 +199,7 @@ def main(resume=False):
         fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         raise RuntimeError(f"Game already running: {LOG}")
-    prompt = (PROMPTS / "system.txt").read_text()
+    prompt = SYSTEM_PROMPT_OVERRIDE or (PROMPTS / "system.txt").read_text()
     env = make_craftax_env_from_name("Craftax-Classic-Symbolic-v1", auto_reset=False)
     params = env.default_params
     key = jax.random.PRNGKey(SEED)
@@ -263,13 +255,13 @@ def main(resume=False):
             key, step_key = jax.random.split(key)
             _, next_state, reward, done, _ = step(step_key, state, action.value, params)
             result = action_feedback(state, next_state, action)
-            record = {"step": index, "observation": raw_view, "previous_feedback": feedback, "feedback": result, "response": answer, "action": action.name, "reward": float(reward), "done": bool(done), "prompt_tokens": prompt_tokens, "plan": new_plan, "requests": requests, "cost_usd": sum(r.get("cost_usd", 0) for r in requests)}
+            record = {"step": index, "observation": raw_view, "previous_feedback": feedback, "feedback": result, "response": answer, "action": action.name, "reward": float(reward), "done": bool(done), "prompt_tokens": prompt_tokens, "plan": new_plan, "requests": requests, "cost_usd": sum(r.get("cost_usd", 0) for r in requests), "achievements": [a.name.lower() for a in Achievement if bool(next_state.achievements[a.value])]}
             log.write(json.dumps(record) + "\n")
             log.flush()
             state = next_state
             feedback = result
             print(f"{index + 1}: {action.name} (health {int(state.player_health)}, prompt tokens {prompt_tokens})", flush=True)
-            if done:
+            if done or (STOP_ON_DIAMOND and bool(state.achievements[Achievement.COLLECT_DIAMOND.value])):
                 break
         unlocked = [a.name.lower() for a in Achievement if bool(state.achievements[a.value])]
         summary = {"summary": True, "model": MODEL, "seed": SEED, "steps": index + 1, "done": bool(done), "achievements": unlocked, "seconds": round(time.monotonic() - start, 2)}

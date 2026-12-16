@@ -64,7 +64,7 @@ If any of food/drink/energy hits 0, health drains; if all are above 0, health re
 - It gets dark at night (view becomes noisy); zombies spawn more on grass at night and in darkness.
 - Zombies (on grass) chase and melee you. Skeletons live in dark cave/path areas and shoot arrows. 
   Damage you deal rises with sword: none < wood < stone < iron.
-- Never step onto L (lava). Do not walk toward unknown cells next to lava.
+- Never move onto lava (la): entering lava causes instant death. Before every movement, check the destination in the grid. Never move toward an unknown cell next to lava.
 
 ## Achievements (22, +1 reward each, first time only)
 collect_wood, collect_stone, collect_coal, collect_iron, collect_diamond, collect_drink, collect_sapling,
@@ -83,6 +83,6 @@ If you see nothing useful, explore in one consistent direction rather than oscil
 ## Output
 You receive up to ten previous game states and action responses, the current plan, and the current game state. Each previous game state is from before its associated action. Use the history and action feedback to avoid repeating mistakes.
 
-When asked to plan, give exactly two concrete near-term goals in order on one line: `PLAN: Goal 1: <goal>; Goal 2: <goal>`. Do not summarize progress, choose an action, or include later goals. The plan remains in context for the next 10 steps.
+When asked to plan, choose exactly one highest-priority concrete goal for the next 5 steps only. Reply in two lines: `REVIEW: <one sentence assessing the previous plan and why>` and `PLAN: <one goal>`. If there was no previous plan, say so in the review. Never plan or choose a move onto lava (la).
 
 When asked to act, reply with exactly two lines: one short sentence about the immediate action, then `ACTION: <NAME>`. Do not repeat or revise the plan in your action response.
