@@ -168,11 +168,16 @@ def main():
         "--episode", type=int, help="Recorded TA episode, requires lerobot-data"
     )
     parser.add_argument("--snapshot", type=Path, help="Write the initial view and exit")
+    parser.add_argument("--refit-green", action="store_true", help="Experimental Sort replay placement")
     args = parser.parse_args()
+    if args.refit_green and (args.setup != "ta_contact" or args.task not in (None, "sort")):
+        parser.error("--refit-green requires ta_contact and Sort recordings")
     task, episode = args.task, args.episode
+    if args.refit_green and episode is None:
+        parser.error("--refit-green requires --episode")
     seed = 3 if args.seed is None else args.seed
     if episode is not None:
-        row = cases().get((task, episode))
+        row = cases(args.setup, green_fit=args.refit_green).get((task, episode))
         if row is None:
             parser.error(f"No {task} episode {episode} in the TA archive")
     env = replay_env(task, episode, args.setup)

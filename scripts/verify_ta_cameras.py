@@ -14,14 +14,20 @@ import cv2
 import numpy as np
 
 from scripts import replay_ta_fixed as replay
+from scripts.ta_wrist_audit import apply_left_fit, finger_edge
 
 
-def jaw_intervals(state):
+def jaw_intervals(state, *, require_closing=False):
     """Longest near-closed interval for red/right and optionally green/left."""
     for jaw, center in zip(state[:, 5::6].T[::-1], (31.0, 27.8)):
         inside = np.abs(jaw - center) < 1.05
         edges = np.flatnonzero(np.diff(np.r_[False, inside, False]))
         spans = edges.reshape(-1, 2)
+        if require_closing:
+            # Opening to an intermediate aperture can give a longer plateau
+            # than a later grasp. Inspect only the recorded pre-contact motion.
+            spans = [(a, b) for a, b in spans if a and
+                     np.any(jaw[max(0, a - 10):a] >= center + 1.05)]
         if not len(spans):
             yield None
             continue
@@ -34,7 +40,7 @@ def jaw_intervals(state):
 
 
 def sample_times(state):
-    """Select the same jaw-angle landmarks for every camera in a demonstration."""
+    """Keep the original image benchmark fixed, independent of timing revisions."""
     times = {0, len(state) - 1}
     for interval in jaw_intervals(state):
         if interval is None:
@@ -123,22 +129,41 @@ def measurements(real, sim, view, task):
                 coords = (np.nan,) * 3
             for key, value in zip(("u", "v", "area"), coords):
                 metrics[f"{color}_{label}_{key}"] = value
+    for label, image in (("real", real), ("sim", sim)):
+        edges = finger_edge(image) if view == "left_wrist" else (None,) * 4
+        for y, x in zip((390, 410, 430, 450), edges, strict=True):
+            metrics[f"{label}_edge{y}"] = x
     return metrics
+
+
+def primary_hold(track):
+    """Longest contiguous grip, bridging at most one missed 30 Hz sample."""
+    mask = np.array(track, dtype=bool, copy=True)
+    mask[1:-1] |= mask[:-2] & mask[2:]
+    spans = np.flatnonzero(np.diff(np.r_[False, mask, False])).reshape(-1, 2)
+    if not len(spans):
+        return None, None
+    a, b = max(spans, key=lambda span: span[1] - span[0])
+    return int(a), int(b - 1)
 
 
 def contact_rows(task, episode, state, held):
     """Compare visible-rate simulated contact with a jaw proxy, including misses."""
     colors = ("red", "green") if task == "sort" else ("red",)
-    for color, interval, track in zip(colors, jaw_intervals(state), np.asarray(held).T, strict=True):
+    intervals = jaw_intervals(state, require_closing=True)
+    for color, interval, track in zip(colors, intervals, np.asarray(held).T, strict=True):
         hits = np.flatnonzero(track)
         start, end = interval or (None, None)
+        grip_start, grip_end = primary_hold(track)
         yield dict(task=task, episode=episode, cube=color, jaw_start=start, jaw_end=end,
+                   end_censored=int(end == len(state) - 1),
+                   grip_start=grip_start, grip_end=grip_end,
                    first_held=int(hits[0]) if hits.size else None,
                    last_held=int(hits[-1]) if hits.size else None,
                    contact_spans=int(np.count_nonzero(np.diff(np.r_[0, track]) == 1)))
 
 
-def compare(row, setup="ta_refined", contacts=None):
+def compare(row, setup="ta_refined", contacts=None, *, left_fit=False):
     task, episode = row["task"], int(row["episode"])
     data = replay.archive(task)
     state = np.stack(data["observation.state"][data["episode_index"] == episode])
@@ -147,6 +172,8 @@ def compare(row, setup="ta_refined", contacts=None):
     videos = {v: recording(task, episode, v, times, len(state)) for v in views}
     env = replay.replay_env(task, episode, setup)
     try:
+        if left_fit and task == "sort":
+            apply_left_fit(env)
         path, requests = replay.initialize(env, row)
         steps = replay.replay_frames(env, path, requests, stop_at_terminal=False)
         held = []
@@ -181,20 +208,26 @@ def main():
     parser.add_argument("--setup", choices=["ta_refined", "ta_contact"], default="ta_refined")
     parser.add_argument("--output", type=Path, default=Path("runs/ta-camera-metrics.csv"))
     parser.add_argument("--contacts", type=Path, help="Optional 30 Hz jaw and contact interval CSV")
+    parser.add_argument("--left-fit", action="store_true", help="Test experimental Sort wrist pose on ta_contact")
     parser.add_argument("--examples", action="store_true", help="Only Lift 0, Stack 13, Sort 43 and 68")
     parser.add_argument("--task", choices=replay.ENVS, help="Limit verification to one task")
+    parser.add_argument("--refit-green", action="store_true", help="Experimental Sort replay placement")
     args = parser.parse_args()
+    if args.refit_green and (args.setup != "ta_contact" or args.task not in (None, "sort")):
+        parser.error("--refit-green requires ta_contact and Sort recordings")
+    if args.left_fit and args.setup != "ta_contact":
+        parser.error("--left-fit requires --setup ta_contact")
     args.output.parent.mkdir(exist_ok=True, parents=True)
     contacts = [] if args.contacts else None
     stats = defaultdict(list)
     writer = None
     with args.output.open("w", newline="") as stream:
-        for key, case in replay.cases(args.setup).items():
+        for key, case in replay.cases(args.setup, green_fit=args.refit_green).items():
             if args.task and key[0] != args.task:
                 continue
             if args.examples and key not in replay.EXAMPLES:
                 continue
-            for row in compare(case, args.setup, contacts):
+            for row in compare(case, args.setup, contacts, left_fit=args.left_fit):
                 if writer is None:
                     writer = csv.DictWriter(stream, fieldnames=row.keys())
                     writer.writeheader()

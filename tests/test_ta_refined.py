@@ -28,6 +28,7 @@ def refined(task, *overrides):
 class SessionTests(unittest.TestCase):
     def test_contact_intervals_preserve_misses_and_retries(self):
         state = np.zeros((30, 12))
+        state[:8, 5] = 40
         state[8:21, 5] = 27.8
         held = np.zeros((30, 2), dtype=bool)
         held[6:10, 1] = True
@@ -37,6 +38,57 @@ class SessionTests(unittest.TestCase):
         self.assertIsNone(red["jaw_start"])
         self.assertEqual((green["jaw_start"], green["jaw_end"]), (8, 20))
         self.assertEqual((green["first_held"], green["last_held"], green["contact_spans"]), (6, 19, 2))
+
+    def test_opening_plateau_and_retry_do_not_define_contact(self):
+        state = np.zeros((90, 6))
+        state[5:40, 5] = 31
+        state[40:55, 5] = 44
+        state[55:, 5] = 31
+        track = np.zeros((90, 1), dtype=bool)
+        track[4:11] = True
+        track[54:] = True
+        track[67] = False
+        row, = contact_rows("lift", 0, state, track)
+        self.assertEqual((row["jaw_start"], row["jaw_end"]), (55, 89))
+        self.assertEqual((row["grip_start"], row["grip_end"]), (54, 89))
+        self.assertEqual((row["first_held"], row["contact_spans"]), (4, 3))
+        self.assertEqual(row["end_censored"], 1)
+        self.assertIn(7, sample_times(state))
+
+    def test_video_review_coverage_and_event_bounds(self):
+        directory = Path(__file__).resolve().parents[1] / "experiments" / "records"
+        with (directory / "ta-visual-labels.csv").open() as stream:
+            labels = {(r["task"], int(r["episode"])): r for r in csv.DictReader(stream)}
+        self.assertEqual(labels.keys(), cases().keys())
+        self.assertEqual(labels["stack", 63]["right_object"], "green")
+        expected = {(t, i, side) for t, i in labels
+                    for side in (["right", "left"] if t == "sort" else ["right"])}
+        with (directory / "ta-jaw-events.csv").open() as stream:
+            for r in csv.DictReader(stream):
+                key = r["task"], int(r["episode"])
+                expected.remove((*key, r["side"]))
+                n = int(labels[key]["frames"])
+                self.assertTrue(0 <= int(labels[key]["review_frame"]) < n)
+                if r["jaw_start"]:
+                    end = int(r["last_plateau_sample"])
+                    self.assertTrue(0 <= int(r["jaw_start"]) <= end < n)
+                    self.assertEqual(int(r["end_censored"]), int(end == n - 1))
+        self.assertFalse(expected)
+
+    def test_green_refit_is_replay_only(self):
+        with self.assertRaises(ValueError):
+            cases("ta_refined", green_fit=True)
+        old = cases("ta_contact")
+        new = cases("ta_contact", green_fit=True)
+        self.assertEqual(old.keys(), new.keys())
+        for key, row in old.items():
+            if key[0] != "sort":
+                self.assertEqual(row, new[key])
+            for field in ("green_yaw_rad", "red_x_m", "red_y_m", "red_yaw_rad"):
+                self.assertEqual(new[key][field], row[field])
+        self.assertEqual([k for k in old if old[k]["expected_pass"] != new[k]["expected_pass"]],
+                         [("sort", 23), ("sort", 64)])
+        self.assertEqual(cases("ta_contact"), old)
 
     def test_contact_profile_isolated(self):
         station = compose_run("sort_env", ["setup=ta_contact"]).setup

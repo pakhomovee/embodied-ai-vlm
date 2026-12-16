@@ -1,0 +1,5 @@
+# Install alongside the TA console's requirements in Python 3.12.
+torch==2.9.0
+torchvision==0.24.0
+safetensors>=0.5,<1
+opencv-python-headless>=4.8

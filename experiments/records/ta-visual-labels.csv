@@ -1,0 +1,251 @@
+task,episode,frames,review_frame,pre_intervention,visual_outcome,evidence,right_object
+lift,0,191,190,0,likely_success,red retained in wrist at clip end,red
+lift,1,196,195,0,ambiguous,oblique grasp without calibrated height evidence,red
+lift,2,182,181,0,likely_success,red retained in wrist at clip end,red
+lift,3,166,165,0,likely_success,red retained in wrist at clip end,red
+lift,4,167,166,0,likely_success,red retained in wrist at clip end,red
+lift,5,170,169,0,likely_success,red retained in wrist at clip end,red
+lift,6,151,150,0,likely_success,red retained in wrist at clip end,red
+lift,7,212,211,0,likely_success,red retained in wrist at clip end,red
+lift,8,160,159,0,likely_success,red retained in wrist at clip end,red
+lift,9,175,174,0,likely_success,red retained in wrist at clip end,red
+lift,10,182,181,0,likely_success,red retained in wrist at clip end,red
+lift,11,145,144,0,likely_success,red retained in wrist at clip end,red
+lift,12,161,160,0,likely_success,red retained in wrist at clip end,red
+lift,13,191,190,0,likely_success,red retained in wrist at clip end,red
+lift,14,153,152,0,likely_success,red retained in wrist at clip end,red
+lift,15,151,150,0,likely_success,red retained in wrist at clip end,red
+lift,16,191,190,0,likely_success,red retained in wrist at clip end,red
+lift,17,173,172,0,likely_success,red retained in wrist at clip end,red
+lift,18,210,209,0,likely_success,red retained in wrist at clip end,red
+lift,19,160,159,0,likely_success,red retained in wrist at clip end,red
+lift,20,210,209,0,likely_success,red retained in wrist at clip end,red
+lift,21,182,181,0,likely_success,red retained in wrist at clip end,red
+lift,22,259,258,0,likely_success,red retained in wrist at clip end,red
+lift,23,186,185,0,likely_success,red retained in wrist at clip end,red
+lift,24,169,168,0,likely_success,red retained in wrist at clip end,red
+lift,25,165,164,0,likely_success,red retained in wrist at clip end,red
+lift,26,145,144,0,likely_success,red retained in wrist at clip end,red
+lift,27,192,191,0,likely_success,red retained in wrist at clip end,red
+lift,28,147,146,0,likely_success,red retained in wrist at clip end,red
+lift,29,192,191,0,likely_success,red retained in wrist at clip end,red
+lift,30,194,193,0,likely_success,red retained in wrist at clip end,red
+lift,31,169,168,0,likely_success,red retained in wrist at clip end,red
+lift,32,177,176,0,likely_success,red retained in wrist at clip end,red
+lift,33,185,184,0,likely_success,red retained in wrist at clip end,red
+lift,34,181,180,0,likely_success,red retained in wrist at clip end,red
+lift,35,196,195,0,likely_success,red retained in wrist at clip end,red
+lift,36,197,196,0,likely_success,red retained in wrist at clip end,red
+lift,37,131,130,0,likely_success,red retained in wrist at clip end,red
+lift,38,164,163,0,likely_success,red retained in wrist at clip end,red
+lift,39,156,155,0,likely_success,red retained in wrist at clip end,red
+lift,40,296,295,0,likely_success,red retained in wrist at clip end,red
+lift,41,180,179,0,likely_success,red retained in wrist at clip end,red
+lift,42,268,267,0,likely_success,red retained in wrist at clip end,red
+lift,43,168,167,0,likely_success,red retained in wrist at clip end,red
+lift,44,132,131,0,likely_success,red retained in wrist at clip end,red
+lift,45,125,124,0,likely_success,red retained in wrist at clip end,red
+lift,46,160,159,0,likely_success,red retained in wrist at clip end,red
+lift,47,167,166,0,likely_success,red retained in wrist at clip end,red
+lift,48,167,166,0,likely_success,red retained in wrist at clip end,red
+lift,49,187,186,0,likely_success,red retained in wrist at clip end,red
+stack,0,343,342,0,likely_success,red over green at placement,red
+stack,1,312,311,0,likely_success,red over green at placement,red
+stack,2,289,288,0,likely_success,red over green at placement,red
+stack,3,290,289,0,likely_success,red over green at placement,red
+stack,4,371,370,0,likely_success,red over green at placement,red
+stack,5,294,293,0,likely_success,red over green at placement,red
+stack,6,200,199,0,likely_success,red over green at placement,red
+stack,7,262,261,0,likely_success,red over green at placement,red
+stack,8,262,261,0,likely_success,red over green at placement,red
+stack,9,276,275,0,likely_success,red over green at placement,red
+stack,10,285,284,0,likely_success,red over green at placement,red
+stack,11,272,271,0,likely_success,red over green at placement,red
+stack,12,384,383,0,likely_success,red over green at placement,red
+stack,13,198,197,0,likely_success,red over green at placement,red
+stack,14,263,262,0,likely_success,red over green at placement,red
+stack,15,292,291,0,likely_success,red over green at placement,red
+stack,16,271,270,0,likely_success,red over green at placement,red
+stack,17,275,274,0,likely_success,red over green at placement,red
+stack,18,226,225,0,likely_success,red over green at placement,red
+stack,19,88,87,0,incomplete,short clip without completed placement,unknown
+stack,20,282,281,0,likely_success,red over green at placement,red
+stack,21,250,249,0,likely_success,red over green at placement,red
+stack,22,228,227,0,likely_success,red over green at placement,red
+stack,23,265,264,0,likely_success,red over green at placement,red
+stack,24,321,320,0,likely_success,red over green at placement,red
+stack,25,248,247,0,likely_success,red over green at placement,red
+stack,26,262,261,0,likely_success,red over green at placement,red
+stack,27,244,243,0,likely_success,red over green at placement,red
+stack,28,249,248,0,likely_success,red over green at placement,red
+stack,29,233,232,0,likely_success,red over green at placement,red
+stack,30,264,263,0,likely_success,red over green at placement,red
+stack,31,280,279,0,likely_success,red over green at placement,red
+stack,32,280,279,0,likely_success,red over green at placement,red
+stack,33,245,244,0,likely_success,red over green at placement,red
+stack,34,249,248,0,likely_success,red over green at placement,red
+stack,35,291,290,0,likely_success,red over green at placement,red
+stack,36,246,245,0,likely_success,red over green at placement,red
+stack,37,315,314,0,likely_success,red over green at placement,red
+stack,38,239,238,0,likely_success,red over green at placement,red
+stack,39,258,257,0,likely_success,red over green at placement,red
+stack,40,265,264,0,likely_success,red over green at placement,red
+stack,41,213,212,0,likely_success,red over green at placement,red
+stack,42,281,280,0,likely_success,red over green at placement,red
+stack,43,237,236,0,likely_success,red over green at placement,red
+stack,44,207,206,0,likely_success,red over green at placement,red
+stack,45,299,298,0,likely_success,red over green at placement,red
+stack,46,283,282,0,likely_success,red over green at placement,red
+stack,47,230,229,0,likely_success,red over green at placement,red
+stack,48,224,223,0,likely_success,red over green at placement,red
+stack,49,319,318,0,likely_success,red over green at placement,red
+stack,50,201,200,0,likely_success,red over green at placement,red
+stack,51,228,227,0,likely_success,red over green at placement,red
+stack,52,292,291,0,likely_success,red over green at placement,red
+stack,53,203,202,0,likely_success,red over green at placement,red
+stack,54,251,250,0,likely_success,red over green at placement,red
+stack,55,191,190,0,likely_success,red over green at placement,red
+stack,56,215,214,0,likely_success,red over green at placement,red
+stack,57,217,216,0,likely_success,red over green at placement,red
+stack,58,260,259,0,likely_success,red over green at placement,red
+stack,59,263,262,0,likely_success,red over green at placement,red
+stack,60,202,201,0,likely_success,red over green at placement,red
+stack,61,268,267,0,likely_success,red over green at placement,red
+stack,62,236,235,0,likely_success,red over green at placement,red
+stack,63,301,300,0,failure,green carried onto red,green
+stack,64,238,237,0,likely_success,red over green at placement,red
+stack,65,228,227,0,likely_success,red over green at placement,red
+stack,66,212,211,0,likely_success,red over green at placement,red
+stack,67,224,223,0,likely_success,red over green at placement,red
+stack,68,250,249,0,likely_success,red over green at placement,red
+stack,69,234,233,0,likely_success,red over green at placement,red
+stack,70,194,193,0,likely_success,red over green at placement,red
+stack,71,319,318,0,likely_success,red over green at placement,red
+stack,72,252,251,0,likely_success,red over green at placement,red
+stack,73,214,213,0,likely_success,red over green at placement,red
+stack,74,268,267,0,likely_success,red over green at placement,red
+stack,75,207,206,0,likely_success,red over green at placement,red
+stack,76,184,183,0,likely_success,red over green at placement,red
+stack,77,233,232,0,likely_success,red over green at placement,red
+stack,78,229,228,0,likely_success,red over green at placement,red
+stack,79,212,211,0,likely_success,red over green at placement,red
+stack,80,182,181,0,likely_success,red over green at placement,red
+stack,81,229,228,0,likely_success,red over green at placement,red
+stack,82,217,216,0,likely_success,red over green at placement,red
+stack,83,232,231,0,likely_success,red over green at placement,red
+stack,84,248,247,0,likely_success,red over green at placement,red
+stack,85,247,246,0,likely_success,red over green at placement,red
+stack,86,240,239,0,likely_success,red over green at placement,red
+stack,87,245,244,0,likely_success,red over green at placement,red
+stack,88,255,254,0,likely_success,red over green at placement,red
+stack,89,217,216,0,likely_success,red over green at placement,red
+stack,90,219,218,0,likely_success,red over green at placement,red
+stack,91,215,214,0,likely_success,red over green at placement,red
+stack,92,251,250,0,likely_success,red over green at placement,red
+stack,93,214,213,0,likely_success,red over green at placement,red
+stack,94,274,273,0,likely_success,red over green at placement,red
+stack,95,198,197,0,likely_success,red over green at placement,red
+stack,96,237,236,0,likely_success,red over green at placement,red
+stack,97,213,212,0,likely_success,red over green at placement,red
+stack,98,239,238,0,likely_success,red over green at placement,red
+stack,99,225,224,0,likely_success,red over green at placement,red
+sort,0,492,491,0,likely_success,opposite outer zones,red
+sort,1,470,469,0,likely_success,opposite outer zones,red
+sort,2,490,489,0,ambiguous,outer tape or cropped footprint,red
+sort,3,382,381,0,likely_success,opposite outer zones,red
+sort,4,619,552,1,ambiguous,outer tape or cropped footprint,red
+sort,5,510,509,0,likely_success,opposite outer zones,red
+sort,6,402,401,0,likely_success,opposite outer zones,red
+sort,7,343,342,0,likely_success,opposite outer zones,red
+sort,8,395,394,0,likely_success,opposite outer zones,red
+sort,9,438,437,0,likely_success,opposite outer zones,red
+sort,10,541,540,0,ambiguous,outer tape or cropped footprint,red
+sort,11,423,422,0,ambiguous,outer tape or cropped footprint,red
+sort,12,304,303,0,ambiguous,outer tape or cropped footprint,red
+sort,13,275,274,0,likely_success,opposite outer zones,red
+sort,14,287,286,0,likely_success,opposite outer zones,red
+sort,15,288,287,0,likely_success,opposite outer zones,red
+sort,16,298,297,0,likely_success,opposite outer zones,red
+sort,17,360,359,0,likely_success,opposite outer zones,red
+sort,18,371,342,1,ambiguous,outer tape or cropped footprint,red
+sort,19,333,332,0,ambiguous,outer tape or cropped footprint,red
+sort,20,352,351,0,ambiguous,outer tape or cropped footprint,red
+sort,21,339,338,0,likely_success,opposite outer zones,red
+sort,22,304,303,0,likely_success,opposite outer zones,red
+sort,23,348,347,0,ambiguous,outer tape or cropped footprint,red
+sort,24,357,356,0,likely_success,opposite outer zones,red
+sort,25,311,310,0,likely_success,opposite outer zones,red
+sort,26,362,318,1,likely_success,opposite outer zones,red
+sort,27,371,370,0,ambiguous,outer tape or cropped footprint,red
+sort,28,454,453,0,likely_success,opposite outer zones,red
+sort,29,23,22,0,incomplete,short clip without completed placement,unknown
+sort,30,298,297,0,likely_success,opposite outer zones,red
+sort,31,327,326,0,ambiguous,outer tape or cropped footprint,red
+sort,32,358,357,0,likely_success,opposite outer zones,red
+sort,33,262,261,0,likely_success,opposite outer zones,red
+sort,34,344,343,0,likely_success,opposite outer zones,red
+sort,35,303,302,0,likely_success,opposite outer zones,red
+sort,36,295,294,0,likely_success,opposite outer zones,red
+sort,37,292,291,0,likely_success,opposite outer zones,red
+sort,38,321,320,0,likely_success,opposite outer zones,red
+sort,39,281,280,0,likely_success,opposite outer zones,red
+sort,40,305,304,0,ambiguous,outer tape or cropped footprint,red
+sort,41,345,344,0,likely_success,opposite outer zones,red
+sort,42,443,442,0,ambiguous,outer tape or cropped footprint,red
+sort,43,276,275,0,ambiguous,outer tape or cropped footprint,red
+sort,44,315,314,0,ambiguous,outer tape or cropped footprint,red
+sort,45,300,299,0,likely_success,opposite outer zones,red
+sort,46,359,358,0,likely_success,opposite outer zones,red
+sort,47,268,267,0,ambiguous,outer tape or cropped footprint,red
+sort,48,362,361,0,likely_success,opposite outer zones,red
+sort,49,285,284,0,likely_success,opposite outer zones,red
+sort,50,308,307,0,ambiguous,outer tape or cropped footprint,red
+sort,51,384,383,0,likely_success,opposite outer zones,red
+sort,52,390,389,0,likely_success,opposite outer zones,red
+sort,53,322,321,0,likely_success,opposite outer zones,red
+sort,54,467,420,1,likely_success,opposite outer zones,red
+sort,55,298,297,0,likely_success,opposite outer zones,red
+sort,56,318,317,0,likely_success,opposite outer zones,red
+sort,57,400,399,0,likely_success,opposite outer zones,red
+sort,58,380,379,0,likely_success,opposite outer zones,red
+sort,59,344,343,0,likely_success,opposite outer zones,red
+sort,60,327,326,0,likely_success,opposite outer zones,red
+sort,61,324,323,0,likely_success,opposite outer zones,red
+sort,62,397,396,0,ambiguous,outer tape or cropped footprint,red
+sort,63,284,283,0,likely_success,opposite outer zones,red
+sort,64,354,353,0,likely_success,opposite outer zones,red
+sort,65,348,347,0,likely_success,opposite outer zones,red
+sort,66,296,295,0,likely_success,opposite outer zones,red
+sort,67,431,430,0,ambiguous,outer tape or cropped footprint,red
+sort,68,372,371,0,likely_success,opposite outer zones,red
+sort,69,293,292,0,likely_success,opposite outer zones,red
+sort,70,287,286,0,likely_success,opposite outer zones,red
+sort,71,326,325,0,likely_success,opposite outer zones,red
+sort,72,332,331,0,likely_success,opposite outer zones,red
+sort,73,286,285,0,likely_success,opposite outer zones,red
+sort,74,334,333,0,likely_success,opposite outer zones,red
+sort,75,335,334,0,likely_success,opposite outer zones,red
+sort,76,319,318,0,likely_success,opposite outer zones,red
+sort,77,317,316,0,ambiguous,outer tape or cropped footprint,red
+sort,78,271,270,0,ambiguous,outer tape or cropped footprint,red
+sort,79,297,296,0,likely_success,opposite outer zones,red
+sort,80,397,396,0,likely_success,opposite outer zones,red
+sort,81,283,282,0,likely_success,opposite outer zones,red
+sort,82,295,252,1,ambiguous,outer tape or cropped footprint,red
+sort,83,249,248,0,likely_success,opposite outer zones,red
+sort,84,266,265,0,likely_success,opposite outer zones,red
+sort,85,286,285,0,likely_success,opposite outer zones,red
+sort,86,332,331,0,ambiguous,outer tape or cropped footprint,red
+sort,87,266,265,0,likely_success,opposite outer zones,red
+sort,88,326,325,0,likely_success,opposite outer zones,red
+sort,89,327,326,0,likely_success,opposite outer zones,red
+sort,90,254,253,0,likely_success,opposite outer zones,red
+sort,91,382,381,0,likely_success,opposite outer zones,red
+sort,92,281,280,0,ambiguous,outer tape or cropped footprint,red
+sort,93,337,336,0,likely_success,opposite outer zones,red
+sort,94,303,302,0,likely_success,opposite outer zones,red
+sort,95,264,263,0,likely_success,opposite outer zones,red
+sort,96,243,242,0,likely_success,opposite outer zones,red
+sort,97,235,234,0,likely_success,opposite outer zones,red
+sort,98,227,226,0,ambiguous,outer tape or cropped footprint,red
+sort,99,251,250,0,likely_success,opposite outer zones,red

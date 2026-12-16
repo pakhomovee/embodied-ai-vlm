@@ -2,6 +2,8 @@
 
 Use the experimental `ta_contact` profile to compare with the previous `ta_refined` profile. The default stays unchanged. All trials use recorded arm trajectories and gripper requests. No policy runs or hardware access are involved. The [camera criteria](camera-validation.md) apply to this comparison.
 
+The [follow-up video review](ta-evidence.md) corrects the timing comparison for opening maneuvers, retries and recordings ending during a grasp. The tables here retain the original measurement method.
+
 ## Reproduce
 
 From the repository root with the archived TA files installed, run
