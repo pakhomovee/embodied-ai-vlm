@@ -138,7 +138,20 @@ def replay(row, setup="ta_fixed"):
         env.close()
 
 
-def cases(setup="ta_refined"):
+def refit_green(row, estimate):
+    """Experimental Sort replay placement. Keep the archived yaw and red pose."""
+    result = row.copy()
+    for axis in "xy":
+        key = f"green_{axis}_m"
+        original = float(row[key])
+        measured = float(estimate[f"{axis}_m"])
+        result[key] = original + 0.75 * (measured - original)
+    return result
+
+
+def cases(setup="ta_refined", *, green_fit=False):
+    if green_fit and setup != "ta_contact":
+        raise ValueError("--refit-green requires --setup ta_contact")
     with ARCHIVE_CASES.open() as stream:
         rows = {(r["task"], int(r["episode"])): r for r in csv.DictReader(stream)}
     if setup == "ta_contact":
@@ -149,6 +162,17 @@ def cases(setup="ta_refined"):
             raise ValueError("Contact replay fixture must cover the original archive")
         for key, row in rows.items():
             row["expected_pass"] = outcomes[key]
+    if green_fit:
+        with FIXTURES.with_name("ta-green-centers.csv").open() as stream:
+            centers = {int(r["episode"]): r for r in csv.DictReader(stream)}
+        with FIXTURES.with_name("ta-green-outcomes.csv").open() as stream:
+            expected = {int(r["episode"]): r["expected_pass"] for r in csv.DictReader(stream)}
+        if centers.keys() != expected.keys() or centers.keys() != {i for t, i in rows if t == "sort"}:
+            raise ValueError("Missing or unexpected Sort replay records")
+        for i, center in centers.items():
+            row = refit_green(rows["sort", i], center)
+            row["expected_pass"] = expected[i]
+            rows["sort", i] = row
     return rows
 
 
@@ -167,14 +191,17 @@ def main():
         action="store_true",
         help="Run the 40 Stack and Sort validation cases",
     )
+    parser.add_argument("--refit-green", action="store_true", help="Experimental Sort replay placement")
     args = parser.parse_args()
+    if args.refit_green and args.setup != "ta_contact":
+        parser.error("--refit-green requires --setup ta_contact")
     selected = None
     if args.suite:
         with FIXTURES.open() as stream:
             selected = {(r["task"], int(r["episode"])) for r in csv.DictReader(stream)}
     elif not (args.archive or args.held_out):
         selected = EXAMPLES
-    rows = cases(args.setup)
+    rows = cases(args.setup, green_fit=args.refit_green)
     expected = "baseline_pass" if args.setup == "ta_fixed" else "expected_pass"
     changed = []
     counts, passes = Counter(), Counter()
