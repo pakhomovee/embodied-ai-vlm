@@ -24,7 +24,7 @@ def configure_scene(scene, settings):
     )
 
 
-def _attach_sections(entity, link, record, axis, cuts, *, clip=False):
+def _attach_sections(entity, link, record, axis, cuts, *, clip=False, tip_patch=False):
     """Approximate a stepped finger with local convex hulls in the link frame."""
     component = entity.find_component_by_type(sapien.physx.PhysxArticulationLinkComponent)
     visual = entity.find_component_by_type(sapien.render.RenderBodyComponent)
@@ -43,8 +43,13 @@ def _attach_sections(entity, link, record, axis, cuts, *, clip=False):
             triangles.append(part.triangles.reshape(-1, 3) + offset)
             offset += len(part.vertices)
         pieces = fingers.clipped_sections(points, np.vstack(triangles), axis, cuts)
-    for subset in pieces:
+    for index, subset in enumerate(pieces):
         shape = sapien.physx.PhysxCollisionShapeConvexMesh(subset * 1000, [.001] * 3, record.material)
+        if tip_patch and index == 0:
+            # Distal fixed finger only. The mount and the moving jaw retain
+            # their original contact mechanics and all clearances stay fixed.
+            shape.patch_radius = .003
+            shape.min_patch_radius = .001
         shape.set_collision_groups(link.collision_groups)
         component.attach(shape)
     return component
@@ -81,7 +86,9 @@ def _split_jaw_arm(loader, urdf, scene, calibration=None, *, side="right"):
     fixed_cuts = [-.090, -.080, -.060, -.039] if stepped else [-.039]
     if clip:
         fixed_cuts = fingers.FIXED_CUTS
-    component = _attach_sections(entities[jaw.index], jaw, original, 2, fixed_cuts, clip=clip)
+    tip_patch = calibration is not None and calibration.get("fixed_tip_patch", False)
+    component = _attach_sections(entities[jaw.index], jaw, original, 2, fixed_cuts,
+                                 clip=clip, tip_patch=tip_patch)
     if calibration is not None:
         # Local -Y runs from the moving pivot to the tip. Split at the pad
         # and pivot shoulders to keep the recessed gripping surface clear.

@@ -5,7 +5,7 @@ import sapien
 
 # Planes in link coordinates. These separate the raised tip from the
 # recessed gripping lands on the two supplied SO-101 meshes.
-MODELS = ("baseline", "geometry", "flex", "both")
+MODELS = ("baseline", "geometry", "flex", "both", "patch")
 FIXED_CUTS = (-.0935, -.0835, -.0635, -.039)
 MOVING_CUTS = (-.0715, -.0615, -.027)
 FLEX_JOINT = "passive_jaw_flex"
@@ -62,6 +62,14 @@ def configure(env, variant):
         return
     from omegaconf import open_dict
 
+    if variant == "patch":
+        # Only the left follower handles green in Sort. Preserve the reference
+        # right arm, including the single-arm Lift and Stack tasks.
+        if "left" in env.arms:
+            calibration = env.station.arm.ta.left
+            with open_dict(calibration):
+                calibration.fixed_tip_patch = True
+        return
     for side in env.arms:
         calibration = env.station.arm.ta[side]
         with open_dict(calibration):

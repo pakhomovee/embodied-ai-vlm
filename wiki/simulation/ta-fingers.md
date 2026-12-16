@@ -1,5 +1,7 @@
 # Fingertip collision and compliance experiment
 
+See the [follow-up on cube rotation and fingertip contact](ta-rotation.md) for the localized patch and 240 Hz impact measurements.
+
 **Decision: keep the original contact model.** The new collision surfaces follow the CAD more closely but lose grasps, shift contact timing and reduce robustness. The variants are opt-in for offline simulation. No policy, recorded command, camera, dwell rule or task threshold changed. The 250 nominal cases use the experimental [green placement refit](ta-placement.md) for Sort. Its 80 successes differ from the 78 with original starts.
 
 ## Geometry and flex
