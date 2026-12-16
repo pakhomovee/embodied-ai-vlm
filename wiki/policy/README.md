@@ -22,3 +22,7 @@ The default [ChunkActor](../../src/so101/policy/actor.py) is a deterministic tra
 ## Single-command baseline (checkpoint v1)
 
 `bc.architecture=single` selects the adjacent-frame, pooled ResNet-18 and squashed Gaussian head. It includes the previous issued target, learns per-joint scales by negative log-likelihood and uses the squashed location at inference. The existing PPO implementation expects this version. All three checkpoint versions load in the evaluator and console. The current PPO warm start requires v1.
+
+## Scripted controllers
+
+A non-learned alternative, the scripted Lift, Stack and Sort controllers (with simulator poses for collection, or the front camera alone as a deployable policy), is described in [Scripted controllers](scripted-expert.md).

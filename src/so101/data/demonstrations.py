@@ -34,7 +34,7 @@ class Demonstration:
 
 def eligible(meta, task):
     return (meta["task"] == task and meta["outcome"] == "success"
-            and meta["source"] in {"leader", "keyboard", "hold_replay", "bc_replay"}
+            and meta["source"] in {"leader", "keyboard", "hold_replay", "bc_replay", "scripted"}
             and (task != "lift" or meta["steps"] <= LIFT_DEMO_STEP_LIMIT))
 
 
