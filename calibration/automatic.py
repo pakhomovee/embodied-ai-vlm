@@ -31,12 +31,8 @@ PARAMETER_LIMITS = np.array([25.0] * 5 + [50.0] * 3)
 SIDES = ("right", "left")
 PATCH_CORNERS = np.float32([[20, 20], [60, 20], [60, 60], [20, 60]])
 PATCH_X, PATCH_Y = np.meshgrid(np.arange(80), np.arange(80))
-PATCH_ARMS = (
-    ((PATCH_X > 24) & (PATCH_X < 56)) | ((PATCH_Y > 24) & (PATCH_Y < 56))
-)
-PATCH_TABLE = (
-    ((PATCH_X < 16) | (PATCH_X > 64)) & ((PATCH_Y < 16) | (PATCH_Y > 64))
-)
+PATCH_ARMS = ((PATCH_X > 24) & (PATCH_X < 56)) | ((PATCH_Y > 24) & (PATCH_Y < 56))
+PATCH_TABLE = ((PATCH_X < 16) | (PATCH_X > 64)) & ((PATCH_Y < 16) | (PATCH_Y > 64))
 
 
 @dataclass
@@ -102,9 +98,10 @@ def detect_junction(gray, predicted):
         if light - dark < 65:
             continue
         cutoff = (dark + light) / 2
-        if np.mean(patch[PATCH_ARMS] > cutoff) < 0.035 and np.mean(
-            patch[PATCH_TABLE] < cutoff
-        ) < 0.035:
+        if (
+            np.mean(patch[PATCH_ARMS] > cutoff) < 0.035
+            and np.mean(patch[PATCH_TABLE] < cutoff) < 0.035
+        ):
             return pixels.astype(float)
     return None
 
@@ -344,7 +341,10 @@ class SimFollower:
         # The two crossings look alike locally. Reject a registration that
         # disagrees with the prior by close to half their lateral separation.
         right, left = self.targets.values()
-        if abs(visual[1] - plan.hand_prior[1]) >= (left.center[1] - right.center[1]) * 0.45:
+        if (
+            abs(visual[1] - plan.hand_prior[1])
+            >= (left.center[1] - right.center[1]) * 0.45
+        ):
             return None, rgb, "ambiguous tape junction"
         raw = np.rad2deg(self.arm.get_qpos()[:5].astype(float)) - self.bias
         truth = self.tool.entity_pose.p.astype(float)

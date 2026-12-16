@@ -21,7 +21,7 @@ POSES = {
     "Left 90°": [-90, 90, 90, 90, 90],
     "Right 90°": [90, 90, 90, 90, -90],
     "Vertical": [0, 90, 0, 0, 0],
-    "Square": [0, 90, 90, 90, 90],
+    "Square": [0, 90, 90, 90, 0],
     FOLDED: [0, 165, 165, -90, 0],
 }
 
@@ -181,15 +181,17 @@ def main():
     def names():
         return sorted(p.stem for p in folder.glob("*.json"))
 
-    table = json.loads(os.environ["CAL_TABLE"])
+    tape_lines = json.loads(os.environ["CAL_TABLE"])
 
     def aim_at_tape():
         nonlocal request, pending_tape
         request += 1
         pending_tape = request
+        line, point = active_tape
         send(
             {
-                "tape": active_tape,
+                "tape": line,
+                "point": point,
                 "offset": data[1],
                 "base_mm": base_mm,
                 "request": request,
@@ -198,14 +200,15 @@ def main():
 
     def pose(label):
         nonlocal active_tape, pending_tape
-        if label in table:
-            active_tape = label
-            aim_at_tape()
-        else:
-            active_tape = pending_tape = None
-            data[0] = POSES[label].copy()
-            refresh()
-            send([convert(data[0]), data[1]])
+        active_tape = pending_tape = None
+        data[0] = POSES[label].copy()
+        refresh()
+        send([convert(data[0]), data[1]])
+
+    def select_tape(line, point):
+        nonlocal active_tape
+        active_tape = (line, point)
+        aim_at_tape()
 
     def adjust(col, i, direction):
         nonlocal active_tape
@@ -254,9 +257,11 @@ def main():
         row(),
         text=f"Base position   ·   Fixed jaw {os.environ['CAL_HEIGHT']} mm above table   ·   Clear both tape lines",
     ).pack(side="left")
-    line = row()
-    for label in table:
-        button(line, label, lambda v=label: pose(v), 16)
+    for label, points in tape_lines.items():
+        line = row()
+        selectable_text(line, text=label, width=18).pack(side="left")
+        for point in points:
+            button(line, point, lambda v=label, p=point: select_tape(v, p), 11)
     line = row()
     selectable_text(line, text="Base offset", width=14).pack(side="left")
     for i, axis in enumerate("XYZ"):

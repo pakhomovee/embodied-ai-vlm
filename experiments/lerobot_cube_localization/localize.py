@@ -41,6 +41,9 @@ TRACK_RADIUS_M = 0.012
 class CubeScene(TabletopEnv):
     task = "cube_localization"
 
+    def fixture_pose(self, xy, yaw):
+        return sapien.Pose([*xy, 0], [np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)])
+
     def spawn(self, seed):
         rng = np.random.default_rng(seed)
         catalog = block_catalog(self.station.objects)
@@ -48,7 +51,7 @@ class CubeScene(TabletopEnv):
         for color, specimen, xy in FIXTURES:
             yaw = rng.uniform(-np.pi, np.pi)
             xy = np.array(xy) + rng.uniform(-0.004, 0.004, 2)
-            pose = sapien.Pose([*xy, 0], [np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)])
+            pose = self.fixture_pose(xy, yaw)
             cube = build_block(self.world.scene, catalog[specimen],
                                settings=self.station.objects, pose=pose)
             self.fixtures.append((color, cube))
@@ -148,15 +151,15 @@ def estimates(view, color, prior=None):
 
 
 class Controller:
-    def __init__(self, env):
+    def __init__(self, env, side="right"):
         self.scene = env.world.scene
-        self.arm = env.world.right
+        self.arm = getattr(env.world, side)
         self.joints = self.arm.get_active_joints()[:5]
         self.limits = np.array([joint.get_limits()[0] for joint in self.joints]).T
         self.root = self.arm.get_root_pose().to_transformation_matrix()
         self.ik = RobotKinematics(str(URDF), target_frame_name="gripper_frame_link",
                                   joint_names=[joint.name for joint in self.joints])
-        self.camera = env.world.wrist
+        self.camera = env.world.left_wrist if side == "left" else env.world.wrist
         self.gripper = next(link for link in self.arm.links if link.name == "gripper_frame_link")
         self.mount = np.linalg.solve(self.gripper.entity_pose.to_transformation_matrix(),
                                      self.camera.get_global_pose().to_transformation_matrix())

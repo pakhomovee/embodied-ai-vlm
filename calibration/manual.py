@@ -65,14 +65,17 @@ class Motion:
         self.tape_root_z = tape_root_z
         self.status = "Moving"
 
-    def select_tape(self, label, offset, base_mm):
+    def select_tape(self, line, point, offset, base_mm):
         base_mm = np.asarray(base_mm, dtype=float)
-        if label not in TAPE_REFERENCES or (
-            base_mm.shape != (3,) or not np.all(abs(base_mm) <= BASE_LIMIT_MM)
+        if (
+            line not in TAPE_LINES
+            or point not in TAPE_LINES[line][1]
+            or base_mm.shape != (3,)
+            or not np.all(abs(base_mm) <= BASE_LIMIT_MM)
         ):
             raise ValueError("Invalid tape reference or base offset")
         root = ROOT_XYZ + base_mm / 1000
-        goal = tape_pose(self.model, label, root)
+        goal = tape_pose(self.model, line, point, root)
         if goal is None:
             self.goal = self.command.copy()
             self.status = "Blocked • tape pose unreachable"
@@ -137,7 +140,9 @@ class Panel:
                 os.environ,
                 CAL_MODE=mode,
                 CAL_HEIGHT=str(round(TAPE_HEIGHT * 1000)),
-                CAL_TABLE=json.dumps(list(TAPE_REFERENCES)),
+                CAL_TABLE=json.dumps(
+                    {line: list(points) for line, (_, points) in TAPE_LINES.items()}
+                ),
                 CAL_BASE_LIMIT=str(BASE_LIMIT_MM),
                 CAL_START=json.dumps(list(map(float, initial))),
             ),
@@ -169,7 +174,9 @@ class Panel:
                 self.motion.goal = measured.copy()
                 self.motion.status = "Holding"
             elif isinstance(msg, dict):
-                goal = self.motion.select_tape(msg["tape"], msg["offset"], msg["base_mm"])
+                goal = self.motion.select_tape(
+                    msg["tape"], msg["point"], msg["offset"], msg["base_mm"]
+                )
                 reply = {"request": msg["request"], "goal": goal}
                 self.proc.stdin.write(json.dumps(reply) + "\n")
                 self.proc.stdin.flush()
@@ -231,15 +238,22 @@ FIXED_TIP = np.array([0.00185, 0.000436, 0.006298, 1.0])
 TOOL_ORIGIN = np.array([0.0, 0.0, 0.0, 1.0])
 FRONT_LINE = "Front line (X)"
 MIDDLE_LINE = "Middle line (Y)"
-TAPE_REFERENCES = {
-    FRONT_LINE: (0.159, 0.121, [[-1, 0, 0], [0, 1, 0], [0, 0, -1]]),
-    MIDDLE_LINE: (0.205, 0.213, [[0, -1, 0], [-1, 0, 0], [0, 0, -1]]),
+TAPE_LINES = {
+    FRONT_LINE: (
+        [[-1, 0, 0], [0, 1, 0], [0, 0, -1]],
+        {"Right": (0.159, 0.081), "Center": (0.159, 0.121), "Left": (0.159, 0.161)},
+    ),
+    MIDDLE_LINE: (
+        [[0, -1, 0], [-1, 0, 0], [0, 0, -1]],
+        {"Near": (0.180, 0.213), "Center": (0.205, 0.213), "Far": (0.230, 0.213)},
+    ),
 }
 
 
-def tape_pose(model, label, root):
+def tape_pose(model, line, point, root):
     """Align the fixed jaw's inside face with the tape."""
-    x, y, rotation = TAPE_REFERENCES[label]
+    rotation, points = TAPE_LINES[line]
+    x, y = points[point]
     target = np.eye(4)
     target[:3, :3] = rotation
     tip_position = np.array([x, y, TAPE_HEIGHT]) - root

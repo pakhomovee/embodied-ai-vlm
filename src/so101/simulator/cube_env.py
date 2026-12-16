@@ -118,7 +118,7 @@ class CubeEnv(TabletopEnv):
                    if link.name in ("gripper_link", "moving_jaw_so101_v1_link")}
             for side in self.arms
         }
-        self.jaws = self.jaws_by_arm["right"]
+        self.jaws = self.jaws_by_arm.get("right", self.jaws_by_arm[self.arms[0]])
         self.table_body = self.world.table.find_component_by_type(sapien.physx.PhysxRigidStaticComponent)
 
     def spawn(self, seed):
