@@ -1,6 +1,7 @@
 import cv2
+import json
 import numpy as np
-from backend import Backend, BIAS
+from backend import Backend, BIAS, ROOT
 from station import scene
 from vision import capture
 from tasks import run
@@ -11,6 +12,10 @@ SEEDS = {"lift": 2, "stack": 75, "sort": 75}
 class Simulation(Backend):
     def __init__(self, task, profile, color, seed, display=True):
         super().__init__(task, "sim", profile)
+        settings = json.loads((ROOT / "calibration" / "profiles" / "sim" / (profile + ".json")).read_text())
+        self.front_delta = np.asarray(settings.get("front_camera_delta_world_mm", [0, 0, 0]), dtype=float)
+        if self.front_delta.shape != (3,) or not np.all(np.isfinite(self.front_delta)) or np.any(abs(self.front_delta) > 100):
+            raise ValueError("Invalid front camera calibration")
         self.env = scene(task, seed, color)
         self.hz = self.env.station.scene.physics_hz
         self.display = display
@@ -29,7 +34,10 @@ class Simulation(Backend):
             "right": self.world.wrist,
             "front": self.world.front,
         }[side]
-        return capture(self.world.scene, camera)
+        view = capture(self.world.scene, camera)
+        if side == "front":
+            view.pose[:3, 3] += self.front_delta / 1000
+        return view
 
     def stride(self, step):
         return step

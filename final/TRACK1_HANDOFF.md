@@ -24,6 +24,8 @@ Choose **Simulator → Lift → default → Automatic → Reference**, then **Ru
 
 **Automatic** selects overhead or side pickup by reach. Forced approaches can fail. Reference scenes use fixed seeds with standard red and green specimens. Changing the Sort mapping also swaps their starting colors in the reference scene. Random scenes vary placement and orientation.
 
+Simulation calibration profiles include `aligned` (perfect compensation, equivalent to `default`), `error_a`, and `error_b`. The error profiles add up to 1° of joint-offset error and shift the assumed front/top camera position by `[30, 20, 0]` and `[-30, 20, 10]` mm respectively, in world coordinates. They change the pose used for image interpretation, not the rendered camera position. The manual calibration panel edits arm offsets and base positions, but not camera offsets.
+
 ## Real robot
 
 No physical robot was connected or tested. Use the lab's existing LeRobot motor calibration IDs. The app's offsets are an additional correction. The real default uses estimates from recorded demonstrations. Verify the joint offsets, base locations, cameras and jaw travel at the station before running tasks. The manual panel adjusts joints and base translation only.
