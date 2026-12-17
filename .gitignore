@@ -1,15 +1,5 @@
-.DS_Store
 .venv/
 __pycache__/
 *.egg-info/
-/dataset/real/*
-!/dataset/real/.gitkeep
-/dataset/sim/*
-!/dataset/sim/.gitkeep
-/dataset/reference/
-/dataset/lerobot-v3*/
-/dataset/intervention-*/
-/dataset/.lerobot-v3*.partial*/
-/runs/*
-!/runs/.gitkeep
-AGENTS.md
+.DS_Store
+.ruff_cache/

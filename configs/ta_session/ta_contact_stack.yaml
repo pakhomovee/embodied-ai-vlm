@@ -1,8 +1,0 @@
-defaults:
-  - ta_refined_stack
-  - _self_
-
-arm:
-  ta:
-    right:
-      near_sigma_px: 8.5

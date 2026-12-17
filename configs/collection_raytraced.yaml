@@ -1,8 +1,0 @@
-defaults:
-  - render_collection
-  - appearance: photorealistic
-  - renderer: path_traced
-  - _self_
-
-light_rig: side
-output: runs/collection-raytraced.png

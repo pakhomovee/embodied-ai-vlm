@@ -4,7 +4,7 @@ from math import ceil, expm1, isfinite
 import numpy as np
 
 from so101.config import compose_run
-from .cube_env import CubeEnv, pose_list, sample_pose
+from .cube_env import CubeEnv, pose_list
 from .shampoo_cap import build_cap, cap_pose
 
 

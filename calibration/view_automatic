@@ -1,4 +1,0 @@
-#!/bin/sh
-set -eu
-cd "$(dirname "$0")/.."
-exec env -u VIRTUAL_ENV uv run --locked --project experiments/lerobot_kinematics python -m calibration.automatic_viewer

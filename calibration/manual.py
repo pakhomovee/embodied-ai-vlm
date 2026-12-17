@@ -6,7 +6,6 @@ import subprocess
 import sys
 import threading
 import time
-from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -196,39 +195,10 @@ class Panel:
             self.proc.stdin.close()
 
 
-@dataclass
-class DummyPolicyConfig:
-    policy_type: str = "single_arm"
-
-
-class DummyPolicy:
-    panel = None
-
-    def __init__(self, config):
-        if config.policy_type != "single_arm":
-            raise ValueError("Select Lift or Stack for the right arm")
-
-    def enable_normalized(self):
-        raise ValueError("Uncheck Normalized for calibration")
-
-    def reset(self):
-        if self.panel:
-            self.panel.close()
-        self.panel = None
-
-    def get_action(self, observation):
-        q = np.array(observation["state"]["right_arm"], float)
-        if self.panel is None:
-            self.panel = Panel(q[:5], "real")
-            self.jaw = q[5]
-        return np.r_[self.panel.step(q[:5]), self.jaw]
-
-    def __del__(self):
-        self.reset()
-
-
 # Nominal tape centerlines and right-arm root in the ta_refined table frame.
-ROOT_XYZ = np.array([0.0103362, 0.117752, 0.00196672])
+SIDE = json.loads(os.environ.get("TRACK1", "{}")).get("side", "right")
+GEOMETRY = json.loads((HERE.parent / "geometry.json").read_text())
+ROOT_XYZ = np.array(GEOMETRY["sort" if SIDE == "left" else "lift"][SIDE]["root"])[:3, 3]
 TAPE_HEIGHT = 0.010
 BASE_LIMIT_MM = 50
 # The fixed inner face is the gripper frame's YZ plane. Project it down
@@ -250,6 +220,15 @@ TAPE_LINES = {
 }
 
 
+if SIDE == "left":
+    for line, (rotation, points) in TAPE_LINES.items():
+        mirror = np.diag([1, -1, 1])
+        TAPE_LINES[line] = (
+            mirror @ rotation @ mirror,
+            {k: (x, 0.6 - y) for k, (x, y) in points.items()},
+        )
+
+
 def tape_pose(model, line, point, root):
     """Align the fixed jaw's inside face with the tape."""
     rotation, points = TAPE_LINES[line]
@@ -260,7 +239,7 @@ def tape_pose(model, line, point, root):
     target[:3, 3] = tip_position - target[:3, :3] @ INNER_FACE_TIP[:3]
     try:
         q = model.inverse_kinematics(
-            np.array([-30.0, 0, 15, 70, 30]),
+            np.array([30.0 if SIDE == "left" else -30.0, 0, 15, 70, 30]),
             target,
             orientation_weight=0.1,
             max_iters=80,
@@ -268,6 +247,10 @@ def tape_pose(model, line, point, root):
         frame = model.forward_kinematics(q)
     except RuntimeError:
         return None
-    if np.all(q >= LOW) and np.all(q <= HIGH) and np.allclose(frame, target, atol=0.0001):
+    if (
+        np.all(q >= LOW)
+        and np.all(q <= HIGH)
+        and np.allclose(frame, target, atol=0.0001)
+    ):
         return q
     return None

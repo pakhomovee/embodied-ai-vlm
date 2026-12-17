@@ -11,10 +11,9 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import simpledialog, ttk
 
-# Link inclinations and jaw clocking at zero, from the SO-101 URDF.
-UPPER = math.degrees(math.atan2(0.11257, 0.028))
-LOWER = math.degrees(math.atan2(0.0052, 0.1349))
-ZERO = [0, UPPER, LOWER - UPPER, -LOWER, math.degrees(0.0486795)]
+# In the SO-101 URDF, both housings run along their link's local -X axis.
+# These joint angles level those axes and center the jaw clocking.
+ZERO = [0, 90, -90, 0, math.degrees(0.0486795)]
 FOLDED = "Folded ↑"
 POSES = {
     "Front": [0, 0, 0, 0, 0],
@@ -36,6 +35,8 @@ def convert(values, *, inverse=False):
 
 def main():
     mode = os.environ["CAL_MODE"]
+    options = json.loads(os.environ["TRACK1"])
+    side = options["side"]
     folder = Path(__file__).parent / "profiles" / mode
     folder.mkdir(parents=True, exist_ok=True)
     root = tk.Tk()
@@ -92,7 +93,7 @@ def main():
     step = tk.StringVar(value="1")
     status = tk.StringVar(value="Holding")
     saved = tk.StringVar()
-    name = tk.StringVar(value="default")
+    name = tk.StringVar(value=options["profile"])
     profile = {}
     base_limit = float(os.environ["CAL_BASE_LIMIT"])
     active_tape = None
@@ -115,10 +116,10 @@ def main():
     def save():
         try:
             temp = path().with_suffix(f".{os.getpid()}.tmp")
-            roots = {**profile.get("root_delta_world_mm", {}), "right": base_mm}
+            roots = {**profile.get("root_delta_world_mm", {}), side: base_mm}
             values = {
                 **profile,
-                "right_arm": data[1] + [0.0],
+                side + "_arm": data[1] + [0.0],
                 "root_delta_world_mm": roots,
             }
             temp.write_text(json.dumps(values, indent=2) + "\n")
@@ -141,11 +142,11 @@ def main():
         hold()
         try:
             loaded = json.loads(path().read_text())
-            values = loaded["right_arm"]
+            values = loaded[side + "_arm"]
             roots = loaded.get("root_delta_world_mm", {})
             if not isinstance(roots, dict):
                 raise ValueError
-            base = roots.get("right", [0.0] * 3)
+            base = roots.get(side, [0.0] * 3)
             if (
                 len(values) != 6
                 or values[-1] != 0
@@ -240,7 +241,9 @@ def main():
 
     head = row()
     selectable_text(
-        head, text="Right arm   /   " + mode.upper(), font=("Helvetica", 19, "bold")
+        head,
+        text=side.title() + " arm   /   " + mode.upper(),
+        font=("Helvetica", 19, "bold"),
     ).pack(side="left", expand=True, anchor="w")
     if not path().exists():
         save()

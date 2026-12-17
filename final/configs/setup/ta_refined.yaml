@@ -1,8 +1,0 @@
-# Recording-session fits are selected in the task defaults.
-defaults:
-  - ta_fixed
-  - _self_
-
-cameras:
-  # Native 640 x 480 sensor pixels. Set to null for the course remap.
-  front_edge_radius_px: 300.0

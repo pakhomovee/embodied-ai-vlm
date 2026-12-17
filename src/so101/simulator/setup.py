@@ -119,4 +119,4 @@ def station_from(config):
 
 
 def default_station():
-    return station_from(compose_run("render_lift").setup)
+    return station_from(compose_run("lift_env", ["setup=ta_refined"]).setup)
