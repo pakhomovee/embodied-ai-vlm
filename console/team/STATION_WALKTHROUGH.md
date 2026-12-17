@@ -1,6 +1,6 @@
 # Running the team policies at the TA station
 
-Use this on the Linux station connected to the SO-101 followers and cameras. Start with **Lift** to compare the five trials on the same red cube. For a Stack comparison, select **Stack** for every evaluation and mark both cube positions. Calibration uses **Sort** because it needs both wrists.
+Use this on the Linux station connected to the SO-101 followers and cameras. Start with **Lift** to compare the five trials on the same red cube. For a Stack comparison, select **Stack** for every evaluation and mark both cube positions. The shared station scan uses **Sort** for both wrists. Jonas’s manual calibration uses **Lift** for the right arm and **Sort** for the left.
 
 ## 0. Install the branch and models
 
@@ -13,7 +13,14 @@ cd embodied-ai-vlm-station
 ./console/team/setup_station.sh
 ```
 
-On later visits run the last command inside the same checkout. It pulls fast-forward updates from the station branch, installs dependencies in `runs/station-venv`, prepares Stanley’s round-82 checkpoint, downloads the pinned π0.5 release and base, verifies hashes, and loads the models without opening hardware. The CPU controllers ship in Git. For an existing verified base and tokenizer, export `PI05_BASE` as their **absolute directory** before setup and retain it during evaluation. If GitHub or Hugging Face asks for access, authenticate as the station user and rerun setup.
+For an existing station checkout, update the script before running it:
+
+```bash
+git pull --ff-only
+./console/team/setup_station.sh
+```
+
+Setup is repeatable. It pulls fast-forward updates from the station branch, installs dependencies in `runs/station-venv`, prepares Stanley’s round-82 checkpoint, downloads the pinned π0.5 release and base, verifies hashes, and loads the models without opening hardware. The CPU controllers ship in Git. For an existing verified base and tokenizer, export `PI05_BASE` as their **absolute directory** before setup and retain it during evaluation. If GitHub or Hugging Face asks for access, authenticate as the station user and rerun setup.
 
 For each new terminal, from the checkout root:
 
@@ -95,18 +102,41 @@ joint_offsets = "calibrated"
 
 This samples one of the three actors per five-command chunk. For a separate single-actor trial set `mode = "single"` and select `member = 0`, `1`, or `2`. For the first-CLOSE experiment use `mode = "close_lift"`. It takes over at the selected member’s first CLOSE and ends in a lift and hold. Use `random_batch` for the standard Stack comparison.
 
-## 5. Calibrate Jonas’s controller manually, then run it
+## 5. Run Jonas’s manual calibration
 
-Keep the shared station NPZ from step 2. It supplies the front camera and wrist optics. Jonas’s panel adds a separate JSON file for the measured arm joint zeros and base translation. If the checkout predates this panel, run `git pull --ff-only` followed by `./console/team/setup_station.sh` to install LeRobot’s kinematics extra with the updated script.
+Leave the evaluation console idle after Stanley’s trial. Keep the top-level `alignment` path to the `station.npz` from step 2. That file supplies camera geometry. Jonas’s panel saves his joint and base adjustments in a second file.
 
-1. With the evaluation console idle, set the top-level `policy = "jonas_manual"` in `runs/station.toml`. Set `manual_profile = "jonas-station.json"` in the `[jonas]` section. Add the section if your existing local TOML predates it. This path resolves to `runs/jonas-station.json`. Use a fresh filename for a new station setup.
-2. Remove the cubes. Select **Lift** for **right-arm** calibration. Reset if needed, then **Check readiness**. The first check seeds a new JSON from the station fit or loads the existing file. **Run policy** opens Jonas’s manual panel. The gripper holds its starting command. Pose buttons and adjustments can command motion.
-3. Choose a reference pose suited to the clearance. For **Front**, sight along the upper-arm and forearm housings to check that both are level and the gripper points straight ahead. **Vertical** checks the upright alignment. Let each movement settle. Adjust **Offset** to correct the observed joint error. **Position (link)** changes the commanded pose. The **Front line (X)** and **Middle line (Y)** targets place the fixed jaw’s inner face about 10 mm above a selected tape point; adjust **Base offset** to align that sightline. Verify the reference again after editing.
-4. Confirm the panel shows **Saved** with the intended filename after edits. End the run and close the manual panel. If the console’s run timer expires, start another supervised run to continue from the saved profile. For **Sort evaluation**, repeat the manual step with **Sort** selected to calibrate the **left** arm in the same JSON. The right arm holds its starting command during the left-arm session. Lift and Stack evaluation use only the right arm.
-5. Set top-level `policy = "jonas"` and keep both the NPZ and `[jonas].manual_profile` paths. If you used **Save as…** in the panel, put that new filename in the TOML. Select the evaluation task again, restore the marked scene, and repeat **Reset** if needed, **Check readiness → Run policy**. The adapter loads the saved manual joint/base values at each new check or run. Record whether wrist refinement led to a grasp.
+Edit `runs/station.toml` in place. Change the existing **top-level** selector:
 
-## 6. Your CPU controller
+```toml
+policy = "jonas_manual"
+```
 
-Change only the top-level selector to `policy = "lift"` and save. Use the same profile and trial sequence. **Lift** in the task menu runs your pickup trajectory. **Stack** runs your red-on-green placement trajectory; the TOML selector stays `"lift"` for both.
+Update the existing `[jonas]` section, or append it once if your local config predates the panel:
+
+```toml
+[jonas]
+manual_profile = "jonas-station.json"
+```
+
+This filename resolves beside the local TOML, at `runs/jonas-station.json`. Use a fresh filename when calibrating a different setup.
+
+1. Remove the cubes. Select **Lift** for **right-arm** calibration. Reset if needed, then **Check readiness**. The first check seeds a new JSON from the station fit or loads the existing file. **Run policy** opens Jonas’s manual panel. The gripper holds its starting command. Pose buttons and adjustments can command motion.
+2. Choose a reference pose suited to the clearance. For **Front**, sight along the upper-arm and forearm housings to check that both are level and the gripper points straight ahead. **Vertical** checks the upright alignment. Let each movement settle. Adjust **Offset** to correct the observed joint error. **Position (link)** changes the commanded pose. The **Front line (X)** and **Middle line (Y)** targets place the fixed jaw’s inner face about 10 mm above a selected tape point. Adjust **Base offset** to align that sightline. Verify the reference again after editing.
+3. Confirm the panel shows **Saved** with the intended filename after edits. End the run and close the manual panel. If the console’s run timer expires, start another supervised run to continue from the saved profile. For **Sort evaluation**, repeat the manual step with **Sort** selected to calibrate the **left** arm in the same JSON. The right arm holds its starting command during the left-arm session. Lift and Stack evaluation use only the right arm.
+
+## 6. Run Jonas’s CPU controller
+
+After the panel shows **Saved**, end the calibration run and close the panel. In the same TOML, change the top-level selector:
+
+```toml
+policy = "jonas"
+```
+
+Keep `alignment` pointing to the station NPZ and `[jonas].manual_profile` pointing to the JSON just saved. If you used **Save as…**, update the JSON filename to match the panel. Select the evaluation task again, reset if needed, restore the marked cube placement, then click **Check readiness → Run policy**. Each check and run loads the saved profile. Record whether wrist refinement led to a grasp.
+
+## 7. Your CPU controller
+
+Change only the top-level selector to `policy = "lift"` and save. Keep the station NPZ selected and repeat the trial sequence. Your controller uses the NPZ and ignores Jonas’s manual JSON. **Lift** in the task menu runs your pickup trajectory. **Stack** runs your red-on-green placement trajectory; the TOML selector stays `"lift"` for both.
 
 If a run fails, keep its console log and record the last physical action before changing settings. For missing-model errors, rerun setup from this branch. For missing-profile errors, check the exported NPZ path. A console launched with `--alignment` or `SO101_ALIGNMENT` gives that path precedence over the TOML value.
