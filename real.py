@@ -57,7 +57,7 @@ class Real(Backend):
         return View(images[key], np.array(self.geometry[side]["K"]), np.eye(4))
 
     def stride(self, step):
-        return min(step * 8, np.deg2rad(1.5))
+        return self.arm_speed_multiplier * min(step * 8, np.deg2rad(1.5))
 
     def hold(self, side, seconds):
         end = monotonic() + seconds

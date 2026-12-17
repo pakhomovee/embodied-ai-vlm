@@ -58,7 +58,7 @@ class Simulation(Backend):
         return view
 
     def stride(self, step):
-        return step
+        return self.arm_speed_multiplier * step
 
     def root_view(self, side):
         view = capture(self.world.scene, self.overview)
