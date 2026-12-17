@@ -65,6 +65,7 @@ class Plan:
     approach: list[np.ndarray]
     lift: list[np.ndarray]
     tilt: float
+    lift_tolerance_deg: float = 2.5
 
 
 class PickupController:
@@ -203,7 +204,7 @@ class PickupController:
             return fit.x
         return None
 
-    def plans(self, target, mode):
+    def plans(self, target, mode, *, steep_first=False, lift_center=None):
         cube_center = target[:3, 3]
         up = target[:3, 2]
         radial = cube_center - (cube_center @ up) * up
@@ -218,7 +219,9 @@ class PickupController:
             alignment = np.max(np.abs(sideways @ target[:3, :2]))
             face_angle = np.arccos(np.clip(alignment, 0, 1))
             # Give the pads a steeper approach to a leading corner.
-            tilts = (55, 65, 45) if face_angle > np.deg2rad(39) else (65, 55, 45)
+            tilts = (45, 55, 65) if steep_first else (65, 55, 45)
+            if not steep_first and face_angle > np.deg2rad(39):
+                tilts = (55, 65, 45)
             options = [(tilt, sideways) for tilt in tilts]
 
         for tilt, closing in options:
@@ -233,7 +236,7 @@ class PickupController:
                 # finger and insert far enough for the open moving pad to pass it.
                 center += 0.006 * closing + 0.008 * advance
                 start_point = center - 0.037 * advance
-            lift_point = center + (LIFT_M if mode == "safe" else 0.090) * up
+            lift_offset = (LIFT_M if mode == "safe" else 0.090) * up
             approach_points = list(np.linspace(start_point, center, 7))
             if mode == "unsafe":
                 raised = start_point + 0.07 * up
@@ -241,7 +244,25 @@ class PickupController:
                     *np.linspace(raised, start_point, 6)[:-1],
                     *approach_points,
                 ]
-            lift_points = np.linspace(center, lift_point, 7)[1:]
+            if lift_center is None:
+                lift_points = np.linspace(center, center + lift_offset, 7)[1:]
+            else:
+                offset = lift_center - cube_center
+                offset -= (offset @ up) * up
+                # Start retracting as the cube clears the table, then lift
+                # vertically once it is over the center of the square.
+                clearance = 0.020 * up
+                waypoints = (
+                    center,
+                    center + clearance + 0.5 * offset,
+                    center + clearance + offset,
+                    center + lift_offset + offset,
+                )
+                lift_points = [
+                    point
+                    for start, end in zip(waypoints, waypoints[1:])
+                    for point in np.linspace(start, end, 5)[1:]
+                ]
             seed = current.copy()
             if mode == "unsafe":
                 seed[3] -= pitch
@@ -256,7 +277,11 @@ class PickupController:
                 seed = goal
             else:
                 split = len(approach_points)
-                yield Plan(goals[0], goals[1:split], goals[split:], tilt)
+                # The wrist can lag by about 3 degrees on the loaded long-reach path.
+                yield Plan(
+                    goals[0], goals[1:split], goals[split:], tilt,
+                    lift_tolerance_deg=2.5 if lift_center is None else 4.0,
+                )
 
     def scan_top(self, track, *, distance=0.10):
         """Keep the optical axis near vertical while taking rotated overhead views."""
@@ -317,7 +342,7 @@ class PickupController:
 
 def refine_target(arm, track, mode):
     scan_mode = mode
-    if mode == "auto":
+    if mode in ("auto", "steep_side"):
         coarse = arm.target_in_base(track.overhead)
         scan_mode = (
             "safe" if next(arm.plans(coarse, "safe"), None) is not None else "unsafe"
@@ -348,6 +373,6 @@ def execute_grasp(arm, plan, mode):
     if not arm.follow(plan.approach, tolerance_deg=2.5):
         return "approach motion did not settle"
     arm.set_jaw(arm.closed)
-    if not arm.follow(plan.lift, tolerance_deg=2.5, step_rad=0.0015):
+    if not arm.follow(plan.lift, tolerance_deg=plan.lift_tolerance_deg, step_rad=0.0015):
         return "lift motion did not settle"
     return None

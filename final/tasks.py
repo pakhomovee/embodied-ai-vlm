@@ -16,6 +16,7 @@ STAGING_EDGE_M = 0.028
 STAGING_CLEARANCE_M = 0.055
 STAGING_RELEASE_M = 0.015
 REGRASP_DRIFT_M = 0.010
+LIFT_RECENTER_MARGIN_M = 0.020
 # The SO-101's lower arm can hit the shoulder on a close angled descent.
 # These radii include a margin over the simulated limits at each grasp tilt.
 STAGING_MIN_REACH_M = {45: 0.22, 55: 0.25, 65: 0.27}
@@ -49,7 +50,7 @@ def shoulder_turn(source, destination):
     return np.arctan2(destination[1], destination[0]) - np.arctan2(source[1], source[0])
 
 
-def placement(arm, plan, source, destination, height, *, staging=False):
+def placement(arm, plan, source, destination, height, *, low_release=False):
     # Preserve the grasp relative to the cube as the shoulder turns.
     a, b = source[:3, 3], arm.target_in_base([*destination, 0])[:3, 3]
     angle = shoulder_turn(a, b)
@@ -62,8 +63,8 @@ def placement(arm, plan, source, destination, height, *, staging=False):
     advance, closing = turn @ end[:3, 2], turn @ end[:3, 0]
     seed = plan.lift[-1]
     path = []
-    shallow = height == 0 and not staging
-    if staging:
+    shallow = height == 0 and not low_release
+    if low_release:
         offsets = np.linspace(0.072, STAGING_RELEASE_M - 0.003, 8)
     elif shallow:
         # Keep Sort's descent shallow to stay clear of the shoulder.
@@ -80,8 +81,8 @@ def placement(arm, plan, source, destination, height, *, staging=False):
     return path
 
 
-def direct_plan(arm, source, destination, height):
-    for plan in arm.plans(source, "safe"):
+def direct_plan(arm, source, destination, height, *, lift_center=None):
+    for plan in arm.plans(source, "safe", lift_center=lift_center):
         if destination is None:
             return plan, None
         path = placement(arm, plan, source, destination, height)
@@ -90,7 +91,7 @@ def direct_plan(arm, source, destination, height):
     return None
 
 
-def staging_plan(arm, track, source, destination, height):
+def staging_plan(arm, track, source, destination, height, *, plans=None):
     view = arm.io.view("front")
     occupied = [
         view.at_cube_height((contour.min(axis=0) + contour.max(axis=0)) / 2)
@@ -110,10 +111,11 @@ def staging_plan(arm, track, source, destination, height):
             candidates.append((np.linalg.norm(target[:2]), point, target))
     candidates.sort(key=lambda item: item[0])
     source_radius = np.linalg.norm(source[:2, 3])
-    plans = sorted(
-        arm.plans(source, "unsafe"),
-        key=lambda plan: source_radius < STAGING_MIN_REACH_M[plan.tilt],
-    )
+    if plans is None:
+        plans = sorted(
+            arm.plans(source, "unsafe"),
+            key=lambda plan: source_radius < STAGING_MIN_REACH_M[plan.tilt],
+        )
     if not plans:
         raise TargetUnavailable("No reachable angled grasp")
     fallback = None
@@ -125,7 +127,7 @@ def staging_plan(arm, track, source, destination, height):
                 continue
             yaw = track.estimate[2] + shoulder_turn(source[:3, 3], target)
             staged = np.r_[point, yaw]
-            path = placement(arm, plan, source, point, 0, staging=True)
+            path = placement(arm, plan, source, point, 0, low_release=True)
             if path is None:
                 continue
             regrasp = direct_plan(arm, arm.target_in_base(staged), destination, height)
@@ -143,6 +145,23 @@ def staging_plan(arm, track, source, destination, height):
     if fallback is not None:
         return fallback
     raise TargetUnavailable("No free middle spot reachable for angled placement and top-down regrasp")
+
+
+def steep_side_transfer(arm, track, source, destination, height, *, lift_center=None):
+    """Choose the steepest side grasp with a complete route."""
+    for plan in arm.plans(source, "unsafe", steep_first=True, lift_center=lift_center):
+        if destination is None:
+            return plan, None, None
+        target = arm.target_in_base([*destination, 0])[:3, 3]
+        if np.linalg.norm(target[:2]) >= STAGING_MIN_REACH_M[plan.tilt]:
+            path = placement(arm, plan, source, destination, height, low_release=height == 0)
+            if path is not None:
+                return plan, path, None
+        try:
+            return staging_plan(arm, track, source, destination, height, plans=[plan])
+        except TargetUnavailable:
+            continue
+    raise TargetUnavailable("No steep side grasp with a direct or regrasp route")
 
 
 def pick(arm, plan, kind):
@@ -171,9 +190,28 @@ def place(arm, path, *, shallow=False):
 
 def transfer(arm, track, mode, destination=None, height=0, *, base=None):
     kind, source = lock(arm, track, mode)
-    direct = direct_plan(arm, source, destination, height) if kind == "safe" else None
+    lift_center = None
+    if destination is None:
+        square_xy = np.mean(arm.io.geometry["zones"][arm.side], axis=0)
+        square = arm.target_in_base([*square_xy, 0])[:3, 3]
+        if np.linalg.norm(source[:2, 3]) > np.linalg.norm(square[:2]) + LIFT_RECENTER_MARGIN_M:
+            lift_center = square
+    direct = None
+    if kind == "safe":
+        direct = direct_plan(arm, source, destination, height, lift_center=lift_center)
     if direct is None and mode != "safe":
-        plan, path, staged = staging_plan(arm, track, source, destination, height)
+        if mode == "steep_side":
+            plan, path, staged = steep_side_transfer(
+                arm, track, source, destination, height, lift_center=lift_center
+            )
+            if staged is None:
+                print(f"  direct side {'lift' if path is None else 'placement'}")
+                pick(arm, plan, "unsafe")
+                if path is not None:
+                    place(arm, path)
+                return
+        else:
+            plan, path, staged = staging_plan(arm, track, source, destination, height)
         radius = np.linalg.norm(arm.target_in_base(staged)[:2, 3])
         print(f"  staging in middle at {staged[:2].round(3)} m, radius {radius:.3f} m")
         pick(arm, plan, "unsafe")
