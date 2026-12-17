@@ -17,9 +17,14 @@ STAGING_CLEARANCE_M = 0.055
 STAGING_RELEASE_M = 0.015
 REGRASP_DRIFT_M = 0.010
 LIFT_RECENTER_MARGIN_M = 0.020
+SORT_LOADED_TOLERANCE_DEG = 4.0
 # The SO-101's lower arm can hit the shoulder on a close angled descent.
 # These radii include a margin over the simulated limits at each grasp tilt.
 STAGING_MIN_REACH_M = {45: 0.22, 55: 0.25, 65: 0.27}
+
+
+class MotionStalled(RuntimeError):
+    """A commanded grasp or placement motion failed to settle."""
 
 
 class TargetUnavailable(RuntimeError):
@@ -91,7 +96,7 @@ def direct_plan(arm, source, destination, height, *, lift_center=None, front_vie
         if path is not None:
             if height == 0:
                 # The loaded wrist can lag on Sort's first lift waypoint.
-                plan.lift_tolerance_deg = 4.0
+                plan.lift_tolerance_deg = SORT_LOADED_TOLERANCE_DEG
             return plan, path
     return None
 
@@ -172,27 +177,28 @@ def steep_side_transfer(arm, track, source, destination, height, *, lift_center=
 def pick(arm, plan, kind):
     error = execute_grasp(arm, plan, kind)
     if error:
-        raise RuntimeError(error)
+        raise MotionStalled(error)
 
 
 def place(arm, path, *, shallow=False):
     required = path[:1] if shallow else path
     # Allow for wrist lag under load at Sort's high transfer waypoint.
-    transfer_tolerance = 2.5 if shallow else 1.5
+    transfer_tolerance = SORT_LOADED_TOLERANCE_DEG if shallow else 1.5
     if not arm.follow(required, tolerance_deg=transfer_tolerance, step_rad=0.002, attempts=3):
-        raise RuntimeError("Placement stalled")
+        raise MotionStalled("Placement stalled")
     if shallow:
         for index, goal in enumerate(path[1:], start=1):
             if arm.move(goal, tolerance_deg=1.5, step_rad=0.002):
                 continue
             print("  Sort descent did not settle; returning to the last settled height")
-            if not arm.move(path[index - 1], tolerance_deg=1.5, step_rad=0.002):
+            recovery_tolerance = transfer_tolerance if index == 1 else 1.5
+            if not arm.move(path[index - 1], tolerance_deg=recovery_tolerance, step_rad=0.002):
                 raise RuntimeError("Sort descent recovery stalled")
             path = path[:index]
             break
     arm.set_jaw(OPEN_RAD)
     if len(path) > 1 and not arm.follow(path[-2::-1], tolerance_deg=2):
-        raise RuntimeError("Retreat stalled")
+        raise MotionStalled("Retreat stalled")
 
 
 def transfer(arm, track, mode, destination=None, height=0, *, base=None):

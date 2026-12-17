@@ -76,3 +76,9 @@ uv run --locked --project final python final/benchmark_20_seeds/run_sort_retest.
 The runner writes one row per trial, including simulator output, to [sort_retest_results.csv](sort_retest_results.csv).
 
 **36 of 40 trials passed (90%), up from 34 of 40 (85%).** Seed 7 passed for both assignments. Seeds 10 and 19 stopped with `lift motion did not settle` for both assignments. Seed 19 previously stopped during the approach. There were no scored failures or timeouts.
+
+## Sort motion stall retest
+
+On seeds 10 and 19, the loaded wrist settled about 3.4° short at the first lift waypoint and 3.1–3.6° short at the high placement waypoint. Sort's top-down lift and high transfer now allow 4° of joint error. The shallow descent still requires 1.5° and can return to the last settled waypoint before releasing.
+
+All six targeted trials passed with the original simulator profile and physics scoring. The retest covered seeds 7, 10, and 19 with both color assignments.

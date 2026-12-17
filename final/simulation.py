@@ -101,13 +101,25 @@ class Simulation(Backend):
 
 
 def simulate(
-    task, profile="default", color="red", mode="auto", seed=None, display=True
+    task,
+    profile="default",
+    color="red",
+    mode="auto",
+    seed=None,
+    display=True,
+    *,
+    joint_calibration_error_deg=None,
 ):
     seed = SEEDS[task] if seed is None else seed
     if task == "sort":
         print(f"Sort seed {seed}, {color} on the right")
     io = Simulation(task, profile, color, seed, display)
     try:
+        if joint_calibration_error_deg is not None:
+            offsets = np.asarray(joint_calibration_error_deg, dtype=float)
+            if offsets.shape != (5,) or not np.all(np.isfinite(offsets)):
+                raise ValueError("Expected five finite joint calibration offsets in degrees")
+            io.bias["right"] += offsets
         try:
             run(io, task, color, mode)
         except TargetUnavailable as exc:
