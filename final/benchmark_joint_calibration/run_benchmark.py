@@ -10,8 +10,6 @@ from itertools import chain, count
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import numpy as np
-
 OUTPUT = Path(__file__).resolve().parent / "results.csv"
 FINAL = OUTPUT.parent.parent
 sys.path.insert(0, str(FINAL))
@@ -21,6 +19,7 @@ from evaluate_lift_stack import (  # noqa: E402
     TIMEOUT_SECONDS,
     renderer_environment,
 )
+from joint_calibration import seeded_perturbation  # noqa: E402
 
 TASKS = ("lift", "stack")
 TRIALS_PER_TASK = 4
@@ -48,9 +47,7 @@ raise SystemExit(0 if passed else 2)
 
 
 def run_trial(task, level, seed, env):
-    scene_rng, noise_rng = np.random.SeedSequence(seed).spawn(2)
-    scene_seed = int(scene_rng.generate_state(1)[0])
-    offsets = np.random.default_rng(noise_rng).uniform(-level, level, size=5)
+    scene_seed, offsets = seeded_perturbation(seed, level)
     offsets_json = json.dumps(offsets.tolist())
     try:
         child = subprocess.run(
@@ -70,23 +67,26 @@ def run_trial(task, level, seed, env):
     return level, task, seed, scene_seed, offsets_json, outcome, output
 
 
-def main():
-    print(f"Results at {OUTPUT}", flush=True)
-    seeds = count(FIRST_SEED)
+def main(levels=None, first_seed=FIRST_SEED, output=OUTPUT, trials_per_task=TRIALS_PER_TASK):
+    sweep = levels is None
+    if sweep:
+        levels = chain((0,), (2**exponent for exponent in count()))
+    print(f"Results at {output}", flush=True)
+    seeds = count(first_seed)
     with TemporaryDirectory(prefix="joint-calibration-renderer-") as temporary:
         env = renderer_environment(Path(temporary))
         for variable in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
             env[variable] = "1"
         env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(FINAL), env.get("PYTHONPATH"))))
-        with OUTPUT.open("w", newline="", encoding="utf-8") as file:
+        with output.open("w", newline="", encoding="utf-8") as file:
             writer = csv.writer(file)
             writer.writerow(FIELDS)
             with ThreadPoolExecutor(max_workers=WORKERS) as workers:
-                for level in chain((0,), (2**exponent for exponent in count())):
+                for level in levels:
                     trials = [
                         workers.submit(run_trial, task, level, next(seeds), env)
                         for task in TASKS
-                        for _ in range(TRIALS_PER_TASK)
+                        for _ in range(trials_per_task)
                     ]
                     outcomes = []
                     for trial in trials:
@@ -97,8 +97,9 @@ def main():
                     if any(outcome in ("error", "timeout") for outcome in outcomes):
                         print("Sweep interrupted by a simulator error or timeout.", file=sys.stderr)
                         return 1
-                    if all(outcome == "fail" for outcome in outcomes):
+                    if sweep and all(outcome == "fail" for outcome in outcomes):
                         return 0
+    return 0
 
 
 if __name__ == "__main__":

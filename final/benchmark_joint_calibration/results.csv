@@ -1,1 +1,121 @@
 noise_bound_deg,task,seed,scene_seed,offsets_deg,outcome,output
+0,lift,1000,1484808508,"[0.0, 0.0, 0.0, 0.0, 0.0]",pass,"/Users/jonas/Projects/embodied-ai-code-policy/final/.venv/lib/python3.12/site-packages/sapien/_vulkan_tricks.py:63: UserWarning: Failed to find system libvulkan. Fallback to SAPIEN builtin libvulkan.
+  warn(""Failed to find system libvulkan. Fallback to SAPIEN builtin libvulkan."")
+../../third_party/swiftshader/src/Vulkan/libVulkan.cpp:4142 WARNING: UNSUPPORTED: pProperties->pNext sType = 1000212000
+../../third_party/swiftshader/src/Vulkan/libVulkan.cpp:4142 WARNING: UNSUPPORTED: pProperties->pNext sType = 1000212000
+[2026-12-17 11:32:51.522] [svulkan2] [error] Validation layer VK_LAYER_KHRONOS_validation is not available and skipped.
+../../third_party/swiftshader/src/Vulkan/libVulkan.cpp:4142 WARNING: UNSUPPORTED: pProperties->pNext sType = 1000212000
+vkCreateDevice layer callstack setup to:
+   <Application>
+     ||
+   <Loader>
+     ||
+   <Device>
+       Using ""SwiftShader Device (LLVM 10.0.0)"" with driver: ""/var/folders/4q/n0_fq7p9423fl72mrq4yt_tr0000gn/T/joint-calibration-renderer-poscp4el/swiftshader_icd.dylib""
+SwiftShader forwarding 3 device extensions
+WARNING: Robot has the following self collisions in neutral position:
+  -base_link_2 collides with shoulder_link_2
+  -shoulder_link_0 collides with upper_arm_link_1
+  -upper_arm_link_0 collides with lower_arm_link_0
+  -lower_arm_link_2 collides with wrist_link_1
+  -wrist_link_0 collides with gripper_link_1
+  -gripper_link_0 collides with moving_jaw_so101_v1_link_0
+red [ 0.23496515  0.12782154 -0.17319858]
+  overhead camera 0 deg from vertical: wrist roll -85.4 deg, XY [0.2349 0.1277] m
+  overhead camera 7 deg from vertical: wrist roll -70.4 deg, XY [0.2349 0.1278] m
+  overhead camera 6 deg from vertical: wrist roll -100.6 deg, XY [0.2349 0.1277] m
+  overhead camera 0 deg from vertical: wrist roll -86.3 deg, XY [0.2349 0.1277] m
+  locked wrist target in robot base: XYZ [0.2245 0.01   0.013 ] m
+  approach 0 deg from vertical
+{'cube_pose': [0.2339646816253662, 0.12616576254367828, 0.07355482131242752, 0.6240413188934326, -0.007001696154475212, 0.0036912199575453997, -0.7813513875007629], 'bottom_height_m': 0.0732422024011612, 'contact_jaws': ['gripper_link', 'moving_jaw_so101_v1_link'], 'grasped': True}
+"
+0,lift,1001,1909074423,"[0.0, 0.0, 0.0, 0.0, 0.0]",pass,"/Users/jonas/Projects/embodied-ai-code-policy/final/.venv/lib/python3.12/site-packages/sapien/_vulkan_tricks.py:63: UserWarning: Failed to find system libvulkan. Fallback to SAPIEN builtin libvulkan.
+  warn(""Failed to find system libvulkan. Fallback to SAPIEN builtin libvulkan."")
+../../third_party/swiftshader/src/Vulkan/libVulkan.cpp:4142 WARNING: UNSUPPORTED: pProperties->pNext sType = 1000212000
+../../third_party/swiftshader/src/Vulkan/libVulkan.cpp:4142 WARNING: UNSUPPORTED: pProperties->pNext sType = 1000212000
+[2026-12-17 11:32:51.521] [svulkan2] [error] Validation layer VK_LAYER_KHRONOS_validation is not available and skipped.
+../../third_party/swiftshader/src/Vulkan/libVulkan.cpp:4142 WARNING: UNSUPPORTED: pProperties->pNext sType = 1000212000
+vkCreateDevice layer callstack setup to:
+   <Application>
+     ||
+   <Loader>
+     ||
+   <Device>
+       Using ""SwiftShader Device (LLVM 10.0.0)"" with driver: ""/var/folders/4q/n0_fq7p9423fl72mrq4yt_tr0000gn/T/joint-calibration-renderer-poscp4el/swiftshader_icd.dylib""
+SwiftShader forwarding 3 device extensions
+WARNING: Robot has the following self collisions in neutral position:
+  -base_link_2 collides with shoulder_link_2
+  -shoulder_link_0 collides with upper_arm_link_1
+  -upper_arm_link_0 collides with lower_arm_link_0
+  -lower_arm_link_2 collides with wrist_link_1
+  -wrist_link_0 collides with gripper_link_1
+  -gripper_link_0 collides with moving_jaw_so101_v1_link_0
+red [0.19020647 0.11764427 0.94853367]
+  overhead camera 0 deg from vertical: wrist roll -85.4 deg, XY [0.1899 0.1177] m
+  overhead camera 7 deg from vertical: wrist roll -70.4 deg, XY [0.1898 0.1177] m
+  overhead camera 6 deg from vertical: wrist roll -100.6 deg, XY [0.1899 0.1177] m
+  overhead camera 0 deg from vertical: wrist roll -86.3 deg, XY [0.1899 0.1177] m
+  locked wrist target in robot base: XYZ [ 0.1795 -0.      0.013 ] m
+  approach 0 deg from vertical
+{'cube_pose': [0.20021973550319672, 0.10737103968858719, 0.08873893320560455, 0.6370489597320557, -0.6333709359169006, -0.30376383662223816, 0.31739169359207153], 'bottom_height_m': 0.07351649552583694, 'contact_jaws': ['gripper_link', 'moving_jaw_so101_v1_link'], 'grasped': True}
+"
+0,lift,1002,1780739998,"[0.0, 0.0, 0.0, 0.0, 0.0]",pass,"/Users/jonas/Projects/embodied-ai-code-policy/final/.venv/lib/python3.12/site-packages/sapien/_vulkan_tricks.py:63: UserWarning: Failed to find system libvulkan. Fallback to SAPIEN builtin libvulkan.
+  warn(""Failed to find system libvulkan. Fallback to SAPIEN builtin libvulkan."")
+../../third_party/swiftshader/src/Vulkan/libVulkan.cpp:4142 WARNING: UNSUPPORTED: pProperties->pNext sType = 1000212000
+../../third_party/swiftshader/src/Vulkan/libVulkan.cpp:4142 WARNING: UNSUPPORTED: pProperties->pNext sType = 1000212000
+[2026-12-17 11:32:51.514] [svulkan2] [error] Validation layer VK_LAYER_KHRONOS_validation is not available and skipped.
+../../third_party/swiftshader/src/Vulkan/libVulkan.cpp:4142 WARNING: UNSUPPORTED: pProperties->pNext sType = 1000212000
+vkCreateDevice layer callstack setup to:
+   <Application>
+     ||
+   <Loader>
+     ||
+   <Device>
+       Using ""SwiftShader Device (LLVM 10.0.0)"" with driver: ""/var/folders/4q/n0_fq7p9423fl72mrq4yt_tr0000gn/T/joint-calibration-renderer-poscp4el/swiftshader_icd.dylib""
+SwiftShader forwarding 3 device extensions
+WARNING: Robot has the following self collisions in neutral position:
+  -base_link_2 collides with shoulder_link_2
+  -shoulder_link_0 collides with upper_arm_link_1
+  -upper_arm_link_0 collides with lower_arm_link_0
+  -lower_arm_link_2 collides with wrist_link_1
+  -wrist_link_0 collides with gripper_link_1
+  -gripper_link_0 collides with moving_jaw_so101_v1_link_0
+red [0.21445073 0.14207188 0.11004718]
+  overhead camera 0 deg from vertical: wrist roll -85.4 deg, XY [0.2143 0.1423] m
+  overhead camera 7 deg from vertical: wrist roll -70.4 deg, XY [0.2144 0.1423] m
+  overhead camera 6 deg from vertical: wrist roll -100.6 deg, XY [0.2144 0.1423] m
+  overhead camera 0 deg from vertical: wrist roll -86.3 deg, XY [0.2144 0.1423] m
+  locked wrist target in robot base: XYZ [0.204  0.0245 0.013 ] m
+  approach 0 deg from vertical
+{'cube_pose': [0.19891490042209625, 0.13853555917739868, 0.08896136283874512, 0.04765748232603073, -0.7068443894386292, -0.05115592107176781, -0.7039053440093994], 'bottom_height_m': 0.07375724613666534, 'contact_jaws': ['gripper_link', 'moving_jaw_so101_v1_link'], 'grasped': True}
+"
+0,lift,1003,3534947301,"[0.0, 0.0, 0.0, 0.0, 0.0]",pass,"/Users/jonas/Projects/embodied-ai-code-policy/final/.venv/lib/python3.12/site-packages/sapien/_vulkan_tricks.py:63: UserWarning: Failed to find system libvulkan. Fallback to SAPIEN builtin libvulkan.
+  warn(""Failed to find system libvulkan. Fallback to SAPIEN builtin libvulkan."")
+../../third_party/swiftshader/src/Vulkan/libVulkan.cpp:4142 WARNING: UNSUPPORTED: pProperties->pNext sType = 1000212000
+../../third_party/swiftshader/src/Vulkan/libVulkan.cpp:4142 WARNING: UNSUPPORTED: pProperties->pNext sType = 1000212000
+[2026-12-17 11:33:04.186] [svulkan2] [error] Validation layer VK_LAYER_KHRONOS_validation is not available and skipped.
+../../third_party/swiftshader/src/Vulkan/libVulkan.cpp:4142 WARNING: UNSUPPORTED: pProperties->pNext sType = 1000212000
+vkCreateDevice layer callstack setup to:
+   <Application>
+     ||
+   <Loader>
+     ||
+   <Device>
+       Using ""SwiftShader Device (LLVM 10.0.0)"" with driver: ""/var/folders/4q/n0_fq7p9423fl72mrq4yt_tr0000gn/T/joint-calibration-renderer-poscp4el/swiftshader_icd.dylib""
+SwiftShader forwarding 3 device extensions
+WARNING: Robot has the following self collisions in neutral position:
+  -base_link_2 collides with shoulder_link_2
+  -shoulder_link_0 collides with upper_arm_link_1
+  -upper_arm_link_0 collides with lower_arm_link_0
+  -lower_arm_link_2 collides with wrist_link_1
+  -wrist_link_0 collides with gripper_link_1
+  -gripper_link_0 collides with moving_jaw_so101_v1_link_0
+red [ 0.23141682  0.15658464 -0.02960305]
+  overhead camera 0 deg from vertical: wrist roll -85.4 deg, XY [0.2316 0.1564] m
+  overhead camera 7 deg from vertical: wrist roll -70.4 deg, XY [0.2317 0.1564] m
+  overhead camera 6 deg from vertical: wrist roll -100.6 deg, XY [0.2316 0.1564] m
+  overhead camera 0 deg from vertical: wrist roll -86.3 deg, XY [0.2316 0.1564] m
+  locked wrist target in robot base: XYZ [0.2213 0.0386 0.013 ] m
+  approach 0 deg from vertical
+{'cube_pose': [0.21625275909900665, 0.1553550809621811, 0.08869492262601852, 0.5087971091270447, 0.510471761226654, 0.49401313066482544, 0.4863077998161316], 'bottom_height_m': 0.07332485914230347, 'contact_jaws': ['gripper_link', 'moving_jaw_so101_v1_link'], 'grasped': True}
+"

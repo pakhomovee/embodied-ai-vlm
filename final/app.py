@@ -1,6 +1,7 @@
 """Desktop launcher. Keep Tk and simulation rendering in separate processes."""
 
 import json
+import math
 import os
 import secrets
 from pathlib import Path
@@ -49,16 +50,29 @@ class Launcher:
             field.current(0)
             field.bind("<<ComboboxSelected>>", self.refresh)
             self.fields[label] = field
-        ttk.Label(card, text="Random seed").grid(row=8, column=0, sticky="w", pady=6)
+        ttk.Label(card, text="Joint noise (±°)").grid(row=8, column=0, sticky="w", pady=6)
+        self.noise = tk.StringVar(value="0")
+        self.noise_entry = ttk.Entry(card, textvariable=self.noise, width=27)
+        self.noise_entry.grid(row=8, column=1, sticky="ew")
+        ttk.Label(card, text="Seed").grid(row=9, column=0, sticky="w", pady=6)
         self.seed = ttk.Entry(card, width=27)
-        self.seed.grid(row=8, column=1, sticky="ew")
+        self.seed.grid(row=9, column=1, sticky="ew")
         self.hint = ttk.Label(card, wraplength=355, justify="left", width=45)
-        self.hint.grid(row=9, columnspan=2, sticky="w", pady=16)
+        self.hint.grid(row=10, columnspan=2, sticky="w", pady=16)
         self.start = ttk.Button(card, command=self.launch)
-        self.start.grid(row=10, columnspan=2, sticky="ew")
+        self.start.grid(row=11, columnspan=2, sticky="ew")
         self.status = ttk.Label(card, text="Ready", wraplength=355)
-        self.status.grid(row=11, columnspan=2, sticky="w", pady=(12, 0))
+        self.status.grid(row=12, columnspan=2, sticky="w", pady=(12, 0))
+        self.noise.trace_add("write", lambda *_: self.refresh())
         self.refresh()
+
+    def joint_noise(self):
+        if self.backend == "sim" and self.operation in ("Lift", "Stack"):
+            bound = float(self.noise.get().strip() or "0")
+            if not math.isfinite(bound) or bound < 0:
+                raise ValueError("Invalid joint noise bound")
+            return bound
+        return 0.0
 
     def refresh(self, event=None):
         f = self.fields
@@ -83,7 +97,14 @@ class Launcher:
                 if enabled.get(name, True) and not self.child
                 else "disabled"
             )
-        self.seed.configure(state="normal" if self.backend == "sim" and not manual and f["Scene"].current() == 1 and not self.child else "disabled")
+        noise_enabled = self.backend == "sim" and self.operation in ("Lift", "Stack")
+        self.noise_entry.configure(state="normal" if noise_enabled and not self.child else "disabled")
+        try:
+            noisy = self.joint_noise() > 0
+        except ValueError:
+            noisy = False
+        seeded = self.backend == "sim" and not manual and (f["Scene"].current() == 1 or noisy)
+        self.seed.configure(state="normal" if seeded and not self.child else "disabled")
         self.hint.configure(text=TASKS[self.operation])
         label = (
             "Open robot console"
@@ -96,8 +117,13 @@ class Launcher:
 
     def launch(self):
         f = self.fields
+        try:
+            noise = self.joint_noise()
+        except ValueError:
+            self.status.configure(text="Joint noise must be a finite, non-negative number.")
+            return
         seed = None
-        if self.backend == "sim" and self.operation != "Manual calibration" and f["Scene"].current() == 1:
+        if self.seed.instate(("!disabled",)):
             value = self.seed.get().strip()
             if value and (not value.isascii() or not value.isdecimal()):
                 self.status.configure(text="Seed must be a non-negative integer.")
@@ -113,6 +139,7 @@ class Launcher:
             color=f["Right zone"].get().lower(),
             random=bool(f["Scene"].current()),
             seed=seed,
+            joint_noise_bound_deg=noise,
         )
         if self.backend == "real":
             args = ["console/robot_console.py"]

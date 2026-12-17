@@ -2,10 +2,11 @@ import cv2
 import json
 import numpy as np
 from backend import Backend, BIAS, ROOT
+from joint_calibration import seeded_perturbation
 from so101.simulator.cameras import Orbit
 from station import scene
 from vision import capture
-from tasks import TargetUnavailable, run
+from tasks import MotionStalled, TargetUnavailable, run
 
 SEEDS = {"lift": 2, "stack": 75, "sort": 75}
 WINDOW_TITLE = "Track 1  |  Front, active wrist, robot overview  |  Esc stops"
@@ -143,10 +144,24 @@ if __name__ == "__main__":
     seed = options.get("seed") if options["random"] else None
     if options["random"] and seed is None:
         seed = int(np.random.SeedSequence().entropy)
+    noise = options.get("joint_noise_bound_deg", 0)
+    offsets = None
+    if noise:
+        trial_seed = options["seed"]
+        scene_seed, offsets = seeded_perturbation(trial_seed, noise)
+        if options["random"]:
+            seed = scene_seed
+        print(f"Seed {trial_seed}, joint offsets (deg): {offsets.tolist()}")
     try:
         passed = simulate(
-            options["task"], options["profile"], options["color"], options["mode"], seed
+            options["task"], options["profile"], options["color"], options["mode"], seed,
+            joint_calibration_error_deg=offsets,
         )
+    except (MotionStalled, TargetUnavailable) as exc:
+        if not noise:
+            raise
+        print(exc)
+        passed = False
     except InterruptedError:
         raise SystemExit(3)
     raise SystemExit(0 if passed else 2)
