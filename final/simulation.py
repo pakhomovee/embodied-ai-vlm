@@ -2,6 +2,7 @@ import cv2
 import json
 import numpy as np
 from backend import Backend, BIAS, ROOT
+from grasp import OPEN_RAD, PickupController
 from joint_calibration import seeded_perturbation
 from so101.simulator.cameras import Orbit
 from station import scene
@@ -10,6 +11,7 @@ from tasks import MotionStalled, TargetUnavailable, run
 
 SEEDS = {"lift": 2, "stack": 75, "sort": 75}
 WINDOW_TITLE = "Track 1  |  Front, active wrist, robot overview  |  Esc stops"
+LIFT_STACK_ATTEMPTS = 4
 
 
 class Simulation(Backend):
@@ -101,6 +103,30 @@ class Simulation(Backend):
                 raise InterruptedError("Stopped")
 
 
+def run_lift_stack(io, task, color, mode):
+    arm = PickupController(io, "right", recover_motion=True)
+    neutral = arm.joints_now()
+    for attempt in range(LIFT_STACK_ATTEMPTS):
+        arm.retry = attempt
+        failure = None
+        try:
+            run(io, task, color, mode, arm=arm)
+        except (MotionStalled, TargetUnavailable) as exc:
+            failure = exc
+        io.hold("right", 1.0)
+        if io.reason == "success":
+            return
+        if attempt + 1 == LIFT_STACK_ATTEMPTS:
+            if failure is not None:
+                raise failure
+            return
+        print(f"  attempt {attempt + 1}: {failure or 'task goal not reached'}. Releasing and returning to neutral")
+        arm.set_jaw(OPEN_RAD)
+        if not arm.follow([neutral], tolerance_deg=2.5, step_rad=0.004):
+            raise MotionStalled("Could not return to neutral for recovery") from failure
+        io.hold("right", 0.30)
+
+
 def simulate(
     task,
     profile="default",
@@ -110,25 +136,32 @@ def simulate(
     display=True,
     *,
     joint_calibration_error_deg=None,
+    front_camera_position_error_mm=None,
 ):
+    if front_camera_position_error_mm is not None:
+        camera_error = np.asarray(front_camera_position_error_mm, dtype=float)
+        if camera_error.shape != (3,) or not np.all(np.isfinite(camera_error)):
+            raise ValueError("Expected three finite camera position offsets in millimeters")
     seed = SEEDS[task] if seed is None else seed
     if task == "sort":
         print(f"Sort seed {seed}, {color} on the right")
     io = Simulation(task, profile, color, seed, display)
     try:
+        if front_camera_position_error_mm is not None:
+            io.front_delta += camera_error
         if joint_calibration_error_deg is not None:
             offsets = np.asarray(joint_calibration_error_deg, dtype=float)
             if offsets.shape != (5,) or not np.all(np.isfinite(offsets)):
                 raise ValueError("Expected five finite joint calibration offsets in degrees")
             io.bias["right"] += offsets
-        try:
-            run(io, task, color, mode)
-        except TargetUnavailable as exc:
-            if task != "sort":
-                raise
-            print(f"Sort stopped: {exc}")
-        for _ in range(io.hz):
-            io.step("right")
+        if task == "sort":
+            try:
+                run(io, task, color, mode)
+            except TargetUnavailable as exc:
+                print(f"Sort stopped: {exc}")
+            io.hold("right", 1.0)
+        else:
+            run_lift_stack(io, task, color, mode)
         print(io.metrics)
         return io.reason == "success"
     finally:

@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 import json
 import os
+from time import monotonic
 import cv2
 import numpy as np
 from greenlet import greenlet, getcurrent
@@ -57,6 +58,11 @@ class Real(Backend):
 
     def stride(self, step):
         return min(step * 8, np.deg2rad(1.5))
+
+    def hold(self, side, seconds):
+        end = monotonic() + seconds
+        while monotonic() < end:
+            self.step(side)
 
     def step(self, side, q=None, jaw=None):
         target = self.commands[side]

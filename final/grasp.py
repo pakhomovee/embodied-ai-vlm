@@ -12,6 +12,8 @@ TRACK_RADIUS_M = 0.008
 OPEN_RAD = 0.50
 HOVER_M = 0.095
 LIFT_M = 0.075
+WRIST_SETTLE_S = 0.30
+WRIST_FRAME_INTERVAL_S = 0.10
 NEIGHBOR_RADIUS_M = 0.055
 FINGER_SIDE_CLEARANCE_M = 0.010
 UP = np.array([0.0, 0.0, 1.0])
@@ -72,9 +74,11 @@ class Plan:
 
 
 class PickupController:
-    def __init__(self, backend, side):
+    def __init__(self, backend, side, *, recover_motion=False):
         self.io = backend
         self.side = side
+        self.retry = 0
+        self.recover_motion = recover_motion
         geometry = backend.geometry[side]
         self.root = np.array(geometry["root"])
         self.root[:3, 3] += backend.base[side]
@@ -180,9 +184,17 @@ class PickupController:
         return np.linalg.solve(self.root, target)
 
     def observe(self, track, label):
-        view = self.io.view(self.side)
-        view.pose = self.fk(self.joints_now()) @ self.mount
-        result = track.refine(view)
+        self.io.hold(self.side, WRIST_SETTLE_S)
+        count = len(track.wrist_fits)
+        for frame in range(3):
+            if frame:
+                self.io.hold(self.side, WRIST_FRAME_INTERVAL_S)
+            q = self.joints_now()
+            view = self.io.view(self.side)
+            view.pose = self.fk(q) @ self.mount
+            result = track.refine(view)
+            if len(track.wrist_fits) > count:
+                break
         roll = np.rad2deg(self.joints_now()[4])
         print(f"  {label}: wrist roll {roll:.1f} deg, {result}")
 
@@ -250,7 +262,9 @@ class PickupController:
                 tilts = (55, 65, 45)
             options = [(tilt, sideways) for tilt in tilts]
 
-        for tilt, closing in options:
+        # Change the wrist orientation or approach tilt on a full task retry.
+        shift = self.retry % len(options)
+        for tilt, closing in options[shift:] + options[:shift]:
             pitch = np.deg2rad(tilt)
             advance = radial * np.sin(pitch) - up * np.cos(pitch)
             pinch_height = 0.019 if mode == "safe" else 0.018
@@ -312,7 +326,8 @@ class PickupController:
     def scan_top(self, track, *, distance=0.10):
         """Keep the optical axis near vertical while taking rotated overhead views."""
         roll_center = None
-        for offset in (0, 18, -18, 0):
+        offsets = (0, 18, -18, 32, -32) if self.retry % 2 == 0 else (0, -32, 32, -18, 18)
+        for offset in offsets:
             xy = track.estimate[:2]
             current = np.clip(self.joints_now(), *self.limits)
             roll = None if roll_center is None else roll_center + np.deg2rad(offset)
@@ -340,7 +355,8 @@ class PickupController:
 
     def scan_side(self, track):
         roll_center = None
-        for offset in (0, 20, -20, 0):
+        offsets = (0, 20, -20, 35, -35) if self.retry % 2 == 0 else (0, -35, 35, -20, 20)
+        for offset in offsets:
             roll = None if roll_center is None else roll_center + np.deg2rad(offset)
             goal = self.point_goal(track.estimate[:2], roll=roll)
             if goal is None or not self.move(goal):
@@ -350,12 +366,18 @@ class PickupController:
             self.observe(track, "side camera")
 
     def follow(self, goals, *, tolerance_deg, step_rad=0.012, attempts=1):
+        previous = self.joints_now()
+        if self.recover_motion:
+            attempts = max(attempts, 4)
         for i, goal in enumerate(goals):
             for attempt in range(attempts):
-                if self.move(goal, tolerance_deg=tolerance_deg, step_rad=step_rad):
+                stride = step_rad / (1 + attempt) if self.recover_motion else step_rad
+                if self.move(goal, tolerance_deg=tolerance_deg, step_rad=stride):
                     break
                 if attempt + 1 < attempts:
                     print(f"  waypoint {i} did not settle; retrying")
+                    if self.recover_motion and attempt < 2:
+                        self.move(previous, tolerance_deg=2.5, step_rad=stride)
             else:
                 error = np.rad2deg(self.joints_now() - goal)
                 print(
@@ -363,6 +385,7 @@ class PickupController:
                     f"tip {self.fk(self.joints_now())[:3, 3].round(3)} m"
                 )
                 return False
+            previous = goal
         return True
 
 
@@ -380,7 +403,7 @@ def refine_target(arm, track, mode):
         arm.scan_top(track, distance=0.20)
     if len(track.wrist_fits) < 2 and scan_mode == "safe":
         arm.scan_side(track)
-    elif len(track.wrist_fits) < 2:
+    if len(track.wrist_fits) < 2:
         # A closer view gives the cube more pixels after the wide scan.
         arm.scan_top(track, distance=0.14)
     if len(track.wrist_fits) < 2:
@@ -393,7 +416,7 @@ def refine_target(arm, track, mode):
 
 def execute_grasp(arm, plan, mode):
     print(f"  approach {plan.tilt:.0f} deg from vertical")
-    if not arm.follow([plan.start], tolerance_deg=1.5):
+    if not arm.follow([plan.start], tolerance_deg=2.5 if arm.recover_motion else 1.5):
         return "pregrasp motion did not settle"
     arm.set_jaw(OPEN_RAD if mode == "safe" else 0.56)
     if not arm.follow(plan.approach, tolerance_deg=2.5):

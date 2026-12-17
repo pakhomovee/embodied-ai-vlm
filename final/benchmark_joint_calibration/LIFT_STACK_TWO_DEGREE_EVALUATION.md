@@ -67,3 +67,35 @@ pregrasp waypoint with a 1.8° wrist pitch error. The viewer log showed a
 successful run with matching offsets on the reference Stack scene (seed 75).
 The benchmark used Random scene seed 978790308. A headless run using the system
 Vulkan driver stopped at camera capture.
+
+## Recovery follow-up
+
+Simulated Lift and Stack allow four task attempts in the same scene. When a
+waypoint stalls, the arm can backtrack to the previous waypoint and retry at a
+slower speed. The pregrasp and high placement waypoint accept 2.5° of tracking
+error in simulation. The placement descent uses 1.5°. Between task attempts,
+the arm opens the gripper, returns to its starting pose, and localizes the
+cubes again. The next plan tries a different wrist orientation or approach
+tilt first. If the front camera cannot fit a cube on a retry, a single color
+contour can supply a starting estimate for wrist confirmation.
+
+Wrist confirmation tries wider roll angles and additional camera distances.
+Each viewpoint holds for 300 ms before the first image and can take two more
+images 100 ms apart if the fit fails. Confirmation requires two accepted
+wrist fits. The real robot uses a 300 ms wall-clock hold while continuing to
+send its current joint targets.
+
+Top-down pickup is also a backup for staging. For Stack, the planner can
+skip up to two unreachable waypoints at the top of the placement descent,
+lowering the starting waypoint by up to 14 mm.
+
+During the recovery follow-up, previously failed seeds 1047, 1051, 1061,
+1062, 1081, and 1087 passed. The passing controls 1040 and 1078 still passed.
+Seeds 1080 and 1083 still stalled. Seed 1079 failed wrist confirmation with
+an extended timeout, and seed 1085 exceeded the standard timeout.
+
+Seed 1059 passed a separate replay after the lower placement waypoint was
+added. The planner found two top-down pickups, but at the original first
+placement waypoint both hit the +95° wrist-flex limit. The closer fit was
+10.17° from the requested tilt, just above the 10° threshold. The lower
+waypoint let the arm complete a top-down stack after relocalizing the red cube.

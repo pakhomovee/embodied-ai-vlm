@@ -1,5 +1,7 @@
 """Track 1 routines. No access to simulated object state."""
 
+from itertools import chain
+
 import numpy as np
 from grasp import (
     ACQUIRE_RADIUS_M,
@@ -31,14 +33,25 @@ class TargetUnavailable(RuntimeError):
     """The cube could not be localized or had no reachable transfer plan."""
 
 
-def locate(io, color, zone):
+def locate(io, color, zone, *, allow_outside=False):
     low, high = np.array(io.geometry["zones"][zone])
     view = io.view("front")
+    candidates = list(estimates(view, color))
     fits = [
         p
-        for p in estimates(view, color)
+        for p in candidates
         if np.all(p[:2] >= low) and np.all(p[:2] <= high)
     ]
+    if allow_outside and not fits and len(candidates) == 1:
+        fits = candidates
+    if allow_outside and not candidates:
+        # Use a coarse front-camera center only as a prior for wrist confirmation.
+        blobs = list(contours(view, color, opening=False))
+        if len(blobs) == 1:
+            blob = blobs[0]
+            center = view.at_cube_height((blob.min(axis=0) + blob.max(axis=0)) / 2)
+            if np.isfinite(center).all():
+                fits = [np.r_[center, 0.0]]
     if len(fits) != 1:
         raise TargetUnavailable(f"Expected one {color} cube in {zone}, found {len(fits)}")
     print(color, fits[0])
@@ -77,12 +90,17 @@ def placement(arm, plan, source, destination, height, *, low_release=False):
         offsets = (0.072, 0.0645, 0.057)
     else:
         offsets = np.linspace(0.072 - height, 0, 7)
-    for z in offsets:
-        seed = arm.pose_goal(drop + [0, 0, z], advance, closing, seed, 10)
-        if seed is None:
+    for index, z in enumerate(offsets):
+        goal = arm.pose_goal(drop + [0, 0, z], advance, closing, seed, 10)
+        if goal is None:
+            # A far stack can be reachable just below the high transfer pose.
+            # Skip at most the first 14 mm of descent while above the base cube.
+            if height > 0 and not path and index < 2:
+                continue
             if shallow and path:
                 break
             return None
+        seed = goal
         path.append(seed)
     return path
 
@@ -122,18 +140,18 @@ def staging_plan(arm, track, source, destination, height, *, plans=None):
     candidates.sort(key=lambda item: item[0])
     source_radius = np.linalg.norm(source[:2, 3])
     if plans is None:
-        plans = sorted(
+        angled = sorted(
             arm.plans(source, "unsafe"),
             key=lambda plan: source_radius < STAGING_MIN_REACH_M[plan.tilt],
         )
-    if not plans:
-        raise TargetUnavailable("No reachable angled grasp")
+        neighbors = arm.nearby_cubes(source, view)
+        plans = chain(angled, arm.plans(source, "safe", neighbors=neighbors))
     fallback = None
     for plan in plans:
         # Stay near the inner end of the angled reach to leave room for a
         # vertical regrasp, which has a shorter maximum reach.
         for radius, point, target in candidates:
-            if radius < STAGING_MIN_REACH_M[plan.tilt]:
+            if radius < STAGING_MIN_REACH_M.get(plan.tilt, 0.0):
                 continue
             yaw = track.estimate[2] + shoulder_turn(source[:3, 3], target)
             staged = np.r_[point, yaw]
@@ -154,7 +172,7 @@ def staging_plan(arm, track, source, destination, height, *, plans=None):
             break
     if fallback is not None:
         return fallback
-    raise TargetUnavailable("No free middle spot reachable for angled placement and top-down regrasp")
+    raise TargetUnavailable("No reachable staging and regrasp route for placement")
 
 
 def steep_side_transfer(arm, track, source, destination, height, *, lift_center=None):
@@ -181,10 +199,13 @@ def pick(arm, plan, kind):
 
 
 def place(arm, path, *, shallow=False):
-    required = path[:1] if shallow else path
-    # Allow for wrist lag under load at Sort's high transfer waypoint.
+    # Allow for wrist lag under load at the high transfer waypoint.
     transfer_tolerance = SORT_LOADED_TOLERANCE_DEG if shallow else 1.5
-    if not arm.follow(required, tolerance_deg=transfer_tolerance, step_rad=0.002, attempts=3):
+    if arm.recover_motion and not shallow:
+        transfer_tolerance = 2.5
+    if not arm.follow(path[:1], tolerance_deg=transfer_tolerance, step_rad=0.002, attempts=3):
+        raise MotionStalled("Placement stalled")
+    if not shallow and not arm.follow(path[1:], tolerance_deg=1.5, step_rad=0.002, attempts=3):
         raise MotionStalled("Placement stalled")
     if shallow:
         for index, goal in enumerate(path[1:], start=1):
@@ -210,15 +231,32 @@ def transfer(arm, track, mode, destination=None, height=0, *, base=None):
         if np.linalg.norm(source[:2, 3]) > np.linalg.norm(square[:2]) + LIFT_RECENTER_MARGIN_M:
             lift_center = square
     direct = None
-    if kind == "safe":
+    if kind == "safe" or mode == "auto":
         direct = direct_plan(
             arm, source, destination, height, lift_center=lift_center, front_view=track.front_view
         )
     if direct is None and mode != "safe":
         if mode == "steep_side":
-            plan, path, staged = steep_side_transfer(
-                arm, track, source, destination, height, lift_center=lift_center
-            )
+            try:
+                plan, path, staged = steep_side_transfer(
+                    arm, track, source, destination, height, lift_center=lift_center
+                )
+            except TargetUnavailable:
+                direct = direct_plan(
+                    arm, source, destination, height, lift_center=lift_center,
+                    front_view=track.front_view,
+                )
+                if direct is not None:
+                    plan, path = direct
+                    print("  using top-down backup")
+                    pick(arm, plan, "safe")
+                    if path is not None:
+                        place(arm, path, shallow=height == 0)
+                    return
+                plan, path, staged = staging_plan(
+                    arm, track, source, destination, height,
+                    plans=arm.plans(source, "safe"),
+                )
             if staged is None:
                 print(f"  direct side {'lift' if path is None else 'placement'}")
                 pick(arm, plan, "unsafe")
@@ -229,12 +267,12 @@ def transfer(arm, track, mode, destination=None, height=0, *, base=None):
             plan, path, staged = staging_plan(arm, track, source, destination, height)
         radius = np.linalg.norm(arm.target_in_base(staged)[:2, 3])
         print(f"  staging in middle at {staged[:2].round(3)} m, radius {radius:.3f} m")
-        pick(arm, plan, "unsafe")
+        pick(arm, plan, "safe" if plan.tilt == 0 else "unsafe")
         place(arm, path)
 
         if base is not None:
             # A side approach can shift the nearby stack base.
-            base = locate(arm.io, base.color, arm.side)
+            base = locate(arm.io, base.color, arm.side, allow_outside=arm.retry > 0)
             lock(arm, base, "auto")
             destination = base.estimate[:2]
         view = arm.io.view("front")
@@ -260,13 +298,15 @@ def transfer(arm, track, mode, destination=None, height=0, *, base=None):
     raise TargetUnavailable("No reachable grasp and placement path")
 
 
-def run(io, task, color, mode):
-    arm = PickupController(io, "right")
+def run(io, task, color, mode, *, arm=None):
+    if arm is None:
+        arm = PickupController(io, "right")
+    allow_outside = arm.retry > 0
     if task == "lift":
-        transfer(arm, locate(io, "red", "right"), mode)
+        transfer(arm, locate(io, "red", "right", allow_outside=allow_outside), mode)
     elif task == "stack":
-        red = locate(io, "red", "right")
-        base = locate(io, "green", "right")
+        red = locate(io, "red", "right", allow_outside=allow_outside)
+        base = locate(io, "green", "right", allow_outside=allow_outside)
         lock(arm, base, "auto")
         transfer(arm, red, mode, base.estimate[:2], 0.030, base=base)
     elif task == "sort":

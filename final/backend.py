@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import json
+from math import ceil
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent
@@ -37,3 +38,7 @@ class Backend:
 
     def step(self, side, q=None, jaw=None):
         raise NotImplementedError
+
+    def hold(self, side, seconds):
+        for _ in range(ceil(self.hz * seconds)):
+            self.step(side)
