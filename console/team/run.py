@@ -11,6 +11,7 @@ CONSOLE = ROOT / "guidance/track1_robot_console/scripts/robot_console.py"
 POLICIES = {
     "lift": ("Home CPU trajectory", "Lift, Stack"),
     "luca": ("Luca scripted RGB controller", "Lift, Stack, Sort"),
+    "jonas_manual": ("Jonas manual calibration panel", "Lift = right, Sort = left"),
     "jonas": ("Jonas CPU wrist-refined controller", "Lift, Stack, Sort"),
     "stanley": ("Stanley MT-06 round 82 ensemble", "Lift, Stack, Sort"),
     "pi05": ("Stanley π0.5 LoRA motor keyframes (CUDA)", "Lift, Stack, Sort"),

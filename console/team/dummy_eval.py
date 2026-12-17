@@ -12,7 +12,7 @@ for directory in (ROOT, ROOT / "src"):
     if str(directory) not in sys.path:
         sys.path.insert(0, str(directory))
 
-MODULES = {"lift": "lift", "luca": "luca", "jonas": "jonas_policy", "pi05": "pi05"}
+MODULES = {"lift": "lift", "luca": "luca", "pi05": "pi05"}
 
 
 @dataclass
@@ -36,6 +36,14 @@ def DummyPolicy(config):
         if options["joint_offsets"] not in ("calibrated", "none"):
             raise ValueError("Unknown MT joint_offsets value")
         return Policy(config, options)
+    if name in ("jonas", "jonas_manual"):
+        file = settings.get("jonas", {}).get("manual_profile")
+        manual = (path.parent / Path(file).expanduser()).resolve() if file else None
+        if name == "jonas_manual":
+            from console.team.jonas_manual import ManualPolicy
+            return ManualPolicy(config, manual)
+        from console.team.jonas_policy import DummyPolicy as JonasPolicy
+        return JonasPolicy(config, manual_profile=manual)
     if name not in MODULES:
         raise ValueError(f"Unknown team policy {name!r}")
     module = import_module("console.team." + MODULES[name])

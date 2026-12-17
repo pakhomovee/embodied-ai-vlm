@@ -95,9 +95,15 @@ joint_offsets = "calibrated"
 
 This samples one of the three actors per five-command chunk. For a separate single-actor trial set `mode = "single"` and select `member = 0`, `1`, or `2`. For the first-CLOSE experiment use `mode = "close_lift"`. It takes over at the selected member’s first CLOSE and ends in a lift and hold. Use `random_batch` for the standard Stack comparison.
 
-## 5. Jonas’s CPU controller
+## 5. Calibrate Jonas’s controller manually, then run it
 
-Change only the top-level selector to `policy = "jonas"` and save. Leave the station profile, device settings and task in place. Reset if needed, restore the cube, then **Check readiness → Run policy**. Record whether the front detection and wrist refinement led to a grasp.
+Keep the shared station NPZ from step 2. It supplies the front camera and wrist optics. Jonas’s panel adds a separate JSON file for the measured arm joint zeros and base translation. If the checkout predates this panel, run `git pull --ff-only` followed by `./console/team/setup_station.sh` to install LeRobot’s kinematics extra with the updated script.
+
+1. With the evaluation console idle, set the top-level `policy = "jonas_manual"` in `runs/station.toml`. Set `manual_profile = "jonas-station.json"` in the `[jonas]` section. Add the section if your existing local TOML predates it. This path resolves to `runs/jonas-station.json`. Use a fresh filename for a new station setup.
+2. Remove the cubes. Select **Lift** for **right-arm** calibration. Reset if needed, then **Check readiness**. The first check seeds a new JSON from the station fit or loads the existing file. **Run policy** opens Jonas’s manual panel. The gripper holds its starting command. Pose buttons and adjustments can command motion.
+3. Choose a reference pose suited to the clearance. For **Front**, sight along the upper-arm and forearm housings to check that both are level and the gripper points straight ahead. **Vertical** checks the upright alignment. Let each movement settle. Adjust **Offset** to correct the observed joint error. **Position (link)** changes the commanded pose. The **Front line (X)** and **Middle line (Y)** targets place the fixed jaw’s inner face about 10 mm above a selected tape point; adjust **Base offset** to align that sightline. Verify the reference again after editing.
+4. Confirm the panel shows **Saved** with the intended filename after edits. End the run and close the manual panel. If the console’s run timer expires, start another supervised run to continue from the saved profile. For **Sort evaluation**, repeat the manual step with **Sort** selected to calibrate the **left** arm in the same JSON. The right arm holds its starting command during the left-arm session. Lift and Stack evaluation use only the right arm.
+5. Set top-level `policy = "jonas"` and keep both the NPZ and `[jonas].manual_profile` paths. If you used **Save as…** in the panel, put that new filename in the TOML. Select the evaluation task again, restore the marked scene, and repeat **Reset** if needed, **Check readiness → Run policy**. The adapter loads the saved manual joint/base values at each new check or run. Record whether wrist refinement led to a grasp.
 
 ## 6. Your CPU controller
 

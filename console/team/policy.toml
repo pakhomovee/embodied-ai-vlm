@@ -13,3 +13,7 @@ joint_offsets = "calibrated"  # calibrated or none
 [pi05]
 use_station_profile = false  # false uses the release's tape registration
 joint_offsets = "none"  # none or calibrated (difference from the release prior)
+
+[jonas]
+# JSON relative to this TOML; set before selecting jonas_manual.
+manual_profile = ""

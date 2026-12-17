@@ -24,10 +24,10 @@ py="$venv/bin/python"
 # Use a single compatible stack for LeRobot and inference. The upstream π0.5
 # training environment pins newer NumPy/OpenCV than the TA console supports.
 "$py" -m pip install -e . -r guidance/track1_robot_console/requirements.txt \
-    'lerobot[feetech]==0.7.0' 'torch==2.9.0' 'torchvision==0.24.0' \
+    'lerobot[feetech,kinematics]==0.7.0' 'torch==2.9.0' 'torchvision==0.24.0' \
     'huggingface_hub' 'safetensors>=0.4.3,<1' 'sentencepiece>=0.2,<0.3' \
     'scipy>=1.13,<2' 'greenlet>=3,<4'
-"$py" -c 'import cv2, tkinter, torch, torchvision, scipy, greenlet, sapien, scservo_sdk; from lerobot.robots.so_follower.config_so_follower import SOFollowerRobotConfig; assert torch.cuda.is_available(), "CUDA unavailable in station-venv"; print("CUDA device:", torch.cuda.get_device_name(0))'
+"$py" -c 'import cv2, tkinter, torch, torchvision, scipy, greenlet, sapien, scservo_sdk, placo; from lerobot.robots.so_follower.config_so_follower import SOFollowerRobotConfig; assert torch.cuda.is_available(), "CUDA unavailable in station-venv"; print("CUDA device:", torch.cuda.get_device_name(0))'
 "$py" console/team/prepare_mt82.py
 
 release="$root/runs/pi05-keyframes"
