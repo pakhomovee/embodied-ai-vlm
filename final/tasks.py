@@ -50,7 +50,9 @@ def placement(arm, plan, source, destination, height):
     advance, closing = turn @ end[:3, 2], turn @ end[:3, 0]
     seed = plan.lift[-1]
     path = []
-    for z in np.linspace(0.072 - height, 0, 7):
+    # Sort releases at carry height to avoid arm self-contact during descent.
+    offsets = (0.072,) if height == 0 else np.linspace(0.072 - height, 0, 7)
+    for z in offsets:
         seed = arm.pose_goal(drop + [0, 0, z], advance, closing, seed, 10)
         if seed is None:
             return None
