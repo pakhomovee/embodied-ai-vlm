@@ -25,6 +25,8 @@ class ManualCalibrationTest(unittest.TestCase):
     def test_seed_and_edits_reach_policy_in_correct_frame(self):
         seed_manual(self.path, self.station)
         baseline = Real("sort", self.station, self.obs)
+        self.assertAlmostEqual(baseline.stride(.001), 1.5 * .008)
+        self.assertAlmostEqual(baseline.stride(.01), np.deg2rad(2.25))
         data = json.loads(self.path.read_text())
         data["left_arm"][0] += 2
         data["root_delta_world_mm"]["left"][1] -= 3

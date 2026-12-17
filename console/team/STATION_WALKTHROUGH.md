@@ -133,7 +133,7 @@ After the panel shows **Saved**, end the calibration run and close the panel. In
 policy = "jonas"
 ```
 
-Keep `alignment` pointing to the station NPZ and `[jonas].manual_profile` pointing to the JSON just saved. If you used **Save as…**, update the JSON filename to match the panel. Select the evaluation task again, reset if needed, restore the marked cube placement, then click **Check readiness → Run policy**. Each check and run loads the saved profile. Record whether wrist refinement led to a grasp.
+Keep `alignment` pointing to the station NPZ and `[jonas].manual_profile` pointing to the JSON just saved. If you used **Save as…**, update the JSON filename to match the panel. Select the evaluation task again, reset if needed, restore the marked cube placement, then click **Check readiness → Run policy**. Each check and run loads the saved profile. Jonas’s `0612f75` update uses the 1.5× arm interpolation step from `console/team/jonas/motion.json` during policy execution. Record whether wrist refinement led to a grasp.
 
 ## 7. Your CPU controller
 

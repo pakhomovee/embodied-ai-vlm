@@ -1,6 +1,7 @@
 """Jonas's CPU routines behind the degree-mode TA policy interface."""
 from dataclasses import dataclass
 import json
+from math import isfinite
 from time import monotonic
 
 import cv2
@@ -27,6 +28,11 @@ class Real:
     hz = 30
 
     def __init__(self, task, profile, observation, manual_profile=None):
+        motion = json.loads(GEOMETRY.with_name("motion.json").read_text())
+        self.arm_speed_multiplier = motion["arm_speed_multiplier"]
+        if (type(self.arm_speed_multiplier) not in (int, float)
+                or not isfinite(self.arm_speed_multiplier) or self.arm_speed_multiplier <= 0):
+            raise ValueError("arm_speed_multiplier must be a positive finite number")
         self.geometry = json.loads(GEOMETRY.read_text())[task]
         self.sides = ("left", "right") if task == "sort" else ("right",)
         self.base, self.bias, self.commands = {}, {}, {}
@@ -84,7 +90,7 @@ class Real:
         return View(images[key], np.array(self.geometry[side]["K"]), np.eye(4))
 
     def stride(self, step):
-        return min(step * 8, np.deg2rad(1.5))
+        return self.arm_speed_multiplier * min(step * 8, np.deg2rad(1.5))
 
     def hold(self, side, seconds):
         end = monotonic() + seconds
