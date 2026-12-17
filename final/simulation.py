@@ -2,11 +2,13 @@ import cv2
 import json
 import numpy as np
 from backend import Backend, BIAS, ROOT
+from so101.simulator.cameras import Orbit
 from station import scene
 from vision import capture
 from tasks import TargetUnavailable, run
 
 SEEDS = {"lift": 2, "stack": 75, "sort": 75}
+WINDOW_TITLE = "Track 1  |  Front, active wrist, robot overview  |  Esc stops"
 
 
 class Simulation(Backend):
@@ -20,6 +22,19 @@ class Simulation(Backend):
         self.hz = self.env.station.scene.physics_hz
         self.display = display
         self.world = self.env.world
+        if self.display:
+            view = self.env.config.operator_view
+            cameras = self.env.station.cameras
+            size = 2 * cameras.width_px
+            self.overview = self.world.scene.add_camera(
+                "Robot overview", size, size,
+                np.deg2rad(view.fovy_deg), cameras.rig.near_m, cameras.rig.far_m,
+            )
+            orbit = Orbit(view)
+            orbit.yaw, orbit.elevation = np.deg2rad([-15, 24])
+            self.overview.entity.pose = orbit.pose()
+            cv2.namedWindow(WINDOW_TITLE, cv2.WINDOW_NORMAL)
+            cv2.resizeWindow(WINDOW_TITLE, 1040, 1560)
         self.bias["right"] -= BIAS
         self.reason = None
 
@@ -42,6 +57,25 @@ class Simulation(Backend):
     def stride(self, step):
         return step
 
+    def root_view(self, side):
+        view = capture(self.world.scene, self.overview)
+        position = getattr(self.world, side).get_root_pose().p
+        pixel = tuple(np.rint(view.project(position)).astype(int))
+        cv2.drawMarker(view.rgb, pixel, (255, 230, 80), cv2.MARKER_CROSS, 18, 2)
+        x, y, z = position * 1000
+        label = f"{side.title()} root (mm)  X {x:.1f}  Y {y:.1f}  Z {z:.1f}"
+        cv2.putText(view.rgb, label, (12, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.55,
+                    (255, 230, 80), 2, cv2.LINE_AA)
+        return view.rgb
+
+    def camera_tile(self, side):
+        rgb = self.view(side).rgb
+        height, width = rgb.shape[:2]
+        padding = width - height
+        return cv2.copyMakeBorder(
+            rgb, padding // 2, padding - padding // 2, 0, 0, cv2.BORDER_CONSTANT
+        )
+
     def step(self, side, q=None, jaw=None):
         arm = getattr(self.world, side)
         joints = arm.get_active_joints()
@@ -59,11 +93,9 @@ class Simulation(Backend):
         self.env.physics_ticks += 1
         self.metrics, self.reason = self.env.measure_tick()
         if self.display and self.env.physics_ticks % 20 == 1:
-            rgb = np.hstack([self.view(k).rgb for k in ("front", side)])
-            cv2.imshow(
-                "Track 1  |  Front and active wrist  |  Esc stops",
-                cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR),
-            )
+            cameras = np.hstack((self.camera_tile("front"), self.camera_tile(side)))
+            rgb = np.vstack((cameras, self.root_view(side)))
+            cv2.imshow(WINDOW_TITLE, cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
             if cv2.waitKey(1) == 27:
                 raise InterruptedError("Stopped")
 

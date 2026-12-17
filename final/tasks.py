@@ -28,15 +28,16 @@ class TargetUnavailable(RuntimeError):
 
 def locate(io, color, zone):
     low, high = np.array(io.geometry["zones"][zone])
+    view = io.view("front")
     fits = [
         p
-        for p in estimates(io.view("front"), color)
+        for p in estimates(view, color)
         if np.all(p[:2] >= low) and np.all(p[:2] <= high)
     ]
     if len(fits) != 1:
         raise TargetUnavailable(f"Expected one {color} cube in {zone}, found {len(fits)}")
     print(color, fits[0])
-    return PickupTrack(color, color, fits[0])
+    return PickupTrack(color, color, fits[0], front_view=view)
 
 
 def lock(arm, track, mode):
@@ -81,12 +82,16 @@ def placement(arm, plan, source, destination, height, *, low_release=False):
     return path
 
 
-def direct_plan(arm, source, destination, height, *, lift_center=None):
-    for plan in arm.plans(source, "safe", lift_center=lift_center):
+def direct_plan(arm, source, destination, height, *, lift_center=None, front_view=None):
+    neighbors = arm.nearby_cubes(source, front_view) if front_view is not None else ()
+    for plan in arm.plans(source, "safe", lift_center=lift_center, neighbors=neighbors):
         if destination is None:
             return plan, None
         path = placement(arm, plan, source, destination, height)
         if path is not None:
+            if height == 0:
+                # The loaded wrist can lag on Sort's first lift waypoint.
+                plan.lift_tolerance_deg = 4.0
             return plan, path
     return None
 
@@ -172,7 +177,9 @@ def pick(arm, plan, kind):
 
 def place(arm, path, *, shallow=False):
     required = path[:1] if shallow else path
-    if not arm.follow(required, tolerance_deg=1.5, step_rad=0.002, attempts=3):
+    # Allow for wrist lag under load at Sort's high transfer waypoint.
+    transfer_tolerance = 2.5 if shallow else 1.5
+    if not arm.follow(required, tolerance_deg=transfer_tolerance, step_rad=0.002, attempts=3):
         raise RuntimeError("Placement stalled")
     if shallow:
         for index, goal in enumerate(path[1:], start=1):
@@ -198,7 +205,9 @@ def transfer(arm, track, mode, destination=None, height=0, *, base=None):
             lift_center = square
     direct = None
     if kind == "safe":
-        direct = direct_plan(arm, source, destination, height, lift_center=lift_center)
+        direct = direct_plan(
+            arm, source, destination, height, lift_center=lift_center, front_view=track.front_view
+        )
     if direct is None and mode != "safe":
         if mode == "steep_side":
             plan, path, staged = steep_side_transfer(
@@ -222,8 +231,9 @@ def transfer(arm, track, mode, destination=None, height=0, *, base=None):
             base = locate(arm.io, base.color, arm.side)
             lock(arm, base, "auto")
             destination = base.estimate[:2]
+        view = arm.io.view("front")
         observed = min(
-            estimates(arm.io.view("front"), track.color),
+            estimates(view, track.color),
             key=lambda p: np.linalg.norm(p[:2] - staged[:2]),
             default=staged,
         )
@@ -234,7 +244,7 @@ def transfer(arm, track, mode, destination=None, height=0, *, base=None):
             prior = observed
         staged_track = PickupTrack(track.color, track.label, prior)
         _, source = lock(arm, staged_track, "safe")
-        direct = direct_plan(arm, source, destination, height)
+        direct = direct_plan(arm, source, destination, height, front_view=view)
     if direct is not None:
         plan, path = direct
         pick(arm, plan, "safe")

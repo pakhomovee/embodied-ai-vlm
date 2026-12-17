@@ -1,5 +1,7 @@
 # Track 1 20-seed benchmark
 
+**Latest Lift result: 20/20 (100%).** After the lift policy fix, seed 19 passed on the same simulator profile and scoring criteria. See [Lift retest](#lift-retest) for the policy change.
+
 ## Setup
 
 Run on 2026-12-17 using the simulator in `final/`. Lift, Stack, and both Sort color assignments used randomized scene seeds 0–19, for 80 trials across 20 seeds. Each trial used the default simulator calibration, standard cubes, and automatic grasp selection.
@@ -18,16 +20,16 @@ uv run --locked --project final python final/benchmark_20_seeds/run_benchmark.py
 
 The runner starts in `final/` for each trial and rewrites [results.csv](results.csv) with one row per trial, including elapsed time and simulator output.
 
-## Results
+## Benchmark results
 
 **72 of 80 trials passed (90%).** All eight unsuccessful trials stopped with policy motion errors. There were zero scored failures and zero timeouts. Median elapsed times include process startup and rendering under concurrent execution.
 
-| Configuration | Passed | Policy errors | Failed seeds | Median time |
-| --- | ---: | ---: | --- | ---: |
-| Lift | 19/20 (95%) | 1 | 19 | 9.79 s |
-| Stack | 19/20 (95%) | 1 | 11 | 10.12 s |
-| Sort, red right | 17/20 (85%) | 3 | 7, 10, 19 | 22.93 s |
-| Sort, green right | 17/20 (85%) | 3 | 7, 10, 19 | 22.84 s |
+| Configuration | Original passed | Original policy errors | Original failed seeds | Original median time | After fix |
+| --- | ---: | ---: | --- | ---: | --- |
+| Lift | 19/20 (95%) | 1 | 19 | 9.79 s | **20/20 (100%)** |
+| Stack | 19/20 (95%) | 1 | 11 | 10.12 s | **20/20 (100%)** |
+| Sort, red right | 17/20 (85%) | 3 | 7, 10, 19 | 22.93 s | **18/20 (90%)** |
+| Sort, green right | 17/20 (85%) | 3 | 7, 10, 19 | 22.84 s | **18/20 (90%)** |
 
 Both Sort assignments failed on the same seeds.
 
@@ -43,4 +45,34 @@ Both Sort assignments failed on the same seeds.
 
 For cubes more than 2 cm farther from the arm than the loading square's center, the Lift policy now retracts toward the center as the cube clears the table, then raises it vertically. The centered path uses a 4° joint settling tolerance to accommodate measured wrist lag under load.
 
-With the same simulator profile and scoring, Lift passed all 20 seeds, including seed 19. The table and CSV above record the original benchmark.
+The retest covered Lift seeds 0–19.
+
+## Stack retest
+
+The top-down grasp now uses the detected stack base pose to rank wrist rotations by lateral finger clearance. This lets the open gripper descend beside the base cube in seed 11.
+
+Stack passed all 20 seeds with the same simulator profile and scoring. The original benchmark runs are recorded in [results.csv](results.csv).
+
+## Sort seed 7 retest
+
+The wrist settled 1.9° short of the first waypoint above the drop zone while holding the cube, exceeding the 1.5° tolerance. The first waypoint of Sort's shallow placement now uses a 2.5° tolerance.
+
+Seed 7 passed with both color assignments using the same simulator profile and scoring.
+
+## Shared top-down grasp retest
+
+Lift, Stack, and Sort now use the front-camera image captured before wrist localization to choose a top-down wrist angle with clearance from nearby cubes. The same check runs before a top-down regrasp after staging.
+
+All six targeted trials passed with the same simulator profile and scoring. These covered Lift seed 19, Stack seed 11, and Sort seeds 7 and 11 with both color assignments.
+
+## Sort 20-seed retest
+
+Both Sort color assignments used seeds 0–19, the default simulator profile, automatic grasp selection, and the original physics scoring criteria. Run from the repository root.
+
+```sh
+uv run --locked --project final python final/benchmark_20_seeds/run_sort_retest.py
+```
+
+The runner writes one row per trial, including simulator output, to [sort_retest_results.csv](sort_retest_results.csv).
+
+**36 of 40 trials passed (90%), up from 34 of 40 (85%).** Seed 7 passed for both assignments. Seeds 10 and 19 stopped with `lift motion did not settle` for both assignments. Seed 19 previously stopped during the approach. There were no scored failures or timeouts.

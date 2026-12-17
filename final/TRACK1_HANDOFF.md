@@ -13,7 +13,7 @@ uv sync --locked --project final
 uv run --locked --project final python final/app.py
 ```
 
-Choose **Simulator → Lift → default → Automatic → Reference**, then **Run simulation**. The viewer shows front and active wrist images. Esc stops the run. The launcher reports the outcome and the terminal shows the measurements. Close the active session before changing settings.
+Choose **Simulator → Lift → default → Automatic → Reference**, then **Run simulation**. The front and active wrist cameras appear side by side above a full-width robot overview. The overview marks the active arm’s root and shows its world XYZ coordinates in millimeters. Esc stops the run. The launcher reports the outcome and the terminal shows the measurements. Close the active session before changing settings.
 
 | Operation | Setup and behavior |
 | --- | --- |

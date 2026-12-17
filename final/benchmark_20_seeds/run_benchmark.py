@@ -57,8 +57,7 @@ def run_trial(task, color, seed, env):
     return task, right_color, seed, outcome, seconds, detail, output
 
 
-def main():
-    results_path = OUTPUT / "results.csv"
+def main(configurations=CONFIGURATIONS, results_path=OUTPUT / "results.csv"):
     print(f"Results at {results_path}", flush=True)
     with TemporaryDirectory(prefix="track1-benchmark-renderer-") as temporary:
         env = renderer_environment(Path(temporary))
@@ -74,7 +73,7 @@ def main():
                 trials = [
                     workers.submit(run_trial, task, color, seed, env)
                     for seed in SEEDS
-                    for task, color in CONFIGURATIONS
+                    for task, color in configurations
                 ]
                 for number, trial in enumerate(as_completed(trials), start=1):
                     row = trial.result()

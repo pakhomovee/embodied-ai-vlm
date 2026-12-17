@@ -5,13 +5,15 @@ import numpy as np
 from scipy.optimize import least_squares
 from lerobot.model.kinematics import RobotKinematics
 from calibration.manual import URDF, NAMES
-from vision import HALF, estimates
+from vision import COLORS, HALF, View, estimates
 
 ACQUIRE_RADIUS_M = 0.030
 TRACK_RADIUS_M = 0.008
 OPEN_RAD = 0.50
 HOVER_M = 0.095
 LIFT_M = 0.075
+NEIGHBOR_RADIUS_M = 0.055
+FINGER_SIDE_CLEARANCE_M = 0.010
 UP = np.array([0.0, 0.0, 1.0])
 # The URDF frame is on the fixed finger. This point sits between the jaws
 # at cube width, 5 mm behind the end of the fingers.
@@ -24,6 +26,7 @@ class PickupTrack:
     label: str
     overhead: np.ndarray
     wrist_fits: list[np.ndarray] = field(default_factory=list)
+    front_view: View | None = None
 
     @property
     def estimate(self):
@@ -204,7 +207,18 @@ class PickupController:
             return fit.x
         return None
 
-    def plans(self, target, mode, *, steep_first=False, lift_center=None):
+    def nearby_cubes(self, target, view):
+        neighbors = []
+        for color in COLORS:
+            for fit in estimates(view, color):
+                cube = self.target_in_base(fit)
+                distance = np.linalg.norm(cube[:2, 3] - target[:2, 3])
+                # Exclude the front-camera detection of the target itself.
+                if HALF < distance < NEIGHBOR_RADIUS_M:
+                    neighbors.append(cube)
+        return neighbors
+
+    def plans(self, target, mode, *, steep_first=False, lift_center=None, neighbors=()):
         cube_center = target[:3, 3]
         up = target[:3, 2]
         radial = cube_center - (cube_center @ up) * up
@@ -213,6 +227,18 @@ class PickupController:
         if mode == "safe":
             x_axis, y_axis = target[:3, 0], target[:3, 1]
             options = [(0, axis) for axis in (x_axis, y_axis, -x_axis, -y_axis)]
+            if neighbors:
+                def finger_clearance(option):
+                    across_fingers = np.cross(up, option[1])
+                    clearance = min(
+                        abs((cube[:3, 3] - cube_center) @ across_fingers)
+                        - HALF * np.sum(np.abs(across_fingers @ cube[:3, :2]))
+                        for cube in neighbors
+                    )
+                    return min(clearance, FINGER_SIDE_CLEARANCE_M)
+
+                # Keep the usual wrist-angle order when the jaws have room.
+                options.sort(key=finger_clearance, reverse=True)
         else:
             # Roll the hand sideways with the camera mount above the fingers.
             sideways = np.cross(up, radial)
