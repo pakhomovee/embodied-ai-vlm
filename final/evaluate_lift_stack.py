@@ -21,7 +21,7 @@ CASES.append(("stack", 75))
 TIMEOUT_SECONDS = 240
 WORKERS = 3
 
-CHILD = """
+HEADLESS_SETUP = """
 import sys
 
 if sys.platform == "darwin":
@@ -41,7 +41,9 @@ if sys.platform == "darwin":
     app = send(objc.objc_getClass(b"NSApplication"), objc.sel_registerName(b"sharedApplication"))
     send(app, objc.sel_registerName(b"finishLaunching"))
     os.chdir(root)
+"""
 
+CHILD = HEADLESS_SETUP + """
 from simulation import simulate
 
 raise SystemExit(0 if simulate(sys.argv[1], seed=int(sys.argv[2]), display=False) else 2)

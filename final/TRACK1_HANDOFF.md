@@ -20,7 +20,7 @@ Choose **Simulator → Lift → default → Automatic → Reference**, then **Ru
 | Manual calibration | Select the backend, arm and profile. Use **Save as…** before experimenting to preserve the baseline. Joint offset and base edits save automatically. Select the saved profile in the launcher for the next task. In simulation use J/K/L for free, front and wrist views. |
 | Lift | The right arm lifts one red 30 mm cube in the right zone at least 50 mm. |
 | Stack | Put red and green in the right zone. The right arm scans the green base, picks red, lowers it onto green and retreats. |
-| Sort | Put both cubes in the middle. Choose the right zone color. The other color goes left. Arms act sequentially and release from lift height. Confirm the mapping with the TAs because Figure 6 and its legend disagree. |
+| Sort | Put both cubes in the middle. Choose the right zone color. The other color goes left. Each arm can lower up to 15 mm before releasing over the zone center. Confirm the mapping with the TAs because Figure 6 and its legend disagree. |
 
 **Automatic** selects overhead or side pickup by reach. Forced approaches can fail. Reference scenes use fixed seeds with standard red and green specimens. Changing the Sort mapping also swaps their starting colors in the reference scene. Random scenes vary placement and orientation.
 
@@ -72,4 +72,4 @@ All paths below are relative to `final/`.
 
 1. Validate the lab setup with supervised calibration, then a single Lift. Check front distortion and wrist registration against known cube positions. The controller lacks full collision checking and physical grasp verification.
 2. Measure success over random placements. The four cases above are regression tests. Far placements can be unreachable, and a stalled waypoint aborts the attempt.
-3. Improve Sort placement. Lowering the left arm after transport stalled in the reference scene. The implemented shoulder sweep releases over the destination at carry height. Test bounce and placement margins on the real table before relying on it.
+3. Measure Sort bounce and placement margins at the real station. If a descent waypoint fails to settle, the controller returns to the last settled height before release.

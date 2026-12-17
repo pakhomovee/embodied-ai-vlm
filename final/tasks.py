@@ -2,6 +2,7 @@
 
 import numpy as np
 from grasp import (
+    ACQUIRE_RADIUS_M,
     PickupController,
     PickupTrack,
     refine_target,
@@ -9,7 +10,15 @@ from grasp import (
     OPEN_RAD,
     PINCH_POINT,
 )
-from vision import estimates
+from vision import COLORS, contours, estimates
+
+STAGING_EDGE_M = 0.028
+STAGING_CLEARANCE_M = 0.055
+STAGING_RELEASE_M = 0.015
+REGRASP_DRIFT_M = 0.010
+# The SO-101's lower arm can hit the shoulder on a close angled descent.
+# These radii include a margin over the simulated limits at each grasp tilt.
+STAGING_MIN_REACH_M = {45: 0.22, 55: 0.25, 65: 0.27}
 
 
 class TargetUnavailable(RuntimeError):
@@ -36,11 +45,14 @@ def lock(arm, track, mode):
     return kind, target
 
 
-def placement(arm, plan, source, destination, height):
+def shoulder_turn(source, destination):
+    return np.arctan2(destination[1], destination[0]) - np.arctan2(source[1], source[0])
+
+
+def placement(arm, plan, source, destination, height, *, staging=False):
     # Preserve the grasp relative to the cube as the shoulder turns.
-    a = source[:3, 3]
-    b = arm.target_in_base([*destination, 0])[:3, 3]
-    angle = np.arctan2(b[1], b[0]) - np.arctan2(a[1], a[0])
+    a, b = source[:3, 3], arm.target_in_base([*destination, 0])[:3, 3]
+    angle = shoulder_turn(a, b)
     # Solve a Cartesian transfer so the cube targets the destination center.
     c, s = np.cos(angle), np.sin(angle)
     turn = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
@@ -50,39 +62,146 @@ def placement(arm, plan, source, destination, height):
     advance, closing = turn @ end[:3, 2], turn @ end[:3, 0]
     seed = plan.lift[-1]
     path = []
-    # Sort releases at carry height to avoid arm self-contact during descent.
-    offsets = (0.072,) if height == 0 else np.linspace(0.072 - height, 0, 7)
+    shallow = height == 0 and not staging
+    if staging:
+        offsets = np.linspace(0.072, STAGING_RELEASE_M - 0.003, 8)
+    elif shallow:
+        # Keep Sort's descent shallow to stay clear of the shoulder.
+        offsets = (0.072, 0.0645, 0.057)
+    else:
+        offsets = np.linspace(0.072 - height, 0, 7)
     for z in offsets:
         seed = arm.pose_goal(drop + [0, 0, z], advance, closing, seed, 10)
         if seed is None:
+            if shallow and path:
+                break
             return None
         path.append(seed)
     return path
 
 
-def transfer(arm, track, mode, destination=None, height=0):
-    kind, source = lock(arm, track, mode)
-    for plan in arm.plans(source, kind):
-        if destination is not None:
-            path = placement(arm, plan, source, destination, height)
+def direct_plan(arm, source, destination, height):
+    for plan in arm.plans(source, "safe"):
+        if destination is None:
+            return plan, None
+        path = placement(arm, plan, source, destination, height)
+        if path is not None:
+            return plan, path
+    return None
+
+
+def staging_plan(arm, track, source, destination, height):
+    view = arm.io.view("front")
+    occupied = [
+        view.at_cube_height((contour.min(axis=0) + contour.max(axis=0)) / 2)
+        for color in COLORS
+        if color != track.color
+        for contour in contours(view, color)
+    ]
+    low, high = np.array(arm.io.geometry["zones"]["middle"])
+    grid = np.linspace(low + STAGING_EDGE_M, high - STAGING_EDGE_M, 9)
+    candidates = []
+    for x in grid[:, 0]:
+        for y in grid[:, 1]:
+            point = np.array([x, y])
+            if any(np.linalg.norm(point - p) < STAGING_CLEARANCE_M for p in occupied):
+                continue
+            target = arm.target_in_base([x, y, 0])[:3, 3]
+            candidates.append((np.linalg.norm(target[:2]), point, target))
+    candidates.sort(key=lambda item: item[0])
+    source_radius = np.linalg.norm(source[:2, 3])
+    plans = sorted(
+        arm.plans(source, "unsafe"),
+        key=lambda plan: source_radius < STAGING_MIN_REACH_M[plan.tilt],
+    )
+    if not plans:
+        raise TargetUnavailable("No reachable angled grasp")
+    fallback = None
+    for plan in plans:
+        # Stay near the inner end of the angled reach to leave room for a
+        # vertical regrasp, which has a shorter maximum reach.
+        for radius, point, target in candidates:
+            if radius < STAGING_MIN_REACH_M[plan.tilt]:
+                continue
+            yaw = track.estimate[2] + shoulder_turn(source[:3, 3], target)
+            staged = np.r_[point, yaw]
+            path = placement(arm, plan, source, point, 0, staging=True)
             if path is None:
                 continue
-        print(
-            "pick",
-            np.rad2deg(plan.approach[-1]),
-            "place",
-            np.rad2deg(path[-1]) if destination is not None else None,
+            regrasp = direct_plan(arm, arm.target_in_base(staged), destination, height)
+            if regrasp is None:
+                continue
+            selection = plan, path, staged
+            # Prefer a spot that still allows regrasp after outward slip.
+            outward = arm.root[:2, :2] @ target[:2] / radius
+            drifted = staged + np.r_[REGRASP_DRIFT_M * outward, 0]
+            if next(arm.plans(arm.target_in_base(drifted), "safe"), None) is not None:
+                return selection
+            if fallback is None:
+                fallback = selection
+            break
+    if fallback is not None:
+        return fallback
+    raise TargetUnavailable("No free middle spot reachable for angled placement and top-down regrasp")
+
+
+def pick(arm, plan, kind):
+    error = execute_grasp(arm, plan, kind)
+    if error:
+        raise RuntimeError(error)
+
+
+def place(arm, path, *, shallow=False):
+    required = path[:1] if shallow else path
+    if not arm.follow(required, tolerance_deg=1.5, step_rad=0.002, attempts=3):
+        raise RuntimeError("Placement stalled")
+    if shallow:
+        for index, goal in enumerate(path[1:], start=1):
+            if arm.move(goal, tolerance_deg=1.5, step_rad=0.002):
+                continue
+            print("  Sort descent did not settle; returning to the last settled height")
+            if not arm.move(path[index - 1], tolerance_deg=1.5, step_rad=0.002):
+                raise RuntimeError("Sort descent recovery stalled")
+            path = path[:index]
+            break
+    arm.set_jaw(OPEN_RAD)
+    if len(path) > 1 and not arm.follow(path[-2::-1], tolerance_deg=2):
+        raise RuntimeError("Retreat stalled")
+
+
+def transfer(arm, track, mode, destination=None, height=0, *, base=None):
+    kind, source = lock(arm, track, mode)
+    direct = direct_plan(arm, source, destination, height) if kind == "safe" else None
+    if direct is None and mode != "safe":
+        plan, path, staged = staging_plan(arm, track, source, destination, height)
+        radius = np.linalg.norm(arm.target_in_base(staged)[:2, 3])
+        print(f"  staging in middle at {staged[:2].round(3)} m, radius {radius:.3f} m")
+        pick(arm, plan, "unsafe")
+        place(arm, path)
+
+        if base is not None:
+            # A side approach can shift the nearby stack base.
+            base = locate(arm.io, base.color, arm.side)
+            lock(arm, base, "auto")
+            destination = base.estimate[:2]
+        observed = min(
+            estimates(arm.io.view("front"), track.color),
+            key=lambda p: np.linalg.norm(p[:2] - staged[:2]),
+            default=staged,
         )
-        error = execute_grasp(arm, plan, kind)
-        if error:
-            raise RuntimeError(error)
-        if destination is None:
-            return
-        if not arm.follow(path, tolerance_deg=1.5, step_rad=0.002, attempts=3):
-            raise RuntimeError("Placement stalled")
-        arm.set_jaw(OPEN_RAD)
-        if len(path) > 1 and not arm.follow(path[-2::-1], tolerance_deg=2):
-            raise RuntimeError("Retreat stalled")
+        # The arm can occlude the front view. Use the planned pose as a
+        # search prior in that case and require a fresh wrist confirmation.
+        prior = staged
+        if np.linalg.norm(observed[:2] - staged[:2]) <= ACQUIRE_RADIUS_M:
+            prior = observed
+        staged_track = PickupTrack(track.color, track.label, prior)
+        _, source = lock(arm, staged_track, "safe")
+        direct = direct_plan(arm, source, destination, height)
+    if direct is not None:
+        plan, path = direct
+        pick(arm, plan, "safe")
+        if path is not None:
+            place(arm, path, shallow=height == 0)
         return
     raise TargetUnavailable("No reachable grasp and placement path")
 
@@ -95,16 +214,21 @@ def run(io, task, color, mode):
         red = locate(io, "red", "right")
         base = locate(io, "green", "right")
         lock(arm, base, "auto")
-        transfer(arm, red, mode, base.estimate[:2], 0.030)
+        transfer(arm, red, mode, base.estimate[:2], 0.030, base=base)
     elif task == "sort":
         other = "green" if color == "red" else "red"
         targets = [(arm, color), (PickupController(io, "left"), other)]
         for active, cube_color in targets:
             center = np.mean(io.geometry["zones"][active.side], axis=0)
+            start = active.joints_now()
             try:
                 transfer(active, locate(io, cube_color, "middle"), mode, center)
             except TargetUnavailable as exc:
                 print(f"{cube_color}: first attempt failed: {exc}")
+                # A failed scan or regrasp can leave this arm over the middle.
+                if np.max(abs(active.joints_now() - start)) > np.deg2rad(2):
+                    if not active.move(start, tolerance_deg=2):
+                        raise RuntimeError("Could not clear the middle for the other arm")
         for active, cube_color in targets:
             try:
                 locate(io, cube_color, active.side)

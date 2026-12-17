@@ -18,7 +18,7 @@ Lift smoke test, seed 2: **Pass** in 7.0 s. Simulator reported success. [Lift lo
 
 ## Rerun after the placement fix
 
-A seed 0 replay recorded contact between the left arm's lower arm and shoulder links during the placement stall. Sort now opens the gripper over the zone center at carry height. Stack retains the descent onto the base cube. [Contact replay log](/private/tmp/final-sort-fix-7d7ifzos/sort-0.log)
+A seed 0 replay recorded contact between the left arm's lower arm and shoulder links during the placement stall. The first fix released over the zone center at carry height. [Contact replay log](/private/tmp/final-sort-fix-7d7ifzos/sort-0.log)
 
 Run from the repository root with the same local SwiftShader setup.
 
@@ -43,3 +43,28 @@ uv run --locked --project final python /private/tmp/final_sort_fix_reference.py
 | 9 | Pass | 346 | [Log](/private/tmp/final-sort-fix-ly8tpb4b/sort-9.log) |
 
 The Lift reference (seed 2), Stack reference (seed 75), and both Sort mappings (seed 75) passed. In several passing Sort trials the front-camera check could not confirm a cube that the simulator scored as placed. [Reference logs](/private/tmp/final-sort-fix-9t60tuga)
+
+## Shallow descent before release
+
+Sort targets the zone center and lowers up to 15 mm in two 7.5 mm steps. The planner uses the longest feasible descent. If a step fails to settle, the arm returns to the last settled pose before opening the jaw. A failed recovery stops the motion routine. Stack uses its existing descent onto the base cube.
+
+The simulator records the cube bottom height when the jaw starts opening and the minimum distance from the cube's footprint to the zone boundary over the remaining physics ticks. Release measurements include cubes the simulator still registered as grasped when the jaw started opening.
+
+Reproduce from the repository root. The local harness uses the terminal renderer setup and compares against the carry-height policy from commit `1b2f8e2`.
+
+```sh
+git show 1b2f8e2:final/tasks.py > /private/tmp/sort_carry_height_baseline.py
+uv run --locked --project final python /private/tmp/evaluate_sort_descent.py
+```
+
+| Policy and mapping (seeds 0–9) | Passed | Recorded releases | Median bottom height | Minimum zone margin |
+| --- | ---: | ---: | ---: | ---: |
+| Carry-height release, red right | 9/10 | 18 | 72.9 mm | 45.4 mm |
+| Shallow descent, red right | 9/10 | 18 | 59.6 mm | 42.1 mm |
+| Shallow descent, green right | 9/10 | 18 | 59.6 mm | 42.1 mm |
+
+Median release height fell by 13.3 mm in the matched red-right runs. All tracked releases stayed inside their assigned zones in both versions. All 18 descent recoveries succeeded. In seed 3 the front camera could not locate the cube assigned to the right arm in either mapping. Both Sort reference mappings (seed 75), Lift (seed 2), and Stack (seed 75) passed.
+
+[Shallow descent logs](/var/folders/4q/n0_fq7p9423fl72mrq4yt_tr0000gn/T/sort-descent-dyfpppoo) · [Carry-height baseline logs](/var/folders/4q/n0_fq7p9423fl72mrq4yt_tr0000gn/T/sort-descent-i2gk_rql) · [Lift and Stack logs](/var/folders/4q/n0_fq7p9423fl72mrq4yt_tr0000gn/T/sort-descent-regression-6w82z0vc)
+
+Seed 3 passed for both color mappings after the [localization fix](SORT_SEED3_LOCALIZATION.md).

@@ -11,3 +11,13 @@ uv run --locked --project final python final/evaluate_lift_stack.py
 ```
 
 The runner writes timings, outcomes, simulator metrics, and tracebacks to [lift_stack_terminal_results.csv](lift_stack_terminal_results.csv). A pass requires the simulator to report task success.
+
+## Results
+
+| Task | Seeds | Passed | Policy errors |
+| --- | --- | ---: | ---: |
+| Lift | 0–9 | 10/10 | 0 |
+| Stack | 0–9 | 8/10 | 2 |
+| Stack reference | 75 | 1/1 | 0 |
+
+Stack seeds 4 and 9 stalled during placement. Both default seeds passed. All 21 trials initialized the SwiftShader renderer and finished within the timeout.

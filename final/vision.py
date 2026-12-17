@@ -64,14 +64,15 @@ def capture(scene, camera):
     )
 
 
-def contours(view, color):
+def contours(view, color, *, opening=True):
     hsv = view.color_image
     mask = np.zeros(hsv.shape[:2], np.uint8)
     for lo, hi in COLORS[color]:
         # Hue and saturation carry the color class. Keep a small signal floor
         # to exclude pixels where quantization dominates the channel ratios.
         mask |= cv2.inRange(hsv, (lo, 76, 12), (hi, 255, 255))
-    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, KERNEL)
+    if opening:
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, KERNEL)
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, KERNEL)
     found, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     for contour in sorted(found, key=cv2.contourArea, reverse=True):
@@ -87,7 +88,17 @@ def support(points):
 
 def estimates(view, color, prior=None):
     """Fit the silhouette of a known-size cube resting flat on the table."""
-    for contour in contours(view, color):
+    fits = list(_fit_contours(view, contours(view, color), prior))
+    if not fits:
+        # Opening can erase the narrow corners of a small, rotated cube.
+        # Retry with closing alone and require the same geometric fit.
+        yield from _fit_contours(view, contours(view, color, opening=False), prior)
+        return
+    yield from fits
+
+
+def _fit_contours(view, candidates, prior):
+    for contour in candidates:
         observed = support(contour)
         midpoint = (contour.min(axis=0) + contour.max(axis=0)) / 2
         center = view.at_cube_height(midpoint) if prior is None else prior[:2]
