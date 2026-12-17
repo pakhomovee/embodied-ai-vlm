@@ -38,16 +38,25 @@ class PickupTrack:
         return np.r_[np.median(fits[:, :2], axis=0), yaw]
 
     def refine(self, view):
-        xy = self.estimate[:2]
-        candidates = list(estimates(view, self.color))
-        nearest = min(
-            candidates, key=lambda fit: np.linalg.norm(fit[:2] - xy), default=None
-        )
+        prior = self.estimate
         radius = TRACK_RADIUS_M if self.wrist_fits else ACQUIRE_RADIUS_M
-        if nearest is not None and np.linalg.norm(nearest[:2] - xy) <= radius:
-            self.wrist_fits.append(nearest)
-            return True
-        return False
+        distance = None
+        for hint in (None, prior):
+            nearest = min(
+                estimates(view, self.color, prior=hint),
+                key=lambda fit: np.linalg.norm(fit[:2] - prior[:2]),
+                default=None,
+            )
+            if nearest is None:
+                continue
+            offset = np.linalg.norm(nearest[:2] - prior[:2])
+            if offset <= radius:
+                self.wrist_fits.append(nearest)
+                return f"XY {self.estimate[:2].round(4)} m"
+            distance = offset if distance is None else min(distance, offset)
+        if distance is None:
+            return "no valid cube silhouette fit"
+        return f"nearest cube fit {distance * 1000:.0f} mm away (limit {radius * 1000:.0f} mm)"
 
 
 @dataclass
@@ -169,11 +178,8 @@ class PickupController:
     def observe(self, track, label):
         view = self.io.view(self.side)
         view.pose = self.fk(self.joints_now()) @ self.mount
-        accepted = track.refine(view)
+        result = track.refine(view)
         roll = np.rad2deg(self.joints_now()[4])
-        result = (
-            f"XY {track.estimate[:2].round(4)} m" if accepted else "cube fit rejected"
-        )
         print(f"  {label}: wrist roll {roll:.1f} deg, {result}")
 
     def pose_goal(self, point, advance, closing, seed, tilt_tolerance):
@@ -292,9 +298,14 @@ class PickupController:
                 roll_center = self.joints_now()[4]
             self.observe(track, "side camera")
 
-    def follow(self, goals, *, tolerance_deg, step_rad=0.012):
+    def follow(self, goals, *, tolerance_deg, step_rad=0.012, attempts=1):
         for i, goal in enumerate(goals):
-            if not self.move(goal, tolerance_deg=tolerance_deg, step_rad=step_rad):
+            for attempt in range(attempts):
+                if self.move(goal, tolerance_deg=tolerance_deg, step_rad=step_rad):
+                    break
+                if attempt + 1 < attempts:
+                    print(f"  waypoint {i} did not settle; retrying")
+            else:
                 error = np.rad2deg(self.joints_now() - goal)
                 print(
                     f"  waypoint {i} error {error.round(1)} deg, "
@@ -318,6 +329,9 @@ def refine_target(arm, track, mode):
         arm.scan_top(track, distance=0.20)
     if len(track.wrist_fits) < 2 and scan_mode == "safe":
         arm.scan_side(track)
+    elif len(track.wrist_fits) < 2:
+        # A closer view gives the cube more pixels after the wide scan.
+        arm.scan_top(track, distance=0.14)
     if len(track.wrist_fits) < 2:
         return scan_mode, None
 

@@ -4,7 +4,7 @@ import numpy as np
 from backend import Backend, BIAS, ROOT
 from station import scene
 from vision import capture
-from tasks import run
+from tasks import TargetUnavailable, run
 
 SEEDS = {"lift": 2, "stack": 75, "sort": 75}
 
@@ -71,11 +71,17 @@ class Simulation(Backend):
 def simulate(
     task, profile="default", color="red", mode="auto", seed=None, display=True
 ):
-    io = Simulation(
-        task, profile, color, SEEDS[task] if seed is None else seed, display
-    )
+    seed = SEEDS[task] if seed is None else seed
+    if task == "sort":
+        print(f"Sort seed {seed}, {color} on the right")
+    io = Simulation(task, profile, color, seed, display)
     try:
-        run(io, task, color, mode)
+        try:
+            run(io, task, color, mode)
+        except TargetUnavailable as exc:
+            if task != "sort":
+                raise
+            print(f"Sort stopped: {exc}")
         for _ in range(io.hz):
             io.step("right")
         print(io.metrics)
@@ -90,7 +96,9 @@ if __name__ == "__main__":
     import json
 
     options = json.loads(os.environ["TRACK1"])
-    seed = int(np.random.SeedSequence().entropy) if options["random"] else None
+    seed = options.get("seed") if options["random"] else None
+    if options["random"] and seed is None:
+        seed = int(np.random.SeedSequence().entropy)
     try:
         passed = simulate(
             options["task"], options["profile"], options["color"], options["mode"], seed

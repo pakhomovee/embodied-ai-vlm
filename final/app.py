@@ -2,6 +2,7 @@
 
 import json
 import os
+import secrets
 from pathlib import Path
 import subprocess
 import sys
@@ -48,12 +49,15 @@ class Launcher:
             field.current(0)
             field.bind("<<ComboboxSelected>>", self.refresh)
             self.fields[label] = field
+        ttk.Label(card, text="Random seed").grid(row=8, column=0, sticky="w", pady=6)
+        self.seed = ttk.Entry(card, width=27)
+        self.seed.grid(row=8, column=1, sticky="ew")
         self.hint = ttk.Label(card, wraplength=355, justify="left", width=45)
-        self.hint.grid(row=8, columnspan=2, sticky="w", pady=16)
+        self.hint.grid(row=9, columnspan=2, sticky="w", pady=16)
         self.start = ttk.Button(card, command=self.launch)
-        self.start.grid(row=9, columnspan=2, sticky="ew")
+        self.start.grid(row=10, columnspan=2, sticky="ew")
         self.status = ttk.Label(card, text="Ready", wraplength=355)
-        self.status.grid(row=10, columnspan=2, sticky="w", pady=(12, 0))
+        self.status.grid(row=11, columnspan=2, sticky="w", pady=(12, 0))
         self.refresh()
 
     def refresh(self, event=None):
@@ -79,6 +83,7 @@ class Launcher:
                 if enabled.get(name, True) and not self.child
                 else "disabled"
             )
+        self.seed.configure(state="normal" if self.backend == "sim" and not manual and f["Scene"].current() == 1 and not self.child else "disabled")
         self.hint.configure(text=TASKS[self.operation])
         label = (
             "Open robot console"
@@ -91,6 +96,15 @@ class Launcher:
 
     def launch(self):
         f = self.fields
+        seed = None
+        if self.backend == "sim" and self.operation != "Manual calibration" and f["Scene"].current() == 1:
+            value = self.seed.get().strip()
+            if value and (not value.isascii() or not value.isdecimal()):
+                self.status.configure(text="Seed must be a non-negative integer.")
+                return
+            seed = int(value) if value else secrets.randbits(32)
+            if not value:
+                self.seed.insert(0, str(seed))
         options = dict(
             task=self.operation.split()[0].lower(),
             profile=f["Profile"].get(),
@@ -98,6 +112,7 @@ class Launcher:
             mode=["auto", "safe", "unsafe"][f["Grasp"].current()],
             color=f["Right zone"].get().lower(),
             random=bool(f["Scene"].current()),
+            seed=seed,
         )
         if self.backend == "real":
             args = ["console/robot_console.py"]
@@ -110,7 +125,7 @@ class Launcher:
             cwd=ROOT,
             env=dict(os.environ, TRACK1=json.dumps(options)),
         )
-        self.status.configure(text="Running. Use Esc in the active window to stop.")
+        self.status.configure(text=f"Running{' with seed ' + str(seed) if seed is not None else ''}. Use Esc in the active window to stop.")
         self.refresh()
         self.poll()
 

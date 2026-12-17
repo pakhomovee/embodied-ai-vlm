@@ -11,10 +11,9 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import simpledialog, ttk
 
-# Link inclinations and jaw clocking at zero, from the SO-101 URDF.
-UPPER = math.degrees(math.atan2(0.11257, 0.028))
-LOWER = math.degrees(math.atan2(0.0052, 0.1349))
-ZERO = [0, UPPER, LOWER - UPPER, -LOWER, math.degrees(0.0486795)]
+# In the SO-101 URDF, both housings run along their link's local -X axis.
+# These joint angles level those axes and center the jaw clocking.
+ZERO = [0, 90, -90, 0, math.degrees(0.0486795)]
 FOLDED = "Folded ↑"
 POSES = {
     "Front": [0, 0, 0, 0, 0],

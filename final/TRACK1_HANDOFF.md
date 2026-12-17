@@ -24,7 +24,9 @@ Choose **Simulator → Lift → default → Automatic → Reference**, then **Ru
 
 **Automatic** selects overhead or side pickup by reach. Forced approaches can fail. Reference scenes use fixed seeds with standard red and green specimens. Changing the Sort mapping also swaps their starting colors in the reference scene. Random scenes vary placement and orientation.
 
-Simulation calibration profiles include `aligned` (perfect compensation, equivalent to `default`), `error_a`, and `error_b`. The error profiles add up to 1° of joint-offset error and shift the assumed front/top camera position by `[30, 20, 0]` and `[-30, 20, 10]` mm respectively, in world coordinates. They change the pose used for image interpretation, not the rendered camera position. The manual calibration panel edits arm offsets and base positions, but not camera offsets.
+To replay a random scene, select **Random** and enter its non-negative integer in **Random seed**. Leave the field empty to generate a seed; it appears in the field for reuse. Use the same task, right-zone color, profile, and grasp mode to reproduce a rollout. The viewer runs the simulation live; it does not save a recording.
+
+The `default` simulation profile compensates for the injected right-arm encoder bias. The `aligned` profile contains zero offsets, which leave that bias uncompensated. Profiles `error_a` and `error_b` add up to 1° of joint-offset error and shift the front/top camera pose used for image interpretation by `[30, 20, 0]` and `[-30, 20, 10]` mm respectively, in world coordinates. The manual calibration panel edits arm offsets and base positions.
 
 ## Real robot
 

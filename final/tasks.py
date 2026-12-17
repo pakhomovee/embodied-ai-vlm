@@ -12,6 +12,10 @@ from grasp import (
 from vision import estimates
 
 
+class TargetUnavailable(RuntimeError):
+    """The cube could not be localized or had no reachable transfer plan."""
+
+
 def locate(io, color, zone):
     low, high = np.array(io.geometry["zones"][zone])
     fits = [
@@ -20,7 +24,7 @@ def locate(io, color, zone):
         if np.all(p[:2] >= low) and np.all(p[:2] <= high)
     ]
     if len(fits) != 1:
-        raise RuntimeError(f"Expected one {color} cube in {zone}, found {len(fits)}")
+        raise TargetUnavailable(f"Expected one {color} cube in {zone}, found {len(fits)}")
     print(color, fits[0])
     return PickupTrack(color, color, fits[0])
 
@@ -28,7 +32,7 @@ def locate(io, color, zone):
 def lock(arm, track, mode):
     kind, target = refine_target(arm, track, mode)
     if target is None:
-        raise RuntimeError("Wrist could not confirm " + track.color)
+        raise TargetUnavailable("Wrist could not confirm " + track.color)
     return kind, target
 
 
@@ -37,19 +41,7 @@ def placement(arm, plan, source, destination, height):
     a = source[:3, 3]
     b = arm.target_in_base([*destination, 0])[:3, 3]
     angle = np.arctan2(b[1], b[0]) - np.arctan2(a[1], a[0])
-    if height == 0:
-        # Turn at constant reach, release over the clear outer zone.
-        low, high = np.array(arm.io.geometry["zones"][arm.side])
-        landing = arm.root[:2, 3] + b[:2] * np.linalg.norm(a[:2]) / np.linalg.norm(
-            b[:2]
-        )
-        path = np.array([plan.lift[-1]])
-        path[:, 0] -= angle
-        if (np.all((low + 0.025 < landing) & (landing < high - 0.025))
-                and np.all(path >= arm.limits[0]) and np.all(path <= arm.limits[1])):
-            return path
-        # A shoulder sweep keeps the pickup radius fixed, which often misses
-        # the destination zone. Solve a full Cartesian transfer instead.
+    # Solve a Cartesian transfer so the cube targets the destination center.
     c, s = np.cos(angle), np.sin(angle)
     turn = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
     end = arm.ik.forward_kinematics(np.rad2deg(plan.approach[-1]))
@@ -84,13 +76,13 @@ def transfer(arm, track, mode, destination=None, height=0):
             raise RuntimeError(error)
         if destination is None:
             return
-        if not arm.follow(path, tolerance_deg=1.5, step_rad=0.002):
+        if not arm.follow(path, tolerance_deg=1.5, step_rad=0.002, attempts=3):
             raise RuntimeError("Placement stalled")
         arm.set_jaw(OPEN_RAD)
         if len(path) > 1 and not arm.follow(path[-2::-1], tolerance_deg=2):
             raise RuntimeError("Retreat stalled")
         return
-    raise RuntimeError("No reachable grasp and placement path")
+    raise TargetUnavailable("No reachable grasp and placement path")
 
 
 def run(io, task, color, mode):
@@ -104,12 +96,22 @@ def run(io, task, color, mode):
         transfer(arm, red, mode, base.estimate[:2], 0.030)
     elif task == "sort":
         other = "green" if color == "red" else "red"
-        targets = [
-            (arm, locate(io, color, "middle")),
-            (PickupController(io, "left"), locate(io, other, "middle")),
-        ]
-        for active, track in targets:
+        targets = [(arm, color), (PickupController(io, "left"), other)]
+        for active, cube_color in targets:
             center = np.mean(io.geometry["zones"][active.side], axis=0)
-            transfer(active, track, mode, center)
+            try:
+                transfer(active, locate(io, cube_color, "middle"), mode, center)
+            except TargetUnavailable as exc:
+                print(f"{cube_color}: first attempt failed: {exc}")
+        for active, cube_color in targets:
+            try:
+                locate(io, cube_color, active.side)
+                print(f"{cube_color}: confirmed in {active.side} zone")
+                continue
+            except TargetUnavailable:
+                print(f"{cube_color}: not confirmed in destination; retrying")
+            center = np.mean(io.geometry["zones"][active.side], axis=0)
+            transfer(active, locate(io, cube_color, "middle"), mode, center)
+            locate(io, cube_color, active.side)
     else:
         raise ValueError(task)
