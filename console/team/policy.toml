@@ -1,0 +1,15 @@
+# lift, luca, jonas, stanley, or pi05
+policy = "stanley"
+# Optional station NPZ path, relative to this file (or pass --alignment).
+alignment = ""
+
+[mt]
+# single, random_batch, or close_lift
+mode = "random_batch"
+member = 0  # 0, 1, or 2 for single and the approach in close_lift
+seed = 9000000
+joint_offsets = "calibrated"  # calibrated or none
+
+[pi05]
+use_station_profile = false  # false uses the release's tape registration
+joint_offsets = "none"  # none or calibrated (difference from the release prior)

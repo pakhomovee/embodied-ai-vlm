@@ -50,6 +50,18 @@ from tempfile import mkdtemp
 import cv2
 import numpy as np
 
+if __package__:
+    from .arm_limits import LIMITS
+else:
+    # The TA console imports this file by path without adding its directory
+    # to sys.path. Load the bundled sibling in that case, also for the CLI.
+    import runpy
+    LIMITS = runpy.run_path(str(Path(__file__).with_name("arm_limits.py")))["LIMITS"]
+
+TA_SCAN = LIMITS.ta_scan
+FRONT = LIMITS.front
+WRIST_LIMITS = LIMITS.wrist
+
 # Calibration reference from Stanley's commit 76546f6. Keep these constants
 # paired with its projection functions, independently of simulator changes.
 # Coordinates in mm from the near right working-area corner, +x away, +y left.
@@ -323,31 +335,26 @@ VIEWS = np.array([
 ], dtype=float)
 
 
-class Scan:
-    """Advance once per fresh policy call. No sleeping or hardware access."""
+class Trajectory:
+    """Shared TA interpolation, tracking, deadlines and settling. No hardware I/O."""
 
-    def __init__(self, task, side, state, folder):
-        if side not in ("right", "left") or (side == "left" and task != "sort"):
-            raise ValueError("SO101_SCAN must be right, or left with Sort.")
-        if np.any(np.abs(state - HOMES[task]) > [5, 5, 5, 5, 6, 5]):
-            raise ValueError("Outside scan start tolerance. Verify degree mode and home with the TA.")
-        self.side = side
-        self.index = 0 if side == "left" else -1
-        self.folder = folder
-        if np.any(np.abs(state[:, :5]) > [110, 100, 97, 95, 158]):
-            raise ValueError("Home readings outside console joint limits.")
-        self.model = wrist_model(task, side, np.zeros(11))
+    feedback_paced = True
+
+    def start_path(self, state, path, now):
+        self.path = path
         self.target = state.astype(float)
+        self.lead_budget = np.minimum(
+            TA_SCAN.capture_deg, np.asarray(TA_SCAN.tracking[:5]) - TA_SCAN.step_deg
+        )
+        if np.any(self.lead_budget <= 0):
+            raise ValueError("TA scan step must be smaller than every angular tracking bound.")
         self.check_height(self.target)
-        home = self.target[self.index, :5].copy()
-        raised = home.copy()
-        raised[2] -= 12
-        self.path = [raised, *VIEWS, raised, home]
         self.stage = 0
-        self.start = self.last = time.monotonic()
+        self.start = self.last = now
+        self.waiting_since = None
+        self.paced_updates = 0
         self.still_since = None
         self.at_target = None
-        print(f"Scan armed for {task} {side}. Keep the workspace clear.", flush=True)
 
     def check_height(self, state):
         # Approximate near-closed fingertip envelope from the TA meshes.
@@ -355,52 +362,130 @@ class Scan:
         p, r = gripper_pose(state[self.index], self.side, self.model)
         x, y, z = r[2]
         lower = p[2] + min(-19*x, 30*x) - 8*abs(y) - 106*abs(z)
-        if lower < 5:
+        if lower < TA_SCAN.clearance_mm:
             raise RuntimeError("Low estimated fingertip clearance. Stop and check the setup with the TA.")
 
-    def advance(self, measured, images):
-        now = time.monotonic()
+    def step(self, measured, images, now):
+        if measured.shape != self.target.shape or not np.isfinite(measured).all():
+            raise RuntimeError("Invalid measured arm state")
         elapsed = now - self.last
         self.last = now
         self.check_height(measured)
         error = np.abs(measured - self.target)
-        if np.any(error > [5, 5, 5, 5, 6, 6]):
-            raise RuntimeError("Scan stopped. Excessive joint tracking error.")
+        if self.feedback_paced and np.any(error > TA_SCAN.tracking):
+            arm, joint = np.unravel_index(np.argmax(error / TA_SCAN.tracking), error.shape)
+            side = "right" if arm == len(error) - 1 else "left"
+            raise RuntimeError(f"Scan stopped. Excessive joint tracking error. {side} {JOINTS[joint]} "
+                               f"measured {measured[arm, joint]:.2f}, requested {self.target[arm, joint]:.2f}.")
         if self.stage == len(self.path):
             return self.target.ravel().copy()
-        if elapsed > .5 or now - self.start > 40:
+        if elapsed > TA_SCAN.gap_s or now - self.start > TA_SCAN.timeout_s:
             raise RuntimeError("Scan stopped. Timing gap or insufficient time to finish.")
         current = self.target[self.index, :5]
         delta = self.path[self.stage] - current
         distance = np.max(np.abs(delta))
         if distance > 1e-6:
             # Common interpolation fraction preserves the planned joint path.
-            current += delta * min(1., .75 / distance, 18 * elapsed / distance)
-            self.check_height(self.target)
+            fraction = min(1., TA_SCAN.step_deg / distance, TA_SCAN.speed_deg_s * elapsed / distance)
+            paced = fraction
+            if self.feedback_paced:
+                paced = self.pace_step(current, measured, delta, distance, fraction, now)
+                if paced == 0:
+                    return self.target.ravel().copy()
+            proposed = self.target.copy()
+            proposed[self.index, :5] += delta * paced
+            self.check_height(proposed)
+            self.target = proposed
         else:
             if self.at_target is None:
                 self.at_target = now
-            if now - self.at_target > 2.5:
-                raise RuntimeError("Scan stopped. Pose failed to settle.")
-            if self.still_since is None or np.max(np.abs(measured[:, :5] - self.anchor)) > .45:
-                self.still_since = now
-                self.anchor = measured[:, :5].copy()
-            if now - self.still_since >= .55 and np.max(error[:, :5]) < 3:
+            if self.ready_to_capture(measured, error, now):
                 if 1 <= self.stage <= len(VIEWS):
-                    sample = self.folder / f"pose-{self.stage:02d}"
-                    sample.mkdir()
-                    for name, rgb in images.items():
-                        save_rgb(sample / f"{name}.png", rgb)
-                    save_json(sample / "state.json", {
-                        "side": self.side, "elapsed_s": now - self.start,
-                        "measured": measured.tolist(), "requested": self.target.tolist(),
-                    })
-                    print(f"Saved {sample}", flush=True)
+                    self.capture_view(measured, images, now)
                 self.stage += 1
                 self.at_target = self.still_since = None
                 if self.stage == len(self.path):
-                    print(f"Scan complete. Holding start target. Data in {self.folder}", flush=True)
+                    self.finished()
         return self.target.ravel().copy()
+
+    def pace_step(self, current, measured, delta, distance, fraction, now):
+        # Limit lead along the path. A joint already ahead of its target
+        # can still be approached. Never catch up by skipping a waypoint.
+        lead = (current - measured[self.index, :5]) * np.sign(delta)
+        moving = np.abs(delta) > 1e-6
+        available = (self.lead_budget[moving] - lead[moving]) / np.abs(delta[moving])
+        paced = max(0., min(fraction, float(available.min())))
+        if paced < fraction:
+            self.paced_updates += 1
+        if paced * distance < 1e-8:
+            if self.waiting_since is None:
+                self.waiting_since = now
+            if now - self.waiting_since > TA_SCAN.settle_timeout_s:
+                raise RuntimeError("Scan stopped. Follower did not catch up to the held target.")
+            return 0.
+        self.waiting_since = None
+        return paced
+
+    def ready_to_capture(self, measured, error, now):
+        if not self.feedback_paced:
+            return now - self.at_target >= TA_SCAN.settle_s
+        if now - self.at_target > TA_SCAN.settle_timeout_s:
+            raise RuntimeError("Scan stopped. Pose failed to settle.")
+        if self.still_since is None or np.max(np.abs(measured[:, :5] - self.anchor)) > TA_SCAN.still_deg:
+            self.still_since = now
+            self.anchor = measured[:, :5].copy()
+        return now - self.still_since >= TA_SCAN.settle_s and np.max(error[:, :5]) < TA_SCAN.capture_deg
+
+
+class Scan(Trajectory):
+    """Advance once per fresh policy call. No sleeping or hardware access."""
+
+    def __init__(self, task, side, state, folder):
+        if side not in ("right", "left") or (side == "left" and task != "sort"):
+            raise ValueError("SO101_SCAN must be right, or left with Sort.")
+        if np.any(np.abs(state - HOMES[task]) > TA_SCAN.start_tolerance):
+            raise ValueError("Outside scan start tolerance. Verify degree mode and home with the TA.")
+        self.side = side
+        self.index = 0 if side == "left" else -1
+        self.folder = folder
+        if np.any(np.abs(state[:, :5]) > [110, 100, 97, 95, 158]):
+            raise ValueError("Home readings outside console joint limits.")
+        self.model = wrist_model(task, side, np.zeros(11))
+        home = state[self.index, :5].copy()
+        raised = home.copy()
+        raised[2] -= 12
+        self.start_path(state, [raised, *VIEWS, raised, home], time.monotonic())
+        print(f"Scan armed for {task} {side}. Keep the workspace clear.", flush=True)
+
+    def advance(self, measured, images):
+        try:
+            return self.step(measured, images, time.monotonic())
+        except RuntimeError as exc:
+            save_json(self.folder / "scan_stop.json", {
+                "reason": str(exc), "stage": self.stage, "side": self.side,
+                "elapsed_s": self.last - self.start, "joint_order": JOINTS,
+                "measured": measured.tolist(), "previous_target": self.target.tolist(),
+                "error": (self.target - measured).tolist(), "paced_updates": self.paced_updates,
+                "saved_views": len(list(self.folder.glob("pose-*/state.json"))),
+            })
+            raise
+
+    def capture_view(self, measured, images, now):
+        sample = self.folder / f"pose-{self.stage:02d}"
+        sample.mkdir()
+        for name, rgb in images.items():
+            save_rgb(sample / f"{name}.png", rgb)
+        save_json(sample / "state.json", {
+            "side": self.side, "elapsed_s": now - self.start,
+            "measured": measured.tolist(), "requested": self.target.tolist(),
+        })
+        print(f"Saved {sample}", flush=True)
+
+    def finished(self):
+        save_json(self.folder / "scan_complete.json", {
+            "side": self.side, "views": len(VIEWS), "paced_updates": self.paced_updates,
+        })
+        print(f"Scan complete. Holding start target. Data in {self.folder}", flush=True)
 
 
 class DummyPolicy:
@@ -428,6 +513,8 @@ class DummyPolicy:
         self.captured = True
         prompt = observation["prompt"]
         task = "sort" if self.dual else "stack" if "stack" in prompt.lower() else "lift"
+        if os.getenv("SO101_ARM_TASK", task) != task:
+            raise ValueError("Select the task used for TA positioning.")
         sides = ("left_arm", "right_arm") if self.dual else ("right_arm",)
         views = ("front", "left_wrist", "right_wrist") if self.dual else ("front", "wrist")
         state = {side: np.asarray(observation["state"][side], dtype=np.float32) for side in sides}
@@ -503,6 +590,9 @@ class DummyPolicy:
         except ValueError as exc:
             raise RuntimeError(f"Calibration failed. {exc} Raw snapshot in {folder}") from exc
         if side:
+            if saved := os.getenv("SO101_ARM_BOARD"):
+                registration, prior = load_pose(Path(saved))
+                stationary_checker(images["front"], prior, registration["checker_fit"])
             if board_mm is None and checker is None:
                 locate_board(images["front"], pose, side, np.ones(2))
             self.scan = Scan(task, side, measured, folder)
@@ -619,10 +709,10 @@ def fit_right_board(rgb, prior, board_mm):
     return pose, quality
 
 
-def plane_pose(prior, xy, directions):
+def plane_pose(prior, xy, directions, *, height_mm=FRONT.ta_height_mm):
     xyz = np.c_[xy, np.zeros(len(xy))]
     held = np.arange(len(xy)) % 4 == 1
-    if np.min(np.ptp(xy[~held], axis=0)) < 70:
+    if np.min(np.ptp(xy[~held], axis=0)) < FRONT.span_mm:
         raise ValueError("Show markers across the width and height of the target.")
     ok, rv, tv = cv2.solvePnP(xyz[~held], directions[~held, :2], np.eye(3), None,
                               flags=cv2.SOLVEPNP_ITERATIVE)
@@ -631,12 +721,12 @@ def plane_pose(prior, xy, directions):
     world_to_cv = cv2.Rodrigues(rv)[0]
     center = -world_to_cv.T @ tv.ravel()
     turn = np.linalg.norm(cv2.Rodrigues(world_to_cv @ rotation(prior).T)[0])
-    if not (280 < center[2] < 500 and np.linalg.norm(center[:2] - prior[:2]) < 220 and turn < .55):
+    if not (height_mm[0] < center[2] < height_mm[1] and np.linalg.norm(center[:2] - prior[:2]) < FRONT.prior_mm and turn < FRONT.prior_rad):
         raise ValueError("Implausible pose. Check board placement, print scale and camera orientation.")
     pose = np.r_[center, cv2.Rodrigues(world_to_cv.T @ CV_FROM_SIM)[0].ravel()]
     err = np.linalg.norm(intersect(directions, pose) - xy, axis=1)
     p95 = float(np.percentile(err[held], 95))
-    if p95 > 3 or np.max(err) > 5:
+    if p95 > FRONT.p95_mm or np.max(err) > FRONT.max_mm:
         raise ValueError("Inconsistent marker positions. Check sheet flatness and ruler measurements.")
     return pose, {"held_out_points": int(held.sum()), "p95_mm": p95,
                   "median_mm": float(np.median(err[held]))}
@@ -644,7 +734,7 @@ def plane_pose(prior, xy, directions):
 
 # The visible inner edges in the TA recordings vary by several mm, especially
 # near the outer rail. This gates registration separately from the wrist fit.
-SQUARE_TOLERANCE_MM = 7.
+SQUARE_TOLERANCE_MM = FRONT.square_mm
 
 
 def square_corners(side):
@@ -652,9 +742,9 @@ def square_corners(side):
     return checker_center(side) + np.array([[-82, -83], [-82, 83], [82, 83], [82, -83]])
 
 
-def square_edges(rgb, pose, side):
+def square_edges(rgb, pose, side, *, project_fn=project):
     """Fit the four inside tape edges even when fingers interrupt a strip."""
-    gray = checker_image(rgb, pose, side)
+    gray = checker_image(rgb, pose, side, project_fn=project_fn)
     _, dark = cv2.threshold(gray, 0, 1, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)
     lines = []
     for axis, sign in [(0, -1), (1, 1), (0, 1), (1, -1)]:
@@ -689,7 +779,7 @@ def square_edges(rgb, pose, side):
     corners = np.cross(np.roll(lines, 1, axis=0), lines)
     points = corners[:, :2] / corners[:, 2:] + checker_center(side)
     lengths = np.linalg.norm(points - np.roll(points, 1, axis=0), axis=1)
-    if not np.all((lengths > 135) & (lengths < 195)):
+    if not np.all((lengths > FRONT.opening_mm[0]) & (lengths < FRONT.opening_mm[1])):
         raise ValueError("Unexpected tape dimensions. Check square, camera orientation and visible edges.")
     return points
 
@@ -701,6 +791,14 @@ def register_square(folder, reference, task, side, provisional, quality):
         raise ValueError("Use an uncovered square check for the same task and side.")
     before = read_rgb(reference / "front.png")
     observed = square_edges(before, provisional, side)
+    pose = align_square(observed, provisional, side, quality, reference)
+    save_rgb(folder / "uncovered.png", before)
+    save_rgb(folder / "square_overlay.png", overlay(before, pose, {}, board=side))
+    return pose
+
+
+def square_alignment(observed, side):
+    """Align a checker-derived pose to the four observed inside tape corners."""
     nominal = square_corners(side)
     # Orthogonal Procrustes, fixed metric scale from the printed ruler.
     # observed @ R.T + translation maps sheet coordinates to station coordinates.
@@ -709,8 +807,15 @@ def register_square(folder, reference, task, side, provisional, quality):
     shift = nominal.mean(0) - rot @ observed.mean(0)
     errors = np.linalg.norm(observed @ rot.T + shift - nominal, axis=1)
     center = rot @ checker_center(side) + shift
-    if (np.linalg.det(rot) < 0 or rot[0, 0] < .97 or errors.max() > SQUARE_TOLERANCE_MM
-            or np.max(np.abs(center - checker_center(side))) > 20):
+    valid = (np.linalg.det(rot) > 0 and rot[0, 0] >= FRONT.yaw_cos and errors.max() <= SQUARE_TOLERANCE_MM
+             and np.max(np.abs(center - checker_center(side))) <= FRONT.center_mm)
+    return rot, shift, errors, center, bool(valid)
+
+
+def align_square(observed, provisional, side, quality, reference):
+    """Apply the same registration checks used by the live placement guide."""
+    rot, shift, errors, center, valid = square_alignment(observed, side)
+    if not valid:
         raise ValueError("Square and paper disagree. Check scale, centering and camera stability. Retake both checks.")
     change = np.eye(3)
     change[:2, :2] = rot
@@ -724,8 +829,6 @@ def register_square(folder, reference, task, side, provisional, quality):
     print(f"Sheet offset {np.round(center-checker_center(side), 1)} mm, "
           f"yaw {quality['board_yaw_deg']:.2f} degrees. Maximum square error {errors.max():.1f} mm. "
           "Inspect square_overlay.png.")
-    save_rgb(folder / "uncovered.png", before)
-    save_rgb(folder / "square_overlay.png", overlay(before, pose, {}, board=side))
     return pose
 
 
@@ -747,8 +850,8 @@ def stationary_checker(rgb, pose, quality):
     values = cv2.remap(image, samples, None, cv2.INTER_LINEAR).astype(float)
     polarity = 2 * (np.indices((9, 6)).sum(axis=0).ravel() % 2) - 1
     contrast = (values[:, :2].mean(1) - values[:, 2:].mean(1)) * polarity
-    visible = contrast > 50
-    if visible.sum() < 12 or np.median(np.linalg.norm(uv[visible] - refined[visible], axis=1)) > 5:
+    visible = contrast > TA_SCAN.front_contrast
+    if visible.sum() < TA_SCAN.front_corners or np.median(np.linalg.norm(uv[visible] - refined[visible], axis=1)) > TA_SCAN.front_shift_px:
         raise ValueError("Checkerboard moved or obscured. Keep the sheet and camera fixed and repeat.")
     return int(visible.sum())
 
@@ -759,7 +862,7 @@ def checker_pitch(measurement):
         mm = float(measurement)
     except (TypeError, ValueError) as exc:
         raise ValueError("Set SO101_CHECKER_MM to the measured length of the 100 mm bar.") from exc
-    if not 80 <= mm <= 107:
+    if not FRONT.bar_mm[0] <= mm <= FRONT.bar_mm[1]:
         raise ValueError("Measure the 100 mm bar in mm. Reprint closer to actual size.")
     return 22. * mm / 100.
 
@@ -774,11 +877,11 @@ def checker_xy(pitch, side):
     return checker_center(side) + np.indices((9, 6)).reshape(2, -1).T * pitch - np.array([4, 2.5]) * pitch
 
 
-def checker_image(rgb, pose, side):
+def checker_image(rgb, pose, side, *, project_fn=project):
     """Remove front lens distortion and most perspective before grid detection."""
     rc = np.indices((660, 600), dtype=float).reshape(2, -1).T
     xy = (rc - [330, 300]) / 2 + checker_center(side)
-    uv = project(np.c_[xy, np.zeros(len(xy))], pose)
+    uv = project_fn(np.c_[xy, np.zeros(len(xy))], pose)
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
     return cv2.remap(gray, uv.reshape(660, 600, 2).astype(np.float32), None,
                      cv2.INTER_LINEAR, borderValue=255)
@@ -800,13 +903,22 @@ def check_far_edge(gray, cells):
         raise ValueError("Show the far white margin. The two black end squares must face the bases.")
 
 
-def fit_checker(rgb, prior, side, measurement):
+class GridNotVisible(ValueError):
+    """Too little checkerboard is visible for independent registration."""
+
+
+def fit_checker(rgb, prior, side, measurement, *, project_fn=project, rays_fn=rays, height_mm=FRONT.ta_height_mm):
     pitch = checker_pitch(measurement)
-    gray = checker_image(rgb, prior, side)
-    flags = cv2.CALIB_CB_LARGER | cv2.CALIB_CB_NORMALIZE_IMAGE
-    ok, corners, meta = cv2.findChessboardCornersSBWithMeta(gray, (6, 6), flags)
+    gray = checker_image(rgb, prior, side, project_fn=project_fn)
+    # LARGER can return just the middle 6x6 of a fully visible board.
+    # Try all 54 corners first so that an interior row isn't read as the margin.
+    flags = cv2.CALIB_CB_NORMALIZE_IMAGE | cv2.CALIB_CB_EXHAUSTIVE
+    ok, corners, meta = cv2.findChessboardCornersSBWithMeta(gray, (6, 9), flags)
     if not ok:
-        raise ValueError("Show the full checkerboard width and at least six inner rows.")
+        flags = cv2.CALIB_CB_LARGER | cv2.CALIB_CB_NORMALIZE_IMAGE
+        ok, corners, meta = cv2.findChessboardCornersSBWithMeta(gray, (6, 6), flags)
+    if not ok:
+        raise GridNotVisible("Show the full checkerboard width and at least six inner rows.")
     cells = corners.reshape(*meta.shape, 2)
     if abs(cells[0, -1, 1] - cells[0, 0, 1]) > abs(cells[-1, 0, 1] - cells[0, 0, 1]):
         cells = cells.transpose(1, 0, 2)
@@ -815,17 +927,17 @@ def fit_checker(rgb, prior, side, measurement):
     if cells[0, -1, 0] < cells[0, 0, 0]:
         cells = cells[:, ::-1]
     if cells.shape[1] != 6 or not 6 <= len(cells) <= 9:
-        raise ValueError("Expected the 9 by 6 target with its long axis pointing away from the bases.")
+        raise GridNotVisible("Expected the 9 by 6 target with its long axis pointing away from the bases.")
     check_far_edge(gray, cells)
     xy = checker_xy(pitch, side)[-(len(cells) * 6):]
     approx = (cells.reshape(-1, 2)[:, ::-1] - [330, 300]) / 2 + checker_center(side)
-    pixels = project(np.c_[approx, np.zeros(len(approx))], prior)
-    if np.any(pixels < 4) or np.any(pixels > [635, 475]):
+    pixels = project_fn(np.c_[approx, np.zeros(len(approx))], prior)
+    if np.any(pixels < WRIST_LIMITS.border_px) or np.any(pixels > np.array(rgb.shape[1::-1])-1-WRIST_LIMITS.border_px):
         raise ValueError("Checkerboard at image edge. Check framing.")
     # Refine at native resolution after identifying the grid in the rectified view.
     uv = cv2.cornerSubPix(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), pixels.astype(np.float32),
                           (3, 3), (-1, -1), (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 30, .01))
-    pose, quality = plane_pose(prior, xy, rays(uv))
+    pose, quality = plane_pose(prior, xy, rays_fn(uv), height_mm=height_mm)
     quality.update(side=side, ruler_mm=float(measurement), square_mm=pitch,
                    visible_corners=len(xy))
     return pose, quality
@@ -837,6 +949,11 @@ def wrist_checker(rgb, q, task, side, quality):
     xy = checker_world(quality)
     xyz = np.c_[xy, np.zeros(len(xy))]
     uv = wrist_residual(model, side, (q, xyz, np.zeros_like(xy)))
+    return match_wrist_grid(rgb, q, xyz, uv)
+
+
+def match_wrist_grid(rgb, q, xyz, uv):
+    """Match the visible checker corners given a predicted 640 x 480 grid."""
     # Rectify the visible subset in square units, with 40 pixels per cell.
     grid = np.indices((9, 6)).reshape(2, -1).T
     ref = (grid[:, ::-1] + 1) * 40.
@@ -858,7 +975,7 @@ def wrist_checker(rgb, q, task, side, quality):
     values = cv2.remap(gray, samples, None, cv2.INTER_LINEAR).astype(float)
     diff = values[:, :2].mean(axis=1) - values[:, 2:].mean(axis=1)
     spread = np.maximum(np.abs(values[:, 0] - values[:, 1]), np.abs(values[:, 2] - values[:, 3]))
-    keep = inside & (np.abs(diff) > 45) & (spread < np.abs(diff) * .5)
+    keep = inside & (np.abs(diff) > WRIST_LIMITS.match_contrast) & (spread < np.abs(diff) * WRIST_LIMITS.spread_ratio)
     if keep.sum() < 5:
         return None
     # Same-polarity lattice aliases are one diagonal apart. Leave a guard
@@ -869,11 +986,11 @@ def wrist_checker(rgb, q, task, side, quality):
     distance[(diff[keep, None] > 0) != white] = np.inf
     ids = distance.argmin(axis=1)
     residual = delta[np.arange(len(ids)), ids]
-    good = distance.min(axis=1) < .90 * 40
+    good = distance.min(axis=1) < WRIST_LIMITS.match_cells * 40
     if good.sum() < 5:
         return None
     shift = np.median(residual[good], axis=0)
-    good &= np.linalg.norm(residual - shift, axis=1) < 12
+    good &= np.linalg.norm(residual - shift, axis=1) < WRIST_LIMITS.match_shift_px
     ids = ids[good]
     if len(ids) < 5 or len(np.unique(ids)) != len(ids) or np.min(np.ptp(grid[ids], axis=0)) < 1:
         return None
@@ -993,11 +1110,16 @@ def wrist_residual(model, side, sample, *, table=False):
     return camera[:, :2] / camera[:, 2:] * f + [320, 240] - uv
 
 
+# Four standard deviations, shared by the solver and exported policy validation.
+JOINT_SIGMA_DEG = 1.5
+MAX_SIGMA = 4
+
+
 def solve_wrist(task, side, train, fixed_joints=None):
     """Regularized multi-view reprojection fit, with robust corner weights."""
     # A single plane and a small sweep do not fully separate base, joint and
     # lens errors. Anchor the base and penalize deviations from the demo fit.
-    sigma = np.array([1.5]*4 + [3.]*3 + [3.]*3 + [40.])
+    sigma = np.array([JOINT_SIGMA_DEG]*4 + [3.]*3 + [3.]*3 + [40.])
 
     def settings(delta):
         model = wrist_model(task, side, delta)
@@ -1019,7 +1141,7 @@ def solve_wrist(task, side, train, fixed_joints=None):
         update = np.linalg.lstsq(np.vstack((jac * weights[:, None], penalty)),
                                  -np.r_[err * weights, penalty @ delta], rcond=None)[0]
         delta += update
-        if np.max(np.abs(delta / sigma)) > 4:
+        if np.max(np.abs(delta / sigma)) > MAX_SIGMA:
             raise ValueError("Implausible wrist correction. Verify target scale, camera and joint units.")
         if np.max(np.abs(update / sigma)) < 1e-5:
             break
@@ -1056,7 +1178,7 @@ def scan_observations(folder, horizontal, vertical):
             raise ValueError("Scan contains different arms.")
         side = info["side"]
         q = np.array(info["measured"])[0 if side == "left" else -1]
-        if np.max(np.abs(q[:5] - VIEWS[number-1])) > 3:
+        if np.max(np.abs(q[:5] - VIEWS[number-1])) > TA_SCAN.capture_deg:
             raise ValueError(f"Unexpected joint readings in {directory}")
         name = f"{side}_wrist" if task == "sort" else "wrist"
         if checker:
@@ -1075,21 +1197,21 @@ def scan_observations(folder, horizontal, vertical):
             print(f"Skipping {directory.name}, fewer than two wrist markers.")
             continue
         center, rot, ratio, count = locate_board(read_rgb(directory / "front.png"), pose, side, scale)
-        if abs(ratio - 1) > .04:
+        if abs(ratio - 1) > TA_SCAN.scale_error:
             raise ValueError("Print scale disagrees with the front camera. Verify both ruler measurements.")
         registrations.append((center, rot))
         local = np.vstack([tag_xy(i, scale) for i in tags])
         samples[number] = (q, local[:, ::-1], np.vstack(list(tags.values())))
         print(f"{directory.name}   {count} front tags   {len(tags)} wrist tags")
-    if len(samples) < 7:
-        raise ValueError("Need at least seven usable views. Check exposure, focus and target position.")
+    if len(samples) < TA_SCAN.min_views:
+        raise ValueError(f"Need at least {TA_SCAN.min_views} usable views. Check exposure, focus and target position.")
     if checker:
         return task, side, np.array(checker["board_center_mm"]), samples
     centers, rotations = map(np.array, zip(*registrations))
     center = np.median(centers, axis=0)
     angle = np.arctan2(rotations[:, 1, 0], rotations[:, 0, 0])
     yaw = np.median(angle)
-    if np.max(np.linalg.norm(centers - center, axis=1)) > 2.5 or np.max(np.abs(angle - yaw)) > .025:
+    if np.max(np.linalg.norm(centers - center, axis=1)) > TA_SCAN.registration_mm or np.max(np.abs(angle - yaw)) > TA_SCAN.registration_rad:
         raise ValueError("Board registration changed during the scan. Secure the target and check camera stability.")
     rot = np.array([[np.cos(yaw), -np.sin(yaw)], [np.sin(yaw), np.cos(yaw)]])
     for number, (q, local, uv) in samples.items():
@@ -1191,14 +1313,18 @@ def compare(folders):
               f"vs {data['reference']} {data['max_grid_shift_from_reference_px']:.2f} px")
 
 
+def front_grid(pose, reference):
+    """The physical camera stays fixed when changing the task's destination view."""
+    pixels = np.indices((480, 640)).reshape(2, -1)[::-1].T
+    xy = intersect(rays(pixels), reference_pose(reference), z_mm=15)
+    source = project(np.c_[xy, np.full(len(xy), 15.)], pose)
+    return source.reshape(480, 640, 2).astype(np.float32)
+
+
 def export_map(folder):
     """Offline, destination-to-source cv2.remap at the cube mid-height."""
     data, pose = load_pose(folder)
-    prior = reference_pose(data["reference"])
-    pixels = np.indices((480, 640)).reshape(2, -1)[::-1].T
-    xy = intersect(rays(pixels), prior, z_mm=15)
-    source = project(np.c_[xy, np.full(len(xy), 15.)], pose)
-    grid = source.reshape(480, 640, 2).astype(np.float32)
+    grid = front_grid(pose, data["reference"])
     front = cv2.imread(str(folder / ("uncovered.png" if "checker_fit" in data else "front.png")))
     if front is None:
         raise ValueError("Missing front.png")
@@ -1210,13 +1336,26 @@ def export_map(folder):
     return grid
 
 
-def wrist_transform(q, task, side, fitted):
+def wrist_transform(q, task, side, fitted, *, station=False):
     """Map reference pixels to captured pixels on the cube mid-height plane."""
     reference = wrist_model(task, side, np.zeros(11))
+    if station:
+        # Render the simulated wrist at the physical joint angles used by the
+        # policy. Keep the optical source in its original roll/mount convention.
+        roll = 0. if "mount" in fitted else JOINT_HYPOTHESES[side]["B"][4]
+        joints = [*fitted["joint_delta_deg"][:4], roll]
+        reference = {**reference, "joint_delta_deg": joints}
     origin, axes = wrist_pose(q, side, reference)
-    source, source_axes = wrist_pose(q, side, fitted)
+    if station and "mount" in fitted:
+        p, r = gripper_pose(q, side, fitted)
+        mount = np.asarray(fitted["mount"])
+        source, source_axes = p + r @ mount[:3, 3], r @ mount[:3, :3]
+    else:
+        source, source_axes = wrist_pose(q, side, fitted)
 
     def intrinsic(model):
+        if "K" in model:
+            return np.asarray(model["K"])
         f = model["wrist_focal_px"]
         return np.array([[f, 0, 320.], [0, f, 240.], [0, 0, 1.]])
 
@@ -1234,30 +1373,57 @@ def check_wrist(task, side, model):
         raise ValueError("Wrist calibration does not match the selected task and arm")
     prior = wrist_model(task, side, np.zeros(11))
     for key, base in prior.items():
-        value = np.asarray(model[key], dtype=float)
-        if value.shape != np.shape(base) or not np.isfinite(value).all():
+        value = np.asarray(model.get(key))
+        if value.dtype.kind not in "iuf" or value.shape != np.shape(base) or not np.isfinite(value).all():
             raise ValueError(f"Invalid wrist parameter {key}")
+    delta = np.subtract(model["joint_delta_deg"], prior["joint_delta_deg"])
+    if not np.allclose(model["root_delta_world_mm"],prior["root_delta_world_mm"],atol=1e-6):
+        raise ValueError("Changed fixed base geometry")
+    if np.max(np.abs(delta[:4])) > MAX_SIGMA * JOINT_SIGMA_DEG or abs(delta[4]) > 1e-6:
+        raise ValueError("Joint fit exceeds solver bounds or changes fixed wrist roll")
     if model["wrist_focal_px"] <= 0:
         raise ValueError("Invalid wrist focal length")
 
 
-def align_wrist(image, q, task, side, model):
-    transform = wrist_transform(q, task, side, model)
+def check_arm_set(task, wrists):
+    required = {"left", "right"} if task == "sort" else {"right"}
+    if not isinstance(wrists, dict) or (wrists and set(wrists) != required):
+        raise ValueError(f"{task} requires wrist fits for {sorted(required)} or a front-only profile")
+
+
+def align_wrist(image, q, task, side, model, *, station=False):
+    if station and "mount" in model:
+        image = cv2.undistort(image, np.array(model["K"]), np.array(model["D"]))
+    transform = wrist_transform(q, task, side, model, station=station)
     return cv2.warpPerspective(
         image, transform, (640, 480), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
         borderMode=cv2.BORDER_REPLICATE)
 
 
-def export_policy(front, wrists, output):
-    """Write an explicit task-specific camera profile. No images or motor settings."""
-    data, _ = load_pose(front)
-    task = data["task"]
+def validate_front(data):
     source = data.get("front_source", "tape")
-    limit = {"tape": 4, "checker": 3, "board": 3}.get(source)
-    if task not in HOMES or limit is None or not 0 <= data[f"{source}_fit"]["p95_mm"] <= limit:
+    limit = {"tape": 4, "checker": FRONT.p95_mm, "board": FRONT.p95_mm}.get(source)
+    if data["task"] not in HOMES or limit is None or not 0 <= data[f"{source}_fit"]["p95_mm"] <= limit:
         raise ValueError("Invalid task or front fit")
     if source == "checker" and not 0 <= data["checker_fit"]["square_max_error_mm"] <= SQUARE_TOLERANCE_MM:
         raise ValueError("Invalid square registration")
+
+
+def export_policy(front, wrists, output, *, station=False):
+    """Export a task profile or one physical station shared across tasks."""
+    data, camera = load_pose(front)
+    validate_front(data)
+    task = data["task"]
+    if station and (task != "sort" or len(wrists) != 2):
+        raise ValueError("A TA station needs both Sort scans")
+    if station:
+        # Compare camera registration over both sides of the table.
+        for folder in wrists:
+            other, pose = load_pose(folder)
+            validate_front(other)
+            shift = np.linalg.norm(project(GRID, camera) - project(GRID, pose), axis=1)
+            if other["task"] != task or not np.isfinite(shift).all() or shift.max() > FRONT.shift_px:
+                raise ValueError(f"Front registrations differ by up to {shift.max():.2f} px. Check both boards.")
     models = {}
     for folder in wrists:
         result = json.loads((folder / "wrist_fit.json").read_text())
@@ -1281,41 +1447,104 @@ def export_policy(front, wrists, output):
         q = np.array(json.loads((pose / "state.json").read_text())["measured"])
         view = f"{side}_wrist" if task == "sort" else "wrist"
         image = read_rgb(pose / f"{view}.png")
-        aligned = align_wrist(image, q[0 if side == "left" else -1], task, side, model)
+        aligned = align_wrist(image, q[0 if side == "left" else -1], task, side, model, station=station)
         save_rgb(folder / "wrist_preview.png", np.hstack([image, aligned]))
+    check_arm_set(task, models)
     grid = export_map(front)
-    metadata = json.dumps({"version": 1, "task": task, "wrists": models}, allow_nan=False)
+    meta = {"version": 2, "task": task, "wrists": models, "front_pose": camera.tolist(),
+            "fitted_joints": JOINTS[:4] if models else []}
+    extra = {}
+    if station:
+        # Sort is the acquisition geometry for both physical arms. Never
+        # reinterpret the fit relative to the Lift or Stack priors.
+        meta.update(version=3, setup="ta", front_pose=camera.tolist())
+        if data["reference"] != "sort_B":
+            raise ValueError("Expected Sort reference geometry for station acquisition")
+        extra["single"] = front_grid(camera, "single")
+    metadata = json.dumps(meta, allow_nan=False)
     with output.open("xb") as stream:
-        np.savez_compressed(stream, metadata=metadata, front=grid)
-    print(f"Saved {task} camera profile to {output}. Wrist views: {list(models)}")
+        np.savez_compressed(stream, metadata=metadata, front=grid, **extra)
+    label = "TA station" if station else task
+    print(f"Saved {label} profile to {output}. Wrist views: {list(models)}")
 
 
 class Alignment:
-    """Optional image-only correction. Input q is in raw follower degrees."""
+    """Legacy task profile or shared station. Image projection takes raw degrees."""
 
     def __init__(self, path):
         with np.load(path, allow_pickle=False) as archive:
             meta = json.loads(str(archive["metadata"]))
             self.front = archive["front"]
-        if (meta["version"] != 1 or meta["task"] not in HOMES
+            self.station = meta["version"] == 3
+            self.home = self.station and meta.get("setup") == "home"
+            if self.home:
+                if meta["task"] != "lift" or set(meta["wrists"]) != {"right"}:
+                    raise ValueError("Invalid right-only home station")
+                self.single = self.front
+                self.spans = np.asarray(meta["spans"], float)
+                if self.spans.shape != (5,) or not np.all((self.spans > 0) & (self.spans <= 4095)):
+                    raise ValueError("Invalid home encoder spans")
+            elif self.station:
+                if meta.get("setup") != "ta" or meta.get("task") != "sort" or not meta.get("wrists"):
+                    raise ValueError("Invalid TA station profile")
+                self.single = archive["single"]
+                if self.single.shape != (480, 640, 2) or self.single.dtype != np.float32 or not np.isfinite(self.single).all():
+                    raise ValueError("Invalid single-arm front map")
+        if (meta["version"] not in (1, 2, 3) or meta["task"] not in HOMES
                 or self.front.shape != (480, 640, 2) or self.front.dtype != np.float32
                 or not np.isfinite(self.front).all()):
             raise ValueError("Invalid camera alignment profile")
+        self.front_pose = np.asarray(meta["front_pose"], float) if "front_pose" in meta else None
+        if self.front_pose is not None and (self.front_pose.shape != (6,) or not np.isfinite(self.front_pose).all()):
+            raise ValueError("Invalid front camera pose")
         self.task = meta["task"]
         self.wrists = meta["wrists"]
+        check_arm_set(self.task, self.wrists)
+        if meta["version"] >= 2 and meta.get("fitted_joints") != (list(JOINTS[:4]) if self.wrists else []):
+            raise ValueError("Unexpected fitted joint order")
         for side, model in self.wrists.items():
-            check_wrist(self.task, side, model)
-        print(f"Loaded {self.task} camera alignment from {path}, wrists {list(self.wrists)}", flush=True)
+            if self.home:
+                for key, shape in (("mount",(4,4)), ("K",(3,3)), ("joint_delta_deg",(5,)), ("D",(5,))):
+                    a = np.asarray(model[key],float)
+                    if a.shape != shape or not np.isfinite(a).all():
+                        raise ValueError(f"Invalid home {key}")
+                report = meta["comparison"]
+                if (report.get("improves_held_out_mean") is not True
+                        or report["joints"] != list(JOINTS[:4])
+                        or model["joint_delta_deg"] != [*report["fitted_deg"],0.]
+                        or model["root_delta_world_mm"] != [0,0,0]):
+                    raise ValueError("Invalid home correction")
+            else:
+                if "mount" in model or "K" in model:
+                    raise ValueError("Unexpected home geometry in TA profile")
+                check_wrist(self.task, side, model)
+        label = meta["setup"] + " station" if self.station else self.task
+        print(f"Loaded {label} alignment v{meta['version']} from {path}, wrists {list(self.wrists)}", flush=True)
+
+    def fitted_angles(self, sides):
+        """Absolute offsets in policy arm order. Empty profiles retain the policy prior."""
+        expected = ("left_arm", "right_arm") if self.task == "sort" else ("right_arm",)
+        if tuple(sides) != expected and not (self.station and tuple(sides) == ("right_arm",)):
+            raise ValueError(f"{self.task} profile requires {expected}")
+        if not self.wrists:
+            return None
+        return np.array([self.wrists[s.removesuffix("_arm")]["joint_delta_deg"][:4]
+                         for s in sides], dtype=np.float32)
 
     def apply(self, task, images, degrees):
-        if task != self.task:
+        if self.home and task == "sort":
+            raise ValueError("Sort needs two arms. Home has only the right arm.")
+        if task not in HOMES or (not self.station and task != self.task):
             raise ValueError(f"Selected {task} but camera profile is for {self.task}")
         aligned = dict(images)
-        aligned["front"] = cv2.remap(images["front"], self.front, None, cv2.INTER_LINEAR,
+        front = self.single if self.station and task != "sort" else self.front
+        aligned["front"] = cv2.remap(images["front"], front, None, cv2.INTER_LINEAR,
                                      borderMode=cv2.BORDER_REPLICATE)
         for side, model in self.wrists.items():
+            if task != "sort" and side == "left":
+                continue
             name = f"{side}_wrist" if task == "sort" else "wrist"
-            aligned[name] = align_wrist(images[name], degrees[side + "_arm"], task, side, model)
+            aligned[name] = align_wrist(images[name], degrees[side + "_arm"], task, side, model, station=self.station)
         return aligned
 
 
