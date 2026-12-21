@@ -4,6 +4,15 @@ import cv2
 import numpy as np
 
 
+def calibrated_rays(pixels, intrinsic, distortion):
+    """Invert the measured lens polynomial for real silhouettes (OpenCV 4 and 5)."""
+    points = np.asarray(pixels, dtype=float).reshape(-1, 1, 2)
+    criteria = (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 60, 1e-10)
+    if hasattr(cv2, "undistortPointsIter"):
+        return cv2.undistortPointsIter(points, intrinsic, distortion, None, None, criteria)[:, 0]
+    return cv2.undistortPoints(points, intrinsic, distortion, criteria=criteria)[:, 0]
+
+
 def source_pixels(pixels, intrinsic, distortion, radius_px=None, projection=None):
     """Map sensor pixels to pinhole coordinates, or normalized rays without P.
 
@@ -50,3 +59,21 @@ def sensor_pixel(ray, intrinsic, distortion, radius_px):
         jacobian = (rays[1:] - rays[0]).T / 0.01
         pixel -= np.linalg.solve(jacobian, residual)
     return pixel
+
+
+def rebase_rays(uv, axes, height, shift, plane=0.015):
+    """Move the virtual eye while preserving all intersections at cube-center height.
+
+    axes maps OpenCV directions to world. Distances are in metres.
+    Invert by passing the new height and negating the world displacement.
+    """
+    shift = np.asarray(shift, dtype=float)
+    axes = np.asarray(axes, dtype=float)
+    if shift.shape != (3,) or not np.isfinite(shift).all() or min(height, height + shift[2]) <= plane:
+        raise ValueError("Invalid overhead camera displacement")
+    ray = np.concatenate((uv, np.ones_like(uv[..., :1])), axis=-1)
+    # The normalized point on the old ray has depth (plane-height)/world_z.
+    local = ray - (ray @ axes[2])[..., None] * (shift @ axes) / (plane - height)
+    if np.any(local[..., 2] <= 0):
+        raise ValueError("Rebased ray behind camera")
+    return (local[..., :2] / local[..., 2:]).astype(uv.dtype)

@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arm and camera calibration</title>
+<style>
+*{box-sizing:border-box}body{background:#121c22;color:#e9f2ee;max-width:1540px;margin:auto;padding:3vw;font:16px/1.5 system-ui}h1{font-size:clamp(24px,3vw,40px);margin:0}p{color:#bdcbcf}section{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}
+button,select{background:#203139;color:inherit;padding:9px 13px;border:1px solid #53686e;border-radius:6px;font:inherit}button{cursor:pointer}select{max-width:100%}input{flex:1;accent-color:#69d6bc}a{color:#78d9c4}canvas{width:100%;display:block}#split{max-width:890px;margin:auto}#labels{display:grid;grid-template-columns:repeat(3,1fr);margin:24px 0 6px;font-weight:600}small{color:#7bd4c8;letter-spacing:2px}
+</style>
+<small>STATION 8490 &nbsp; / &nbsp; GEOMETRY</small>
+<h1>Arm and camera comparison</h1>
+<p>Static uses measured joints and starting cubes. Physics replays the drives and contact. Reset shows the initial pose.</p>
+<section><button id="prev">←</button><select id="frames" aria-label="Frame"></select><button id="next">→</button><select aria-label="Image stage" id="stage"><option value="sheets">Sensor · 640 × 480</option><option value="console">Console · pass-through</option><option value="policy">Policy example · 192 × 144</option></select><a id="native">Open sheet</a></section>
+<div id="labels"><span>Recording</span><span>Previous</span><span>Calibrated</span></div>
+<canvas id="sheet" width="1920" height="480"></canvas>
+<p id="metrics"></p>
+<section><select id="variant" aria-label="Simulation"><option value="2">Calibrated</option><option value="1">Previous</option></select>
+<select id="style" aria-label="Comparison"><option>Split</option><option>Overlay</option><option>Difference</option><option>Blink</option></select>
+<span>Recording</span><input type="range" min="0" max="640" value="320" id="pos" aria-label="Split location or opacity"><span>Simulation</span></section>
+<canvas id="split" width="640" height="480"></canvas>
+<p>Arrow keys step through the samples. Choose Blink to alternate the recording and simulation every 700 ms. The difference view uses absolute RGB differences.</p>
+<a href="station.jpg">December 17 right wrist</a> · <a href="wrists.jpg">Four pickups</a> · <a href="overhead.jpg">Overhead comparison</a>
+<script>
+const data=/*DATA*/;
+const $=s=>document.getElementById(s), menu=$('frames'),img=new Image(),ctx=$('split').getContext('2d');
+for(const [i,d] of data.entries())menu.add(new Option([d.task+' '+d.episode,'frame '+d.frame,d.view,d.mode].join(' · '),i));
+let blink=false;
+function draw(){
+ if(!img.naturalWidth)return;
+ const x=Number($('pos').value),v=Number($('variant').value),mode=$('style').value;
+ ctx.drawImage($('sheet'),0,0,640,480,0,0,640,480);
+ if(mode==='Blink'&&blink)return;
+ ctx.save();
+ if(mode==='Overlay')ctx.globalAlpha=1-x/640;
+ if(mode==='Difference')ctx.globalCompositeOperation='difference';
+ if(mode==='Split'){ctx.beginPath();ctx.rect(x,0,640,480);ctx.clip()}
+ ctx.drawImage($('sheet'),v*640,0,640,480,0,0,640,480);ctx.restore()
+}
+img.onload=()=>{$('sheet').getContext('2d').drawImage(img,0,0,1920,480);draw()};
+function show(step=0){
+ menu.selectedIndex=(menu.selectedIndex+step+data.length)%data.length;
+ const d=data[menu.selectedIndex];img.src=$('native').href=$('stage').value==='policy'?d.file.replace('sheets/','policy/'):d.file;
+ $('metrics').textContent='Native color center error in pixels, previous → calibrated   '+d.px.map(x=>x===null?'unavailable':x.toFixed(1)).join(' → ')+(d.edge?'    ·    Upper edge row (recording / previous / calibrated)   '+d.edge.map(x=>x??'—').join(' / '):'')
+}
+for(const id of ['pos','style','variant'])$(id).oninput=draw;
+$('stage').onchange=menu.onchange=()=>show();$('prev').onclick=()=>show(-1);$('next').onclick=()=>show(1);
+document.onkeydown=e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.key==='ArrowRight')show(1);if(e.key==='ArrowLeft')show(-1)};
+setInterval(()=>{if($('style').value==='Blink'){blink=!blink;draw()}},700);
+menu.selectedIndex=data.findIndex(d=>d.key==='sort-43-62-static-front');show()
+</script></html>

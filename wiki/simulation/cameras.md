@@ -1,5 +1,9 @@
 # Cameras
 
+[Full-frame top and wrist rendering results](sensor-render.md)
+
+[Policy camera update](policy-cameras.md) · [Station geometry, measured camera views and remaining calibration work](station-audit.md) · [Interactive demo comparison](station-views.html)
+
 For the [calibrated TA replay](ta-refined.md#cameras), `ta_refined` uses a continuous outer lens map, task-specific wrist calibration and depth-dependent focus. See [measurements and remaining discrepancies](camera-validation.md). Sort uses front pose A through episode 48 and B from episode 49 onward. The [viewer](interactive-review.md) selects the correct pose for a recording. The free camera is independent of the robot observations. The drawings below describe the original station geometry.
 
 ![Plan and elevation of the overhead optical center](figures/front-mount.svg)
@@ -12,7 +16,7 @@ The [camera reference sheet](figures/camera-reference.jpg) pairs crops from Figu
 
 The gallery mounts the wrist sensors on the URDF camera links. The overhead optical center is 40.7 cm above the table. Its image orientation places the grippers along the top edge and the outer divider on the left, as in the recording. The simulated front view uses the supplied camera matrix and distortion coefficients to reproduce the bowed tape lines. Housing dimensions, lens shape, bracket details and boom proportions are estimates. The available photos establish the mount arrangement but do not identify the camera make or model. Finger pose, shadows, and tape alignment still differ between the recording and the simulation.
 
-Each wrist camera has a 50° vertical field of view. The front-camera example renders at 117.12° horizontal and 73.63° vertical. The real front lens has substantial distortion. The handout gives its measured intrinsics and five distortion coefficients. Undistorting and cropping reduces the field of view. The reference scripts show how to distort a simulated image or undistort a real one. [Camera scripts](../../guidance/track1_details/track1_reference_scripts/scripts/)
+The course example uses a 50° vertical wrist field of view. The fitted walkthrough cameras span 22.29° to 23.83° vertically. The front-camera example renders at 117.12° horizontal and 73.63° vertical. The real front lens has substantial distortion. The handout gives its measured intrinsics and five distortion coefficients. Undistorting and cropping reduces the field of view. The reference scripts show how to distort a simulated image or undistort a real one. [Camera scripts](../../guidance/track1_details/track1_reference_scripts/scripts/)
 
 [Native calibration](../../configs/setup/track1.yaml) · [Rig and projection settings](../../configs/camera_rig/course.yaml)
 

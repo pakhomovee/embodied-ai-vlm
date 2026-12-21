@@ -1,0 +1,48 @@
+{
+  "status": "Approximate side view only. Perspective and landmark uncertainty remain. No hardware calibration.",
+  "joint_order": [
+    "shoulder_lift",
+    "elbow_flex"
+  ],
+  "encoder_ticks": [
+    875.0,
+    2966.0
+  ],
+  "side_degrees": [
+    -108.28288457932194,
+    90.53222903880771
+  ],
+  "elbow_above_shoulder_mm": -8.72808930909703,
+  "link_pixels_per_mm": [
+    9.602373679253066,
+    9.523809813103933
+  ],
+  "angle_neutral_links_degrees": [
+    76.0322503791975,
+    2.2074916127413142
+  ],
+  "comparisons": {
+    "range_midpoints": {
+      "angle_degrees": [
+        -104.87912087912088,
+        96.43956043956044
+      ],
+      "side_minus_model_degrees": [
+        -3.4037637002010683,
+        -5.9073314007527244
+      ],
+      "elbow_above_shoulder_mm": -1.8450683134223596
+    },
+    "grid_fit": {
+      "angle_degrees": [
+        -100.04407318619386,
+        88.9337835601858
+      ],
+      "side_minus_model_degrees": [
+        -8.238811393128088,
+        1.5984454786218976
+      ],
+      "elbow_above_shoulder_mm": 7.937598363913665
+    }
+  }
+}

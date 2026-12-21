@@ -125,3 +125,41 @@ class CheckerboardTests(unittest.TestCase):
         self.assertEqual(c.Alignment(profile).wrists, {})
         self.assertTrue((run / "square_overlay.png").exists())
         self.assertEqual(json.loads((run / "calibration.json").read_text())["front_source"], "checker")
+
+    def test_ta_arm_launcher(self):
+        from console.mt06_b import ta_arm
+        import sys
+
+        scripts = ta_arm.console_path().parent
+        with patch.object(sys, "path", [str(scripts), *sys.path]):
+            from policy_adapter import PolicyFileAdapter
+
+        def console(cmd, env, check):
+            self.assertTrue(check)
+            self.assertIn("--no-normalized", cmd)
+            with patch.dict(os.environ, env, clear=True):
+                adapter = PolicyFileAdapter(Path(cmd[2]))
+                adapter.reset("lift")
+                home = np.array(c.HOMES["lift"][0], np.float32)
+                front = self.empty if "SO101_SQUARE" in env else self.printed
+                obs = {"state": {"right_arm": home}, "task": {"prompt": "lift the cube"},
+                       "images": {"front": front, "wrist": front}}
+                np.testing.assert_array_equal(adapter.get_action(obs), home)
+                if "SO101_SCAN" in env:
+                    self.assertNotIn("--operation", cmd)
+                    self.assertEqual(env["SO101_SCAN"], "right")
+                    self.assertIsNotNone(adapter.policy.scan)
+                else:
+                    self.assertEqual(cmd[-2:], ["--operation", "check"])
+                    self.assertIsNone(adapter.policy.scan)
+
+        answers = ["", "", "", "/dev/ttyACM0", "test", "y", "y", "y", "y", "y"]
+        with (patch.dict(os.environ, {"SO101_CALIB_DIR": str(self.root), "SO101_SCAN": "left"}),
+              patch("builtins.input", side_effect=answers),
+              patch.object(subprocess, "run", side_effect=console) as calls):
+            with patch.object(sys, "argv", ["ta_arm.py", "--position", "--bar-mm", "97"]):
+                ta_arm.main()
+            with (patch.object(sys, "argv", ["ta_arm.py", "--auto"]),
+                  self.assertRaisesRegex(ValueError, "No complete scan")):
+                ta_arm.main()
+            self.assertEqual(calls.call_count, 3)

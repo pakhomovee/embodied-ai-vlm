@@ -1,0 +1,1905 @@
+{
+  "lift": {
+    "observations": 4298,
+    "runs": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      9,
+      13,
+      14
+    ],
+    "folds": {
+      "1": {
+        "logged": {
+          "front": {
+            "repeat_count": 786,
+            "transitions": 1244,
+            "repeat_pct": 63.18327974276527,
+            "age_ms": [
+              50.04429817199707,
+              95.93567848205566
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 3
+          },
+          "wrist": {
+            "repeat_count": 495,
+            "transitions": 1244,
+            "repeat_pct": 39.79099678456592,
+            "age_ms": [
+              31.720876693725586,
+              82.15961456298828
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              29.50000762939453,
+              77.5001049041748
+            ]
+          },
+          "all_repeat_pct": 23.231511254019292,
+          "period_ms": [
+            35.062193870544434,
+            39.99384641647339
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 25528,
+            "transitions": 39808,
+            "repeat_pct": 64.12781350482315,
+            "age_ms": [
+              50.879000000000815,
+              97.25400000000081
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 5
+          },
+          "wrist": {
+            "repeat_count": 16585,
+            "transitions": 39808,
+            "repeat_pct": 41.662479903536976,
+            "age_ms": [
+              31.46600000000035,
+              81.52100000000064
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              29.746000000002823,
+              77.77299999999926
+            ]
+          },
+          "all_repeat_pct": 27.180466237942124,
+          "period_ms": [
+            35.04000000000087,
+            36.667999999997846
+          ]
+        }
+      },
+      "2": {
+        "logged": {
+          "front": {
+            "repeat_count": 387,
+            "transitions": 603,
+            "repeat_pct": 64.17910447761194,
+            "age_ms": [
+              50.951600074768066,
+              97.1178650856018
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 3
+          },
+          "wrist": {
+            "repeat_count": 253,
+            "transitions": 603,
+            "repeat_pct": 41.956882255389715,
+            "age_ms": [
+              31.173348426818848,
+              79.90895509719849
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              30.099868774414062,
+              77.23491191864021
+            ]
+          },
+          "all_repeat_pct": 27.197346600331674,
+          "period_ms": [
+            35.07804870605469,
+            35.85355281829834
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 12321,
+            "transitions": 19296,
+            "repeat_pct": 63.85261194029851,
+            "age_ms": [
+              50.71200000000067,
+              96.9169999999999
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 5
+          },
+          "wrist": {
+            "repeat_count": 7996,
+            "transitions": 19296,
+            "repeat_pct": 41.43864013266999,
+            "age_ms": [
+              31.744000000000597,
+              82.08600000000024
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              29.626000000000204,
+              77.79300000000008
+            ]
+          },
+          "all_repeat_pct": 26.45107794361526,
+          "period_ms": [
+            35.03100000000086,
+            39.60725000000002
+          ]
+        }
+      },
+      "3": {
+        "logged": {
+          "front": {
+            "repeat_count": 481,
+            "transitions": 750,
+            "repeat_pct": 64.13333333333333,
+            "age_ms": [
+              50.86064338684082,
+              96.73750400543213
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 3
+          },
+          "wrist": {
+            "repeat_count": 312,
+            "transitions": 750,
+            "repeat_pct": 41.6,
+            "age_ms": [
+              31.4788818359375,
+              81.21216297149658
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              29.999971389770508,
+              77.950119972229
+            ]
+          },
+          "all_repeat_pct": 25.866666666666667,
+          "period_ms": [
+            35.00819206237793,
+            38.664305210113525
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 15332,
+            "transitions": 24000,
+            "repeat_pct": 63.88333333333334,
+            "age_ms": [
+              50.58399999999949,
+              97.1309999999994
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 5
+          },
+          "wrist": {
+            "repeat_count": 9873,
+            "transitions": 24000,
+            "repeat_pct": 41.137499999999996,
+            "age_ms": [
+              31.465000000000146,
+              81.6929999999993
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 4,
+            "top_skew_ms": [
+              29.59699999999998,
+              77.64100000000028
+            ]
+          },
+          "all_repeat_pct": 26.054166666666667,
+          "period_ms": [
+            35.06199999999808,
+            39.800999999999476
+          ]
+        }
+      },
+      "4": {
+        "logged": {
+          "front": {
+            "repeat_count": 183,
+            "transitions": 289,
+            "repeat_pct": 63.32179930795848,
+            "age_ms": [
+              49.828410148620605,
+              95.22075653076172
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 3
+          },
+          "wrist": {
+            "repeat_count": 121,
+            "transitions": 289,
+            "repeat_pct": 41.86851211072664,
+            "age_ms": [
+              30.03406524658203,
+              79.2109489440918
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              26.350021362304688,
+              77.65494585037231
+            ]
+          },
+          "all_repeat_pct": 26.297577854671278,
+          "period_ms": [
+            35.0346565246582,
+            36.097002029418945
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 5894,
+            "transitions": 9248,
+            "repeat_pct": 63.732698961937714,
+            "age_ms": [
+              50.422000000000025,
+              96.88525
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 5
+          },
+          "wrist": {
+            "repeat_count": 3773,
+            "transitions": 9248,
+            "repeat_pct": 40.79801038062284,
+            "age_ms": [
+              31.360000000000355,
+              81.01099999999867
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 4,
+            "top_skew_ms": [
+              29.80200000000002,
+              77.64254999999991
+            ]
+          },
+          "all_repeat_pct": 25.356833910034602,
+          "period_ms": [
+            35.04500000000007,
+            39.811649999999986
+          ]
+        }
+      },
+      "5": {
+        "logged": {
+          "front": {
+            "repeat_count": 341,
+            "transitions": 534,
+            "repeat_pct": 63.857677902621724,
+            "age_ms": [
+              50.3997802734375,
+              96.93665504455566
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 3
+          },
+          "wrist": {
+            "repeat_count": 220,
+            "transitions": 534,
+            "repeat_pct": 41.19850187265918,
+            "age_ms": [
+              31.45742416381836,
+              82.37287998199459
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              26.09992027282715,
+              77.63004302978516
+            ]
+          },
+          "all_repeat_pct": 27.902621722846444,
+          "period_ms": [
+            35.00247001647949,
+            38.556039333343506
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 10893,
+            "transitions": 17088,
+            "repeat_pct": 63.74648876404494,
+            "age_ms": [
+              50.701999999999316,
+              97.23974999999997
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 5
+          },
+          "wrist": {
+            "repeat_count": 7017,
+            "transitions": 17088,
+            "repeat_pct": 41.06390449438202,
+            "age_ms": [
+              31.389000000000124,
+              81.93299999999913
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              29.80199999999968,
+              77.68850000000002
+            ]
+          },
+          "all_repeat_pct": 25.608614232209735,
+          "period_ms": [
+            35.046999999999116,
+            39.76500000000092
+          ]
+        }
+      },
+      "6": {
+        "logged": {
+          "front": {
+            "repeat_count": 223,
+            "transitions": 346,
+            "repeat_pct": 64.45086705202311,
+            "age_ms": [
+              51.33628845214844,
+              96.99618816375732
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 3
+          },
+          "wrist": {
+            "repeat_count": 143,
+            "transitions": 346,
+            "repeat_pct": 41.32947976878613,
+            "age_ms": [
+              31.34775161743164,
+              77.96974182128905
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              26.30019187927246,
+              73.80008697509766
+            ]
+          },
+          "all_repeat_pct": 28.61271676300578,
+          "period_ms": [
+            34.97779369354248,
+            35.49540042877197
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 7049,
+            "transitions": 11072,
+            "repeat_pct": 63.66510115606936,
+            "age_ms": [
+              50.597999999999956,
+              96.90900000000133
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 5
+          },
+          "wrist": {
+            "repeat_count": 4571,
+            "transitions": 11072,
+            "repeat_pct": 41.284320809248555,
+            "age_ms": [
+              31.76099999999974,
+              81.99900000000001
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              29.711000000000695,
+              77.71799999999976
+            ]
+          },
+          "all_repeat_pct": 25.713511560693643,
+          "period_ms": [
+            35.04599999999846,
+            39.780000000000655
+          ]
+        }
+      },
+      "9": {
+        "logged": {
+          "front": {
+            "repeat_count": 68,
+            "transitions": 107,
+            "repeat_pct": 63.55140186915887,
+            "age_ms": [
+              51.209449768066406,
+              97.34363555908203
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 3
+          },
+          "wrist": {
+            "repeat_count": 45,
+            "transitions": 107,
+            "repeat_pct": 42.05607476635514,
+            "age_ms": [
+              30.710220336914062,
+              79.51169013977051
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              29.349923133850098,
+              79.90503311157224
+            ]
+          },
+          "all_repeat_pct": 27.102803738317753,
+          "period_ms": [
+            35.032033920288086,
+            39.01352882385254
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 2185,
+            "transitions": 3424,
+            "repeat_pct": 63.8142523364486,
+            "age_ms": [
+              50.4219999999998,
+              96.7119999999999
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 3
+          },
+          "wrist": {
+            "repeat_count": 1419,
+            "transitions": 3424,
+            "repeat_pct": 41.44275700934579,
+            "age_ms": [
+              31.704999999999963,
+              81.34549999999999
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              29.604999999999905,
+              77.08325000000002
+            ]
+          },
+          "all_repeat_pct": 26.226635514018692,
+          "period_ms": [
+            35.061500000000024,
+            39.81899999999996
+          ]
+        }
+      },
+      "13": {
+        "logged": {
+          "front": {
+            "repeat_count": 225,
+            "transitions": 352,
+            "repeat_pct": 63.92045454545454,
+            "age_ms": [
+              50.621747970581055,
+              97.01981544494627
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 3
+          },
+          "wrist": {
+            "repeat_count": 151,
+            "transitions": 352,
+            "repeat_pct": 42.89772727272727,
+            "age_ms": [
+              31.733036041259766,
+              81.45699501037596
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              26.29995346069336,
+              76.20005607604973
+            ]
+          },
+          "all_repeat_pct": 27.84090909090909,
+          "period_ms": [
+            35.17782688140869,
+            36.98681592941284
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 7182,
+            "transitions": 11264,
+            "repeat_pct": 63.76065340909091,
+            "age_ms": [
+              50.43649999999995,
+              96.80400000000009
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 5
+          },
+          "wrist": {
+            "repeat_count": 4636,
+            "transitions": 11264,
+            "repeat_pct": 41.15767045454545,
+            "age_ms": [
+              31.710999999999785,
+              82.01800000000003
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              29.63299999999981,
+              77.62799999999902
+            ]
+          },
+          "all_repeat_pct": 26.118607954545453,
+          "period_ms": [
+            35.02400000000034,
+            39.73400000000038
+          ]
+        }
+      },
+      "14": {
+        "logged": {
+          "front": {
+            "repeat_count": 41,
+            "transitions": 64,
+            "repeat_pct": 64.0625,
+            "age_ms": [
+              54.718971252441406,
+              97.55277633666992
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 3
+          },
+          "wrist": {
+            "repeat_count": 25,
+            "transitions": 64,
+            "repeat_pct": 39.0625,
+            "age_ms": [
+              30.81369400024414,
+              75.85229873657227
+            ],
+            "streak_steps": [
+              1.5,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              26.000022888183594,
+              72.76010513305663
+            ]
+          },
+          "all_repeat_pct": 28.125,
+          "period_ms": [
+            35.23361682891846,
+            36.82948350906372
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 1306,
+            "transitions": 2048,
+            "repeat_pct": 63.76953125,
+            "age_ms": [
+              50.569999999999936,
+              96.9092499999999
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 3
+          },
+          "wrist": {
+            "repeat_count": 849,
+            "transitions": 2048,
+            "repeat_pct": 41.455078125,
+            "age_ms": [
+              31.24199999999998,
+              81.52099999999997
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              29.676000000000016,
+              77.53900000000021
+            ]
+          },
+          "all_repeat_pct": 26.46484375,
+          "period_ms": [
+            35.037499999999966,
+            39.72664999999995
+          ]
+        }
+      }
+    },
+    "logged": {
+      "front": {
+        "repeat_count": 2735,
+        "transitions": 4289,
+        "repeat_pct": 63.76777803683842,
+        "age_ms": [
+          50.54163932800293,
+          96.76822423934937
+        ],
+        "streak_steps": [
+          3.0,
+          3.0
+        ],
+        "longest_streak": 3
+      },
+      "wrist": {
+        "repeat_count": 1765,
+        "transitions": 4289,
+        "repeat_pct": 41.15178363254838,
+        "age_ms": [
+          31.45599365234375,
+          81.62511587142943
+        ],
+        "streak_steps": [
+          2.0,
+          3.0
+        ],
+        "longest_streak": 3,
+        "top_skew_ms": [
+          29.700040817260742,
+          77.60000228881836
+        ]
+      },
+      "all_repeat_pct": 26.020051294007928,
+      "period_ms": [
+        35.03847122192383,
+        39.72163200378418
+      ]
+    },
+    "replay": {
+      "front": {
+        "repeat_count": 2735,
+        "transitions": 4289,
+        "repeat_pct": 63.76777803683842,
+        "age_ms": [
+          50.586000000001604,
+          96.77330000000097
+        ],
+        "streak_steps": [
+          3.0,
+          3.0
+        ],
+        "longest_streak": 3
+      },
+      "wrist": {
+        "repeat_count": 1765,
+        "transitions": 4289,
+        "repeat_pct": 41.15178363254838,
+        "age_ms": [
+          31.474500000000262,
+          81.62169999999978
+        ],
+        "streak_steps": [
+          2.0,
+          3.0
+        ],
+        "longest_streak": 3,
+        "top_skew_ms": [
+          29.676499999999578,
+          77.6101500000006
+        ]
+      },
+      "all_repeat_pct": 26.020051294007928,
+      "period_ms": [
+        35.03899999999976,
+        39.72159999999894
+      ]
+    },
+    "statistical_held_out": {
+      "front": {
+        "repeat_count": 87690,
+        "transitions": 137248,
+        "repeat_pct": 63.891641408253676,
+        "age_ms": [
+          50.736999999999995,
+          97.07400000000052
+        ],
+        "streak_steps": [
+          3.0,
+          3.0
+        ],
+        "longest_streak": 5
+      },
+      "wrist": {
+        "repeat_count": 56719,
+        "transitions": 137248,
+        "repeat_pct": 41.325920960596875,
+        "age_ms": [
+          31.579000000001543,
+          81.77100000000064
+        ],
+        "streak_steps": [
+          2.0,
+          3.0
+        ],
+        "longest_streak": 5,
+        "top_skew_ms": [
+          29.735999999997148,
+          77.70100000000002
+        ]
+      },
+      "all_repeat_pct": 26.322423641874565,
+      "period_ms": [
+        35.04200000000037,
+        39.60699999999997
+      ]
+    },
+    "max_arrival_difference_ms": {
+      "front": 0.15644796752894763,
+      "wrist": 0.13939913940430415
+    },
+    "render_lag_ms": [
+      2.065166666666755,
+      3.964333333333343
+    ],
+    "max_render_lag_ms": 4.166333333332659
+  },
+  "stack": {
+    "observations": 3734,
+    "runs": [
+      7,
+      8,
+      10,
+      11,
+      12,
+      15
+    ],
+    "folds": {
+      "7": {
+        "logged": {
+          "front": {
+            "repeat_count": 281,
+            "transitions": 426,
+            "repeat_pct": 65.96244131455398,
+            "age_ms": [
+              51.63311958312988,
+              93.28203201293945
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 3
+          },
+          "wrist": {
+            "repeat_count": 191,
+            "transitions": 426,
+            "repeat_pct": 44.835680751173705,
+            "age_ms": [
+              31.80551528930664,
+              81.4343214035034
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              25.90012550354004,
+              73.89998435974121
+            ]
+          },
+          "all_repeat_pct": 31.455399061032864,
+          "period_ms": [
+            33.44225883483887,
+            33.82068872451782
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 8963,
+            "transitions": 13632,
+            "repeat_pct": 65.74970657276995,
+            "age_ms": [
+              47.07799999999975,
+              95.52700000000003
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 5
+          },
+          "wrist": {
+            "repeat_count": 6072,
+            "transitions": 13632,
+            "repeat_pct": 44.54225352112676,
+            "age_ms": [
+              31.390000000000782,
+              81.02700000000004
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              28.262000000000086,
+              75.65300000000025
+            ]
+          },
+          "all_repeat_pct": 28.609154929577464,
+          "period_ms": [
+            33.466999999998734,
+            33.82000000000028
+          ]
+        }
+      },
+      "8": {
+        "logged": {
+          "front": {
+            "repeat_count": 276,
+            "transitions": 420,
+            "repeat_pct": 65.71428571428571,
+            "age_ms": [
+              50.60291290283203,
+              96.8925952911377
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 4
+          },
+          "wrist": {
+            "repeat_count": 189,
+            "transitions": 420,
+            "repeat_pct": 45.0,
+            "age_ms": [
+              31.702280044555664,
+              80.56998252868652
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              29.700040817260742,
+              73.89998435974121
+            ]
+          },
+          "all_repeat_pct": 30.714285714285715,
+          "period_ms": [
+            33.465027809143066,
+            33.79644155502319
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 8826,
+            "transitions": 13440,
+            "repeat_pct": 65.66964285714286,
+            "age_ms": [
+              47.85100000000011,
+              94.418
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 5
+          },
+          "wrist": {
+            "repeat_count": 5975,
+            "transitions": 13440,
+            "repeat_pct": 44.45684523809524,
+            "age_ms": [
+              31.299000000000888,
+              80.98959999999987
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              27.826000000000022,
+              76.21799999999985
+            ]
+          },
+          "all_repeat_pct": 28.57142857142857,
+          "period_ms": [
+            33.463500000000295,
+            33.84400000000005
+          ]
+        }
+      },
+      "10": {
+        "logged": {
+          "front": {
+            "repeat_count": 175,
+            "transitions": 269,
+            "repeat_pct": 65.05576208178438,
+            "age_ms": [
+              42.27018356323242,
+              91.72790050506592
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 3
+          },
+          "wrist": {
+            "repeat_count": 119,
+            "transitions": 269,
+            "repeat_pct": 44.237918215613384,
+            "age_ms": [
+              31.848549842834473,
+              81.41396045684813
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              25.500059127807617,
+              70.8000659942627
+            ]
+          },
+          "all_repeat_pct": 29.739776951672862,
+          "period_ms": [
+            33.475399017333984,
+            33.81361961364746
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 5641,
+            "transitions": 8608,
+            "repeat_pct": 65.53206319702602,
+            "age_ms": [
+              48.41699999999969,
+              96.17070000000007
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 5
+          },
+          "wrist": {
+            "repeat_count": 3845,
+            "transitions": 8608,
+            "repeat_pct": 44.667750929368026,
+            "age_ms": [
+              31.471999999999753,
+              81.3322499999999
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              28.557000000000357,
+              76.29700000000048
+            ]
+          },
+          "all_repeat_pct": 28.78717472118959,
+          "period_ms": [
+            33.465000000000146,
+            33.8282999999999
+          ]
+        }
+      },
+      "11": {
+        "logged": {
+          "front": {
+            "repeat_count": 888,
+            "transitions": 1345,
+            "repeat_pct": 66.02230483271376,
+            "age_ms": [
+              44.99328136444092,
+              92.50450134277344
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 4
+          },
+          "wrist": {
+            "repeat_count": 598,
+            "transitions": 1345,
+            "repeat_pct": 44.46096654275093,
+            "age_ms": [
+              31.37338161468506,
+              79.84191179275513
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              28.200149536132812,
+              75.60008764266968
+            ]
+          },
+          "all_repeat_pct": 28.25278810408922,
+          "period_ms": [
+            33.44106674194336,
+            33.81361961364746
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 28226,
+            "transitions": 43040,
+            "repeat_pct": 65.58085501858736,
+            "age_ms": [
+              49.02200000000448,
+              95.98999999999879
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 6
+          },
+          "wrist": {
+            "repeat_count": 19205,
+            "transitions": 43040,
+            "repeat_pct": 44.62128252788104,
+            "age_ms": [
+              31.601000000002387,
+              81.90999999999622
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              26.812999999998283,
+              77.39900000000489
+            ]
+          },
+          "all_repeat_pct": 29.33550185873606,
+          "period_ms": [
+            33.474999999999454,
+            33.85200000000077
+          ]
+        }
+      },
+      "12": {
+        "logged": {
+          "front": {
+            "repeat_count": 384,
+            "transitions": 588,
+            "repeat_pct": 65.3061224489796,
+            "age_ms": [
+              46.0820198059082,
+              96.52161598205566
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 3
+          },
+          "wrist": {
+            "repeat_count": 261,
+            "transitions": 588,
+            "repeat_pct": 44.38775510204081,
+            "age_ms": [
+              31.19635581970215,
+              80.79509735107423
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              29.200077056884766,
+              77.39996910095215
+            ]
+          },
+          "all_repeat_pct": 27.380952380952383,
+          "period_ms": [
+            33.46610069274902,
+            33.873093128204346
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 12369,
+            "transitions": 18816,
+            "repeat_pct": 65.73660714285714,
+            "age_ms": [
+              47.85099999999966,
+              94.93999999999869
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 5
+          },
+          "wrist": {
+            "repeat_count": 8394,
+            "transitions": 18816,
+            "repeat_pct": 44.6109693877551,
+            "age_ms": [
+              31.510000000000673,
+              80.84519999999951
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              28.262000000000114,
+              75.18200000000054
+            ]
+          },
+          "all_repeat_pct": 29.416454081632654,
+          "period_ms": [
+            33.45900000000074,
+            33.823999999998705
+          ]
+        }
+      },
+      "15": {
+        "logged": {
+          "front": {
+            "repeat_count": 447,
+            "transitions": 680,
+            "repeat_pct": 65.73529411764706,
+            "age_ms": [
+              50.74048042297363,
+              98.7861156463623
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 4
+          },
+          "wrist": {
+            "repeat_count": 302,
+            "transitions": 680,
+            "repeat_pct": 44.41176470588235,
+            "age_ms": [
+              31.59332275390625,
+              81.91967010498047
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              29.900074005126953,
+              78.20010185241699
+            ]
+          },
+          "all_repeat_pct": 28.823529411764703,
+          "period_ms": [
+            33.501625061035156,
+            33.98313522338867
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 14281,
+            "transitions": 21760,
+            "repeat_pct": 65.62959558823529,
+            "age_ms": [
+              46.87900000000025,
+              96.33300000000054
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 5
+          },
+          "wrist": {
+            "repeat_count": 9689,
+            "transitions": 21760,
+            "repeat_pct": 44.5266544117647,
+            "age_ms": [
+              31.442000000000007,
+              80.98599999999988
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              28.157999999999447,
+              76.15400000000128
+            ]
+          },
+          "all_repeat_pct": 29.057904411764707,
+          "period_ms": [
+            33.45800000000054,
+            33.8311500000018
+          ]
+        }
+      }
+    },
+    "logged": {
+      "front": {
+        "repeat_count": 2451,
+        "transitions": 3728,
+        "repeat_pct": 65.74570815450643,
+        "age_ms": [
+          48.8276481628418,
+          95.145583152771
+        ],
+        "streak_steps": [
+          3.0,
+          3.0
+        ],
+        "longest_streak": 4
+      },
+      "wrist": {
+        "repeat_count": 1660,
+        "transitions": 3728,
+        "repeat_pct": 44.527896995708154,
+        "age_ms": [
+          31.440258026123047,
+          80.72708845138548
+        ],
+        "streak_steps": [
+          2.0,
+          3.0
+        ],
+        "longest_streak": 3,
+        "top_skew_ms": [
+          28.299927711486816,
+          75.83998441696163
+        ]
+      },
+      "all_repeat_pct": 28.96995708154507,
+      "period_ms": [
+        33.464670181274414,
+        33.83699655532837
+      ]
+    },
+    "replay": {
+      "front": {
+        "repeat_count": 2451,
+        "transitions": 3728,
+        "repeat_pct": 65.74570815450643,
+        "age_ms": [
+          48.8425000000002,
+          95.1578
+        ],
+        "streak_steps": [
+          3.0,
+          3.0
+        ],
+        "longest_streak": 4
+      },
+      "wrist": {
+        "repeat_count": 1660,
+        "transitions": 3728,
+        "repeat_pct": 44.527896995708154,
+        "age_ms": [
+          31.433999999999287,
+          80.72754999999869
+        ],
+        "streak_steps": [
+          2.0,
+          3.0
+        ],
+        "longest_streak": 3,
+        "top_skew_ms": [
+          28.28999999999951,
+          75.86455000000001
+        ]
+      },
+      "all_repeat_pct": 28.96995708154507,
+      "period_ms": [
+        33.464,
+        33.83699999999983
+      ]
+    },
+    "statistical_held_out": {
+      "front": {
+        "repeat_count": 78306,
+        "transitions": 119296,
+        "repeat_pct": 65.6400885193133,
+        "age_ms": [
+          48.29500000000007,
+          95.82699999999932
+        ],
+        "streak_steps": [
+          3.0,
+          3.0
+        ],
+        "longest_streak": 6
+      },
+      "wrist": {
+        "repeat_count": 53180,
+        "transitions": 119296,
+        "repeat_pct": 44.57819206008583,
+        "age_ms": [
+          31.47200000000157,
+          81.16400000000014
+        ],
+        "streak_steps": [
+          2.0,
+          3.0
+        ],
+        "longest_streak": 5,
+        "top_skew_ms": [
+          28.17900000000003,
+          76.24200000000019
+        ]
+      },
+      "all_repeat_pct": 29.08898873390558,
+      "period_ms": [
+        33.46800000000002,
+        33.836999999999534
+      ]
+    },
+    "max_arrival_difference_ms": {
+      "front": 0.1920206756585685,
+      "wrist": 0.20180212402328834
+    },
+    "render_lag_ms": [
+      2.104333333336399,
+      3.9276666666664823
+    ],
+    "max_render_lag_ms": 4.164333333334071
+  },
+  "sort": {
+    "observations": 2006,
+    "runs": [
+      16,
+      17
+    ],
+    "folds": {
+      "16": {
+        "logged": {
+          "front": {
+            "repeat_count": 883,
+            "transitions": 1344,
+            "repeat_pct": 65.69940476190477,
+            "age_ms": [
+              50.41909217834473,
+              92.35062599182129
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 4
+          },
+          "left_wrist": {
+            "repeat_count": 595,
+            "transitions": 1344,
+            "repeat_pct": 44.27083333333333,
+            "age_ms": [
+              32.706499099731445,
+              81.22963905334471
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              26.200056076049805,
+              73.97990226745605
+            ]
+          },
+          "right_wrist": {
+            "repeat_count": 599,
+            "transitions": 1344,
+            "repeat_pct": 44.56845238095239,
+            "age_ms": [
+              32.88531303405762,
+              81.81066513061523
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              29.8001766204834,
+              73.77991676330566
+            ]
+          },
+          "all_repeat_pct": 15.550595238095239,
+          "period_ms": [
+            33.45286846160889,
+            33.90860557556152
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 28214,
+            "transitions": 43008,
+            "repeat_pct": 65.60174851190477,
+            "age_ms": [
+              50.06799999999999,
+              95.93600000000151
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 6
+          },
+          "left_wrist": {
+            "repeat_count": 19174,
+            "transitions": 43008,
+            "repeat_pct": 44.582403273809526,
+            "age_ms": [
+              32.94100000000253,
+              83.67799999999988
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              27.917999999997846,
+              76.22400000000016
+            ]
+          },
+          "right_wrist": {
+            "repeat_count": 19170,
+            "transitions": 43008,
+            "repeat_pct": 44.57310267857143,
+            "age_ms": [
+              32.20000000000073,
+              82.44800000000032
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              31.5679999999993,
+              76.01499999999942
+            ]
+          },
+          "all_repeat_pct": 18.784877232142858,
+          "period_ms": [
+            33.457000000002154,
+            33.93999999999869
+          ]
+        }
+      },
+      "17": {
+        "logged": {
+          "front": {
+            "repeat_count": 432,
+            "transitions": 660,
+            "repeat_pct": 65.45454545454545,
+            "age_ms": [
+              49.96442794799805,
+              96.83036804199219
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 4
+          },
+          "left_wrist": {
+            "repeat_count": 295,
+            "transitions": 660,
+            "repeat_pct": 44.696969696969695,
+            "age_ms": [
+              33.18357467651367,
+              82.98492431640625
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              27.899980545043945,
+              76.20000839233398
+            ]
+          },
+          "right_wrist": {
+            "repeat_count": 294,
+            "transitions": 660,
+            "repeat_pct": 44.54545454545455,
+            "age_ms": [
+              32.51457214355469,
+              82.26633071899414
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 3,
+            "top_skew_ms": [
+              31.50010108947754,
+              75.70004463195801
+            ]
+          },
+          "all_repeat_pct": 19.242424242424242,
+          "period_ms": [
+            33.460140228271484,
+            33.939921855926514
+          ]
+        },
+        "statistical_held_out": {
+          "front": {
+            "repeat_count": 13911,
+            "transitions": 21120,
+            "repeat_pct": 65.86647727272728,
+            "age_ms": [
+              50.76100000000042,
+              93.12000000000262
+            ],
+            "streak_steps": [
+              3.0,
+              3.0
+            ],
+            "longest_streak": 5
+          },
+          "left_wrist": {
+            "repeat_count": 9378,
+            "transitions": 21120,
+            "repeat_pct": 44.40340909090909,
+            "age_ms": [
+              32.886000000000195,
+              81.92000000000007
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              26.299999999999272,
+              74.0119999999988
+            ]
+          },
+          "right_wrist": {
+            "repeat_count": 9460,
+            "transitions": 21120,
+            "repeat_pct": 44.79166666666667,
+            "age_ms": [
+              33.042999999999665,
+              82.12699999999995
+            ],
+            "streak_steps": [
+              2.0,
+              3.0
+            ],
+            "longest_streak": 5,
+            "top_skew_ms": [
+              29.51599999999962,
+              73.89599999999882
+            ]
+          },
+          "all_repeat_pct": 15.894886363636363,
+          "period_ms": [
+            33.45499999999993,
+            33.917999999999665
+          ]
+        }
+      }
+    },
+    "logged": {
+      "front": {
+        "repeat_count": 1315,
+        "transitions": 2004,
+        "repeat_pct": 65.61876247504989,
+        "age_ms": [
+          50.21953582763672,
+          94.97761726379395
+        ],
+        "streak_steps": [
+          3.0,
+          3.0
+        ],
+        "longest_streak": 4
+      },
+      "left_wrist": {
+        "repeat_count": 890,
+        "transitions": 2004,
+        "repeat_pct": 44.411177644710584,
+        "age_ms": [
+          32.87160396575928,
+          81.93355798721313
+        ],
+        "streak_steps": [
+          2.0,
+          3.0
+        ],
+        "longest_streak": 3,
+        "top_skew_ms": [
+          27.60004997253418,
+          74.10001754760742
+        ]
+      },
+      "right_wrist": {
+        "repeat_count": 893,
+        "transitions": 2004,
+        "repeat_pct": 44.560878243512974,
+        "age_ms": [
+          32.88257122039795,
+          82.01754093170166
+        ],
+        "streak_steps": [
+          2.0,
+          3.0
+        ],
+        "longest_streak": 3,
+        "top_skew_ms": [
+          29.89983558654785,
+          73.80008697509766
+        ]
+      },
+      "all_repeat_pct": 16.766467065868262,
+      "period_ms": [
+        33.455491065979004,
+        33.9192271232605
+      ]
+    },
+    "replay": {
+      "front": {
+        "repeat_count": 1315,
+        "transitions": 2004,
+        "repeat_pct": 65.61876247504989,
+        "age_ms": [
+          50.23450000000025,
+          94.95225000000119
+        ],
+        "streak_steps": [
+          3.0,
+          3.0
+        ],
+        "longest_streak": 4
+      },
+      "left_wrist": {
+        "repeat_count": 890,
+        "transitions": 2004,
+        "repeat_pct": 44.411177644710584,
+        "age_ms": [
+          32.884500000000116,
+          81.9567499999996
+        ],
+        "streak_steps": [
+          2.0,
+          3.0
+        ],
+        "longest_streak": 3,
+        "top_skew_ms": [
+          27.608999999999924,
+          74.10000000000042
+        ]
+      },
+      "right_wrist": {
+        "repeat_count": 893,
+        "transitions": 2004,
+        "repeat_pct": 44.560878243512974,
+        "age_ms": [
+          32.906999999998334,
+          82.01949999999852
+        ],
+        "streak_steps": [
+          2.0,
+          3.0
+        ],
+        "longest_streak": 3,
+        "top_skew_ms": [
+          29.84900000000198,
+          73.82200000000103
+        ]
+      },
+      "all_repeat_pct": 16.766467065868262,
+      "period_ms": [
+        33.45550000000003,
+        33.91899999999997
+      ]
+    },
+    "statistical_held_out": {
+      "front": {
+        "repeat_count": 42125,
+        "transitions": 64128,
+        "repeat_pct": 65.68893463073853,
+        "age_ms": [
+          50.53200000000106,
+          95.8080000000009
+        ],
+        "streak_steps": [
+          3.0,
+          3.0
+        ],
+        "longest_streak": 6
+      },
+      "left_wrist": {
+        "repeat_count": 28552,
+        "transitions": 64128,
+        "repeat_pct": 44.52345309381238,
+        "age_ms": [
+          32.94099999999986,
+          83.5630000000001
+        ],
+        "streak_steps": [
+          2.0,
+          3.0
+        ],
+        "longest_streak": 5,
+        "top_skew_ms": [
+          27.844999999999345,
+          76.1260000000002
+        ]
+      },
+      "right_wrist": {
+        "repeat_count": 28630,
+        "transitions": 64128,
+        "repeat_pct": 44.64508483033932,
+        "age_ms": [
+          32.51500000000124,
+          82.3010000000013
+        ],
+        "streak_steps": [
+          2.0,
+          3.0
+        ],
+        "longest_streak": 5,
+        "top_skew_ms": [
+          29.584999999999795,
+          75.70200000000114
+        ]
+      },
+      "all_repeat_pct": 17.833083832335326,
+      "period_ms": [
+        33.456999999999425,
+        33.934000000001106
+      ]
+    },
+    "max_arrival_difference_ms": {
+      "front": 0.18545448303120793,
+      "left_wrist": 0.11231066894538344,
+      "right_wrist": 0.19526870727713685
+    },
+    "render_lag_ms": [
+      2.0746666666673264,
+      3.9470000000001164
+    ],
+    "max_render_lag_ms": 4.165333333333365
+  }
+}

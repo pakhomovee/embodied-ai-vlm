@@ -1,0 +1,405 @@
+# SO-101 calibration and local Lift limits. Restart the process after editing.
+# Vectors use pan, lift, elbow, wrist flex, wrist roll, jaw, in that order.
+# Native units mean degrees on arm axes and percentage points on the jaw.
+# Durations are seconds. Positive speeds are magnitudes. Min/max pairs are ordered.
+# Hardware identity, register addresses, encoder endpoints, optics, task poses and
+# model weights remain in their original profiles. This file does not write motors.
+
+# Settings format revision. The loader rejects unknown revisions.
+version = 1
+
+[drive]
+# Raw Goal_Velocity written on engagement. Independent of scan.speed_deg_s.
+# A nonzero lower existing register prevents engagement. Used by the home scanner. Bench velocity is set separately.
+velocity_raw = 400
+# Raw Goal_Velocity for the legacy local Lift, hold, pulse and Reset runners.
+# The separate fixed elbow test checks its reviewed 50-unit setup independently.
+bench_velocity_raw = 50
+# Raw runtime Torque_Limit in local mode. --ta-torque instead keeps verified
+# per-motor readings. Neither value measures delivered mechanical torque.
+torque_raw = 100
+# Acceptable supply voltage in tenths of a volt, inclusive. Enforced by local
+# bench feedback. The current home scanner logs violations as telemetry only.
+voltage_dv = [110, 128]
+# Strict interior temperature interval in degrees Celsius. Same scope as voltage.
+temperature_c = [0, 48]
+# Lowest stationary gripper reading eligible for one immediate bench recheck.
+# Recheck must meet the normal voltage band and show no jaw motion.
+gripper_recheck_dv = 106
+
+[scan]
+# Home scan and Reset. Speed of the largest requested joint change, in deg/s.
+# Smaller joint changes use the same interpolation fraction. The jaw stays fixed.
+speed_deg_s = 10.0
+# Additional upper bound per command, even when the previous cycle was slow.
+max_step_deg = 10.0
+# Nominal outer-loop frequency in Hz, also used by the offline rehearsal.
+rate_hz = 30
+# Maximum interval between updates. Larger gaps stop the scan before advancing.
+max_gap_s = 0.20
+# Maximum time from the first sweep update, after the startup hold.
+timeout_s = 65.0
+# Maximum time for each waypoint including approach and settling.
+stage_timeout_s = 10.0
+# Optional --five-seconds command deadline, including engagement. It does
+# not release torque. May be shortened, never extended beyond five seconds.
+diagnostic_s = 5.0
+# Initial elevation probe requested by decreasing elbow angle before scanning.
+# This is a relative target in degrees, not proof that the elbow moved.
+probe_deg = 1.5
+# Start tracking lag above this absolute native error, per joint.
+lag_native = 5.0
+# Pause progression when ANY absolute error reaches this value.
+advance_native = 5.0
+# Abort immediately above this value. Equal lag and abort thresholds mean
+# the time-based stall stop cannot fire before the immediate stop.
+abort_native = 5.0
+# Stop after this much continuous time above lag_native on any one joint.
+stall_s = 0.35
+# Largest target error still allowed to settle. If >= probe_deg a stationary
+# elbow can satisfy the probe. This is separate from movement during settling.
+settle_native = 4.0
+# A larger change relative to the settling anchor restarts the stillness timer.
+still_native = 0.22
+# Required uninterrupted stillness at the target, including camera latency.
+settle_s = 0.55
+# Earliest acceptable frame receipt relative to the start of stillness.
+capture_delay_s = 0.32
+# Maximum age of the wrist frame during movement, exclusive.
+wrist_age_s = 0.18
+# How often the controller polls drive settings, torque state and health.
+health_period_s = 0.25
+
+[start]
+# Original Reset pose for --fresh only. The jaw command stays at measured opening.
+target = [-4, -78, 78, 63, 0, 22]
+# Half-width around that pose. The last entry also constrains Reset jaw opening.
+tolerance = [3, 2, 1.3, 2, 5, 4]
+# Allowed departure from the second saved reference, in addition to the
+# full position window. The measured pose becomes the return target.
+saved_native = 0.5
+# Maximum change between the two preflight readings and before engagement.
+preflight_native = 0.18
+# Strict difference between Check readiness and Run readings.
+readiness_native = 0.2
+# Maximum age of a saved-position or folded readiness result.
+readiness_s = 60.0
+# Initial or held target must read back within this much of the requested goal.
+readback_native = 0.15
+# Maximum measured deviation while holding the completed Reset pose.
+hold_native = 0.4
+# Duration of initial engagement monitoring before starting the sweep.
+engage_s = 0.6
+# Strict bound on drift from the initial pose during engagement.
+drift_native = 0.35
+# Polling interval during the startup hold. Max gap comes from scan.max_gap_s.
+poll_s = 0.02
+# Rest-only stability check rejects larger movement during camera warmup.
+rest_native = 0.22
+# Wait for both rest frames to have been received after this interval.
+rest_frame_delay_s = 0.25
+
+[workspace]
+# Inclusive lower and upper joint corridors for home Lift and scan planning.
+# Separate from measured servo travel and from the narrower position window.
+lower = [-18, -94, 32, 28, -20, 17]
+upper = [20, -27, 92, 92, 26, 46]
+# Open intervals for the modeled fingertip under both home angle conventions.
+tip_x_mm = [135, 315]
+tip_y_mm = [-69, 69]
+tip_z_mm = [-5, 128]
+# Minimum modeled height of either jaw at a measurement or new command.
+jaw_mm = 15.0
+# Required minimum over the sampled path before motion. Includes both models.
+path_mm = 18.0
+# Largest interpolation spacing for preflight clearance and Reset workspace.
+sample_deg = 0.25
+
+[folded]
+# --from-folded only. Half-width around the measured folded pose. The measured
+# angles, calibrated linkage and approach waypoints remain fixed references.
+tolerance = [0.6, 0.18, 0.12, 0.4, 0.6, 0.6]
+# Exclusive time bound per special departure stage before normal Reset.
+stage_timeout_s = 16.0
+# Minimum fitted rest clearance and minimum during the elbow-first departure.
+rest_mm = 10.0
+moving_mm = 9.0
+# Maximum drop relative to modeled starting height under either angle model.
+drop_mm = 1.0
+# Keep lift above its saved lower endpoint and elbow below its upper endpoint.
+lift_margin_ticks = 4
+elbow_margin_ticks = 1
+# Maximum movement of pan, flex, roll and jaw during the departure.
+passive_native = 0.32
+# Maximum shoulder drift during elbow movement and before shoulder lift.
+lift_drift_deg = 0.2
+# Elbow may undershoot its raised target by this much, or move this far back
+# past its starting angle. These checks cover measured and proposed positions.
+elbow_undershoot_deg = 0.35
+elbow_reverse_deg = 0.12
+# Elbow hold tolerance and shoulder endpoint overshoot during the bridge.
+bridge_deg = 0.4
+
+[position]
+# Registration window center and half-width, independent of the framing hint.
+# Every endpoint combination must satisfy the home and TA profile checks.
+center = [-11, -52, 41, 89, 9, 22]
+tolerance = [5, 4, 5, 2, 9, 4]
+# Maximum age for frames and sensor observations. A larger gap resets history.
+max_age_s = 0.15
+# Minimum continuous interval and maximum peak-to-peak ticks for a stable pose.
+stable_s = 1.0
+stable_ticks = 3
+# Maximum difference in front and wrist camera receipt times.
+camera_skew_s = 0.08
+# Maximum camera-to-encoder receipt skew during the positioning workflow.
+encoder_skew_s = 0.10
+# Maximum lifetime of the latest successful camera check before a fresh save.
+verified_s = 1.5
+# Maximum change between a capture request and final position verification.
+save_drift_native = 0.22
+# Maximum differences across the two saved references used to start a scan.
+repeat_native = 0.3
+repeat_mm = 2.0
+repeat_deg = 1.0
+# Wrist model warning in the read-only UI. The powered check uses wrist.angle_deg.
+review_deg = 3.0
+# Preview-only maximum camera/overlay age and minimum time between optical jobs.
+preview_age_s = 0.4
+refresh_s = 0.25
+
+[wrist]
+# RMS of reprojection errors over the full 54-corner wrist grid, exclusive.
+rms_px = 2.0
+# Maximum wrist optical pose disagreement with manual forward kinematics.
+# Translation also triggers the position assistant's diagnostic warning.
+translation_mm = 10.0
+angle_deg = 4.0
+# Maximum change of the translation error vector since the saved reference.
+residual_change_mm = 3.0
+# Minimum contrast of alternating cells used to identify checker polarity.
+contrast = 40
+# Interior margin for detected corners, in native pixels measured from 0 to size-1.
+border_px = 4
+# Bottom of usable wrist area above the fingers for framing and simulation.
+clear_height_px = 330
+# Minimum matched inner corners in a partial optical scan view. Full
+# registration and live start checks still require all 54 corners.
+min_corners = 10
+# Minimum diagonal contrast of the four sampled quadrants at a corner.
+match_contrast = 45
+# Reject a quadrant pair whose spread exceeds this fraction of contrast.
+spread_ratio = 0.5
+# Max lattice match distance in rectified cells and deviation from median
+# shift in rectified pixels, for matching scan photos to the manual prior.
+match_cells = 0.90
+match_shift_px = 12.0
+
+[front]
+# Allowed measured length of the printed 100 mm scale bar. The recorded
+# measurement for an individual print still comes from --bar-mm.
+bar_mm = [80, 107]
+# Max alignment error against the four nominal inside tape corners.
+square_mm = 7.0
+# Max absolute sheet center offset on each table axis.
+center_mm = 20.0
+# Minimum cosine of sheet yaw. A value closer to 1 tolerates less rotation.
+yaw_cos = 0.97
+# Max plane-fit error on held-out points (95th percentile) and any point.
+p95_mm = 3.0
+max_mm = 5.0
+# Plausible heights of the camera relative to the table during registration.
+home_height_mm = [500, 850]
+ta_height_mm = [280, 500]
+# Maximum horizontal prior deviation and angular deviation of the camera.
+prior_mm = 220.0
+prior_rad = 0.55
+# Minimum width of fitted corner coverage in both table directions.
+span_mm = 70.0
+# Plausible tape opening side lengths. Bounds are exclusive.
+opening_mm = [135, 195]
+# Maximum mean pixel intensity change before the live guide invalidates a fit.
+preview_change = 12.0
+# Ignore arrow direction components smaller than this many preview pixels.
+arrow_px = 6.0
+# Maximum P95 corner shift from saved registration, including the final check.
+shift_px = 2.0
+# Optical flow tracking of partially visible corners against saved overhead photo.
+# Patch intensity error and forward/backward return distance are exclusive.
+patch_error = 15.0
+return_px = 0.4
+# Minimum reliable matches and span in row and column index intervals.
+min_matches = 12
+span_cells = 2
+# Maximum frame age for the camera worker and manual live wrist preview.
+stale_s = 1.0
+
+[fit]
+# Minimum usable home views for a standard report and required angular span
+# of pan, lift, elbow and flex across the measured views.
+min_views = 9
+span_deg = [5, 10, 10, 5]
+# Manual collection rejects another view if all four angles are closer.
+separation_deg = 3.0
+# Reject rays closer to horizontal than this downward component.
+downward = 0.1
+# Robust point-weight scale in table mm, solver iteration budget, maximum
+# Jacobian condition number, maximum shift from manual and convergence step.
+robust_mm = 2.0
+iterations = 120
+condition = 100.0
+offset_deg = 10.0
+convergence_deg = 0.00001
+# Manual optical capture waits for stable readings around the camera receipt.
+snapshot_s = 0.45
+frame_delay_s = 0.25
+preview_timeout_s = 10.0
+
+[ta_scan]
+# Minimum usable samples among the nine TA views for the offline wrist fit.
+min_views = 7
+# Minimum signed checker contrast (8-bit intensity), required number of visible
+# corners and largest median refinement shift in rectified pixels (2 px/mm).
+front_contrast = 50
+front_corners = 12
+front_shift_px = 5.0
+# For the alternative marker sheet, maximum fractional scale disagreement,
+# displacement from median center and rotation from median yaw in radians.
+scale_error = 0.04
+registration_mm = 2.5
+registration_rad = 0.025
+# TA checkerboard trajectory, also used by the home --ta-scan experiment.
+# Native per-axis start and tracking bounds. The gripper command stays fixed.
+start_tolerance = [5, 5, 5, 5, 6, 5]
+tracking = [5, 5, 5, 5, 6, 6]
+# Minimum estimated fingertip clearance during the TA optical sweep.
+clearance_mm = 5.0
+# Upper bounds for one callback interval and whole scan.
+gap_s = 0.5
+timeout_s = 40.0
+# Per-command and elapsed-time bounds on the longest angular change.
+step_deg = 0.75
+speed_deg_s = 18.0
+# Max time to settle, movement that resets stillness, dwell before capture,
+# and strict angular error permitted for a settled TA frame.
+# During approach, limit target lead per moving axis to the smaller of
+# capture_deg and tracking minus step_deg. A continuous wait for the arm
+# to catch up also expires after settle_timeout_s.
+settle_timeout_s = 2.5
+still_deg = 0.45
+settle_s = 0.55
+capture_deg = 3.0
+
+[lift]
+# Separate local Lift controller. Tick settings do not govern Sweep.advance.
+# Per-arm-axis distance from the stored stops for stationary verification.
+stop_margin_ticks = 20
+# Policy time budget, cycle frequency and number of steps between predictions.
+horizon_s = 13.0
+rate_hz = 30
+stride = 5
+# Limit lead of a commanded target over measured position and stop on larger lag.
+lead_ticks = 8
+lag_ticks = 10
+# Start a timer above this error. A minimum directed movement resets the timer.
+stall_ticks = 6
+progress_ticks = 2
+stall_s = 0.35
+# Allowed displacement past the starting interval and required elbow progress.
+startup_ticks = 5
+elbow_progress_ticks = 10
+# Allowed imbalance in paired elbow and wrist motion during startup.
+balance_ticks = 6
+# Upper bound on any single policy proposal relative to the current reading.
+proposal_deg = 25.0
+# Camera freshness, pair skew, decision age and chunk refresh deadline.
+camera_age_s = 0.16
+camera_skew_s = 0.08
+decision_age_s = 0.24
+chunk_age_s = 0.30
+# Deadlines between loop samples, before writing and for command completion.
+heartbeat_s = 0.16
+write_s = 0.14
+command_s = 0.15
+# Duration of an operator hold and confirmation countdown in the local UI.
+hold_s = 5.0
+confirm_s = 5.0
+
+[bench]
+# Legacy short Lift preview and trial only. Allowed start error in ticks,
+# total motion deadline, UI or write deadline and maximum camera age.
+start_ticks = 5
+short_trial_s = 2.1
+short_update_s = 0.09
+pair_age_s = 0.15
+# Minimum progress to restart the one-step Lift lag timer, in encoder ticks.
+progress_ticks = 2
+# Local bench checks for a supported follower. The fixed, reviewed hardware
+# trials may reject different settings even when a value is valid in this file.
+# Preflight stability, margin to a stored motor endpoint and drift before torque.
+stable_ticks = 3
+margin_ticks = 100
+drift_ticks = 2
+# Maximum motion of other joints in a single-joint pulse and hold drift.
+passive_ticks = 6
+hold_ticks = 4
+# Per-step movement and maximum tracking lag during a pulse.
+step_ticks = 2
+lag_ticks = 10
+# Target acceptance and lead at which the pulse waits for more feedback.
+arrival_ticks = 5
+wait_ticks = 6
+# Maximum setup times before the first goal and torque engagement.
+goal_s = 0.2
+enable_s = 0.3
+# Initial pause, intervals between steps, and write deadline.
+initial_s = 0.12
+step_s = 0.05
+write_s = 0.08
+# Overall shoulder and other pulse deadlines and maximum feedback gap.
+shoulder_s = 0.8
+pulse_s = 2.4
+gap_s = 0.15
+# Total time and verification interval for the separate supported hold test.
+hold_timeout_s = 2.0
+hold_verify_s = 0.6
+# Strict age of held position before resuming the local Lift pause.
+pause_age_s = 0.09
+# Separate stationary gripper dip monitoring during bench tracking.
+dip_dv = 107
+dip_s = 1.0
+# Time from elbow command to verification and the absolute tracking deadline.
+elbow_verify_s = 0.45
+elbow_timeout_s = 0.65
+# Maximum modeled vertical rise in the supported eight-tick bench test.
+elbow_rise_mm = 4.0
+# Upper bound on the dedicated single-step live Lift test duration.
+trial_s = 3.6
+# Time allowed for persistent lag in that test, independent of calibration.
+trial_stall_s = 0.45
+# Local wrist-only Reset deadline and allowed backward or forward tracking error.
+wrist_timeout_s = 3.2
+wrist_reverse_ticks = 3
+wrist_lag_ticks = 20
+# Maximum modeled shoulder-only Reset descent in millimetres.
+shoulder_drop_mm = 2.0
+
+[console]
+# Local TA console camera receipt and startup timeouts. Shared by the scan
+# and the local course console, including the first image after opening.
+camera_age_s = 0.4
+camera_start_s = 8.0
+# TA policy runtime, callback rate and Reset checks. The calibration
+# controller uses its own scan settings above instead of these policy values.
+task_s = 45
+rate_hz = 30
+# Course home and final Reset windows. Shared with the home pose display.
+home_tolerance = [20, 18, 12, 12, 15, 8]
+reset_tolerance = [3, 3, 3, 3, 3, 3]
+# Largest step per Reset command, followed by minimum progress to clear the
+# stuck counter and maximum consecutive reads without sufficient progress.
+reset_step = [1.5, 1.5, 1.5, 1.5, 1.5, 4]
+reset_progress = 0.5
+reset_stall_reads = 30
+# Jaw opening in percent during the course Reset.
+reset_jaw_pct = 50.0

@@ -1,0 +1,56 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Wrist geometry review</title>
+<style>
+body{background:#f6f5f0;color:#163536;font:16px/1.5 system-ui;margin:3% auto;padding:0 2%;max-width:1120px}
+header{border-top:5px solid #197269;padding-top:16px}h1{font-size:34px;margin:6px 0}main{display:grid;grid-template-columns:minmax(0,640px) 1fr;gap:24px}
+@media(max-width:900px){main{display:block}}
+canvas{width:100%;display:block;background:#222}button,select{font:inherit;background:white;border:1px solid #b5c5bf;border-radius:6px;padding:5px;margin:3px 1px}
+button{cursor:pointer}button:hover{background:#c9e6d9}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:7px;border-bottom:1px solid #c8d3ce;text-align:right}td:first-child,th:first-child{text-align:left}
+label{display:inline-block;margin:5px}small{color:#426766}aside{background:white;padding:16px;border-radius:10px}h3{margin:12px 0}
+</style>
+<header>GEOMETRY REVIEW &nbsp; / &nbsp; PHASE 4A<h1>Wrist cameras and jaw motion</h1>
+<p>Phase 3b remains active. Orange shows its timed fingertip estimate. Cyan shows the experimental jaw correction. Magenta marks existing annotations. Yellow traces detected tape edges.</p></header>
+<main><section><select id="group"><option value="">All arms</option></select>
+<select id="kind"><option value="marks">Annotated tips</option><option value="tape">Tape</option><option value="">All samples</option></select>
+<button id="prev">←</button><button id="next">→</button> <small id="count"></small>
+<canvas id="view" width="640" height="480"></canvas>
+<label><input type="checkbox" checked id="base">Baseline</label><label><input type="checkbox" checked id="fit">Correction</label><label><input type="checkbox" checked id="labels">Evidence</label>
+<div id="detail"></div><p>Click a moving tip to add a review point. Export before closing the page.</p>
+<button id="undo">Clear this point</button><button id="download">Export points</button>
+</section><aside><h3>Moving tip error · px</h3><div id="jaw"></div>
+<small>Median across nonrepeated historical test annotations. Each correction was fitted separately. Sort-right worsens on the reserved automatic check.</small>
+<h3>Sort periods · early / late</h3><div id="period"></div><small>Cube centers use the unified profile. Tape uses Phase 3b. No matching cube pairs passed the pose and approach filters.</small>
+<h3>Left arm · reserved</h3><div id="mech"></div><small>The joint and camera fit improves tape distances but increases late cube outline error. Late cube evidence covers only five frames.</small></aside></main>
+<script>
+const data=__ITEMS__, report=__REPORT__, $=id=>document.getElementById(id), ctx=$('view').getContext('2d'),im=new Image(),points={};
+let list=[],index=0;
+function table(id,rows){$(id).innerHTML='<table>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table>'}
+const names=Object.keys(report.jaw),fmt=x=>x.toFixed(2);
+names.forEach(n=>$('group').add(new Option(n,n)));
+table('jaw',[['Arm','n','Before','After'],...names.map(n=>{const a=report.jaw[n].models;return [n,a.timed.manual[0],fmt(a.timed.manual[1]),fmt(a.direction.manual[1])]})]);
+table('period',Object.entries(report.periods).slice(1).map(([k,v])=>[k.replace('cube',' cube px').replace('tape',' tape mm'),...v.pooled.map(x=>fmt(x[1]))]));
+table('mech',[['Measure','3b','Combined'],...['0-3-tape','49-3-tape','0-3-cube','49-3-cube'].map(k=>[(k.startsWith('0')?'Early ':'Late ')+(k.endsWith('tape')?'tape mm':'outline px'),...['baseline','combined'].map(n=>fmt(report.mechanics.left[n]['sort-'+k][1]))])]);
+function line(a,b,c,d,col){ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()}
+function mark([x,y],c,r){line(x-r,y,x+r,y,c);line(x,y-r,x,y+r,c)}
+function draw(){
+ if(!im.naturalWidth)return;
+ const x=list[index];ctx.drawImage(im,0,0);
+ if($('base').checked){mark(x.fixed,'orange',9);mark(x.before,'orange',11)}
+ if($('fit').checked)mark(x.after,'cyan',8);
+ if($('labels').checked){
+ if(x.marks){mark(x.marks,'magenta',5);mark(x.marks.slice(2),'magenta',5)}
+ x.tape.forEach(([a,b,c,d])=>line(a,b,c,d,'yellow'))}
+ if(points[x.file])mark(points[x.file],'lime',6)
+}
+function show(i){index=(list.length+i)%list.length;const x=list[index];im.src='review/'+x.file;
+ $('count').textContent=(index+1)+' / '+list.length;
+ $('detail').textContent=x.group+(x.repeated?' · repeated, excluded':'')+' · episode '+x.e+' · frame '+x.i+' · measured '+x.measured+'% '+(x.tape.length?' · signed tape residuals in mm '+x.tape.map(a=>fmt(a[4])).join(', '):'')}
+function reset(){list=data.filter(x=>(!$('group').value||x.group===$('group').value)&&(!$('kind').value||x[$('kind').value]?.length));show(0)}
+im.onload=draw;$('prev').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);
+$('group').onchange=$('kind').onchange=reset;
+for(const k of ['base','fit','labels'])$(k).onchange=draw;
+$('view').onclick=e=>{points[list[index].file]=[e.offsetX*640/$('view').clientWidth,e.offsetY*480/$('view').clientHeight];draw()};
+$('undo').onclick=()=>{delete points[list[index].file];draw()};
+$('download').onclick=()=>{const a=document.createElement('a');a.download='review.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(points)]));a.click()};reset()
+</script>

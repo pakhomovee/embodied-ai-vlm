@@ -1,0 +1,26 @@
+<!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width">
+<title>Sort · Overhead placement</title>
+<style>body{background:#f9f8f4;color:#163636;font:16px/1.5 system-ui;max-width:1450px;margin:3% auto;padding:0 2%}h1{border-top:5px solid #197269;padding-top:12px}button,select{background:white;border:1px solid #9bb9b4;border-radius:6px;padding:7px;font:inherit;margin:4px}main{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}img{width:100%;display:block}figure{margin:0}figcaption{font-weight:bold;padding:10px 0}table{border-collapse:collapse;width:100%;max-width:880px}td,th{border-bottom:1px solid #c1d3cb;padding:7px;text-align:right}td:first-child,th:first-child{text-align:left}@media(max-width:750px){main{grid-template-columns:1fr}}</style>
+<h1>Sort · Left wrist with fixed mounting geometry</h1>
+<p>Only the initial green cube XY changes. Before uses the archived scene. The tape correction aligns both periods to a shared reference from development episodes. The single-profile controls deliberately apply one overhead profile to both periods.</p>
+<select id="period"><option value="early">Early · 0–48</option><option value="late">Late · 49–99</option></select>
+<select id="mode"></select><button id="prev">←</button><button id="next">→</button><select id="sample"></select>
+<main id="panels"></main><p id="detail"></p>
+<h3>Matched green cube detections · left wrist pixels</h3>
+<table><thead><tr><th>Period</th><th>Frames</th><th>Median before</th><th>Median after</th><th>P90 before</th><th>P90 after</th></tr></thead><tbody id="stats"></tbody></table>
+<p>20 reserved episodes, four approach frames per episode. Tables preserve the historical frame sample including repeats. Repeated images are flagged above. A missing detection is excluded from both columns of its comparison. A visible color centroid can shift with occlusion or actual cube motion.</p>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id), names=['Archive','Tape correction','Early profile only','Late profile only','Initial top remeasurement','Remeasurement + tape'];
+names.forEach((v,i)=>{if(i)$('mode').add(new Option(v,i))});
+let list=[];
+function update(){
+const a=list[$('sample').selectedIndex],j=+$('mode').value,m=data.modes[j],geo=data.geometry[a.e].poses;
+$('panels').innerHTML=['real','archive',m].map((k,i)=>{let d=a.errors[i===1?0:j];return '<figure><figcaption>'+(i? (i===1?'Before':'After')+' · '+(d==null?'missing':d.toFixed(2)+' px'):'Recording')+'</figcaption><img src="'+k+'-'+a.file+(i?'':'.png')+'"></figure>'}).join('');
+$('detail').textContent=(a.repeat?'Repeated image · ':'')+'Cube shift in mm (X, Y)  '+geo[j].map((x,i)=>(x-geo[0][i]).toFixed(2)).join(', ');
+$('stats').innerHTML=['early','late'].map(k=>{const x=data.metrics[k][m];return '<tr>'+[k,x.before[0],... [1,2].flatMap(i=>[x.before[i].toFixed(2),x.after[i].toFixed(2)])].map(v=>'<td>'+v+'</td>').join('')+'</tr>'}).join('')
+}
+function reset(){list=data.frames.filter(a=>(a.e<49)===($('period').value==='early'));$('sample').innerHTML='';list.forEach(a=>$('sample').add(new Option('E'+a.e+' · frame '+a.t)));update()}
+$('period').onchange=reset;$('sample').onchange=$('mode').onchange=update;
+function move(d){$('sample').selectedIndex=($('sample').selectedIndex+d+list.length)%list.length;update()}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);reset()
+</script>

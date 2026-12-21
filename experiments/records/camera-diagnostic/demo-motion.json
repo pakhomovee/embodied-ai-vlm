@@ -1,0 +1,759 @@
+{
+  "sort": {
+    "front": {
+      "timing": {
+        "frames": 0.4,
+        "ms": 13.33,
+        "interval_frames": [
+          0.4,
+          0.5
+        ],
+        "train_episodes": 71,
+        "episode_offset_quartiles": [
+          0.3,
+          0.4,
+          0.6
+        ],
+        "session_offsets": {
+          "A": 0.5,
+          "B": 0.4
+        },
+        "test_pairs": 763,
+        "test_motion_loss_change_pct": -15.69
+      },
+      "short": {
+        "frames": 0.4,
+        "ms": 13.33,
+        "interval_frames": [
+          0.4,
+          0.5
+        ],
+        "train_episodes": 75,
+        "episode_offset_quartiles": [
+          0.3,
+          0.5,
+          0.6
+        ],
+        "session_offsets": {
+          "A": 0.4,
+          "B": 0.4
+        },
+        "test_pairs": 832,
+        "test_motion_loss_change_pct": -11.75
+      },
+      "long": {
+        "frames": 0.4,
+        "ms": 13.33,
+        "interval_frames": [
+          0.4,
+          0.5
+        ],
+        "train_episodes": 69,
+        "episode_offset_quartiles": [
+          0.3,
+          0.4,
+          0.6
+        ],
+        "session_offsets": {
+          "A": 0.4,
+          "B": 0.4
+        },
+        "test_pairs": 708,
+        "test_motion_loss_change_pct": -18.14
+      },
+      "test_n": 897,
+      "before": [
+        6.83,
+        17.31
+      ],
+      "aligned": [
+        6.995,
+        14.225
+      ],
+      "geometry_only": [
+        7.222,
+        16.574
+      ],
+      "after": [
+        7.2,
+        14.477
+      ],
+      "delta": [
+        -0.9225116061713043,
+        -0.3089239984751082,
+        2.4357002255997684
+      ],
+      "arms": {
+        "right": {
+          "timing": {
+            "frames": 0.2,
+            "ms": 6.67,
+            "interval_frames": [
+              0.2,
+              0.3
+            ],
+            "train_episodes": 43,
+            "episode_offset_quartiles": [
+              0.05,
+              0.2,
+              0.3
+            ],
+            "session_offsets": {
+              "A": 0.2,
+              "B": 0.2
+            },
+            "test_pairs": 377,
+            "test_motion_loss_change_pct": -5.98
+          },
+          "before": [
+            7.184,
+            16.354
+          ],
+          "after": [
+            7.239,
+            14.981
+          ]
+        },
+        "left": {
+          "timing": {
+            "frames": 0.6,
+            "ms": 20.0,
+            "interval_frames": [
+              0.5,
+              0.6
+            ],
+            "train_episodes": 66,
+            "episode_offset_quartiles": [
+              0.43,
+              0.6,
+              0.7
+            ],
+            "session_offsets": {
+              "A": 0.6,
+              "B": 0.5
+            },
+            "test_pairs": 386,
+            "test_motion_loss_change_pct": -39.03
+          },
+          "before": [
+            6.659,
+            18.881
+          ],
+          "after": [
+            7.189,
+            12.682
+          ]
+        }
+      },
+      "split_sensitivity": {
+        "offsets": {
+          "right": 0.2,
+          "left": 0.6
+        },
+        "timing_only": [
+          6.915,
+          13.716
+        ],
+        "shared_optics": [
+          7.175,
+          13.987
+        ],
+        "refit": [
+          7.196,
+          14.036
+        ],
+        "delta": [
+          -0.9400810867161915,
+          -0.23540067306283313,
+          2.4018761808962155
+        ]
+      }
+    },
+    "left_wrist": {
+      "timing": {
+        "frames": 0.0,
+        "ms": 0.0,
+        "interval_frames": [
+          0.0,
+          0.0
+        ],
+        "train_episodes": 79,
+        "episode_offset_quartiles": [
+          -0.1,
+          0.0,
+          0.1
+        ],
+        "session_offsets": {
+          "A": 0.0,
+          "B": 0.0
+        },
+        "test_pairs": 513,
+        "test_motion_loss_change_pct": 0.0
+      },
+      "short": {
+        "frames": 0.1,
+        "ms": 3.33,
+        "interval_frames": [
+          -0.1,
+          0.2
+        ],
+        "train_episodes": 79,
+        "episode_offset_quartiles": [
+          -0.2,
+          0.1,
+          0.2
+        ],
+        "session_offsets": {
+          "A": -0.1,
+          "B": 0.2
+        },
+        "test_pairs": 559,
+        "test_motion_loss_change_pct": -0.48
+      },
+      "long": {
+        "frames": 0.0,
+        "ms": 0.0,
+        "interval_frames": [
+          -0.1,
+          0.0
+        ],
+        "train_episodes": 78,
+        "episode_offset_quartiles": [
+          -0.2,
+          0.0,
+          0.1
+        ],
+        "session_offsets": {
+          "A": 0.0,
+          "B": 0.0
+        },
+        "test_pairs": 470,
+        "test_motion_loss_change_pct": 0.0
+      },
+      "test_n": 583,
+      "before": [
+        24.875,
+        67.885
+      ],
+      "aligned": [
+        24.875,
+        67.885
+      ],
+      "geometry_only": [
+        24.664,
+        67.66
+      ],
+      "after": [
+        24.664,
+        67.66
+      ],
+      "delta": [
+        0.10045131737092061,
+        0.3452961326246819,
+        -0.3377292774612911,
+        -0.248735375904633,
+        -0.06545151645252321,
+        0.030044931252574486,
+        -0.0005204239544081171
+      ],
+      "finger_prior_px": [
+        [
+          3.29,
+          19.0
+        ],
+        [
+          3.49,
+          19.2
+        ]
+      ]
+    },
+    "right_wrist": {
+      "timing": {
+        "frames": -0.1,
+        "ms": -3.33,
+        "interval_frames": [
+          -0.2,
+          -0.1
+        ],
+        "train_episodes": 79,
+        "episode_offset_quartiles": [
+          -0.4,
+          -0.2,
+          0.1
+        ],
+        "session_offsets": {
+          "A": -0.1,
+          "B": -0.2
+        },
+        "test_pairs": 250,
+        "test_motion_loss_change_pct": 0.95
+      },
+      "short": {
+        "frames": -0.2,
+        "ms": -6.67,
+        "interval_frames": [
+          -0.2,
+          0.2
+        ],
+        "train_episodes": 79,
+        "episode_offset_quartiles": [
+          -0.3,
+          0.0,
+          0.3
+        ],
+        "session_offsets": {
+          "A": -0.2,
+          "B": 0.2
+        },
+        "test_pairs": 290,
+        "test_motion_loss_change_pct": -1.39
+      },
+      "long": {
+        "frames": -0.2,
+        "ms": -6.67,
+        "interval_frames": [
+          -0.2,
+          -0.1
+        ],
+        "train_episodes": 79,
+        "episode_offset_quartiles": [
+          -0.4,
+          -0.2,
+          0.1
+        ],
+        "session_offsets": {
+          "A": -0.1,
+          "B": -0.2
+        },
+        "test_pairs": 210,
+        "test_motion_loss_change_pct": 5.21
+      },
+      "test_n": 310,
+      "before": [
+        9.301,
+        19.319
+      ],
+      "aligned": [
+        8.986,
+        18.411
+      ],
+      "geometry_only": [
+        8.987,
+        18.928
+      ],
+      "after": [
+        8.777,
+        18.504
+      ],
+      "delta": [
+        0.2654530583797508,
+        0.18695230849837455,
+        -0.09015082250095444,
+        -0.12766085226707563,
+        -0.16594563629647488,
+        0.02379460965945531,
+        0.2793637232127718
+      ],
+      "finger_prior_px": [
+        [
+          3.19,
+          12.94
+        ],
+        [
+          3.14,
+          12.64
+        ]
+      ]
+    }
+  },
+  "lift": {
+    "front": {
+      "timing": {
+        "frames": 0.4,
+        "ms": 13.33,
+        "interval_frames": [
+          0.4,
+          0.5
+        ],
+        "train_episodes": 38,
+        "episode_offset_quartiles": [
+          0.4,
+          0.4,
+          0.5
+        ],
+        "session_offsets": {},
+        "test_pairs": 366,
+        "test_motion_loss_change_pct": -23.64
+      },
+      "short": {
+        "frames": 0.4,
+        "ms": 13.33,
+        "interval_frames": [
+          0.4,
+          0.5
+        ],
+        "train_episodes": 38,
+        "episode_offset_quartiles": [
+          0.4,
+          0.4,
+          0.5
+        ],
+        "session_offsets": {},
+        "test_pairs": 388,
+        "test_motion_loss_change_pct": -14.85
+      },
+      "long": {
+        "frames": 0.4,
+        "ms": 13.33,
+        "interval_frames": [
+          0.4,
+          0.5
+        ],
+        "train_episodes": 38,
+        "episode_offset_quartiles": [
+          0.4,
+          0.5,
+          0.5
+        ],
+        "session_offsets": {},
+        "test_pairs": 346,
+        "test_motion_loss_change_pct": -26.11
+      },
+      "test_n": 400,
+      "before": [
+        4.107,
+        8.027
+      ],
+      "aligned": [
+        2.972,
+        7.193
+      ],
+      "geometry_only": [
+        3.864,
+        7.992
+      ],
+      "after": [
+        2.672,
+        6.979
+      ],
+      "delta": [
+        -0.6273174055607469,
+        -0.9496082507991728,
+        -1.2541911132713985
+      ],
+      "arms": {
+        "right": {
+          "timing": {
+            "frames": 0.4,
+            "ms": 13.33,
+            "interval_frames": [
+              0.4,
+              0.5
+            ],
+            "train_episodes": 38,
+            "episode_offset_quartiles": [
+              0.4,
+              0.4,
+              0.5
+            ],
+            "session_offsets": {},
+            "test_pairs": 366,
+            "test_motion_loss_change_pct": -23.64
+          },
+          "before": [
+            4.107,
+            8.027
+          ],
+          "after": [
+            2.672,
+            6.979
+          ]
+        }
+      }
+    },
+    "wrist": {
+      "timing": {
+        "frames": -0.1,
+        "ms": -3.33,
+        "interval_frames": [
+          -0.2,
+          -0.1
+        ],
+        "train_episodes": 39,
+        "episode_offset_quartiles": [
+          -0.2,
+          -0.2,
+          0.0
+        ],
+        "session_offsets": {},
+        "test_pairs": 339,
+        "test_motion_loss_change_pct": -2.01
+      },
+      "short": {
+        "frames": -0.2,
+        "ms": -6.67,
+        "interval_frames": [
+          -0.2,
+          -0.1
+        ],
+        "train_episodes": 39,
+        "episode_offset_quartiles": [
+          -0.3,
+          -0.2,
+          0.1
+        ],
+        "session_offsets": {},
+        "test_pairs": 359,
+        "test_motion_loss_change_pct": -3.03
+      },
+      "long": {
+        "frames": -0.1,
+        "ms": -3.33,
+        "interval_frames": [
+          -0.2,
+          -0.1
+        ],
+        "train_episodes": 39,
+        "episode_offset_quartiles": [
+          -0.2,
+          -0.2,
+          0.0
+        ],
+        "session_offsets": {},
+        "test_pairs": 319,
+        "test_motion_loss_change_pct": -2.47
+      },
+      "test_n": 369,
+      "before": [
+        9.562,
+        19.463
+      ],
+      "aligned": [
+        9.455,
+        19.682
+      ],
+      "geometry_only": [
+        8.495,
+        18.161
+      ],
+      "after": [
+        8.607,
+        18.208
+      ],
+      "delta": [
+        0.7711482957673939,
+        0.3903090751169806,
+        -0.24050753028380883,
+        -0.22090664384402373,
+        -0.44426970735883226,
+        -0.20492247417854467,
+        0.09048611357214036
+      ],
+      "finger_prior_px": [
+        [
+          2.71,
+          10.18
+        ],
+        [
+          3.41,
+          10.53
+        ]
+      ]
+    }
+  },
+  "stack": {
+    "front": {
+      "timing": {
+        "frames": 0.5,
+        "ms": 16.67,
+        "interval_frames": [
+          0.4,
+          0.5
+        ],
+        "train_episodes": 75,
+        "episode_offset_quartiles": [
+          0.4,
+          0.5,
+          0.6
+        ],
+        "session_offsets": {},
+        "test_pairs": 880,
+        "test_motion_loss_change_pct": -21.5
+      },
+      "short": {
+        "frames": 0.5,
+        "ms": 16.67,
+        "interval_frames": [
+          0.4,
+          0.5
+        ],
+        "train_episodes": 75,
+        "episode_offset_quartiles": [
+          0.4,
+          0.5,
+          0.6
+        ],
+        "session_offsets": {},
+        "test_pairs": 922,
+        "test_motion_loss_change_pct": -11.96
+      },
+      "long": {
+        "frames": 0.5,
+        "ms": 16.67,
+        "interval_frames": [
+          0.4,
+          0.5
+        ],
+        "train_episodes": 74,
+        "episode_offset_quartiles": [
+          0.4,
+          0.5,
+          0.6
+        ],
+        "session_offsets": {},
+        "test_pairs": 839,
+        "test_motion_loss_change_pct": -23.49
+      },
+      "test_n": 950,
+      "before": [
+        4.149,
+        8.617
+      ],
+      "aligned": [
+        3.229,
+        8.516
+      ],
+      "geometry_only": [
+        4.001,
+        8.071
+      ],
+      "after": [
+        2.683,
+        7.46
+      ],
+      "delta": [
+        0.40183223672985224,
+        -2.4021671537601104,
+        -5.059166629186093
+      ],
+      "arms": {
+        "right": {
+          "timing": {
+            "frames": 0.5,
+            "ms": 16.67,
+            "interval_frames": [
+              0.4,
+              0.5
+            ],
+            "train_episodes": 75,
+            "episode_offset_quartiles": [
+              0.4,
+              0.5,
+              0.6
+            ],
+            "session_offsets": {},
+            "test_pairs": 880,
+            "test_motion_loss_change_pct": -21.5
+          },
+          "before": [
+            4.149,
+            8.617
+          ],
+          "after": [
+            2.683,
+            7.46
+          ]
+        }
+      }
+    },
+    "wrist": {
+      "timing": {
+        "frames": -0.1,
+        "ms": -3.33,
+        "interval_frames": [
+          -0.2,
+          -0.1
+        ],
+        "train_episodes": 79,
+        "episode_offset_quartiles": [
+          -0.2,
+          -0.1,
+          0.0
+        ],
+        "session_offsets": {},
+        "test_pairs": 741,
+        "test_motion_loss_change_pct": -2.12
+      },
+      "short": {
+        "frames": -0.2,
+        "ms": -6.67,
+        "interval_frames": [
+          -0.2,
+          -0.2
+        ],
+        "train_episodes": 79,
+        "episode_offset_quartiles": [
+          -0.3,
+          -0.2,
+          0.05
+        ],
+        "session_offsets": {},
+        "test_pairs": 783,
+        "test_motion_loss_change_pct": -4.71
+      },
+      "long": {
+        "frames": -0.1,
+        "ms": -3.33,
+        "interval_frames": [
+          -0.2,
+          -0.1
+        ],
+        "train_episodes": 79,
+        "episode_offset_quartiles": [
+          -0.2,
+          -0.1,
+          -0.1
+        ],
+        "session_offsets": {},
+        "test_pairs": 699,
+        "test_motion_loss_change_pct": -2.63
+      },
+      "test_n": 804,
+      "before": [
+        8.8,
+        20.397
+      ],
+      "aligned": [
+        8.978,
+        20.156
+      ],
+      "geometry_only": [
+        8.148,
+        18.883
+      ],
+      "after": [
+        8.081,
+        18.634
+      ],
+      "delta": [
+        1.0738194744556924,
+        0.015857109648438596,
+        0.04508141931253909,
+        0.043200342007002054,
+        -0.5858561573217067,
+        -0.13994100836974804,
+        -0.045521507914163185
+      ],
+      "finger_prior_px": [
+        [
+          2.19,
+          9.66
+        ],
+        [
+          2.78,
+          9.96
+        ]
+      ]
+    }
+  }
+}

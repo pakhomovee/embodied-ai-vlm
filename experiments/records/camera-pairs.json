@@ -1,0 +1,470 @@
+{
+  "videos": {
+    "lift-0-drives": {
+      "frames": 191,
+      "size": [
+        1328,
+        1178
+      ],
+      "fps": 30,
+      "max_frame_mean_absolute_difference_8bit": [
+        2.69675,
+        2.62372
+      ],
+      "frame110_red_pct": [
+        27.98,
+        19.864
+      ],
+      "frames90_to132_median_red_pct": [
+        24.533,
+        20.656
+      ]
+    },
+    "lift-0-pose": {
+      "frames": 191,
+      "size": [
+        1328,
+        1178
+      ],
+      "fps": 30,
+      "max_frame_mean_absolute_difference_8bit": [
+        2.68944,
+        2.58941
+      ],
+      "frame110_red_pct": [
+        27.966,
+        0
+      ],
+      "frames90_to132_median_red_pct": [
+        24.533,
+        0.0
+      ]
+    },
+    "stack-13-drives": {
+      "frames": 198,
+      "size": [
+        1328,
+        1178
+      ],
+      "fps": 30,
+      "max_frame_mean_absolute_difference_8bit": [
+        2.68916,
+        2.50644
+      ]
+    },
+    "stack-13-pose": {
+      "frames": 198,
+      "size": [
+        1328,
+        1178
+      ],
+      "fps": 30,
+      "max_frame_mean_absolute_difference_8bit": [
+        2.66137,
+        2.5553
+      ]
+    },
+    "sort-43-drives": {
+      "frames": 276,
+      "size": [
+        1984,
+        1178
+      ],
+      "fps": 30,
+      "max_frame_mean_absolute_difference_8bit": [
+        2.80325,
+        2.54076,
+        2.638
+      ]
+    },
+    "sort-43-pose": {
+      "frames": 276,
+      "size": [
+        1984,
+        1178
+      ],
+      "fps": 30,
+      "max_frame_mean_absolute_difference_8bit": [
+        2.79764,
+        2.53938,
+        2.60948
+      ]
+    },
+    "sort-68-drives": {
+      "frames": 372,
+      "size": [
+        1984,
+        1178
+      ],
+      "fps": 30,
+      "max_frame_mean_absolute_difference_8bit": [
+        3.15479,
+        2.51093,
+        2.66748
+      ]
+    },
+    "sort-68-pose": {
+      "frames": 372,
+      "size": [
+        1984,
+        1178
+      ],
+      "fps": 30,
+      "max_frame_mean_absolute_difference_8bit": [
+        3.13751,
+        2.51483,
+        2.66634
+      ]
+    },
+    "wrist-comparison": {
+      "frames": 191,
+      "size": [
+        1328,
+        1178
+      ],
+      "fps": 30
+    },
+    "home-reconstruction": {
+      "frames": 525,
+      "size": [
+        1984,
+        1178
+      ],
+      "fps": 30
+    }
+  },
+  "drives": {
+    "lift-0": {
+      "frames": 191,
+      "roles": [
+        "front",
+        "wrist"
+      ],
+      "arm_order": [
+        "right"
+      ],
+      "object_order": [
+        "red"
+      ],
+      "pose_hidden_after": {
+        "red": 133
+      },
+      "rms_drives_deg_then_pp": [
+        [
+          1.16943,
+          5.33496,
+          3.65161,
+          2.92321,
+          0.21147,
+          5.49682
+        ]
+      ],
+      "initial_center_mm": [
+        [
+          230.60577,
+          62.27026,
+          15.0
+        ]
+      ],
+      "final_center_mm": [
+        [
+          222.58952,
+          101.82769,
+          14.99997
+        ]
+      ],
+      "max_bottom_mm": [
+        0.0234
+      ]
+    },
+    "stack-13": {
+      "frames": 198,
+      "roles": [
+        "front",
+        "wrist"
+      ],
+      "arm_order": [
+        "right"
+      ],
+      "object_order": [
+        "red",
+        "green"
+      ],
+      "pose_hidden_after": {
+        "red": 81
+      },
+      "rms_drives_deg_then_pp": [
+        [
+          0.19741,
+          1.90233,
+          1.74044,
+          2.09453,
+          1.15313,
+          4.94075
+        ]
+      ],
+      "initial_center_mm": [
+        [
+          256.22952,
+          156.76849,
+          15.0
+        ],
+        [
+          274.18732,
+          75.17068,
+          15.0
+        ]
+      ],
+      "final_center_mm": [
+        [
+          255.25381,
+          176.43326,
+          14.99998
+        ],
+        [
+          311.44327,
+          73.85483,
+          14.99998
+        ]
+      ],
+      "max_bottom_mm": [
+        0.00126,
+        0.00496
+      ]
+    },
+    "sort-43": {
+      "frames": 276,
+      "roles": [
+        "front",
+        "left_wrist",
+        "right_wrist"
+      ],
+      "arm_order": [
+        "left",
+        "right"
+      ],
+      "object_order": [
+        "red",
+        "green"
+      ],
+      "pose_hidden_after": {
+        "red": 74,
+        "green": 175
+      },
+      "rms_drives_deg_then_pp": [
+        [
+          0.32341,
+          2.52855,
+          3.92496,
+          3.89228,
+          0.59476,
+          4.99283
+        ],
+        [
+          0.39876,
+          2.50633,
+          2.29728,
+          2.58798,
+          1.77275,
+          17.92506
+        ]
+      ],
+      "initial_center_mm": [
+        [
+          312.43307,
+          248.28285,
+          15.0
+        ],
+        [
+          313.91516,
+          329.36087,
+          15.0
+        ]
+      ],
+      "final_center_mm": [
+        [
+          312.4335,
+          248.28235,
+          14.99998
+        ],
+        [
+          329.29901,
+          322.70193,
+          14.99998
+        ]
+      ],
+      "max_bottom_mm": [
+        -0.0,
+        -0.0
+      ]
+    },
+    "sort-68": {
+      "frames": 372,
+      "roles": [
+        "front",
+        "left_wrist",
+        "right_wrist"
+      ],
+      "arm_order": [
+        "left",
+        "right"
+      ],
+      "object_order": [
+        "red",
+        "green"
+      ],
+      "pose_hidden_after": {
+        "red": 108,
+        "green": 242
+      },
+      "rms_drives_deg_then_pp": [
+        [
+          0.42712,
+          2.93241,
+          4.43904,
+          4.04455,
+          0.54598,
+          4.0385
+        ],
+        [
+          0.67749,
+          3.55458,
+          3.14257,
+          4.89269,
+          8.8547,
+          14.77493
+        ]
+      ],
+      "initial_center_mm": [
+        [
+          307.87811,
+          272.29236,
+          15.0
+        ],
+        [
+          236.57635,
+          244.56665,
+          15.0
+        ]
+      ],
+      "final_center_mm": [
+        [
+          276.79419,
+          213.54002,
+          14.99996
+        ],
+        [
+          240.19724,
+          230.36609,
+          14.99997
+        ]
+      ],
+      "max_bottom_mm": [
+        0.03815,
+        -0.0
+      ]
+    }
+  },
+  "geometry": {
+    "home": {
+      "center_mm": [
+        -1.70933,
+        66.75746,
+        -8.13616
+      ],
+      "vertical_fov_deg": 54.75,
+      "axis_to_home_deg": 0.0,
+      "center_separation_from_home_mm": 0.0,
+      "span_30mm_at_tip_plane_px": 118.6
+    },
+    "training": {
+      "center_mm": [
+        0.0,
+        38.3,
+        -68.0
+      ],
+      "vertical_fov_deg": 50.0,
+      "axis_to_home_deg": 20.173,
+      "center_separation_from_home_mm": 66.31,
+      "span_30mm_at_tip_plane_px": 288.7
+    },
+    "TA_right": {
+      "center_mm": [
+        0.0,
+        38.3,
+        -68.0
+      ],
+      "vertical_fov_deg": 50.0,
+      "axis_to_home_deg": 1.678,
+      "center_separation_from_home_mm": 66.31,
+      "span_30mm_at_tip_plane_px": 304.9
+    },
+    "TA_left": {
+      "center_mm": [
+        0.0,
+        38.3,
+        -68.0
+      ],
+      "vertical_fov_deg": 50.0,
+      "axis_to_home_deg": 5.305,
+      "center_separation_from_home_mm": 66.31,
+      "span_30mm_at_tip_plane_px": 297.9
+    }
+  },
+  "lift_wrist_red_pct": {
+    "order": [
+      "recording",
+      "ta_model",
+      "home_model",
+      "home_model_after_projection"
+    ],
+    "frame110": [
+      27.94416,
+      0.0,
+      8.55035,
+      8.45631
+    ],
+    "median_frames90_132": [
+      24.49002,
+      0.0,
+      5.92448,
+      4.60431
+    ]
+  },
+  "home_at_14_7s": {
+    "t": 14.7,
+    "recorded_input_s": 14.6128,
+    "real_red": [
+      {
+        "xy": [
+          0.23998842592592592,
+          0.6070216049382716
+        ],
+        "pixels": 45
+      },
+      {
+        "xy": [
+          0.7429192222338715,
+          0.4018858775424617
+        ],
+        "pixels": 9538
+      }
+    ],
+    "rendered_red": [
+      {
+        "xy": [
+          0.23517,
+          0.59466
+        ],
+        "pixels": 23
+      },
+      {
+        "xy": [
+          0.57471,
+          0.6196
+        ],
+        "pixels": 7863
+      }
+    ]
+  }
+}

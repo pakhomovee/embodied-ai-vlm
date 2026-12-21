@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 
 from console.mt06_b import calibrate as c
+from console.mt06_b import ta_arm
 
 
 def render(pixels, canvas=None):
@@ -65,6 +66,42 @@ def synthetic(folder, task, side, shift=0):
 
 
 class PaperTests(unittest.TestCase):
+    def test_ta_scan_waits_for_feedback_and_resumes(self):
+        home = np.array(c.HOMES["lift"])
+        q = home.copy()
+        with tempfile.TemporaryDirectory() as root, patch.object(
+            c.time, "monotonic", side_effect=np.arange(0, 46, 1 / 30)
+        ):
+            scan = c.Scan("lift", "right", q, Path(root))
+            for i in range(1200):
+                target = scan.advance(q, {}).reshape(q.shape)
+                self.assertLessEqual(np.max(abs(target-q)), c.TA_SCAN.capture_deg + 1e-6)
+                if i >= 15:
+                    q += 0.16 * (target - q)
+                if scan.stage == len(scan.path):
+                    break
+            self.assertGreater(scan.paced_updates, 0)
+            self.assertEqual(scan.stage, len(scan.path))
+            self.assertTrue((Path(root) / "scan_complete.json").exists())
+
+    def test_ta_scan_records_stalled_or_displaced_follower(self):
+        for displaced in (False, True):
+            with self.subTest(displaced=displaced), tempfile.TemporaryDirectory() as root, patch.object(
+                c.time, "monotonic", side_effect=np.arange(0, 46, 1 / 30)
+            ):
+                q = np.array(c.HOMES["lift"])
+                scan = c.Scan("lift", "right", q, Path(root))
+                if displaced:
+                    q[0, 0] += c.TA_SCAN.tracking[0] + 1
+                reason = "shoulder_pan" if displaced else "did not catch up"
+                with self.assertRaisesRegex(RuntimeError, reason):
+                    for _ in range(120):
+                        scan.advance(q, {})
+                stop = json.loads((Path(root) / "scan_stop.json").read_text())
+                self.assertIn(reason, stop["reason"])
+                self.assertEqual(stop["saved_views"], 0)
+                self.assertFalse((Path(root) / "scan_complete.json").exists())
+
     def test_scan_paths(self):
         image = np.zeros((480, 640, 3), np.uint8)
         for task, side in c.WRIST:
@@ -121,6 +158,50 @@ class PaperTests(unittest.TestCase):
                     "images": {"front": image, "wrist": image},
                 }
             )
+
+    def test_both_sort_arms_required_and_ordered(self):
+        with tempfile.TemporaryDirectory() as root:
+            right, left, out = (Path(root) / k for k in ("right","left","sort.npz"))
+            for folder in (right, left):
+                synthetic(folder, "sort", folder.name)
+                c.fit_wrist(folder, 137.2, 138.6)
+                c.save_json(folder / "scan_complete.json", {"side": folder.name, "views": 9})
+                c.save_json(folder / "settings.json", {"task": "sort", "side": folder.name, "devices": {}})
+                (folder / "validated-run.txt").write_text(str(folder))
+                (Path(root) / f"sort-{folder.name}.selected").write_text(str(folder))
+                if folder == right:
+                    with self.assertRaisesRegex(ValueError, "left registration"):
+                        ta_arm.export_selected(Path(root), "sort", out)
+            with self.assertRaisesRegex(ValueError, "requires wrist fits"):
+                c.export_policy(right, [right], out)
+            ta_arm.export_selected(Path(root), "sort", out)
+            profile = c.Alignment(out)
+            expected = [profile.wrists[s]["joint_delta_deg"][:4] for s in ("left","right")]
+            np.testing.assert_allclose(profile.fitted_angles(("left_arm","right_arm")),expected)
+            with self.assertRaises(ValueError):
+                profile.fitted_angles(("right_arm",))
+            station = Path(root) / "station.npz"
+            ta_arm.export_selected(Path(root), "sort", station, station=True)
+            shared = c.Alignment(station)
+            np.testing.assert_allclose(shared.fitted_angles(("right_arm",)), expected[1:])
+            np.testing.assert_allclose(shared.fitted_angles(("left_arm","right_arm")), expected)
+            self.assertFalse(np.array_equal(shared.single, shared.front))
+            for task in c.HOMES:
+                sides = ["left", "right"] if task == "sort" else ["right"]
+                frames = {"front": c.read_rgb(right/"front.png")}
+                for side in sides:
+                    name = f"{side}_wrist" if task == "sort" else "wrist"
+                    frames[name] = frames["front"]
+                aligned = shared.apply(task, frames, {s+"_arm": c.VIEWS[0] for s in sides})
+                self.assertEqual(set(aligned),set(frames))
+            bad = json.loads((left/"calibration.json").read_text())
+            bad["camera_center_mm"][0] += 20
+            c.save_json(left/"calibration.json",bad)
+            with self.assertRaisesRegex(ValueError, "Front registrations"):
+                ta_arm.export_selected(Path(root), "sort", station, station=True)
+            c.save_json(left / "settings.json", {"task":"sort","side":"left","devices":{"left-id":"other"}})
+            with self.assertRaisesRegex(ValueError, "different camera"):
+                ta_arm.export_selected(Path(root), "sort", out)
 
     def test_end_to_end(self):
         with tempfile.TemporaryDirectory() as root:

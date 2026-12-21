@@ -29,6 +29,23 @@ The initial scene is stationary. Click the window to focus it. Navigation moves 
 
 For a still image, append `--snapshot scene.png`. This renders the opening view and exits without opening a window. A working graphics driver is still required.
 
+## Record and path trace a flight
+
+Use a fresh filename for each take. Click the viewer, frame your starting shot, press **V**, fly, then press **V** again to save and exit. **Esc** also saves an active take. The recorder samples the free camera in a stationary seeded or articulated walkthrough scene. It saves elapsed seconds, eye position in metres, yaw and elevation in radians. Switches to fixed cameras are disabled during recording.
+
+```sh
+uv run --locked --extra raytrace python -m scripts.view_ta --task sort --record-flight runs/flights/take.jsonl
+uv run --locked --extra raytrace python -m scripts.render_flight runs/flights/take.jsonl runs/flights/take.mp4 --samples 64
+```
+
+The second command requires FFmpeg with libx264. It rebuilds the scene from the recorded settings and renders with Mitsuba area lights. Keep the same assets and configuration for repeat renders. Output defaults to 1152 × 720 at 24 fps with 32 samples per pixel and 75 ms of smoothing. Use `--smooth 0` for direct linear interpolation or `--height 1200` for 1920 × 1200. Pauses count toward the video duration.
+
+For the detailed camera hardware, cables, textured boards, table and printed cubes in the [Station 8491 walkthrough](walkthrough-reconstruction.md), render a seeded flight with the station override. This retains the camera path and seeded layout and turns the printed cube faces upward. The default uses the original setup, which has simpler geometry for `ta_refined` even with path tracing enabled.
+
+```sh
+uv run --locked --extra raytrace python -m scripts.render_flight runs/flights/take.jsonl runs/flights/take-station.mp4 --station station_8491 --samples 128
+```
+
 ## Fly during a demonstration
 
 With the [original LeRobot v3 release](../data/README.md) in `dataset/lerobot-v3/real`, replace the seed with an episode number. The viewer reads joint data and saved cube estimates, so the video files are optional.

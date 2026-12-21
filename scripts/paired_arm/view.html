@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><title>Paired arm audit</title>
+<style>
+*{box-sizing:border-box}body{max-width:1220px;margin:2em auto;padding:0 2%;background:#faf9f5;color:#142e38;font:15px system-ui}
+h1{font-size:30px;font-weight:600;letter-spacing:-1px}h2{font-size:20px;margin-top:30px}
+select,button{padding:7px;background:white;border:1px solid #9db1ad;border-radius:5px;font:inherit;margin:4px}button:hover{background:#edf5ee}canvas,img{display:block;width:100%}canvas{background:white;cursor:crosshair}input{width:100%;accent-color:#147680}small{color:#51686f}#legend{line-height:2}.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.box{padding:12px;background:#e6eeea;border-radius:5px;margin:12px 0}.third{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:8px;font-weight:600}b{font-weight:600}
+</style>
+<h1>Sort &nbsp; / &nbsp; Paired arm diagnostic</h1>
+<p>Phase 3b remains the default. B2 extends both arms’ shoulder and wrist limits. The graphs show free physics at every eighth tick. The images below isolate camera geometry with measured joint poses.</p>
+<div class="row"><label>Episode <select id="ep"></select></label><select id="arm"><option>left</option><option>right</option></select><select id="joint"></select><button id="jump">First sustained error &gt; 5 mm</button><button id="maxerr">Worst left episode by median</button></div>
+<div class="box" id="status"></div>
+<div id="legend"><b style="color:#192f43">Recorded</b> · <b style="color:#ce562c">Phase 3b</b> · <b style="color:#007968">B2</b> · <b style="color:#8f59ba">B2 drive</b> · <b style="color:#b48410">Action proxy (unverified)</b></div>
+<canvas id="chart" width="1150" height="510"></canvas>
+<input type="range" min="0" value="60" id="time"><div id="readout"></div>
+<small>Contact bars indicate a loaded gripper–shoulder pair within the frame. The jaw mask counts potentially occluded silhouette directions out of 16. A and B have direct support, C is predicted and D is unknown. Relative distance uses the simulated gripper origin.</small>
+<h2>Reserved demonstrations &nbsp; / &nbsp; Camera comparison</h2>
+<select id="sample"></select><button id="next">Next sample</button><span id="err"></span>
+<div class="third"><span>Recording</span><span>Phase 3b</span><span>Paired optics</span></div>
+<img id="photo" alt="Pre-grasp comparison">
+<small>Independent sample selector. Center errors are in pixels. Missing detections are shown as gaps. Cube positions are initialized once from the original replay.</small>
+<script>
+const data=/*DATA*/,render=/*RENDERS*/,el=id=>document.getElementById(id),c=el('chart'),ctx=c.getContext('2d')
+function options(id,labels){labels.forEach((s,i)=>el(id).add(new Option(s,i)))}
+options('ep',data.map(d=>d.e+' · '+d.split));el('ep').value=51
+options('joint',['Shoulder pan','Shoulder lift','Elbow','Wrist flex','Wrist roll','Jaw']);el('joint').value=1
+options('sample',render.map(d=>d.task+' '+d.episode+' · '+d.view+' · '+d.color+' · frame '+d.t))
+const colors=['#192f43','#ce562c','#007968','#8f59ba','#b48410']
+function current(){return data[+el('ep').value][el('arm').value]}
+function plot(y,name,lines,n,t){
+ const vals=lines.flat().filter(Number.isFinite),min=Math.min(...vals),max=Math.max(...vals),X=i=>185+940*i/(n-1)
+ ctx.fillStyle=colors[0];ctx.fillText(name,10,y+17);ctx.fillText(min.toFixed(1)+' – '+max.toFixed(1),10,y+40)
+ lines.forEach((line,j)=>{ctx.beginPath();ctx.strokeStyle=colors[j];ctx.lineWidth=1.5;line.forEach((v,i)=>ctx.lineTo(X(i),y+90-85*(v-min)/(max-min||1)));ctx.stroke()})
+ ctx.fillStyle='#849395';ctx.fillRect(X(t),y,1,100)
+}
+function draw(){
+ let row=data[+el('ep').value],d=current(),j=+el('joint').value,a=d['3b'],b=d.B2,n=a.error.length
+ el('time').max=n-1;let t=+el('time').value
+ el('status').textContent='Sort '+row.e+'   /   Phase 3b '+row['3b'][0]+'   /   B2 '+row.B2[0]+'   /   '+n+' frames'
+ ctx.clearRect(0,0,c.width,c.height);ctx.font='14px system-ui'
+ const col=x=>x.map(q=>q[j]),dist=x=>x.relative.map(q=>Math.hypot(...q))
+ plot(8,'Joint angle (°)',[col(a.ref),col(a.actual),col(b.actual),col(b.drive),col(d.proxy)],n,t)
+ plot(115,'Tracking (mm)',[[],a.error,b.error],n,t)
+ plot(222,'Cube distance (mm)',[[],dist(a),dist(b)],n,t)
+ ;[['Self contact · 3b',a.self,1],['Self contact · B2',b.self,2],['Table · B2',b.table,2],['Beyond stop · 3b',col(a.outside),1],['Beyond stop · B2',col(b.outside),2],['Jaw mask',d.occ,3],['Confidence C or D',d.grade.map(q=>q>1),4]].forEach(([name,arr,k],i)=>{
+ let y=340+23*i;ctx.fillStyle=colors[0];ctx.fillText(name,10,y+12);ctx.fillStyle=colors[k];arr.forEach((v,z)=>{if(v)ctx.fillRect(185+940*z/(n-1),y,940/(n-1)+.3,14)});ctx.fillStyle=colors[0];ctx.fillRect(185+940*t/(n-1),y,1,17)})
+ el('readout').textContent='Frame '+t+' · '+(t/30).toFixed(2)+' s · Grade '+'ABCD'[d.grade[t]]+' · Mask '+d.occ[t]+'/16 · Tracking '+a.error[t]+' → '+b.error[t]+' mm · Tip '+a.tip[t]+' → '+b.tip[t]+' mm · Recorded '+a.ref[t][j]+'° · B2 '+b.actual[t][j].toFixed(3)+'°'
+}
+function picture(){let s=render[+el('sample').value];el('photo').src='renders/'+s.file;el('err').textContent=(s.errors[1]??'—')+' → '+(s.paired??'—')+' px'}
+for(let i of ['ep','arm','joint','time'])el(i).oninput=draw
+el('sample').onchange=picture;el('sample').value=render.findIndex(s=>s.view==='left_wrist'&&s.errors[1]!=null)
+el('next').onclick=()=>{el('sample').value=(+el('sample').value+1)%render.length;picture()}
+el('jump').onclick=()=>{let a=current()['3b'].error;let t=a.findIndex((v,i)=>v>5&&a[i+1]>5&&a[i+2]>5);if(t>=0){el('time').value=t;draw()}else el('status').textContent='No three consecutive frames over 5 mm.'}
+el('maxerr').onclick=()=>{let med=data.map(d=>{let a=d.left['3b'].error.slice().sort((x,y)=>x-y);return a[Math.floor(a.length/2)]});el('arm').value='left';el('ep').value=med.indexOf(Math.max(...med));draw()}
+c.onclick=e=>{el('time').value=(e.offsetX*1150/c.clientWidth-185)/940*el('time').max;draw()};draw();picture()
+</script>

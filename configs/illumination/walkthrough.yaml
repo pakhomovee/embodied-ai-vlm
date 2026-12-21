@@ -1,0 +1,7 @@
+# Diffuse room-light approximation for visual review. Archive exposure is per session.
+ambient_rgb: [0.36, 0.37, 0.39]
+light_rgb: [1.55, 1.49, 1.43]
+light_direction: [-0.45, 0.45, -1.0]
+fill_rgb: [0.65, 0.69, 0.75]
+shadow_scale: 0.88
+shadow_extent_m: 1.2

@@ -1,0 +1,32 @@
+{
+  "image": "IMG_0164.HEIC",
+  "size_px": [
+    4032,
+    3024
+  ],
+  "hinges_px": [
+    [
+      2565.2,
+      1785.3
+    ],
+    [
+      1456.7,
+      1894.6
+    ],
+    [
+      2654.8,
+      1428.1
+    ]
+  ],
+  "horizontal_px": [
+    [
+      2913.25,
+      2514.62
+    ],
+    [
+      4024.47,
+      2489.09
+    ]
+  ],
+  "note": "Centers of shoulder and elbow bores and mean of four wrist fastener centers. Tape edge approximates horizontal. Side projection ignores perspective."
+}

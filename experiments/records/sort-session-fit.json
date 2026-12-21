@@ -1,0 +1,2969 @@
+{
+  "sessions": [
+    {
+      "episode": 0,
+      "profile": "sort_A",
+      "dark": [
+        0.6575,
+        0.3
+      ]
+    },
+    {
+      "episode": 1,
+      "profile": "sort_A",
+      "dark": [
+        0.925,
+        0.415
+      ]
+    },
+    {
+      "episode": 2,
+      "profile": "sort_A",
+      "dark": [
+        0.9475,
+        0.4325
+      ]
+    },
+    {
+      "episode": 3,
+      "profile": "sort_A",
+      "dark": [
+        0.945,
+        0.4675
+      ]
+    },
+    {
+      "episode": 4,
+      "profile": "sort_A",
+      "dark": [
+        0.935,
+        0.42
+      ]
+    },
+    {
+      "episode": 5,
+      "profile": "sort_A",
+      "dark": [
+        0.9525,
+        0.44
+      ]
+    },
+    {
+      "episode": 6,
+      "profile": "sort_A",
+      "dark": [
+        0.9525,
+        0.4325
+      ]
+    },
+    {
+      "episode": 7,
+      "profile": "sort_A",
+      "dark": [
+        0.95,
+        0.5025
+      ]
+    },
+    {
+      "episode": 8,
+      "profile": "sort_A",
+      "dark": [
+        0.9425,
+        0.435
+      ]
+    },
+    {
+      "episode": 9,
+      "profile": "sort_A",
+      "dark": [
+        0.95,
+        0.4375
+      ]
+    },
+    {
+      "episode": 10,
+      "profile": "sort_A",
+      "dark": [
+        0.9475,
+        0.4375
+      ]
+    },
+    {
+      "episode": 11,
+      "profile": "sort_A",
+      "dark": [
+        0.9375,
+        0.4325
+      ]
+    },
+    {
+      "episode": 12,
+      "profile": "sort_A",
+      "dark": [
+        0.9175,
+        0.455
+      ]
+    },
+    {
+      "episode": 13,
+      "profile": "sort_A",
+      "dark": [
+        0.9175,
+        0.415
+      ]
+    },
+    {
+      "episode": 14,
+      "profile": "sort_A",
+      "dark": [
+        0.9175,
+        0.42
+      ]
+    },
+    {
+      "episode": 15,
+      "profile": "sort_A",
+      "dark": [
+        0.925,
+        0.415
+      ]
+    },
+    {
+      "episode": 16,
+      "profile": "sort_A",
+      "dark": [
+        0.9175,
+        0.4125
+      ]
+    },
+    {
+      "episode": 17,
+      "profile": "sort_A",
+      "dark": [
+        0.9175,
+        0.4175
+      ]
+    },
+    {
+      "episode": 18,
+      "profile": "sort_A",
+      "dark": [
+        0.925,
+        0.4125
+      ]
+    },
+    {
+      "episode": 19,
+      "profile": "sort_A",
+      "dark": [
+        0.9375,
+        0.4275
+      ]
+    },
+    {
+      "episode": 20,
+      "profile": "sort_A",
+      "dark": [
+        0.9225,
+        0.4175
+      ]
+    },
+    {
+      "episode": 21,
+      "profile": "sort_A",
+      "dark": [
+        0.94,
+        0.4325
+      ]
+    },
+    {
+      "episode": 22,
+      "profile": "sort_A",
+      "dark": [
+        0.945,
+        0.4325
+      ]
+    },
+    {
+      "episode": 23,
+      "profile": "sort_A",
+      "dark": [
+        0.9425,
+        0.43
+      ]
+    },
+    {
+      "episode": 24,
+      "profile": "sort_A",
+      "dark": [
+        0.9425,
+        0.44
+      ]
+    },
+    {
+      "episode": 25,
+      "profile": "sort_A",
+      "dark": [
+        0.945,
+        0.4375
+      ]
+    },
+    {
+      "episode": 26,
+      "profile": "sort_A",
+      "dark": [
+        0.9475,
+        0.4375
+      ]
+    },
+    {
+      "episode": 27,
+      "profile": "sort_A",
+      "dark": [
+        0.94,
+        0.51
+      ]
+    },
+    {
+      "episode": 28,
+      "profile": "sort_A",
+      "dark": [
+        0.94,
+        0.435
+      ]
+    },
+    {
+      "episode": 29,
+      "profile": "sort_A",
+      "dark": [
+        0.9025,
+        0.4375
+      ]
+    },
+    {
+      "episode": 30,
+      "profile": "sort_A",
+      "dark": [
+        0.9025,
+        0.4425
+      ]
+    },
+    {
+      "episode": 31,
+      "profile": "sort_A",
+      "dark": [
+        0.9175,
+        0.4175
+      ]
+    },
+    {
+      "episode": 32,
+      "profile": "sort_A",
+      "dark": [
+        0.945,
+        0.43
+      ]
+    },
+    {
+      "episode": 33,
+      "profile": "sort_A",
+      "dark": [
+        0.9175,
+        0.46
+      ]
+    },
+    {
+      "episode": 34,
+      "profile": "sort_A",
+      "dark": [
+        0.945,
+        0.43
+      ]
+    },
+    {
+      "episode": 35,
+      "profile": "sort_A",
+      "dark": [
+        0.9425,
+        0.4325
+      ]
+    },
+    {
+      "episode": 36,
+      "profile": "sort_A",
+      "dark": [
+        0.945,
+        0.43
+      ]
+    },
+    {
+      "episode": 37,
+      "profile": "sort_A",
+      "dark": [
+        0.9425,
+        0.4325
+      ]
+    },
+    {
+      "episode": 38,
+      "profile": "sort_A",
+      "dark": [
+        0.9425,
+        0.43
+      ]
+    },
+    {
+      "episode": 39,
+      "profile": "sort_A",
+      "dark": [
+        0.9425,
+        0.4325
+      ]
+    },
+    {
+      "episode": 40,
+      "profile": "sort_A",
+      "dark": [
+        0.945,
+        0.435
+      ]
+    },
+    {
+      "episode": 41,
+      "profile": "sort_A",
+      "dark": [
+        0.9425,
+        0.465
+      ]
+    },
+    {
+      "episode": 42,
+      "profile": "sort_A",
+      "dark": [
+        0.945,
+        0.5
+      ]
+    },
+    {
+      "episode": 43,
+      "profile": "sort_A",
+      "dark": [
+        0.9425,
+        0.45
+      ]
+    },
+    {
+      "episode": 44,
+      "profile": "sort_A",
+      "dark": [
+        0.9425,
+        0.4425
+      ]
+    },
+    {
+      "episode": 45,
+      "profile": "sort_A",
+      "dark": [
+        0.945,
+        0.4975
+      ]
+    },
+    {
+      "episode": 46,
+      "profile": "sort_A",
+      "dark": [
+        0.92,
+        0.425
+      ]
+    },
+    {
+      "episode": 47,
+      "profile": "sort_A",
+      "dark": [
+        0.945,
+        0.435
+      ]
+    },
+    {
+      "episode": 48,
+      "profile": "sort_A",
+      "dark": [
+        0.9425,
+        0.43
+      ]
+    },
+    {
+      "episode": 49,
+      "profile": "sort_B",
+      "dark": [
+        0.4625,
+        0.94
+      ]
+    },
+    {
+      "episode": 50,
+      "profile": "sort_B",
+      "dark": [
+        0.4325,
+        0.9125
+      ]
+    },
+    {
+      "episode": 51,
+      "profile": "sort_B",
+      "dark": [
+        0.495,
+        0.94
+      ]
+    },
+    {
+      "episode": 52,
+      "profile": "sort_B",
+      "dark": [
+        0.4675,
+        0.93
+      ]
+    },
+    {
+      "episode": 53,
+      "profile": "sort_B",
+      "dark": [
+        0.4375,
+        0.9175
+      ]
+    },
+    {
+      "episode": 54,
+      "profile": "sort_B",
+      "dark": [
+        0.45,
+        0.9225
+      ]
+    },
+    {
+      "episode": 55,
+      "profile": "sort_B",
+      "dark": [
+        0.4625,
+        0.925
+      ]
+    },
+    {
+      "episode": 56,
+      "profile": "sort_B",
+      "dark": [
+        0.4675,
+        0.93
+      ]
+    },
+    {
+      "episode": 57,
+      "profile": "sort_B",
+      "dark": [
+        0.4375,
+        0.9175
+      ]
+    },
+    {
+      "episode": 58,
+      "profile": "sort_B",
+      "dark": [
+        0.4675,
+        0.94
+      ]
+    },
+    {
+      "episode": 59,
+      "profile": "sort_B",
+      "dark": [
+        0.4725,
+        0.94
+      ]
+    },
+    {
+      "episode": 60,
+      "profile": "sort_B",
+      "dark": [
+        0.47,
+        0.935
+      ]
+    },
+    {
+      "episode": 61,
+      "profile": "sort_B",
+      "dark": [
+        0.47,
+        0.94
+      ]
+    },
+    {
+      "episode": 62,
+      "profile": "sort_B",
+      "dark": [
+        0.46,
+        0.9275
+      ]
+    },
+    {
+      "episode": 63,
+      "profile": "sort_B",
+      "dark": [
+        0.4625,
+        0.93
+      ]
+    },
+    {
+      "episode": 64,
+      "profile": "sort_B",
+      "dark": [
+        0.4725,
+        0.9425
+      ]
+    },
+    {
+      "episode": 65,
+      "profile": "sort_B",
+      "dark": [
+        0.47,
+        0.9375
+      ]
+    },
+    {
+      "episode": 66,
+      "profile": "sort_B",
+      "dark": [
+        0.465,
+        0.9325
+      ]
+    },
+    {
+      "episode": 67,
+      "profile": "sort_B",
+      "dark": [
+        0.475,
+        0.95
+      ]
+    },
+    {
+      "episode": 68,
+      "profile": "sort_B",
+      "dark": [
+        0.47,
+        0.935
+      ]
+    },
+    {
+      "episode": 69,
+      "profile": "sort_B",
+      "dark": [
+        0.4625,
+        0.935
+      ]
+    },
+    {
+      "episode": 70,
+      "profile": "sort_B",
+      "dark": [
+        0.435,
+        0.915
+      ]
+    },
+    {
+      "episode": 71,
+      "profile": "sort_B",
+      "dark": [
+        0.4775,
+        0.9425
+      ]
+    },
+    {
+      "episode": 72,
+      "profile": "sort_B",
+      "dark": [
+        0.4875,
+        0.9175
+      ]
+    },
+    {
+      "episode": 73,
+      "profile": "sort_B",
+      "dark": [
+        0.4375,
+        0.92
+      ]
+    },
+    {
+      "episode": 74,
+      "profile": "sort_B",
+      "dark": [
+        0.4675,
+        0.935
+      ]
+    },
+    {
+      "episode": 75,
+      "profile": "sort_B",
+      "dark": [
+        0.475,
+        0.9375
+      ]
+    },
+    {
+      "episode": 76,
+      "profile": "sort_B",
+      "dark": [
+        0.4625,
+        0.925
+      ]
+    },
+    {
+      "episode": 77,
+      "profile": "sort_B",
+      "dark": [
+        0.465,
+        0.9275
+      ]
+    },
+    {
+      "episode": 78,
+      "profile": "sort_B",
+      "dark": [
+        0.4675,
+        0.93
+      ]
+    },
+    {
+      "episode": 79,
+      "profile": "sort_B",
+      "dark": [
+        0.47,
+        0.9375
+      ]
+    },
+    {
+      "episode": 80,
+      "profile": "sort_B",
+      "dark": [
+        0.4625,
+        0.93
+      ]
+    },
+    {
+      "episode": 81,
+      "profile": "sort_B",
+      "dark": [
+        0.475,
+        0.94
+      ]
+    },
+    {
+      "episode": 82,
+      "profile": "sort_B",
+      "dark": [
+        0.465,
+        0.9325
+      ]
+    },
+    {
+      "episode": 83,
+      "profile": "sort_B",
+      "dark": [
+        0.46,
+        0.9375
+      ]
+    },
+    {
+      "episode": 84,
+      "profile": "sort_B",
+      "dark": [
+        0.47,
+        0.9425
+      ]
+    },
+    {
+      "episode": 85,
+      "profile": "sort_B",
+      "dark": [
+        0.465,
+        0.9325
+      ]
+    },
+    {
+      "episode": 86,
+      "profile": "sort_B",
+      "dark": [
+        0.4625,
+        0.9325
+      ]
+    },
+    {
+      "episode": 87,
+      "profile": "sort_B",
+      "dark": [
+        0.4475,
+        0.9225
+      ]
+    },
+    {
+      "episode": 88,
+      "profile": "sort_B",
+      "dark": [
+        0.475,
+        0.93
+      ]
+    },
+    {
+      "episode": 89,
+      "profile": "sort_B",
+      "dark": [
+        0.4625,
+        0.9275
+      ]
+    },
+    {
+      "episode": 90,
+      "profile": "sort_B",
+      "dark": [
+        0.465,
+        0.9325
+      ]
+    },
+    {
+      "episode": 91,
+      "profile": "sort_B",
+      "dark": [
+        0.44,
+        0.9225
+      ]
+    },
+    {
+      "episode": 92,
+      "profile": "sort_B",
+      "dark": [
+        0.465,
+        0.9325
+      ]
+    },
+    {
+      "episode": 93,
+      "profile": "sort_B",
+      "dark": [
+        0.4725,
+        0.9375
+      ]
+    },
+    {
+      "episode": 94,
+      "profile": "sort_B",
+      "dark": [
+        0.4275,
+        0.9175
+      ]
+    },
+    {
+      "episode": 95,
+      "profile": "sort_B",
+      "dark": [
+        0.4675,
+        0.9325
+      ]
+    },
+    {
+      "episode": 96,
+      "profile": "sort_B",
+      "dark": [
+        0.47,
+        0.935
+      ]
+    },
+    {
+      "episode": 97,
+      "profile": "sort_B",
+      "dark": [
+        0.44,
+        0.9225
+      ]
+    },
+    {
+      "episode": 98,
+      "profile": "sort_B",
+      "dark": [
+        0.4925,
+        0.92
+      ]
+    },
+    {
+      "episode": 99,
+      "profile": "sort_B",
+      "dark": [
+        0.47,
+        0.9425
+      ]
+    }
+  ],
+  "left": {
+    "selected": "tape",
+    "validation": {
+      "baseline": {
+        "finger": [
+          13,
+          5.6354,
+          7.6042,
+          7.9646
+        ],
+        "outlineA": [
+          304,
+          14.6249,
+          44.555,
+          151.1037
+        ],
+        "outlineB": [
+          282,
+          25.5651,
+          96.5032,
+          298.7426
+        ],
+        "tapeA": [
+          982,
+          7.126,
+          15.7432,
+          22.3347
+        ],
+        "tapeB": [
+          680,
+          6.5512,
+          15.9871,
+          25.532
+        ]
+      },
+      "cubes": {
+        "finger": [
+          13,
+          3.5578,
+          5.8534,
+          6.0483
+        ],
+        "outlineA": [
+          304,
+          14.3023,
+          44.1899,
+          149.8334
+        ],
+        "outlineB": [
+          282,
+          24.8192,
+          95.1627,
+          299.5731
+        ],
+        "tapeA": [
+          982,
+          7.1026,
+          15.7892,
+          22.2868
+        ],
+        "tapeB": [
+          680,
+          6.5276,
+          15.9181,
+          25.6384
+        ]
+      },
+      "balanced": {
+        "finger": [
+          13,
+          3.5996,
+          5.7935,
+          6.0238
+        ],
+        "outlineA": [
+          304,
+          13.9124,
+          44.2037,
+          149.0606
+        ],
+        "outlineB": [
+          282,
+          24.7672,
+          94.0231,
+          298.6271
+        ],
+        "tapeA": [
+          982,
+          6.1713,
+          13.7792,
+          20.3273
+        ],
+        "tapeB": [
+          680,
+          5.8471,
+          14.0168,
+          23.7733
+        ]
+      },
+      "tape": {
+        "finger": [
+          13,
+          3.7875,
+          5.6363,
+          5.9763
+        ],
+        "outlineA": [
+          304,
+          13.119,
+          43.4726,
+          148.4133
+        ],
+        "outlineB": [
+          282,
+          24.4901,
+          93.1231,
+          294.7989
+        ],
+        "tapeA": [
+          982,
+          5.4253,
+          11.997,
+          19.2756
+        ],
+        "tapeB": [
+          680,
+          5.1518,
+          12.5722,
+          22.2893
+        ]
+      }
+    },
+    "parameters": {
+      "baseline": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        -0.017012787555008246,
+        0.07091126538672847,
+        0.03691879324679274,
+        -0.10816581693658939,
+        -0.03151839397850114,
+        0.11164928798006249,
+        -0.12757458847687725
+      ],
+      "balanced": [
+        -0.7156091928624098,
+        0.29836793930028216,
+        0.04587889495278497,
+        -0.24862830925986126,
+        0.37928236461612963,
+        0.5091709747321559,
+        -0.3570472393619536
+      ],
+      "tape": [
+        -1.0,
+        1.0,
+        0.03291026994424576,
+        -0.5510920367699372,
+        0.6192945944994989,
+        0.8,
+        -1.0
+      ]
+    },
+    "reserved": {
+      "baseline": {
+        "finger": [
+          13,
+          5.6354,
+          7.6042,
+          7.9646
+        ],
+        "outlineA": [
+          280,
+          24.6666,
+          179.3436,
+          321.9463
+        ],
+        "outlineB": [
+          271,
+          18.4052,
+          47.0608,
+          127.1868
+        ],
+        "tapeA": [
+          944,
+          5.6647,
+          14.6208,
+          20.237
+        ],
+        "tapeB": [
+          682,
+          7.7205,
+          13.9742,
+          23.3722
+        ]
+      },
+      "tape": {
+        "finger": [
+          13,
+          3.7875,
+          5.6363,
+          5.9763
+        ],
+        "outlineA": [
+          280,
+          26.4721,
+          180.206,
+          317.484
+        ],
+        "outlineB": [
+          271,
+          18.088,
+          49.3396,
+          124.0184
+        ],
+        "tapeA": [
+          944,
+          4.4265,
+          11.8531,
+          16.8793
+        ],
+        "tapeB": [
+          682,
+          6.6754,
+          11.4819,
+          21.436
+        ]
+      }
+    },
+    "sort_A": {
+      "before": [
+        38,
+        38.9817,
+        172.8593,
+        287.5886
+      ],
+      "after": [
+        38,
+        42.4393,
+        176.1985,
+        286.8163
+      ],
+      "episodes": 10,
+      "improved": 2,
+      "episode_change": [
+        0.687,
+        2.133,
+        3.781
+      ],
+      "missing": 2
+    },
+    "sort_B": {
+      "before": [
+        40,
+        22.9069,
+        58.7796,
+        108.527
+      ],
+      "after": [
+        40,
+        22.4575,
+        60.0204,
+        102.6029
+      ],
+      "episodes": 10,
+      "improved": 5,
+      "episode_change": [
+        -2.366,
+        -0.645,
+        1.527
+      ],
+      "missing": 0
+    }
+  },
+  "right": {
+    "selected": "tape",
+    "validation": {
+      "baseline": {
+        "finger": [
+          7,
+          5.884,
+          6.9038,
+          7.3447
+        ],
+        "outlineA": [
+          170,
+          7.8804,
+          13.6853,
+          75.2351
+        ],
+        "outlineB": [
+          101,
+          7.4956,
+          16.7636,
+          69.7427
+        ],
+        "tapeA": [
+          590,
+          2.0763,
+          5.0969,
+          13.339
+        ],
+        "tapeB": [
+          458,
+          2.576,
+          9.0852,
+          21.131
+        ]
+      },
+      "cubes": {
+        "finger": [
+          7,
+          5.8845,
+          6.9156,
+          7.3551
+        ],
+        "outlineA": [
+          170,
+          7.8007,
+          13.7793,
+          75.0008
+        ],
+        "outlineB": [
+          101,
+          7.3746,
+          16.7882,
+          69.4263
+        ],
+        "tapeA": [
+          590,
+          2.0894,
+          5.0552,
+          13.2377
+        ],
+        "tapeB": [
+          458,
+          2.5102,
+          8.8457,
+          21.5005
+        ]
+      },
+      "balanced": {
+        "finger": [
+          7,
+          5.8996,
+          6.9316,
+          7.3713
+        ],
+        "outlineA": [
+          170,
+          7.8433,
+          13.7378,
+          75.035
+        ],
+        "outlineB": [
+          101,
+          7.3327,
+          16.8152,
+          69.5206
+        ],
+        "tapeA": [
+          590,
+          2.0776,
+          5.0495,
+          13.1192
+        ],
+        "tapeB": [
+          458,
+          2.4783,
+          8.7847,
+          21.5391
+        ]
+      },
+      "tape": {
+        "finger": [
+          7,
+          5.9376,
+          6.9727,
+          7.4125
+        ],
+        "outlineA": [
+          170,
+          7.9148,
+          13.6308,
+          75.1312
+        ],
+        "outlineB": [
+          101,
+          7.2448,
+          16.878,
+          69.7628
+        ],
+        "tapeA": [
+          590,
+          2.0779,
+          4.9781,
+          12.8627
+        ],
+        "tapeB": [
+          458,
+          2.5077,
+          8.6177,
+          21.5916
+        ]
+      }
+    },
+    "parameters": {
+      "baseline": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        0.038974851659765865,
+        0.007176503798084338,
+        -0.024181576501388476,
+        0.0004373402883181917,
+        -0.03707176772118802,
+        -0.09399911453606061,
+        0.032543062443079994
+      ],
+      "balanced": [
+        0.046519568331411305,
+        0.04865226403207623,
+        -0.07322379734504252,
+        -0.03381556141524056,
+        -0.04703963620245986,
+        -0.10186301789990755,
+        0.07103420533505116
+      ],
+      "tape": [
+        0.05867569571782847,
+        0.157493824704765,
+        -0.1940901711898675,
+        -0.12142076342398991,
+        -0.0674568812768176,
+        -0.1167464883117561,
+        0.16074435488675787
+      ]
+    },
+    "reserved": {
+      "baseline": {
+        "finger": [
+          7,
+          5.884,
+          6.9038,
+          7.3447
+        ],
+        "outlineA": [
+          172,
+          7.1774,
+          14.569,
+          37.1994
+        ],
+        "outlineB": [
+          91,
+          7.0305,
+          15.9535,
+          25.2232
+        ],
+        "tapeA": [
+          496,
+          2.4,
+          6.3339,
+          21.2725
+        ],
+        "tapeB": [
+          436,
+          2.0629,
+          4.8931,
+          13.1833
+        ]
+      },
+      "tape": {
+        "finger": [
+          7,
+          5.9376,
+          6.9727,
+          7.4125
+        ],
+        "outlineA": [
+          172,
+          7.0228,
+          14.6398,
+          37.3888
+        ],
+        "outlineB": [
+          91,
+          7.0415,
+          16.0401,
+          25.3194
+        ],
+        "tapeA": [
+          496,
+          2.2768,
+          6.0511,
+          21.1456
+        ],
+        "tapeB": [
+          436,
+          1.9604,
+          4.8161,
+          12.7675
+        ]
+      }
+    },
+    "sort_A": {
+      "before": [
+        35,
+        12.9925,
+        19.0044,
+        28.3075
+      ],
+      "after": [
+        35,
+        13.1595,
+        18.4875,
+        28.2247
+      ],
+      "episodes": 10,
+      "improved": 8,
+      "episode_change": [
+        -0.385,
+        -0.199,
+        -0.006
+      ],
+      "missing": 5
+    },
+    "sort_B": {
+      "before": [
+        28,
+        10.4967,
+        30.6171,
+        54.0125
+      ],
+      "after": [
+        28,
+        10.2521,
+        30.2657,
+        52.4747
+      ],
+      "episodes": 10,
+      "improved": 5,
+      "episode_change": [
+        -0.239,
+        -0.001,
+        0.363
+      ],
+      "missing": 12
+    }
+  },
+  "control_difference": 0.0,
+  "frames": [
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 3,
+      "t": 81,
+      "file": "sort-3-right-right_wrist-81.jpg",
+      "before": 8.488521933232866,
+      "after": 8.490528007175092,
+      "old": 8.488521933232866
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 3,
+      "t": 87,
+      "file": "sort-3-right-right_wrist-87.jpg",
+      "before": 13.753568612501667,
+      "after": 14.26193094210212,
+      "old": 13.753568612501667
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 3,
+      "t": 93,
+      "file": "sort-3-right-right_wrist-93.jpg",
+      "before": 1.500007580272816,
+      "after": 1.8020899199108857,
+      "old": 1.500007580272816
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 3,
+      "t": 97,
+      "file": "sort-3-right-right_wrist-97.jpg",
+      "before": 3.0806894286166773,
+      "after": 3.479308157349267,
+      "old": 3.0806894286166773
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 3,
+      "t": 232,
+      "file": "sort-3-left-left_wrist-232.jpg",
+      "before": 5.482538159203821,
+      "after": 9.01682856313077,
+      "old": 5.482538159203821
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 3,
+      "t": 238,
+      "file": "sort-3-left-left_wrist-238.jpg",
+      "before": 4.399491575566464,
+      "after": 7.240042634631041,
+      "old": 4.399491575566464
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 3,
+      "t": 244,
+      "file": "sort-3-left-left_wrist-244.jpg",
+      "before": 2.7527647926582874,
+      "after": 5.620474968264534,
+      "old": 2.7527647926582874
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 3,
+      "t": 248,
+      "file": "sort-3-left-left_wrist-248.jpg",
+      "before": 8.941355725739156,
+      "after": 11.50781411508114,
+      "old": 8.941355725739156
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 8,
+      "t": 92,
+      "file": "sort-8-right-right_wrist-92.jpg",
+      "before": 13.557483385061428,
+      "after": 13.257116991401368,
+      "old": 13.557483385061428
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 8,
+      "t": 98,
+      "file": "sort-8-right-right_wrist-98.jpg",
+      "before": 9.803845736559397,
+      "after": 9.578208200424106,
+      "old": 9.803845736559397
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 8,
+      "t": 104,
+      "file": "sort-8-right-right_wrist-104.jpg",
+      "before": 15.944992906191999,
+      "after": 16.459477129107228,
+      "old": 15.944992906191999
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 8,
+      "t": 108,
+      "file": "sort-8-right-right_wrist-108.jpg",
+      "before": 9.893975964122395,
+      "after": 9.800623446591898,
+      "old": 9.893975964122395
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 8,
+      "t": 240,
+      "file": "sort-8-left-left_wrist-240.jpg",
+      "before": 262.3252153245558,
+      "after": 261.87852870613085,
+      "old": 262.3252153245558
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 8,
+      "t": 246,
+      "file": "sort-8-left-left_wrist-246.jpg",
+      "before": 259.72449363687394,
+      "after": 258.7726886441007,
+      "old": 259.72449363687394
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 8,
+      "t": 252,
+      "file": "sort-8-left-left_wrist-252.jpg",
+      "before": 261.70582237488054,
+      "after": 260.8758580545659,
+      "old": 261.70582237488054
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 8,
+      "t": 256,
+      "file": "sort-8-left-left_wrist-256.jpg",
+      "before": 287.58860283650006,
+      "after": 286.81633677628986,
+      "old": 287.58860283650006
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 13,
+      "t": 89,
+      "file": "sort-13-right-right_wrist-89.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 13,
+      "t": 95,
+      "file": "sort-13-right-right_wrist-95.jpg",
+      "before": 17.849066603929256,
+      "after": 17.086764963697632,
+      "old": 17.849066603929256
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 13,
+      "t": 101,
+      "file": "sort-13-right-right_wrist-101.jpg",
+      "before": 15.622416660553425,
+      "after": 15.314782492666694,
+      "old": 15.622416660553425
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 13,
+      "t": 105,
+      "file": "sort-13-right-right_wrist-105.jpg",
+      "before": 28.307498246900344,
+      "after": 28.224734292827023,
+      "old": 28.307498246900344
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 13,
+      "t": 188,
+      "file": "sort-13-left-left_wrist-188.jpg",
+      "before": 41.90975104182016,
+      "after": 43.3296363761086,
+      "old": 41.90975104182016
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 13,
+      "t": 194,
+      "file": "sort-13-left-left_wrist-194.jpg",
+      "before": 35.184074074350015,
+      "after": 41.548953131033684,
+      "old": 35.184074074350015
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 13,
+      "t": 200,
+      "file": "sort-13-left-left_wrist-200.jpg",
+      "before": 10.456643074145749,
+      "after": 10.632380536458822,
+      "old": 10.456643074145749
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 13,
+      "t": 204,
+      "file": "sort-13-left-left_wrist-204.jpg",
+      "before": 10.61712943064379,
+      "after": 9.786172891568098,
+      "old": 10.61712943064379
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 18,
+      "t": 89,
+      "file": "sort-18-right-right_wrist-89.jpg",
+      "before": 15.060101125888579,
+      "after": 14.993874297152772,
+      "old": 15.060101125888579
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 18,
+      "t": 95,
+      "file": "sort-18-right-right_wrist-95.jpg",
+      "before": 15.375627403436933,
+      "after": 15.296315134812367,
+      "old": 15.375627403436933
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 18,
+      "t": 101,
+      "file": "sort-18-right-right_wrist-101.jpg",
+      "before": 13.945110011393709,
+      "after": 13.802403912092752,
+      "old": 13.945110011393709
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 18,
+      "t": 105,
+      "file": "sort-18-right-right_wrist-105.jpg",
+      "before": 13.74553106301623,
+      "after": 13.597792575656506,
+      "old": 13.74553106301623
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 18,
+      "t": 236,
+      "file": "sort-18-left-left_wrist-236.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 18,
+      "t": 242,
+      "file": "sort-18-left-left_wrist-242.jpg",
+      "before": 135.63130840361967,
+      "after": 140.80960946798615,
+      "old": 135.63130840361967
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 18,
+      "t": 248,
+      "file": "sort-18-left-left_wrist-248.jpg",
+      "before": 30.046621455258112,
+      "after": 30.355307044926512,
+      "old": 30.046621455258112
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 18,
+      "t": 252,
+      "file": "sort-18-left-left_wrist-252.jpg",
+      "before": 34.40423394215251,
+      "after": 35.12212706420448,
+      "old": 34.40423394215251
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 23,
+      "t": 40,
+      "file": "sort-23-right-right_wrist-40.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 23,
+      "t": 46,
+      "file": "sort-23-right-right_wrist-46.jpg",
+      "before": 8.163097379157838,
+      "after": 7.411929299498333,
+      "old": 8.163097379157838
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 23,
+      "t": 52,
+      "file": "sort-23-right-right_wrist-52.jpg",
+      "before": 8.775148504766484,
+      "after": 9.176304404141026,
+      "old": 8.775148504766484
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 23,
+      "t": 56,
+      "file": "sort-23-right-right_wrist-56.jpg",
+      "before": 7.634986719232838,
+      "after": 7.8785092819872045,
+      "old": 7.634986719232838
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 23,
+      "t": 208,
+      "file": "sort-23-left-left_wrist-208.jpg",
+      "before": 82.6517987815289,
+      "after": 85.06036346522477,
+      "old": 82.6517987815289
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 23,
+      "t": 214,
+      "file": "sort-23-left-left_wrist-214.jpg",
+      "before": 134.95349428067414,
+      "after": 139.14288056113818,
+      "old": 134.95349428067414
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 23,
+      "t": 220,
+      "file": "sort-23-left-left_wrist-220.jpg",
+      "before": 18.991589897195862,
+      "after": 18.790604365787132,
+      "old": 18.991589897195862
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 23,
+      "t": 224,
+      "file": "sort-23-left-left_wrist-224.jpg",
+      "before": 56.91801208845948,
+      "after": 59.015727185546616,
+      "old": 56.91801208845948
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 28,
+      "t": 133,
+      "file": "sort-28-right-right_wrist-133.jpg",
+      "before": 12.398161444638001,
+      "after": 12.954336479733309,
+      "old": 12.398161444638001
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 28,
+      "t": 139,
+      "file": "sort-28-right-right_wrist-139.jpg",
+      "before": 12.992529217647364,
+      "after": 13.159454598607434,
+      "old": 12.992529217647364
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 28,
+      "t": 145,
+      "file": "sort-28-right-right_wrist-145.jpg",
+      "before": 14.493527886519857,
+      "after": 14.691273146437158,
+      "old": 14.493527886519857
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 28,
+      "t": 149,
+      "file": "sort-28-right-right_wrist-149.jpg",
+      "before": 15.515681245145258,
+      "after": 15.722584040530313,
+      "old": 15.515681245145258
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 28,
+      "t": 311,
+      "file": "sort-28-left-left_wrist-311.jpg",
+      "before": 51.72896459983321,
+      "after": 55.20238046094136,
+      "old": 51.72896459983321
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 28,
+      "t": 317,
+      "file": "sort-28-left-left_wrist-317.jpg",
+      "before": 54.744795234998186,
+      "after": 58.557823895453666,
+      "old": 54.744795234998186
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 28,
+      "t": 323,
+      "file": "sort-28-left-left_wrist-323.jpg",
+      "before": 35.09637511699846,
+      "after": 40.37199247439328,
+      "old": 35.09637511699846
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 28,
+      "t": 327,
+      "file": "sort-28-left-left_wrist-327.jpg",
+      "before": 29.82775370135378,
+      "after": 30.96406743964818,
+      "old": 29.82775370135378
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 33,
+      "t": 51,
+      "file": "sort-33-right-right_wrist-51.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 33,
+      "t": 57,
+      "file": "sort-33-right-right_wrist-57.jpg",
+      "before": 19.774625837997608,
+      "after": 19.07301178281222,
+      "old": 19.774625837997608
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 33,
+      "t": 63,
+      "file": "sort-33-right-right_wrist-63.jpg",
+      "before": 13.708603527349904,
+      "after": 13.323864668728922,
+      "old": 13.708603527349904
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 33,
+      "t": 67,
+      "file": "sort-33-right-right_wrist-67.jpg",
+      "before": 1.9496984369640715,
+      "after": 1.74749426045918,
+      "old": 1.9496984369640715
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 33,
+      "t": 163,
+      "file": "sort-33-left-left_wrist-163.jpg",
+      "before": 36.053683515613,
+      "after": 41.07144810245441,
+      "old": 36.053683515613
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 33,
+      "t": 169,
+      "file": "sort-33-left-left_wrist-169.jpg",
+      "before": 45.20773876973152,
+      "after": 48.69323542179216,
+      "old": 45.20773876973152
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 33,
+      "t": 175,
+      "file": "sort-33-left-left_wrist-175.jpg",
+      "before": 70.10870329136856,
+      "after": 70.64900509830473,
+      "old": 70.10870329136856
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 33,
+      "t": 179,
+      "file": "sort-33-left-left_wrist-179.jpg",
+      "before": 94.52163050272384,
+      "after": 94.77108214643307,
+      "old": 94.52163050272384
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 38,
+      "t": 79,
+      "file": "sort-38-right-right_wrist-79.jpg",
+      "before": 27.145726076305127,
+      "after": 27.028362912543894,
+      "old": 27.145726076305127
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 38,
+      "t": 85,
+      "file": "sort-38-right-right_wrist-85.jpg",
+      "before": 11.463408857543499,
+      "after": 11.343169691853577,
+      "old": 11.463408857543499
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 38,
+      "t": 91,
+      "file": "sort-38-right-right_wrist-91.jpg",
+      "before": 11.968233199008175,
+      "after": 11.982382527193,
+      "old": 11.968233199008175
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 38,
+      "t": 95,
+      "file": "sort-38-right-right_wrist-95.jpg",
+      "before": 9.300871200509915,
+      "after": 9.469785080858442,
+      "old": 9.300871200509915
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 38,
+      "t": 192,
+      "file": "sort-38-left-left_wrist-192.jpg",
+      "before": 68.26701170508383,
+      "after": 76.5334036633728,
+      "old": 68.26701170508383
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 38,
+      "t": 198,
+      "file": "sort-38-left-left_wrist-198.jpg",
+      "before": 49.366867903429956,
+      "after": 52.83070089636361,
+      "old": 49.366867903429956
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 38,
+      "t": 204,
+      "file": "sort-38-left-left_wrist-204.jpg",
+      "before": 64.95205945573932,
+      "after": 66.18110725111927,
+      "old": 64.95205945573932
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 38,
+      "t": 208,
+      "file": "sort-38-left-left_wrist-208.jpg",
+      "before": 73.78401484551875,
+      "after": 76.71316281570087,
+      "old": 73.78401484551875
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 43,
+      "t": 50,
+      "file": "sort-43-right-right_wrist-50.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 43,
+      "t": 56,
+      "file": "sort-43-right-right_wrist-56.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 43,
+      "t": 62,
+      "file": "sort-43-right-right_wrist-62.jpg",
+      "before": 20.87593098720883,
+      "after": 20.378284428243546,
+      "old": 20.87593098720883
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 43,
+      "t": 66,
+      "file": "sort-43-right-right_wrist-66.jpg",
+      "before": 4.920210293925912,
+      "after": 4.5666075868009335,
+      "old": 4.920210293925912
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 43,
+      "t": 153,
+      "file": "sort-43-left-left_wrist-153.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 43,
+      "t": 159,
+      "file": "sort-43-left-left_wrist-159.jpg",
+      "before": 30.136942009531264,
+      "after": 25.149690369216582,
+      "old": 30.136942009531264
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 43,
+      "t": 165,
+      "file": "sort-43-left-left_wrist-165.jpg",
+      "before": 18.239784406152484,
+      "after": 15.029482540175536,
+      "old": 18.239784406152484
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 43,
+      "t": 169,
+      "file": "sort-43-left-left_wrist-169.jpg",
+      "before": 6.000829836780824,
+      "after": 6.067064621848188,
+      "old": 6.000829836780824
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 48,
+      "t": 76,
+      "file": "sort-48-right-right_wrist-76.jpg",
+      "before": 17.50354765002006,
+      "after": 17.609255408432507,
+      "old": 17.50354765002006
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 48,
+      "t": 82,
+      "file": "sort-48-right-right_wrist-82.jpg",
+      "before": 12.483806161016583,
+      "after": 12.438032705469325,
+      "old": 12.483806161016583
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 48,
+      "t": 88,
+      "file": "sort-48-right-right_wrist-88.jpg",
+      "before": 9.931034557131811,
+      "after": 9.5739956978305,
+      "old": 9.931034557131811
+    },
+    {
+      "profile": "sort_A",
+      "side": "right",
+      "episode": 48,
+      "t": 92,
+      "file": "sort-48-right-right_wrist-92.jpg",
+      "before": 8.702466334515687,
+      "after": 8.567367836924733,
+      "old": 8.702466334515687
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 48,
+      "t": 210,
+      "file": "sort-48-left-left_wrist-210.jpg",
+      "before": 51.40820635788959,
+      "after": 58.80128410747119,
+      "old": 51.40820635788959
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 48,
+      "t": 216,
+      "file": "sort-48-left-left_wrist-216.jpg",
+      "before": 11.800105556474925,
+      "after": 7.0493209627525255,
+      "old": 11.800105556474925
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 48,
+      "t": 222,
+      "file": "sort-48-left-left_wrist-222.jpg",
+      "before": 11.187259631929308,
+      "after": 14.261663838068543,
+      "old": 11.187259631929308
+    },
+    {
+      "profile": "sort_A",
+      "side": "left",
+      "episode": 48,
+      "t": 226,
+      "file": "sort-48-left-left_wrist-226.jpg",
+      "before": 10.607727816924065,
+      "after": 11.66576740046792,
+      "old": 10.607727816924065
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 53,
+      "t": 63,
+      "file": "sort-53-right-right_wrist-63.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 53,
+      "t": 69,
+      "file": "sort-53-right-right_wrist-69.jpg",
+      "before": 54.01253630272842,
+      "after": 52.47466912367509,
+      "old": 54.01253630272842
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 53,
+      "t": 75,
+      "file": "sort-53-right-right_wrist-75.jpg",
+      "before": 7.687400937634928,
+      "after": 7.291564386288733,
+      "old": 7.687400937634928
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 53,
+      "t": 79,
+      "file": "sort-53-right-right_wrist-79.jpg",
+      "before": 4.425287842844055,
+      "after": 4.589565605436203,
+      "old": 4.425287842844055
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 53,
+      "t": 169,
+      "file": "sort-53-left-left_wrist-169.jpg",
+      "before": 50.390486340684,
+      "after": 41.77420657243358,
+      "old": 50.390486340684
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 53,
+      "t": 175,
+      "file": "sort-53-left-left_wrist-175.jpg",
+      "before": 20.0839993850438,
+      "after": 17.134697560366995,
+      "old": 20.0839993850438
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 53,
+      "t": 181,
+      "file": "sort-53-left-left_wrist-181.jpg",
+      "before": 17.520609451222352,
+      "after": 15.769762534958911,
+      "old": 17.520609451222352
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 53,
+      "t": 185,
+      "file": "sort-53-left-left_wrist-185.jpg",
+      "before": 15.345928849715982,
+      "after": 12.518774388657341,
+      "old": 15.345928849715982
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 58,
+      "t": 110,
+      "file": "sort-58-right-right_wrist-110.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 58,
+      "t": 116,
+      "file": "sort-58-right-right_wrist-116.jpg",
+      "before": 9.547703940531038,
+      "after": 9.099693590602831,
+      "old": 9.547703940531038
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 58,
+      "t": 122,
+      "file": "sort-58-right-right_wrist-122.jpg",
+      "before": 3.000917202521809,
+      "after": 3.1661620731855753,
+      "old": 3.000917202521809
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 58,
+      "t": 126,
+      "file": "sort-58-right-right_wrist-126.jpg",
+      "before": 3.927168558717909,
+      "after": 3.845752415129371,
+      "old": 3.927168558717909
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 58,
+      "t": 243,
+      "file": "sort-58-left-left_wrist-243.jpg",
+      "before": 16.623742656689405,
+      "after": 15.323288793828903,
+      "old": 16.623742656689405
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 58,
+      "t": 249,
+      "file": "sort-58-left-left_wrist-249.jpg",
+      "before": 17.350781341978735,
+      "after": 11.867185265784856,
+      "old": 17.350781341978735
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 58,
+      "t": 255,
+      "file": "sort-58-left-left_wrist-255.jpg",
+      "before": 4.55952614383456,
+      "after": 2.724174631968318,
+      "old": 4.55952614383456
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 58,
+      "t": 259,
+      "file": "sort-58-left-left_wrist-259.jpg",
+      "before": 8.048859627442402,
+      "after": 6.04188793352348,
+      "old": 8.048859627442402
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 63,
+      "t": 51,
+      "file": "sort-63-right-right_wrist-51.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 63,
+      "t": 57,
+      "file": "sort-63-right-right_wrist-57.jpg",
+      "before": 24.334115869393518,
+      "after": 25.729953530140588,
+      "old": 24.334115869393518
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 63,
+      "t": 63,
+      "file": "sort-63-right-right_wrist-63.jpg",
+      "before": 11.445633911407326,
+      "after": 11.235204596869588,
+      "old": 11.445633911407326
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 63,
+      "t": 67,
+      "file": "sort-63-right-right_wrist-67.jpg",
+      "before": 5.207910786937142,
+      "after": 5.483407043664471,
+      "old": 5.207910786937142
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 63,
+      "t": 143,
+      "file": "sort-63-left-left_wrist-143.jpg",
+      "before": 40.932727992831396,
+      "after": 46.74079635429783,
+      "old": 40.932727992831396
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 63,
+      "t": 149,
+      "file": "sort-63-left-left_wrist-149.jpg",
+      "before": 76.03555029302679,
+      "after": 80.73918922896131,
+      "old": 76.03555029302679
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 63,
+      "t": 155,
+      "file": "sort-63-left-left_wrist-155.jpg",
+      "before": 15.468588564129497,
+      "after": 14.040160421134052,
+      "old": 15.468588564129497
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 63,
+      "t": 159,
+      "file": "sort-63-left-left_wrist-159.jpg",
+      "before": 19.722100752416093,
+      "after": 20.65519634552337,
+      "old": 19.722100752416093
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 68,
+      "t": 84,
+      "file": "sort-68-right-right_wrist-84.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 68,
+      "t": 90,
+      "file": "sort-68-right-right_wrist-90.jpg",
+      "before": 9.127947724276927,
+      "after": 8.455888448229057,
+      "old": 9.127947724276927
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 68,
+      "t": 96,
+      "file": "sort-68-right-right_wrist-96.jpg",
+      "before": 12.667587354458266,
+      "after": 12.536246118919063,
+      "old": 12.667587354458266
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 68,
+      "t": 100,
+      "file": "sort-68-right-right_wrist-100.jpg",
+      "before": 12.110082814040407,
+      "after": 12.280780182907588,
+      "old": 12.110082814040407
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 68,
+      "t": 219,
+      "file": "sort-68-left-left_wrist-219.jpg",
+      "before": 23.051620985202728,
+      "after": 22.817309222229003,
+      "old": 23.051620985202728
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 68,
+      "t": 225,
+      "file": "sort-68-left-left_wrist-225.jpg",
+      "before": 33.61715119202124,
+      "after": 34.97294883611048,
+      "old": 33.61715119202124
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 68,
+      "t": 231,
+      "file": "sort-68-left-left_wrist-231.jpg",
+      "before": 58.63047331079481,
+      "after": 59.424137345742984,
+      "old": 58.63047331079481
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 68,
+      "t": 235,
+      "file": "sort-68-left-left_wrist-235.jpg",
+      "before": 64.96449520705441,
+      "after": 65.3870453823853,
+      "old": 64.96449520705441
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 73,
+      "t": 56,
+      "file": "sort-73-right-right_wrist-56.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 73,
+      "t": 62,
+      "file": "sort-73-right-right_wrist-62.jpg",
+      "before": 25.059127453370944,
+      "after": 24.291529608021847,
+      "old": 25.059127453370944
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 73,
+      "t": 68,
+      "file": "sort-73-right-right_wrist-68.jpg",
+      "before": 14.38328808515998,
+      "after": 14.461823051861042,
+      "old": 14.38328808515998
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 73,
+      "t": 72,
+      "file": "sort-73-right-right_wrist-72.jpg",
+      "before": 7.898544098190814,
+      "after": 7.612706038063607,
+      "old": 7.898544098190814
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 73,
+      "t": 172,
+      "file": "sort-73-left-left_wrist-172.jpg",
+      "before": 22.76210020120714,
+      "after": 25.609877748885044,
+      "old": 22.76210020120714
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 73,
+      "t": 178,
+      "file": "sort-73-left-left_wrist-178.jpg",
+      "before": 29.644125395368825,
+      "after": 32.293940635319046,
+      "old": 29.644125395368825
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 73,
+      "t": 184,
+      "file": "sort-73-left-left_wrist-184.jpg",
+      "before": 31.48293938421305,
+      "after": 33.647487040532,
+      "old": 31.48293938421305
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 73,
+      "t": 188,
+      "file": "sort-73-left-left_wrist-188.jpg",
+      "before": 20.740787230254664,
+      "after": 22.097649650349602,
+      "old": 20.740787230254664
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 78,
+      "t": 59,
+      "file": "sort-78-right-right_wrist-59.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 78,
+      "t": 65,
+      "file": "sort-78-right-right_wrist-65.jpg",
+      "before": 39.67976678824155,
+      "after": 38.62177775562963,
+      "old": 39.67976678824155
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 78,
+      "t": 71,
+      "file": "sort-78-right-right_wrist-71.jpg",
+      "before": 8.208417858264742,
+      "after": 8.428194404101104,
+      "old": 8.208417858264742
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 78,
+      "t": 75,
+      "file": "sort-78-right-right_wrist-75.jpg",
+      "before": 19.05777532975672,
+      "after": 19.634264703327535,
+      "old": 19.05777532975672
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 78,
+      "t": 170,
+      "file": "sort-78-left-left_wrist-170.jpg",
+      "before": 108.52701563604776,
+      "after": 102.60289915897918,
+      "old": 108.52701563604776
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 78,
+      "t": 176,
+      "file": "sort-78-left-left_wrist-176.jpg",
+      "before": 5.904624720906693,
+      "after": 6.384246800174016,
+      "old": 5.904624720906693
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 78,
+      "t": 182,
+      "file": "sort-78-left-left_wrist-182.jpg",
+      "before": 17.57961357256162,
+      "after": 17.50672748954704,
+      "old": 17.57961357256162
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 78,
+      "t": 186,
+      "file": "sort-78-left-left_wrist-186.jpg",
+      "before": 19.321241641392177,
+      "after": 20.006364952010205,
+      "old": 19.321241641392177
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 83,
+      "t": 34,
+      "file": "sort-83-right-right_wrist-34.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 83,
+      "t": 40,
+      "file": "sort-83-right-right_wrist-40.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 83,
+      "t": 46,
+      "file": "sort-83-right-right_wrist-46.jpg",
+      "before": 38.294985661403636,
+      "after": 38.655801108673984,
+      "old": 38.294985661403636
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 83,
+      "t": 50,
+      "file": "sort-83-right-right_wrist-50.jpg",
+      "before": 9.011318459063377,
+      "after": 9.26897152457239,
+      "old": 9.011318459063377
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 83,
+      "t": 118,
+      "file": "sort-83-left-left_wrist-118.jpg",
+      "before": 23.990568602416225,
+      "after": 36.050798702266455,
+      "old": 23.990568602416225
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 83,
+      "t": 124,
+      "file": "sort-83-left-left_wrist-124.jpg",
+      "before": 60.12146346065904,
+      "after": 65.45942364084675,
+      "old": 60.12146346065904
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 83,
+      "t": 130,
+      "file": "sort-83-left-left_wrist-130.jpg",
+      "before": 55.42638876735336,
+      "after": 54.35631144940772,
+      "old": 55.42638876735336
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 83,
+      "t": 134,
+      "file": "sort-83-left-left_wrist-134.jpg",
+      "before": 40.30279137412218,
+      "after": 38.453300652108084,
+      "old": 40.30279137412218
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 88,
+      "t": 63,
+      "file": "sort-88-right-right_wrist-63.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 88,
+      "t": 69,
+      "file": "sort-88-right-right_wrist-69.jpg",
+      "before": 24.45287744372949,
+      "after": 23.16246661512479,
+      "old": 24.45287744372949
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 88,
+      "t": 75,
+      "file": "sort-88-right-right_wrist-75.jpg",
+      "before": 19.214735904779314,
+      "after": 19.76968126671033,
+      "old": 19.214735904779314
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 88,
+      "t": 79,
+      "file": "sort-88-right-right_wrist-79.jpg",
+      "before": 14.876641856437292,
+      "after": 15.246192678903663,
+      "old": 14.876641856437292
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 88,
+      "t": 185,
+      "file": "sort-88-left-left_wrist-185.jpg",
+      "before": 15.767990502300513,
+      "after": 10.890204217668538,
+      "old": 15.767990502300513
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 88,
+      "t": 191,
+      "file": "sort-88-left-left_wrist-191.jpg",
+      "before": 8.015562209689334,
+      "after": 11.938533539881016,
+      "old": 8.015562209689334
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 88,
+      "t": 197,
+      "file": "sort-88-left-left_wrist-197.jpg",
+      "before": 5.964338373933427,
+      "after": 11.870095737419131,
+      "old": 5.964338373933427
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 88,
+      "t": 201,
+      "file": "sort-88-left-left_wrist-201.jpg",
+      "before": 44.56681731916023,
+      "after": 43.986877008774485,
+      "old": 44.56681731916023
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 93,
+      "t": 57,
+      "file": "sort-93-right-right_wrist-57.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 93,
+      "t": 63,
+      "file": "sort-93-right-right_wrist-63.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 93,
+      "t": 69,
+      "file": "sort-93-right-right_wrist-69.jpg",
+      "before": 6.9575885439969,
+      "after": 6.7086978461834885,
+      "old": 6.9575885439969
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 93,
+      "t": 73,
+      "file": "sort-93-right-right_wrist-73.jpg",
+      "before": 5.341504266906096,
+      "after": 5.286202129640164,
+      "old": 5.341504266906096
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 93,
+      "t": 190,
+      "file": "sort-93-left-left_wrist-190.jpg",
+      "before": 17.245240094911157,
+      "after": 20.40060133236458,
+      "old": 17.245240094911157
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 93,
+      "t": 196,
+      "file": "sort-93-left-left_wrist-196.jpg",
+      "before": 35.07008732374347,
+      "after": 36.624977491567265,
+      "old": 35.07008732374347
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 93,
+      "t": 202,
+      "file": "sort-93-left-left_wrist-202.jpg",
+      "before": 24.542275539787568,
+      "after": 24.032805404956637,
+      "old": 24.542275539787568
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 93,
+      "t": 206,
+      "file": "sort-93-left-left_wrist-206.jpg",
+      "before": 23.667417566117948,
+      "after": 21.57106776116893,
+      "old": 23.667417566117948
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 98,
+      "t": 35,
+      "file": "sort-98-right-right_wrist-35.jpg",
+      "before": null,
+      "after": null,
+      "old": null
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 98,
+      "t": 41,
+      "file": "sort-98-right-right_wrist-41.jpg",
+      "before": 27.32655490289068,
+      "after": 26.68459415011427,
+      "old": 27.32655490289068
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 98,
+      "t": 47,
+      "file": "sort-98-right-right_wrist-47.jpg",
+      "before": 7.166401187874404,
+      "after": 6.576972587028695,
+      "old": 7.166401187874404
+    },
+    {
+      "profile": "sort_B",
+      "side": "right",
+      "episode": 98,
+      "t": 51,
+      "file": "sort-98-right-right_wrist-51.jpg",
+      "before": 1.9029607509631834,
+      "after": 2.19947469901784,
+      "old": 1.9029607509631834
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 98,
+      "t": 123,
+      "file": "sort-98-left-left_wrist-123.jpg",
+      "before": 35.46335523461654,
+      "after": 29.961644511315463,
+      "old": 35.46335523461654
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 98,
+      "t": 129,
+      "file": "sort-98-left-left_wrist-129.jpg",
+      "before": 42.28655204256193,
+      "after": 39.291713497119275,
+      "old": 42.28655204256193
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 98,
+      "t": 135,
+      "file": "sort-98-left-left_wrist-135.jpg",
+      "before": 20.114100046938994,
+      "after": 19.073353404577222,
+      "old": 20.114100046938994
+    },
+    {
+      "profile": "sort_B",
+      "side": "left",
+      "episode": 98,
+      "t": 139,
+      "file": "sort-98-left-left_wrist-139.jpg",
+      "before": 18.989422248049692,
+      "after": 18.62448953180623,
+      "old": 18.989422248049692
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Frozen reset silhouettes from the TA archive. Preserve height, rotation and lens model.
+front_poses:
+  single: {near: 0.2530286, left: 0.2818075}
+  sort_A: {near: 0.2628040, left: 0.2968228}
+  sort_B: {near: 0.2571377, left: 0.2977517}

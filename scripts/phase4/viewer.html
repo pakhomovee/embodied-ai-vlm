@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube replay review</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1460px;background:#0d1921;color:#e3eef4;font:15px/1.5 system-ui;padding:2vw}h1{font-size:clamp(24px,3vw,40px);margin:3px 0}b{color:#61e0c3}strong{color:#ffc361}em{color:#bbacff;font-style:normal}small,p{color:#a7bccb}section{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:13px 0}select,button{background:#1b303e;border:1px solid #3b586e;color:#eff8ff;padding:8px 10px;font:inherit;border-radius:6px;max-width:100%;cursor:pointer}button:disabled{opacity:.5}input{accent-color:#61e0c3;flex:1}header{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}img,canvas{display:block;width:100%}#panel{display:grid;grid-template-columns:1fr 1.65fr;gap:18px}article{background:#142733;border-radius:10px;padding:13px}#chart{cursor:crosshair}#status{min-height:26px}#ev{max-width:400px}#meta{padding:10px 0}@media(max-width:850px){#panel{display:block}}
+</style>
+<small>PHASE 4A &nbsp; / &nbsp; 250 DEMONSTRATIONS &nbsp; / &nbsp; 30 HZ</small><h1>Cube motion and physics replay</h1>
+<strong>Reconstruction gates failed.</strong> Interpret tracks as estimates. C assumes follower command scaling.
+<section><select id="task"><option>sort</option><option>lift</option><option>stack</option></select><select id="filter"><option>All episodes</option><option>Reserved</option><option>Largest P90 error</option><option>Replay successes</option><option>Replay misses</option></select><select id="ep"></select><select id="view"></select></section>
+<div id="meta"></div>
+<header><span>Original</span><b>A · Estimated pose</b><strong>B · Free physics</strong><em>C · Action proxy</em></header>
+<img id="strip" alt="Rendered camera keyframe">
+<section><label>Camera keyframe <select id="key"></select></label><span id="imageInfo"></span><button id="sync">Nearest capture</button></section>
+<div id="panel">
+<article><canvas id="wipe" width="320" height="240"></canvas><section><select id="version"><option value="1">A · Estimate</option><option value="2">B · Physics</option><option value="3">C · Proxy</option></select><input id="divider" aria-label="Original versus render" type="range" min="0" max="320" value="160"></section>
+<canvas id="path" width="640" height="290"></canvas></article>
+<article><section><b>A · Reference estimate</b><strong>B · Physics</strong><em>C · Proxy</em></section>
+<canvas id="chart" width="960" height="510"></canvas>
+<section><button id="prev">←</button><input id="time" type="range" aria-label="Signal frame" min="0" value="0"><button id="next">→</button><button id="jump">First divergence</button></section>
+<div id="status"></div><section><select id="ev"></select></section></article></div>
+<p>The graph cursor moves frame by frame. Images use the nearest labeled camera keyframe. The confidence strip shows A in green, B in blue, C in amber and D in gray. Only A and B enter position metrics. The lower contact strip shows simulated opposing jaw contacts. Rotation uses cube symmetry. The path is a top-down trace in millimeters. The divergence marker requires three consecutive usable observations with over 5 mm error. A missing marker can reflect poor visibility.</p>
+<script>
+const index=/*INDEX*/, $=id=>document.getElementById(id), colors=['#61e0c3','#ffc361','#bbacff'], grades=['#45bf9b','#448ccd','#efb84c','#51606d'];
+window.seriesData={};let row,points;
+function options(id,values){$(id).replaceChildren(...values.map(([k,t])=>new Option(t,k)))}
+function list(){
+ let a=index.filter(r=>r.task===$('task').value),i=$('filter').selectedIndex;
+ if(i===1)a=a.filter(r=>r.split==='reserved');
+ if(i===2)a.sort((x,y)=>(y.score??-1)-(x.score??-1));
+ $('filter').options[4].disabled=!a.some(r=>r.end!=='success');
+ if(i===4&&$('filter').options[4].disabled){$('filter').selectedIndex=0;i=0}
+ if(i>=3)a=a.filter(r=>(r.end==='success')===(i===3));
+ options('ep',a.map(r=>[index.indexOf(r),'Episode '+r.e+' · '+r.role+' · '+(r.score?.toFixed(1)??'—')+' mm P90']));
+ if(!i&&$('task').value==='sort')$('ep').value=index.indexOf(index.find(r=>r.task==='sort'&&r.e===28&&r.role==='green'));
+ choose()
+}
+function choose(){
+ row=index[+$('ep').value];let id=row.key;
+ if(!seriesData[id]){let script=document.createElement('script');script.onload=()=>{if(row.key===id)load()};script.src='series/'+id+'.js';document.body.appendChild(script)}else load()
+}
+function load(){
+ let d=seriesData[row.key][row.role];points=d.series;
+ options('view',(row.task==='sort'?['front','left_wrist','right_wrist']:['front','wrist']).map(x=>[x,x.replace('_',' ')]));
+ $('view').value=row.task==='sort'?row.side+'_wrist':'wrist';
+ options('key',row.frames.map(x=>[x,'Frame '+x]));
+ $('time').max=points.length-1;$('time').value=row.div??row.frames[1]??0;
+ $('meta').textContent=row.split+' · visual label '+row.label+' · B '+row.end+' · C '+row.proxy+' · first mismatch hypothesis '+row.cause.replaceAll('_',' ');
+ $('jump').disabled=row.div===null;
+ options('ev',[['','Jump to an event…'],...d.events.sort((a,b)=>a[0]-b[0]).map(([a,b,e,m])=>[a,a+'–'+b+' · '+m+' · '+e.replaceAll('_',' ')])]);
+ update()
+}
+function wipe(){
+ let c=$('wipe').getContext('2d'),im=$('strip'),x=+$('divider').value;
+ if(!im.naturalWidth)return;
+ c.drawImage(im,-320*$('version').value,0);
+ if(x)c.drawImage(im,0,0,x,240,0,0,x,240);
+ c.fillStyle='white';c.fillRect(x,0,1,240)
+}
+function update(){
+ const t=+$('time').value,d=points[t],n=points.length,X=i=>12+935*i/(n-1), frame=row.frames.reduce((a,b)=>Math.abs(a-t)<=Math.abs(b-t)?a:b);
+ $('key').value=frame;let src='frames/'+row.key+'-'+$('view').value+'-'+frame+'.jpg';
+ if($('strip').getAttribute('src')!==src)$('strip').src=src;
+ $('imageInfo').textContent='Showing frame '+frame+' · '+(frame/30).toFixed(2)+' s';
+ $('status').textContent='Signal frame '+t+' · '+(t/30).toFixed(3)+' s · grade '+'ABCD'[d[15]]+' · '+(t>row.clip?'intervention excluded':d[15]>1?'unscored':Math.hypot(d[0]-d[5],d[1]-d[6],d[2]-d[7]).toFixed(1)+' mm B error');
+ let c=$('chart').getContext('2d');c.clearRect(0,0,960,510);c.font='18px system-ui';
+ for(const [j,label] of ['Center height · mm','Rotation from start · deg','Jaw opening · %'].entries()){
+ let y=j*142+26,m=Math.max([100,60,55][j],...points.map(p=>Math.max(p[j+2],p[j+7],p[j+12])));
+ c.fillStyle='#c9dbe5';c.fillText(label+'     '+[2,7,12].map(h=>d[h+j].toFixed(1)).join('  /  '),12,y);
+ c.fillStyle='#385363';c.fillRect(12,y+105,935,1);
+ colors.forEach((v,k)=>{c.strokeStyle=v;c.lineWidth=2;c.beginPath();points.forEach((p,i)=>c.lineTo(X(i),y+105-95*p[5*k+2+j]/m));c.stroke()})
+ }
+ points.forEach((p,i)=>{c.fillStyle=grades[p[15]];c.fillRect(X(i),432,1+935/n,13);if(p[16]){c.fillStyle=colors[1];c.fillRect(X(i),450,1+935/n,10)}});
+ c.fillStyle='white';c.fillRect(X(t),14,1.5,454);c.fillText('0 s',12,492);c.fillText(((n-1)/30).toFixed(2)+' s',861,492);
+ c=$('path').getContext('2d');c.clearRect(0,0,640,290);c.font='18px system-ui';c.fillStyle='#b8c8d8';c.fillText('Table path  ·  600 × 500 mm',15,22);
+ colors.forEach((v,k)=>{let xy=p=>[145+p[5*k+1]*.55,285-p[5*k]*.51];c.strokeStyle=v;c.lineWidth=2;c.beginPath();points.forEach(p=>c.lineTo(...xy(p)));c.stroke();c.beginPath();c.arc(...xy(d),5,0,7);c.fillStyle=v;c.fill()})
+}
+function move(t){$('time').value=t;update()}
+$('task').onchange=$('filter').onchange=list;$('ep').onchange=choose;$('view').onchange=$('time').oninput=update;
+$('strip').onload=$('divider').oninput=$('version').onchange=wipe;
+$('key').onchange=()=>move($('key').value);$('sync').onclick=()=>move($('key').value);
+$('prev').onclick=()=>move(+$('time').value-1);$('next').onclick=()=>move(+$('time').value+1);$('jump').onclick=()=>move(row.div);$('ev').onchange=()=>move($('ev').value);
+$('chart').onclick=e=>move(Math.round((e.offsetX*960/$('chart').clientWidth-12)*(points.length-1)/935));list()
+</script></html>

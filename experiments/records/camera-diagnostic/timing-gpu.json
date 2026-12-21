@@ -1,0 +1,30 @@
+{
+  "16": {
+    "observations": 1345,
+    "reused_identical": {
+      "front": 883,
+      "left_wrist": 595,
+      "right_wrist": 599
+    },
+    "fresh_identical": {
+      "front": 0,
+      "left_wrist": 0,
+      "right_wrist": 0
+    },
+    "physics_ticks": 10799
+  },
+  "17": {
+    "observations": 661,
+    "reused_identical": {
+      "front": 432,
+      "left_wrist": 295,
+      "right_wrist": 294
+    },
+    "fresh_identical": {
+      "front": 1,
+      "left_wrist": 0,
+      "right_wrist": 0
+    },
+    "physics_ticks": 5313
+  }
+}

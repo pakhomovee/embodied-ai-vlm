@@ -1,0 +1,219 @@
+# Track 1 | SO-101 real-robot evaluation | TA console v2 and MT-06 round 20
+# Report appendix. This describes the supplied software, not a measured lab run.
+# Neither the stock console nor the home scanner reads this file.
+# [course] records written requirements, [console] records v2 implementation,
+# [profiles] contains calculations, and [team] describes our submission.
+# Sources are relative to the project root. Hashes identify the reviewed copies.
+
+[course]
+source = "guidance/track1_details/track1_realworld_details.pdf"
+sections = ["3.2 Control Mode", "3.3 Sensor Configuration", "3.4 Evaluation Interface"]
+real_robot_control = "absolute joint position targets"
+policy_interface = "get_actions with optional reset"
+# Sections 3.2 and 3.4 do not define a numerical velocity or tracking-error limit.
+# Absence of a published number gives no guarantee of unrestricted motion.
+
+[console]
+source = "guidance/track1_robot_console"
+release = "track1_robot_console_v2.zip"
+reference_environment = "Linux, Python 3.12, LeRobot Feetech 0.7.0 per README"
+mode = "live policy evaluation"
+normalized_default = true
+degree_option = "--no-normalized"
+joint_order = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"]
+# All six-element angle vectors below use degrees for the five joints and
+# % opening for the jaw. Differences on the jaw use percentage points.
+
+[console.interface]
+# README.md and scripts/policy_adapter.py, PolicyFileAdapter.get_action
+accepted_methods = ["get_action", "get_actions"]
+action_shapes = ["[D]", "[H,D]"]
+minimum_horizon = 1
+dtype = "float32"
+finite_targets_required = true
+chunk_handling = "Consume one target per cycle in order. Call the policy again when empty."
+state = "Measured positions by arm. The arm alias refers to right_arm."
+image_shape_hwc = [480, 640, 3]
+image_format = "RGB uint8"
+
+[console.timing]
+# scripts/lift_loop.py and scripts/robot_console.py, execute_operation
+task_budget_s = 45
+nominal_rate_hz = 30
+lift = "Read, predict, check deadline, send, then wait up to 1/30 s. Processing adds time."
+stack_sort = "First target computed before timed loop. Wait for the remainder of each 1/30 s period."
+# CPU, inference, camera and bus latency affect actual cadence. A late cycle
+# does not imply a guaranteed physical velocity or exactly 1350 actions.
+camera_max_age_s = 0.4
+headless_camera_start_timeout_s = 8.0
+headless_camera_retry_s = 0.1
+camera_check = "Fresh required feeds at observation and again before dispatch."
+
+[console.start]
+# scripts/robot_console.py, open_robots, observation and execute_operation
+configured_port_and_id_required = true
+distinct_ports_required = true
+matching_saved_calibration_required = true
+operating_mode_raw = 0
+read_retries = 0
+finite_state_required = true
+home_tolerance = [20, 18, 12, 12, 15, 8]
+# Each measured channel must be within this distance of its task home.
+# Check computes a trial action without sending it. Run rechecks the start.
+
+[console.tasks.lift]
+arms = ["right_arm"]
+action_width = 6
+views = ["front", "wrist"]
+home_right = [8.16, -89.46, 88.48, 71.62, 7.98, 22.41]
+
+[console.tasks.stack]
+arms = ["right_arm"]
+action_width = 6
+views = ["front", "wrist"]
+home_right = [3.14, -93.87, 92.35, 71.37, 3.92, 22.72]
+
+[console.tasks.sort]
+# The two rows are sent sequentially, left first.
+arms = ["left_arm", "right_arm"]
+action_width = 12
+views = ["front", "left_wrist", "right_wrist"]
+home_left = [-4.34, -93.55, 91.68, 70.69, -2.18, 14.37]
+home_right = [8.83, -87.42, 89.96, 70.31, 3.60, 22.48]
+
+[console.target_bounds]
+# scripts/joint_units.py SINGLE_LIMITS_DEG and robot_console.py limit_normalized
+degree_adapter_lower = [-110, -100, -97, -95, -158, -10]
+degree_adapter_upper = [110, 100, 97, 95, 163, 100]
+# -10 is the degree-mode adapter's intermediate jaw minimum. The follower
+# jaw and reported sent target use 0..100. MT-06 itself emits no negative jaw.
+jaw_percent = [0, 100]
+normalized_lower = [-100, -100, -100, -100, -100, 0]
+normalized_upper = [100, 100, 100, 100, 100, 100]
+# For joints 1..5, intersect the nominal normalized range above with the
+# degree limits converted using each connected follower's calibrated span.
+degrees_per_unit = "(range_max - range_min) * 360 / (4095 * 200)"
+effective_lower = "max(-100, degree_adapter_lower / degrees_per_unit)"
+effective_upper = "min(100, degree_adapter_upper / degrees_per_unit)"
+jaw_scale = 1.0
+
+[console.policy_run]
+# Scope restricted to v2 policy execution, excluding Reset and user policy.
+# These strings describe source findings. They are not hardware switch values.
+speed_deg_s = "No explicit trajectory speed cap in the console policy loop"
+step_deg = "No explicit per-command delta cap in the console policy loop"
+tracking_error_deg = "No target-minus-feedback abort threshold in this loop"
+stall_timer_s = "No sustained tracking lag timer in this loop"
+settle = "No per-waypoint arrival or stillness requirement"
+health = "No explicit voltage or temperature threshold in this loop"
+driver_relative_target = "Console supplies no max_relative_target override"
+motor_velocity = "No explicit Goal_Velocity value supplied by the console"
+runtime_torque = "No universal six-motor Torque_Limit specified"
+# Actual driver defaults, motor registers, load and station procedures can
+# affect motion. They cannot be inferred from these absences.
+gripper_max_torque_raw = 1000
+gripper_register = "Max_Torque_Limit"
+lift_setup = "LeRobot configure through GatedConfigurationBus overrides gripper maximum writes."
+stack_sort_setup = "Verify or set gripper maximum, hold measured state and enable torque."
+stop = "Esc or Ctrl+C blocks new commands. An admitted transaction may finish."
+disable_torque_on_disconnect = false
+release = "Separate operation. Followers can hold their last targets after exit."
+
+[console.reset]
+# scripts/robot_console.py, home and move_to_reset_targets. Reset only.
+units = "degrees and jaw percentage points"
+rate_hz = 30
+open_jaw_pct = 50
+tolerance = [3, 3, 3, 3, 3, 3]
+max_step_from_measured = [1.5, 1.5, 1.5, 1.5, 1.5, 4.0]
+minimum_improvement = 0.5
+stall_reads = 30
+# Progress on any participating channel resets the counter. Arm return and
+# final settling may accept the broader home tolerance on stall. Jaw opening
+# uses the strict tolerance. These steps do not constrain policy actions.
+
+[profiles]
+source = "guidance/track1_details/track1_reference_scripts/calibration/robot_joints"
+# Derived examples rounded to six decimals. Only the five angular joints
+# are shown. Append 0 and 100 respectively for the normalized jaw.
+# Actual limits depend on the calibration ID selected at the station.
+
+[profiles."eai-robot-bi-follower_left"]
+span_ticks = [2573, 2382, 2202, 2380, 3867]
+lower = [-97.260008, -95.507976, -100.0, -90.808824, -92.953194]
+upper = [97.260008, 95.507976, 100.0, 90.808824, 95.89475]
+
+[profiles."eai-robot-bi-follower_right"]
+span_ticks = [2588, 2392, 2238, 2394, 3833]
+lower = [-96.696291, -95.108696, -98.603664, -90.277778, -93.77772]
+upper = [96.696291, 95.108696, 98.603664, 90.277778, 96.745369]
+
+[profiles."eai-robot-left-follower-arm"]
+span_ticks = [2506, 2385, 2074, 2350, 3834]
+lower = [-99.860335, -95.387841, -100.0, -91.968085, -93.75326]
+upper = [99.860335, 95.387841, 100.0, 91.968085, 96.720136]
+
+[profiles."eai-robot-right-follower-arm"]
+span_ticks = [2588, 2392, 2238, 2394, 3833]
+lower = [-96.696291, -95.108696, -98.603664, -90.277778, -93.77772]
+upper = [96.696291, 95.108696, 98.603664, 90.277778, 96.745369]
+
+[team]
+# Our submission only. None of the following is a course requirement.
+adapter = "console/mt06_b/dummy_eval.py"
+model_config = "runs/mt06/42c43b25/config.json"
+policy = "MT-06 round 20, optional fitted angles with hypothesis B fallback"
+# SO101_ALIGNMENT loads camera maps and, for wrist profiles, fitted angles.
+# Convert normalized feedback to degrees. Add the selected offsets to model
+# inputs and subtract them from decoded targets before unit conversion.
+# The two vectors below are defaults. A wrist fit replaces indices 0..3
+# per arm. Roll retains B and jaw stays unchanged. Front-only retains all B.
+fitted_joints = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex"]
+sort_requires_both_wrist_fits_for_angle_correction = true
+station_v3 = "One Sort fit per side. Right for Lift and Stack, both for Sort."
+front_roll_estimate = "Diagnostic only. No change to applied roll."
+lift_scale = "MT06_LIFT_PROFILE if supplied, else assumed paired right profile"
+lift_fallback_span_ticks = [2588, 2392, 2238, 2394, 3833]
+stack_sort_scale = "Provided by the console for each connected follower"
+# One target returned per call. Replan every stride calls.
+offset_right_arm = [-1.5086845669148663, 1.932497789223178, -10.907224185092067, -2.3681138712829455, 0.5826891444627567, 0.0]
+offset_left_arm = [-2.930968150881945, -0.7961877810930895, -5.558422125019749, 0.2267456256098602, -0.12274192504435065, 0.0]
+stride = 5
+model_lower = [-109.99, -100, -96.82, -94.99, -157.2, 0]
+model_upper = [109.99, 100, 96.82, 94.99, 162.78, 100]
+model_slew = [3, 4, 4, 3, 3, 10]
+# Model bounds apply before gripper decoding and slew limiting. Slew is
+# maximum change per command in degrees and jaw percentage points, measured
+# from initial feedback then the previous bounded target. It is not a
+# measured tracking-error threshold or a guarantee of physical speed.
+slew_check_epsilon = 0.0001
+infeasible_target = "Raise an error if follower clipping conflicts with slew."
+gripper_source = "runs/mt06/42c43b25/gripper.py"
+gripper_open_pct = 46.0
+gripper_closed_pct = 17.0
+gripper_hold_max_pct = 24.0
+gripper_feedback_period_commands = 3
+
+[sha256]
+"track1_robot_console_v2.zip" = "09d5d9533ec29fb4c35b9edec4d13ee67f55ff411f481096c83396259da3e745"
+"guidance/track1_details/track1_realworld_details.pdf" = "b57703610897bad770bd422da8bda722700d4a2f24db98c69c2e137a35de05c8"
+"console/mt06_b/dummy_eval.py" = "0675f9b8ee02699939d9303627f6f261f8114212d3a1097dd07dcff06a50ede2"
+"runs/mt06/42c43b25/config.json" = "76f27967898b9dceda28b7df5f95afa89273ec15f481545b157ec12ab93c9777"
+"runs/mt06/42c43b25/gripper.py" = "4941364c7c9bcec856bd5ee4450bc98ac456fd71a0dd8acab98da736bf0cabc9"
+"guidance/track1_robot_console/README.md" = "640d7512029b6b9d7b43b37d4cb3dcc871b3507c44115336148c2cb17ce8cf5c"
+"guidance/track1_robot_console/dummy_eval.py" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+"guidance/track1_robot_console/scripts/arm_port_finder.py" = "6b95cc1d23e41d09ef5345b1fcc01c9bbe688e9f07bd678d635ce1de8afc29a0"
+"guidance/track1_robot_console/scripts/camera_monitor.py" = "009c37f0cc7c6f3a08de70fe580b36a176af53259e86a1298e781c4c9ebbd90f"
+"guidance/track1_robot_console/scripts/console_simulation.py" = "bfd9e83adf682935a70d37eccaf5c59eddc95b049e618dcb2e3f6a2200d5d773"
+"guidance/track1_robot_console/scripts/joint_units.py" = "bd4c29e0b7de873a2c00310feeac654d97d191da37c175a3a2154e778f812dd3"
+"guidance/track1_robot_console/scripts/lift_loop.py" = "4e5748198a028aec516d70980af0013576fdea62ba79bea01bfce4ead2831135"
+"guidance/track1_robot_console/scripts/policy_adapter.py" = "e67445e51f00c5d1c1231a64d6e02c9653440e07e94e61dbbf26af4bea1a07fe"
+"guidance/track1_robot_console/scripts/robot_console.py" = "218c1a796b7f254f4075bfeef5be65754eacd90e8dd2f225d8795b42b0bf91ee"
+"guidance/track1_details/track1_reference_scripts/calibration/robot_joints/eai-robot-bi-follower_left.json" = "5a25a368f845e544fe7620da1f1e0e2b55035bfd28a084c9f2adaa40ab62ca88"
+"guidance/track1_details/track1_reference_scripts/calibration/robot_joints/eai-robot-bi-follower_right.json" = "46912f31c4b592a1ced875278ac7eb007d44a648ce987c4224d769599cb78bee"
+"guidance/track1_details/track1_reference_scripts/calibration/robot_joints/eai-robot-left-follower-arm.json" = "25bd30ae75e3602227964d2b87216cb7f663ed3bfb26efe45063db8a1ec15a45"
+"guidance/track1_details/track1_reference_scripts/calibration/robot_joints/eai-robot-right-follower-arm.json" = "46912f31c4b592a1ced875278ac7eb007d44a648ce987c4224d769599cb78bee"
+"console/mt06_b/calibrate.py" = "40ea76287779396865f95c1528cdb114ad65792ea90e5e09feaf400ecc549dbb"
+"console/mt06_b/ta_arm.py" = "58dd2190a311a37cb68cbe6dde5ee0e2eafacba075026ef792413a00109ecd89"
+"console/mt06_b/roll_fit.py" = "39833a87a2fea23545b77c8141d9b7eb861269072516bcfe56696feea0286508"
+"console/mt06_b/jaw_outline.npz" = "6a2adcf8a797b2e7f292c6033c4375c18691c8a6860d765e1f45fb3d74d7cb4b"

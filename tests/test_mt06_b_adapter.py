@@ -1,7 +1,9 @@
 """Offline v2 submission contract tests. No motor or camera I/O."""
 
+import json
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -9,6 +11,7 @@ from unittest.mock import patch
 import numpy as np
 import yaml
 
+from console.mt06_b import calibrate as c
 from console.mt06_b import dummy_eval as adapter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -101,6 +104,7 @@ class TestAdapter(unittest.TestCase):
             patch.dict(os.environ, {"SO101_ALIGNMENT": "demo.npz"}),
         ):
             align = module.return_value.Alignment.return_value.apply
+            module.return_value.Alignment.return_value.fitted_angles.return_value = None
             align.return_value = {k: v + 7 for k, v in self.obs["images"].items()}
             policy = adapter.DummyPolicy(adapter.DummyPolicyConfig())
             for _ in range(5):
@@ -140,6 +144,42 @@ class TestAdapter(unittest.TestCase):
             np.testing.assert_allclose(
                 result[i], raw + np.array([0.1] * 5 + [0]) / scales[side], atol=3e-6
             )
+
+    def test_fitted_profile_replaces_four_offsets_in_both_directions(self):
+        path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "angles.npz"
+        self.enterContext(patch.dict(os.environ, {"SO101_ALIGNMENT": str(path)}))
+        self.obs["state"]["left_arm"] = np.array([-2, 3, -4, 5, -6, 32], np.float32)
+        for task, mode, prompt in [
+            ("lift", "single_arm", "lift the cube"),
+            ("stack", "single_arm", "stack the red cube on the green cube"),
+            ("sort", "dual_arm", "sort the cubes by color"),
+        ]:
+            self.obs["prompt"] = prompt
+            wrists = {side: c.wrist_model(task, side, np.r_[[sign]*4, np.zeros(7)])
+                      for side, sign in [("right", 1), ("left", -1)] if task == "sort" or side == "right"}
+            meta = dict(version=2, task=task, fitted_joints=c.JOINTS[:4], wrists=wrists)
+            np.savez(path, metadata=json.dumps(meta), front=np.zeros((480,640,2),np.float32))
+            for norm in (False, True):
+                with self.subTest(task=task, normalized=norm):
+                    policy = adapter.DummyPolicy(adapter.DummyPolicyConfig(mode))
+                    scales = {s: np.ones(6) for s in policy.sides}
+                    if norm:
+                        policy.enable_normalized()
+                        for i, scale in enumerate(scales.values()):
+                            scale[:5] = 1.1 + i * .2
+                        policy.set_normalized_scales(scales)
+                    with patch.object(policy.alignment, "apply", side_effect=lambda t, im, q: im) as warp:
+                        out = policy.get_action(self.obs).reshape(-1,6)
+                    state = self.model.requests[0][-1]
+                    for i, side in enumerate(policy.sides):
+                        raw = self.obs["state"][side]
+                        expected = np.array(adapter.B[side])
+                        expected[:4] = wrists[side[:-4]]["joint_delta_deg"][:4]
+                        np.testing.assert_allclose(warp.call_args.args[2][side], raw*scales[side], atol=2e-6)
+                        np.testing.assert_allclose(state[i,:6], raw*scales[side]+expected, atol=3e-6)
+                        np.testing.assert_allclose(out[i], raw+np.r_[[.1]*5,0]/scales[side], atol=3e-6)
+                    policy.reset()
+                    np.testing.assert_allclose(policy.get_action(self.obs).reshape(-1,6),out,atol=3e-6)
 
     def test_lift_profile(self):
         directory = (

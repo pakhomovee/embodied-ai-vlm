@@ -1,0 +1,22 @@
+{
+  "id": "home_right",
+  "is_calibrated": true,
+  "torque_off": true,
+  "locks_restored": true,
+  "ticks": {
+    "shoulder_pan": 2104,
+    "shoulder_lift": 991,
+    "elbow_flex": 2968,
+    "wrist_flex": 2688,
+    "wrist_roll": 2114,
+    "gripper": 2325
+  },
+  "observation": {
+    "shoulder_pan.pos": -4.175824175824176,
+    "shoulder_lift.pos": -94.50549450549451,
+    "elbow_flex.pos": 96.48351648351648,
+    "wrist_flex.pos": 57.05494505494506,
+    "wrist_roll.pos": 5.846153846153846,
+    "gripper.pos": 19.955323901712585
+  }
+}

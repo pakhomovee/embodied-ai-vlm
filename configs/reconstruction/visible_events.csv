@@ -1,0 +1,5 @@
+task,episode,object,event,first_frame,last_frame,evidence
+sort,23,green,carried,244,276,Overhead target travels with the left arm while the C face remains fixed in the wrist view
+sort,23,green,release_window,276,280,Target starts to rotate away from its held wrist pose
+sort,28,green,carried,347,403,Overhead target travels with the left arm and stays framed between the jaws
+sort,28,green,release_window,403,407,Target turns in the wrist view and separates during withdrawal

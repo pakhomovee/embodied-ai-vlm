@@ -69,9 +69,9 @@ def configure_probe(env, probe):
         raise ValueError(probe)
 
 
-def trial(row, dx, dy, probe="standard", *, separate=False, finger_model="baseline"):
+def trial(row, dx, dy, probe="standard", *, separate=False, finger_model="baseline", setup="ta_contact"):
     i = int(row["episode"])
-    env = replay.replay_env("sort", i, "ta_contact")
+    env = replay.replay_env("sort", i, setup)
     if probe == "half-step":
         # Rebuild before reset so substeps and dwell use the same physical time.
         cfg = env.config
@@ -129,6 +129,7 @@ def trial(row, dx, dy, probe="standard", *, separate=False, finger_model="baseli
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--setup", choices=["ta_contact", *replay.WALKTHROUGHS], default="ta_contact")
     parser.add_argument("--out", type=Path, default=Path("runs/ta-robustness"))
     parser.add_argument("--shard", type=int, default=0)
     parser.add_argument("--workers", type=int, default=1)
@@ -143,6 +144,12 @@ def main():
         args.out = args.out / args.finger_model
     args.out.mkdir(parents=True, exist_ok=True)
     data = {tag: replay.cases("ta_contact", green_fit=tag == "refit") for tag in ("original", "refit")}
+    if args.setup in replay.WALKTHROUGHS:
+        if args.probe != "standard" or args.finger_model != "baseline" or args.separate:
+            parser.error("Walkthrough verification uses the original starts and production contact model")
+        args.out = args.out / args.setup
+        args.out.mkdir(exist_ok=True)
+        data = {"original": replay.cases(args.setup)}
     focus = [23, 64, 28, 68, 43, 7, 94, 21]
     order = args.episodes or focus + [i for i in range(100) if i not in focus]
     if args.probe != "standard":
@@ -164,7 +171,7 @@ def main():
                     if args.separate and footprint_gap(shifted(row, x, y))[0] >= 0:
                         continue
                     result = dict(profile=tag, **trial(row, x, y, args.probe,
-                                                       separate=args.separate, finger_model=args.finger_model))
+                                                       separate=args.separate, finger_model=args.finger_model, setup=args.setup))
                     if (args.finger_model == "baseline" and not args.separate and args.probe == "standard"
                             and not x and not y and result["success"] != int(row["expected_pass"])):
                         raise RuntimeError(f"Nominal outcome changed for {tag} {i}")

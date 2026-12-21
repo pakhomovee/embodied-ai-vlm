@@ -27,6 +27,8 @@ class Layout:
     root_forward_m: float
     root_height_m: float
 
+    table_asset: str | None = None
+
     @property
     def rail_centers(self):
         widths = self.clear_widths_right_to_left_m
@@ -96,8 +98,11 @@ class Cameras:
     cx_px: float
     cy_px: float
     distortion: list[float]
+    wrist_board_texture: str | None = None
     front_edge_radius_px: float | None = None
+    front_viewpoint_delta_m: list[float] | None = None
     show_wrist_board: bool = False
+    high_fidelity: bool = False
     response: dict | None = None
 
 

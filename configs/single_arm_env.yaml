@@ -4,6 +4,12 @@ defaults:
   - _self_
 
 control_hz: 30
+camera_timing:
+  profile: synchronized  # synchronized, ta_recorded or ta_statistical
+  run: null  # recorded only, defaults to longest run of this task
+  block_steps: 120
+  drop_probability: 0.15  # stress_test only
+  exposure_lead_ms: 0.0  # unknown; never inferred from host frame age
 arm_settle_steps: 120
 cube_settle_steps: 24
 min_normal_impulse: 1.0e-8

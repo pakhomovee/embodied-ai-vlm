@@ -1,0 +1,18 @@
+{
+  "station_8490": {
+    "file": "IMG_8490.MOV",
+    "holdout_seconds": [
+      21,
+      23
+    ],
+    "sha256": "cd7431468465d06fabfab4be947e74b738a586d66453b68b167721a584cb40ef"
+  },
+  "station_8491": {
+    "file": "IMG_8491.MOV",
+    "holdout_seconds": [
+      17,
+      19
+    ],
+    "sha256": "268bdc9b6ebcfb0409e70151e42ad3f398f3dfea1abd22a359e091debc370719"
+  }
+}

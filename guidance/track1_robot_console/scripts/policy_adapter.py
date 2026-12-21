@@ -7,15 +7,7 @@ from uuid import uuid4
 
 import numpy as np
 
-# Joint position limits in console order. The gripper uses the normalized percentage scale.
-JOINT_LIMITS = np.array([
-    [-110.0, 110.0],
-    [-100.0, 100.0],
-    [-97.0, 97.0],
-    [-95.0, 95.0],
-    [-158.0, 163.0],
-    [-10.0, 100.0],
-], dtype=np.float32)
+from joint_units import SINGLE_LIMITS_DEG
 
 
 class PolicyFileAdapter:
@@ -23,10 +15,12 @@ class PolicyFileAdapter:
         self.path = path
         self.module = None
         self.policy = None
+        self.match_stack_degrees = False
         self.actions = iter(())
 
-    def reset(self, task_name):
+    def reset(self, task_name, *, normalized=False):
         self.actions = iter(())
+        self.normalized = normalized
         self.mode = "dual_arm" if task_name == "sort" else "single_arm"
         if self.module is None:
             name = f"_track1_{uuid4().hex}"
@@ -35,8 +29,8 @@ class PolicyFileAdapter:
             sys.modules[name] = module  # Required for classes decorated with dataclass.
             try:
                 spec.loader.exec_module(module)
-                factory = module.DummyPolicy
-                config = module.DummyPolicyConfig
+                factory = getattr(module, "DummyPolicy", None)
+                config = getattr(module, "DummyPolicyConfig", None)
                 if not callable(factory) or not callable(config):
                     raise TypeError("DummyPolicy and DummyPolicyConfig must be callable.")
             except BaseException:
@@ -49,6 +43,20 @@ class PolicyFileAdapter:
         reset = getattr(self.policy, "reset", None)
         if reset is not None:
             reset()
+        self.match_stack_degrees = (
+            normalized and task_name == "stack" and getattr(self.policy, "match_stack_degrees", False) is True
+        )
+        if normalized:
+            # External policies already using dataset units need no hook.
+            enable = getattr(self.policy, "enable_normalized", None)
+            if callable(enable):
+                enable()
+
+    def set_normalized_scales(self, scales):
+        """Supply degrees per native unit to policies that opt into calibration."""
+        configure = getattr(self.policy, "set_normalized_scales", None)
+        if self.normalized and callable(configure):
+            configure({side: scale.copy() for side, scale in scales.items()})
 
     def get_action(self, observation, *, strict=False, on_raw=None):
         raw = next(self.actions, None)
@@ -75,5 +83,7 @@ class PolicyFileAdapter:
             raw = next(self.actions)
         if on_raw is not None:
             on_raw(raw)
-        limits = np.tile(JOINT_LIMITS, (2, 1)) if self.mode == "dual_arm" else JOINT_LIMITS
-        return np.clip(raw, limits[:, 0], limits[:, 1])
+        if self.normalized:
+            return raw
+        low, high = SINGLE_LIMITS_DEG.T
+        return np.clip(raw.reshape(-1, 6), low, high).reshape(-1)

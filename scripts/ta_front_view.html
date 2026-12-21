@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TA overhead camera · simulation comparison</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f5ee;color:#192f34;font:16px/1.5 system-ui,sans-serif;margin:0}
+main{width:min(94%,1840px);margin:2.4rem auto 4rem}small,output,.numbers{font:600 .85rem ui-monospace,monospace;font-variant-numeric:tabular-nums}
+small{letter-spacing:.1em;color:#176960}h1{font-size:clamp(2rem,4vw,3.8rem);letter-spacing:-.05em;line-height:1.04;margin:.48rem 0 1rem}
+p{margin:.5rem 0;max-width:90ch}.bar,nav,header{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+header,.bar{justify-content:space-between}nav{margin:1.4rem 0 .65rem}button{font:600 .9rem system-ui;cursor:pointer;background:transparent;color:inherit;padding:.57rem .9rem;border:1px solid #aeb9b6;border-radius:20px}
+button:hover{border-color:#21766a}button[aria-pressed=true]{background:#192f34;color:white;border-color:#192f34}
+label{cursor:pointer;font-size:.95rem}input{accent-color:#117163;vertical-align:middle}
+#screens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1vw}figure{margin:0}figcaption{display:flex;align-items:center;justify-content:space-between;padding:.6rem 0;font-weight:650;font-size:clamp(.88rem,1.3vw,1.15rem)}
+img{display:block;width:100%;height:auto}.view{position:relative;overflow:hidden;border-radius:.32rem;background:#dadcd9}.mark{position:absolute;width:3.5%;aspect-ratio:1;border:2px solid #42f6d2;border-radius:50%;box-shadow:0 0 0 1px #0e242b;transform:translate(-50%,-50%);pointer-events:none}
+.sim{border-color:#ffc253;border-radius:2px;transform:translate(-50%,-50%) rotate(45deg)}
+#timeline{background:#e5e9e3;display:flex;align-items:center;gap:1rem;padding:.65rem .8rem;border-radius:.38rem;margin:1.1rem 0 .65rem}
+#step{flex:1;min-width:40px}#readout{min-width:13rem;text-align:right}#timeline button{padding:.2rem .7rem;font-size:1.15rem}
+.badge{color:#176960}.info{margin:1.4rem 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3vw}
+h2{font-size:1.15rem;letter-spacing:-.02em;margin:.4rem 0}.info section{border-top:1px solid #b6c4be;padding-top:.7rem}#note,.muted{color:#41575b;font-size:.94rem}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.95rem}td,th{padding:.4rem .3rem;border-bottom:1px solid #cad4ce;text-align:right}
+td:first-child,th:first-child{text-align:left}tr.active td{color:#126356;background:#dcf0e6;font-weight:650}summary{cursor:pointer}
+@media(max-width:850px){#screens,.info{grid-template-columns:1fr}#timeline{position:sticky;bottom:0;z-index:1;gap:.45rem}#readout{font-size:.77rem;min-width:8rem}body{font-size:15px}main{max-width:640px;margin-top:1rem}#timeline button{padding:.15rem .5rem}}
+</style>
+<main>
+<small>SO-101 &nbsp; / &nbsp; FRONT CAMERA &nbsp; / &nbsp; 640 × 480</small>
+<h1>What the overhead camera sees</h1>
+<p>Compare the TA footage with the same recorded joint readings in two views of the simulator. The trial changes only the virtual top camera’s position and orientation.</p>
+<header><nav id="tabs" aria-label="Select a recorded episode"></nav><label><input id="marks" type="checkbox" checked> Tape landmarks</label></header>
+<div id="screens"></div>
+<div id="timeline"><button id="back" aria-label="Previous sample">‹</button><input id="step" type="range" min="0" max="7" value="0" step="1" aria-label="Time sample"><button id="next" aria-label="Next sample">›</button><output id="readout"></output></div>
+<p id="note"></p>
+<div class="info">
+<section><h2>How far the tape moves</h2><table><thead><tr><th>Recording group</th><th>Current</th><th>Trial</th></tr></thead><tbody id="metrics"></tbody></table>
+<p class="muted">Root mean squared distance across four inner crossings, measured in actual renders against median held-out reset landmarks. Circles show the recording reference and diamonds show each simulated view. Markers stay fixed during motion.</p></section>
+<section><h2 id="finding"></h2><p id="details"></p>
+<p>The black wrist board is easier to see in the recordings. Across eleven hand-marked views, the modeled bracket center still misses the recorded board center by about 35 pixels at the median after the trial fit. The bracket is an approximate reference.</p>
+<details><summary>How to read these comparisons</summary><p class="muted">The first clip comes directly from the console package. The other clips are from the TA demonstration archive. Both renders use the recorded follower states, converted to angles. Each reset places the same simulated cubes using an estimated center plane 15 mm above the table. Their positions illustrate the camera effect. Cube trajectories are unavailable. The trial uses only the tape and never changes the policy.</p></details></section>
+</div></main>
+<script>
+const data=DATA_PLACEHOLDER;
+const $=id=>document.getElementById(id);
+const groups={lift:"Lift",stack:"Stack",sort_A:"Sort 0–48",sort_B:"Sort 49–99"};
+const tabs={"lift-0":"Lift · package","lift-8":"Lift · 8","stack-13":"Stack · 13","sort-43":"Sort · 43","sort-68":"Sort · 68"};
+const cols=["TA recording","Current simulation","Trial camera pose"];
+let selected="lift-0";
+function mark(coords,cls){return coords.map(([x,y])=>'<span class="mark '+cls+'" style="left:'+100*x/640+'%;top:'+100*y/480+'%"></span>').join('')}
+function draw(){
+ const d=data.demos[selected],g=data.groups[d.group],n=Number($("step").value),t=d.times[n];
+ $("readout").textContent="Frame "+t+"  /  "+(t/30).toFixed(2)+" s";
+ $("back").disabled=n===0;$("next").disabled=n===7;
+ $("screens").innerHTML=cols.map((col,i)=>{
+  const view=i===0?null:g.raster[i===1?"current":"candidate"];
+  const badge=i===0?"Reference":view.rms_px.toFixed(1)+" px";
+  const pins=$("marks").checked?mark(g.observed_inner_px,"")+(view?mark(view.inner_px,"sim"):""):"";
+  return '<figure><figcaption>'+col+'<span class="numbers badge">'+badge+'</span></figcaption><div class="view"><img width="640" height="480" alt="'+col+', frame '+t+'" src="data:image/jpeg;base64,'+d.images[n][i]+'">'+pins+'</div></figure>'
+ }).join("");
+ $("note").textContent=n===0?"Reset · Simulated cube centers are estimated from this frame. Compare the tape, apparent cube size and shadows.":"Motion · Both simulations show the arms alone. No cube trajectory or policy actions have been inferred.";
+ $("metrics").innerHTML=Object.entries(groups).map(([id,title])=>{
+  const r=data.groups[id].raster;
+  return '<tr class="'+(id===d.group?'active':'')+'"><td>'+title+'</td><td>'+r.current.rms_px.toFixed(1)+' px</td><td>'+r.candidate.rms_px.toFixed(1)+' px</td></tr>'
+ }).join("");
+ const single=d.group==="lift"||d.group==="stack";
+ $("finding").textContent=single?"One pose transfers from Lift to Stack":"Sort has two distinct views";
+ $("details").textContent=single?"The simulated grid sits about 33 pixels too low on average. A pose fitted on 39 Lift resets also aligns the Stack grid. Watch the raised wrist during the approach to see the remaining mismatch.":"The tape shifts about 27 pixels to the right between episodes 48 and 49. The trial uses separate fits for the earlier and later groups. The footage alone cannot tell us whether the camera, tape or crop moved.";
+}
+function select(k){selected=k;$("step").value=0;for(const b of $("tabs").children)b.setAttribute("aria-pressed",b.dataset.k===k);draw()}
+for(const [k,v] of Object.entries(tabs)){const b=document.createElement("button");b.textContent=v;b.dataset.k=k;b.onclick=()=>select(k);$("tabs").appendChild(b)}
+$("step").oninput=draw;$("marks").onchange=draw;
+for(const [key,direction] of [["back",-1],["next",1]])$(key).onclick=()=>{$("step").value=Math.min(7,Math.max(0,Number($("step").value)+direction));draw()}
+select(selected);
+</script>
+</html>

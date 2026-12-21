@@ -1,0 +1,882 @@
+{
+  "counts": [
+    250,
+    450,
+    67343,
+    125752
+  ],
+  "decision": "blocked",
+  "unverified": [
+    "absolute initial position",
+    "real orientation",
+    "independent three-frame event timing",
+    "physical action mapping",
+    "contact force",
+    "real slip and drop recall"
+  ],
+  "gates": {
+    "lift-right-red": {
+      "coverage": [
+        466,
+        1331,
+        0.3501126972201352,
+        false
+      ],
+      "withheld_top_px": [
+        [
+          1113,
+          9.504116,
+          35.41067,
+          68.360008
+        ],
+        false
+      ],
+      "withheld_wrist_px": [
+        [
+          1102,
+          10.43688,
+          28.68269,
+          67.673882
+        ],
+        true
+      ],
+      "opening_jitter_proxy_mm": [
+        65,
+        0.430355,
+        2.059521,
+        7.279458
+      ],
+      "conditional_episode_position_mm": {
+        "stats": [
+          10,
+          2.266974,
+          2.990555,
+          3.000232
+        ],
+        "median_ci": [
+          1.725,
+          2.701
+        ]
+      },
+      "conditional_transport_mm": {
+        "stats": [
+          7,
+          7.721344,
+          10.632912,
+          13.638163
+        ],
+        "median_ci": [
+          5.165,
+          8.629
+        ]
+      },
+      "simulated_transfer_proxy": [
+        49,
+        49,
+        92.73,
+        100.0
+      ]
+    },
+    "stack-right-red": {
+      "coverage": [
+        1311,
+        3769,
+        0.3478376227115946,
+        false
+      ],
+      "withheld_top_px": [
+        [
+          3101,
+          7.264735,
+          28.652325,
+          76.992867
+        ],
+        false
+      ],
+      "withheld_wrist_px": [
+        [
+          3081,
+          13.639893,
+          35.623573,
+          171.957733
+        ],
+        false
+      ],
+      "opening_jitter_proxy_mm": [
+        92,
+        0.319851,
+        0.75896,
+        3.361083
+      ],
+      "conditional_episode_position_mm": {
+        "stats": [
+          20,
+          1.979496,
+          3.239939,
+          6.540853
+        ],
+        "median_ci": [
+          1.768,
+          2.202
+        ]
+      },
+      "conditional_transport_mm": {
+        "stats": [
+          11,
+          7.526383,
+          8.790796,
+          9.217781
+        ],
+        "median_ci": [
+          5.11,
+          7.795
+        ]
+      },
+      "simulated_transfer_proxy": [
+        98,
+        98,
+        96.23,
+        100.0
+      ]
+    },
+    "stack-right-green": {
+      "coverage": [
+        603,
+        2685,
+        0.2245810055865922,
+        false
+      ],
+      "withheld_top_px": [
+        [
+          2066,
+          9.319332,
+          39.143885,
+          88.195854
+        ],
+        false
+      ],
+      "withheld_wrist_px": [
+        [
+          2058,
+          69.213203,
+          122.753535,
+          212.303345
+        ],
+        false
+      ],
+      "opening_jitter_proxy_mm": [
+        87,
+        0.636541,
+        1.447131,
+        5.181143
+      ],
+      "conditional_episode_position_mm": {
+        "stats": [
+          20,
+          3.565842,
+          4.682871,
+          5.255456
+        ],
+        "median_ci": [
+          3.357,
+          4.032
+        ]
+      },
+      "conditional_transport_mm": {
+        "stats": [
+          1,
+          5.94937,
+          5.94937,
+          5.94937
+        ],
+        "median_ci": [
+          5.949,
+          5.949
+        ]
+      },
+      "simulated_transfer_proxy": [
+        0,
+        98,
+        0.0,
+        3.77
+      ]
+    },
+    "sort-right-red": {
+      "coverage": [
+        2758,
+        5035,
+        0.5477656405163853,
+        false
+      ],
+      "withheld_top_px": [
+        [
+          4030,
+          4.315357,
+          17.11259,
+          137.785553
+        ],
+        false
+      ],
+      "withheld_wrist_px": [
+        [
+          3912,
+          16.886674,
+          32.125674,
+          5848.983398
+        ],
+        false
+      ],
+      "opening_jitter_proxy_mm": [
+        118,
+        0.448966,
+        1.094534,
+        2.36042
+      ],
+      "conditional_episode_position_mm": {
+        "stats": [
+          20,
+          9.784192,
+          22.857785,
+          229.319834
+        ],
+        "median_ci": [
+          6.469,
+          14.879
+        ]
+      },
+      "conditional_transport_mm": {
+        "stats": [
+          15,
+          11.557975,
+          14.004228,
+          227.340577
+        ],
+        "median_ci": [
+          9.383,
+          13.552
+        ]
+      },
+      "simulated_transfer_proxy": [
+        72,
+        74,
+        90.67,
+        99.26
+      ]
+    },
+    "sort-left-green": {
+      "coverage": [
+        120,
+        2775,
+        0.043243243243243246,
+        false
+      ],
+      "withheld_top_px": [
+        [
+          1643,
+          13.389524,
+          40.227621,
+          151.895813
+        ],
+        false
+      ],
+      "withheld_wrist_px": [
+        [
+          1566,
+          43.954977,
+          105.717972,
+          263.517487
+        ],
+        false
+      ],
+      "opening_jitter_proxy_mm": [
+        57,
+        0.838209,
+        1.662087,
+        2.478322
+      ],
+      "conditional_episode_position_mm": {
+        "stats": [
+          19,
+          3.896362,
+          7.806248,
+          23.73875
+        ],
+        "median_ci": [
+          3.074,
+          4.82
+        ]
+      },
+      "conditional_transport_mm": {
+        "stats": [
+          2,
+          11.010352,
+          12.459939,
+          12.822336
+        ],
+        "median_ci": [
+          9.198,
+          12.822
+        ]
+      },
+      "simulated_transfer_proxy": [
+        63,
+        74,
+        75.31,
+        91.49
+      ]
+    }
+  },
+  "synthetic": {
+    "sliding": {
+      "visible": 120,
+      "position_mm": [
+        0.057004048908622915,
+        0.22801127047357128,
+        0.23339165541292492
+      ],
+      "orientation_deg": [
+        0.14052548581676788,
+        0.48642167058601454,
+        1.8966242090700833
+      ],
+      "occluded_grades": []
+    },
+    "lifting": {
+      "visible": 120,
+      "position_mm": [
+        0.8692515169374925,
+        1.8991984602373404,
+        2.8188375998198927
+      ],
+      "orientation_deg": [
+        0.26879396977134606,
+        1.371309480884692,
+        6.8422594739238365
+      ],
+      "occluded_grades": []
+    },
+    "occlusion": {
+      "visible": 105,
+      "position_mm": [
+        0.055129418173026405,
+        0.2290248114943961,
+        0.23339165541292492
+      ],
+      "orientation_deg": [
+        0.13067687359778407,
+        0.4895133712460745,
+        1.8966242090700833
+      ],
+      "occluded_grades": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ]
+    }
+  },
+  "plausibility": [
+    [
+      1.0,
+      92.0,
+      0.0,
+      0.0,
+      765.0,
+      766.0,
+      4.0
+    ]
+  ],
+  "outcomes": {
+    "lift_B3a": {
+      "all": [
+        50,
+        50,
+        92.86,
+        100.0
+      ],
+      "likely_success": [
+        49,
+        49,
+        92.73,
+        100.0
+      ],
+      "failure": [
+        0,
+        0,
+        null,
+        null
+      ],
+      "ambiguous": [
+        1,
+        1,
+        20.65,
+        100.0
+      ],
+      "incomplete": [
+        0,
+        0,
+        null,
+        null
+      ]
+    },
+    "lift_B3b": {
+      "all": [
+        50,
+        50,
+        92.86,
+        100.0
+      ],
+      "likely_success": [
+        49,
+        49,
+        92.73,
+        100.0
+      ],
+      "failure": [
+        0,
+        0,
+        null,
+        null
+      ],
+      "ambiguous": [
+        1,
+        1,
+        20.65,
+        100.0
+      ],
+      "incomplete": [
+        0,
+        0,
+        null,
+        null
+      ]
+    },
+    "lift_C_proxy": {
+      "all": [
+        31,
+        50,
+        48.15,
+        74.14
+      ],
+      "likely_success": [
+        31,
+        49,
+        49.27,
+        75.34
+      ],
+      "failure": [
+        0,
+        0,
+        null,
+        null
+      ],
+      "ambiguous": [
+        0,
+        1,
+        0.0,
+        79.35
+      ],
+      "incomplete": [
+        0,
+        0,
+        null,
+        null
+      ]
+    },
+    "lift_x": {
+      "flips": 0,
+      "runs": 40,
+      "peak_mm": [
+        40,
+        1.747132,
+        2.000067,
+        2.000287
+      ],
+      "grip_changes": 0
+    },
+    "lift_y": {
+      "flips": 0,
+      "runs": 40,
+      "peak_mm": [
+        40,
+        2.145122,
+        2.686608,
+        4.117018
+      ],
+      "grip_changes": 0
+    },
+    "lift_yaw": {
+      "flips": 0,
+      "runs": 20,
+      "peak_mm": [
+        20,
+        1.021673,
+        1.931529,
+        2.284292
+      ],
+      "grip_changes": 0
+    },
+    "lift_jaw": {
+      "flips": 0,
+      "runs": 20,
+      "peak_mm": [
+        20,
+        2.000238,
+        2.696746,
+        2.993925
+      ],
+      "grip_changes": 0
+    },
+    "lift_repeat": {
+      "flips": 0,
+      "runs": 10,
+      "peak_mm": [
+        10,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "grip_changes": 0
+    },
+    "stack_B3a": {
+      "all": [
+        81,
+        100,
+        72.22,
+        87.49
+      ],
+      "likely_success": [
+        81,
+        98,
+        73.96,
+        88.88
+      ],
+      "failure": [
+        0,
+        1,
+        0.0,
+        79.35
+      ],
+      "ambiguous": [
+        0,
+        0,
+        null,
+        null
+      ],
+      "incomplete": [
+        0,
+        1,
+        0.0,
+        79.35
+      ]
+    },
+    "stack_B3b": {
+      "all": [
+        83,
+        100,
+        74.45,
+        89.11
+      ],
+      "likely_success": [
+        83,
+        98,
+        76.27,
+        90.5
+      ],
+      "failure": [
+        0,
+        1,
+        0.0,
+        79.35
+      ],
+      "ambiguous": [
+        0,
+        0,
+        null,
+        null
+      ],
+      "incomplete": [
+        0,
+        1,
+        0.0,
+        79.35
+      ]
+    },
+    "stack_C_proxy": {
+      "all": [
+        8,
+        100,
+        4.11,
+        15.0
+      ],
+      "likely_success": [
+        8,
+        98,
+        4.19,
+        15.29
+      ],
+      "failure": [
+        0,
+        1,
+        0.0,
+        79.35
+      ],
+      "ambiguous": [
+        0,
+        0,
+        null,
+        null
+      ],
+      "incomplete": [
+        0,
+        1,
+        0.0,
+        79.35
+      ]
+    },
+    "stack_x": {
+      "flips": 2,
+      "runs": 160,
+      "peak_mm": [
+        320,
+        1.56821,
+        8.722574,
+        37.613678
+      ],
+      "grip_changes": 0
+    },
+    "stack_y": {
+      "flips": 3,
+      "runs": 160,
+      "peak_mm": [
+        320,
+        1.628566,
+        9.488677,
+        84.425323
+      ],
+      "grip_changes": 0
+    },
+    "stack_yaw": {
+      "flips": 1,
+      "runs": 80,
+      "peak_mm": [
+        160,
+        1.102874,
+        8.401919,
+        35.414211
+      ],
+      "grip_changes": 0
+    },
+    "stack_jaw": {
+      "flips": 0,
+      "runs": 40,
+      "peak_mm": [
+        80,
+        2.509824,
+        7.249503,
+        35.975861
+      ],
+      "grip_changes": 0
+    },
+    "stack_repeat": {
+      "flips": 0,
+      "runs": 20,
+      "peak_mm": [
+        40,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "grip_changes": 0
+    },
+    "sort_B3a": {
+      "all": [
+        78,
+        100,
+        68.93,
+        85.0
+      ],
+      "likely_success": [
+        59,
+        74,
+        69.21,
+        87.31
+      ],
+      "failure": [
+        0,
+        0,
+        null,
+        null
+      ],
+      "ambiguous": [
+        19,
+        25,
+        56.57,
+        88.5
+      ],
+      "incomplete": [
+        0,
+        1,
+        0.0,
+        79.35
+      ]
+    },
+    "sort_B3b": {
+      "all": [
+        77,
+        100,
+        67.85,
+        84.16
+      ],
+      "likely_success": [
+        58,
+        74,
+        67.73,
+        86.23
+      ],
+      "failure": [
+        0,
+        0,
+        null,
+        null
+      ],
+      "ambiguous": [
+        19,
+        25,
+        56.57,
+        88.5
+      ],
+      "incomplete": [
+        0,
+        1,
+        0.0,
+        79.35
+      ]
+    },
+    "sort_C_proxy": {
+      "all": [
+        4,
+        100,
+        1.57,
+        9.84
+      ],
+      "likely_success": [
+        3,
+        74,
+        1.39,
+        11.25
+      ],
+      "failure": [
+        0,
+        0,
+        null,
+        null
+      ],
+      "ambiguous": [
+        1,
+        25,
+        0.71,
+        19.54
+      ],
+      "incomplete": [
+        0,
+        1,
+        0.0,
+        79.35
+      ]
+    },
+    "sort_x": {
+      "flips": 10,
+      "runs": 160,
+      "peak_mm": [
+        320,
+        1.269336,
+        6.22494,
+        302.459564
+      ],
+      "grip_changes": 2
+    },
+    "sort_y": {
+      "flips": 6,
+      "runs": 160,
+      "peak_mm": [
+        320,
+        1.341215,
+        6.706933,
+        302.594543
+      ],
+      "grip_changes": 2
+    },
+    "sort_yaw": {
+      "flips": 2,
+      "runs": 80,
+      "peak_mm": [
+        160,
+        0.878645,
+        5.526377,
+        33.350136
+      ],
+      "grip_changes": 0
+    },
+    "sort_jaw": {
+      "flips": 3,
+      "runs": 80,
+      "peak_mm": [
+        160,
+        3.158735,
+        13.628123,
+        185.376114
+      ],
+      "grip_changes": 0
+    },
+    "sort_repeat": {
+      "flips": 0,
+      "runs": 20,
+      "peak_mm": [
+        40,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "grip_changes": 0
+    }
+  },
+  "tracking_mm": [
+    [
+      0.0,
+      0.0,
+      1.8200246095657349,
+      3.5022900104522705
+    ],
+    [
+      1.0,
+      0.0,
+      1.1799622774124146,
+      2.053406000137329
+    ],
+    [
+      2.0,
+      0.0,
+      1.577032446861267,
+      3.8590290546417236
+    ],
+    [
+      2.0,
+      1.0,
+      3.7554447650909424,
+      8.68276596069336
+    ]
+  ],
+  "provenance": "6dccbf7905fca271661bac8256f6ca5d13c2a7b64b41625499a489ef2cf43955"
+}

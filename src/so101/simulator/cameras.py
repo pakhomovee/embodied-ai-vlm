@@ -1,21 +1,49 @@
 """Track 1 camera approximations from Figure 1 and the supplied calibration."""
 
 from itertools import pairwise
+from pathlib import Path
 
 import cv2
 import numpy as np
 import sapien
 
-from .front import source_pixels
-from .wrist import lens_from_mount
+from .camera_hardware import hinge, overhead_module, wire_arm, wrist_module
+from .front import rebase_rays, source_pixels
+from .wrist import OPTICAL, lens_from_mount, wrist_lens
 
 
-def _wrist_board(scene, mount, lens_pose, rig):
+def wrist_board_pose(wrist=None):
+    """Center of the PCB on the reflected SO-101 carrier, in gripper coordinates."""
+    if wrist is not None and "pcb_axes" in wrist:
+        transform = np.eye(4)
+        transform[:3, :3] = wrist["pcb_axes"]
+        transform[:3, 3] = np.asarray(wrist["pcb_center_mm"]) / 1000
+        return sapien.Pose(transform)
+    angle = np.deg2rad(25)
+    sine, cosine = np.sin(angle), np.cos(angle)
+    # The rear mounting plane is 38.2 mm from the gripper origin.
+    return sapien.Pose(np.array([
+        [0, -1, 0, 0.0025],
+        [-sine, 0, cosine, 0.07345],
+        [-cosine, 0, -sine, 0.00894],
+        [0, 0, 0, 1],
+    ]))
+
+
+def _wrist_board(scene, mount, board, rig, texture=None, length_mm=17.3):
     """Render the back of the 32 mm camera module visible from above."""
     # Lens looks along +X. Keep all visuals behind it, without a collision body.
     builder = scene.create_actor_builder()
-    board = lens_pose * sapien.Pose([-0.013, 0, 0])
     builder.add_box_visual(board, rig.board_half_m, [0.009, 0.011, 0.012])
+    if texture:
+        wrist_module(builder, board, length_mm)
+        root = Path(__file__).resolve().parents[3]
+        material = sapien.render.RenderMaterial(roughness=0.45)
+        material.base_color_texture = sapien.render.RenderTexture2D(str(root / texture))
+        builder.add_visual_from_file(str(root / "assets/stations/wrist-board.obj"), board,
+                                     material=material)
+        mount.add_component(builder.build_render_component())
+        return
     for z in (-0.013, 0.013):
         for y in np.linspace(-0.010, 0.010, 9):
             pad = board * sapien.Pose([-0.0012, y, z])
@@ -37,8 +65,14 @@ def add_wrist_camera(scene, arm, calibration, wrist=None):
         pose = np.eye(4)
         pose[:3, 3], pose[:3, :3] = lens_from_mount(rotation, wrist)
         if calibration.show_wrist_board:
-            _wrist_board(scene, mount, sapien.Pose(pose), rig)
-        focal = wrist["wrist_focal_px"] * calibration.height_px / 480
+            if calibration.wrist_board_texture:
+                carrier_board = wrist_board_pose(wrist)
+                board = mount.pose.inv() * gripper.pose * carrier_board
+                wire_arm(scene, arm, carrier_board, detailed=calibration.high_fidelity)
+            else:
+                board = sapien.Pose(pose) * sapien.Pose([-0.013, 0, 0])
+            _wrist_board(scene, mount, board, rig, calibration.wrist_board_texture, wrist.get("barrel_mm", 17.3))
+        focal, _ = wrist_lens(calibration.width_px, calibration.height_px, wrist)
         fovy = 2 * np.arctan(calibration.height_px / (2 * focal))
         return scene.add_mounted_camera("Wrist", mount, sapien.Pose(pose),
                                         calibration.width_px, calibration.height_px,
@@ -60,14 +94,20 @@ def add_front_camera(scene, station):
     """Housing and boom proportions are visual estimates. Lens height is measured."""
     c = station.cameras
     x, y, z = c.front_from_near_m, station.layout.working_width_m - c.front_from_left_m, c.front_height_m
+    shift = c.front_viewpoint_delta_m
+    if shift is not None:
+        if not c.high_fidelity:
+            raise ValueError("The calibrated overhead view requires high_fidelity")
+        x, y, z = np.array([x, y, z]) + shift
     rig = c.rig
     dark = rig.boom_rgb
     builder = scene.create_actor_builder()
     builder.add_box_visual(sapien.Pose([0, y, rig.foot_half_m[2]]), rig.foot_half_m, dark)
+    tip_height = 0.063 if station.layout.table_asset else rig.tip_above_lens_m
     pivots = np.array([
         [0, y, 2 * rig.foot_half_m[2]],
         [rig.elbow_xz_m[0], y, rig.elbow_xz_m[1]],
-        [x, y, z + rig.tip_above_lens_m],
+        [x, y, z + tip_height],
     ])
     for start, end in pairwise(pivots):
         delta = end - start
@@ -76,10 +116,19 @@ def add_front_camera(scene, station):
         for offset in (-rig.bar_offset_m, rig.bar_offset_m):
             pose = sapien.Pose((start + end)/2 + [0, offset, 0], rotation)
             builder.add_box_visual(pose, [np.linalg.norm(delta)/2, *rig.bar_half_yz_m], dark)
-    builder.add_box_visual(sapien.Pose([x, y, z + rig.housing_above_lens_m]), rig.housing_half_m, dark)
-    builder.add_cylinder_visual(sapien.Pose([x, y, z + rig.front_lens_half_length_m], [2**-0.5, 0, 2**-0.5, 0]),
-                                rig.front_lens_radius_m, rig.front_lens_half_length_m, rig.front_lens_rgb)
-    builder.build_static(name="Front camera and articulated boom")
+    if station.layout.table_asset:
+        span = rig.bar_offset_m + rig.bar_half_yz_m[0]
+        for pivot in pivots:
+            hinge(builder, pivot, 1000 * span, dark)
+        housing = overhead_module(builder, sapien.Pose([x, y, z]), pivots)
+    else:
+        housing = None
+        builder.add_box_visual(sapien.Pose([x, y, z + rig.housing_above_lens_m]), rig.housing_half_m, dark)
+        builder.add_cylinder_visual(sapien.Pose([x, y, z + rig.front_lens_half_length_m], [2**-0.5, 0, 2**-0.5, 0]),
+                                    rig.front_lens_radius_m, rig.front_lens_half_length_m, rig.front_lens_rgb)
+    boom = builder.build_static(name="Front camera and articulated boom")
+    if housing is not None:
+        boom.add_component(housing)
     # Local +X looks down, local +Z points toward the follower bases.
     size = (c.width_px, c.height_px)
     k = np.array([[c.fx_px, 0, c.cx_px], [0, c.fy_px, c.cy_px], [0, 0, 1.]])
@@ -87,12 +136,26 @@ def add_front_camera(scene, station):
     projection, _ = cv2.getOptimalNewCameraMatrix(k, distortion, size, rig.projection_alpha, size)
     cx, cy = c.width_px / 2, c.height_px / 2
     projection[:2, 2] = [cx, cy]
+    pixels = np.indices(size[::-1], dtype=np.float32)[::-1].transpose(1, 2, 0).copy()
+    if c.high_fidelity:
+        # Fill the intermediate film with useful rays. Keep the final sensor
+        # grid identical, including the continuation at the corners.
+        rays = source_pixels(pixels, k, distortion, c.front_edge_radius_px)
+        if shift is not None:
+            axes = sapien.Pose(q=c.front_orientation_wxyz).to_transformation_matrix()[:3, :3] @ OPTICAL
+            rays = rebase_rays(rays, axes, c.front_height_m, shift)
+        size = (2 * c.width_px, 2 * c.height_px)
+        cx, cy = np.array(size) / 2
+        focal = (np.array([cx, cy]) - 5) / np.max(np.abs(rays), axis=(0, 1))
+        projection = np.array([[focal[0], 0, cx], [0, focal[1], cy], [0, 0, 1.]])
     fovy = 2 * np.arctan(cy / projection[1, 1])
     camera = scene.add_camera("Front", *size, fovy, rig.near_m, rig.far_m)
     camera.entity.pose = sapien.Pose([x, y, z], c.front_orientation_wxyz)
     camera.set_perspective_parameters(rig.near_m, rig.far_m, projection[0, 0], projection[1, 1], cx, cy, 0)
-    pixels = np.indices(size[::-1], dtype=np.float32)[::-1].transpose(1, 2, 0).copy()
-    sampling_map = source_pixels(pixels, k, distortion, c.front_edge_radius_px, projection)
+    if shift is None:
+        sampling_map = source_pixels(pixels, k, distortion, c.front_edge_radius_px, projection)
+    else:
+        sampling_map = (rays * focal + [cx, cy]).astype(np.float32)
     return camera, sampling_map
 
 

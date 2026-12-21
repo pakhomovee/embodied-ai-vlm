@@ -1,0 +1,77 @@
+{
+  "calibration_id": "home_right",
+  "task": "lift",
+  "joint_order": [
+    "shoulder_pan",
+    "shoulder_lift",
+    "elbow_flex",
+    "wrist_flex",
+    "wrist_roll",
+    "gripper"
+  ],
+  "joint_bias_from_2047_5_degrees": [
+    -2.8021505811228886,
+    -5.926373626373627,
+    10.460439560439562,
+    -0.05274725274725278
+  ],
+  "console_to_policy_deg": [
+    6.3407065617342555,
+    -4.3,
+    -5.1,
+    -0.8
+  ],
+  "source": "2026-12-15 side views, two poses weighted equally. Pan retained from the wrist board fit. Wrist roll and gripper unchanged.",
+  "observations": [
+    {
+      "images": [
+        "IMG_0174",
+        "IMG_0175",
+        "IMG_0176",
+        "IMG_0177"
+      ],
+      "ticks": [
+        2240,
+        1049,
+        2875,
+        2853,
+        2140,
+        2363
+      ],
+      "shoulder_elbow_wrist_deg": [
+        -93.832,
+        83.171,
+        70.638
+      ],
+      "offset_deg": [
+        -4.426,
+        -5.137,
+        -0.923
+      ]
+    },
+    {
+      "images": [
+        "IMG_0178",
+        "IMG_0179"
+      ],
+      "ticks": [
+        2150,
+        2030,
+        2119,
+        2857,
+        2143,
+        2363
+      ],
+      "shoulder_elbow_wrist_deg": [
+        -7.369,
+        16.821,
+        71.184
+      ],
+      "offset_deg": [
+        -4.204,
+        -5.025,
+        -0.728
+      ]
+    }
+  ]
+}

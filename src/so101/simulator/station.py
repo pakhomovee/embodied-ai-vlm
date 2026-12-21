@@ -10,17 +10,30 @@ from so101.actuator.ta import jaw_range, joint_offsets_deg, root_offset_m
 
 from .cameras import add_front_camera, add_wrist_camera
 from .objects import build_tape
-from . import fingers
+from . import fingers, follower_hardware
 from .setup import default_station
-from .wrist import focus_by_depth, near_focus, ta_mount_pose
+from .sensor import top_response, wrist_response
+from .wrist import focus_by_depth, near_focus, ta_mount_pose, wrist_lens
 
 
-def configure_scene(scene, settings):
+def configure_scene(scene, settings, *, diffuse=False):
     scene.set_timestep(1 / settings.physics_hz)
+    if diffuse:
+        # One shadow-casting key plus broad room fill soften boom shadows.
+        scene.set_ambient_light([0.55, 0.54, 0.53])
+        for direction, power, shadow in [([-0.13, 0.035, -1], 0.74, True), ([0.21, -0.16, -1], 0.24, False)]:
+            scene.add_directional_light(direction, [power]*3, shadow=settings.shadows and shadow,
+                                        shadow_scale=1.35, shadow_near=-1.2, shadow_far=1.2)
+        scene.add_directional_light([-0.6, 0.4, -1], [0.35]*3, shadow=False)
+        return
     scene.set_ambient_light(settings.ambient_rgb)
+    if "fill_rgb" in settings:
+        scene.add_directional_light([0.6, -0.8, -0.3], settings.fill_rgb, shadow=False)
+    shadow_extent = settings.get("shadow_extent_m", 10.0)
     scene.add_directional_light(
         settings.light_direction, settings.light_rgb, shadow=settings.shadows,
         shadow_scale=settings.get("shadow_scale", 10.0),
+        shadow_near=-shadow_extent, shadow_far=shadow_extent,
     )
 
 
@@ -29,6 +42,17 @@ def _attach_sections(entity, link, record, axis, cuts, *, clip=False, tip_patch=
     component = entity.find_component_by_type(sapien.physx.PhysxArticulationLinkComponent)
     visual = entity.find_component_by_type(sapien.render.RenderBodyComponent)
     mesh, = [s for s in visual.render_shapes if Path(s.filename).name == Path(record.filename).name]
+    # Mirroring the fixed jaw reverses triangle winding, including its camera bracket.
+    if np.prod(mesh.scale) < 0 and mesh.front_face != "clockwise":
+        # SAPIEN locks winding on attachment. Reattach clones before scene insertion.
+        corrected = sapien.render.RenderBodyComponent()
+        for shape in visual.render_shapes:
+            copy = shape.clone()
+            if shape == mesh:
+                copy.front_face = "clockwise"
+            corrected.attach(copy)
+        entity.remove_component(visual)
+        entity.add_component(corrected)
     transform = mesh.local_pose.to_transformation_matrix()
     vertices = np.vstack([part.vertices for part in mesh.parts]) * mesh.scale
     points = np.einsum("ij,kj->ik", vertices, transform[:3, :3]) + transform[:3, 3]
@@ -55,9 +79,11 @@ def _attach_sections(entity, link, record, axis, cuts, *, clip=False, tip_patch=
     return component
 
 
-def _split_jaw_arm(loader, urdf, scene, calibration=None, *, side="right"):
+def _split_jaw_arm(loader, urdf, scene, calibration=None, *, side="right", detailed=False):
     """Keep the bundled fixed finger separate from the bulky camera mount above it."""
     builder = loader.load_file_as_articulation_builder(urdf)
+    if detailed:
+        follower_hardware.finish_follower(builder)
     jaw = next(link for link in builder.link_builders if link.name == "gripper_link")
     filename = "Wrist_Cam_Mount_32x32_UVC_Module_SO101.stl"
     if calibration is not None:
@@ -71,6 +97,10 @@ def _split_jaw_arm(loader, urdf, scene, calibration=None, *, side="right"):
         carrier, = [v for v in jaw.visual_records if Path(v.filename).name == filename]
         carrier.scale = np.asarray(carrier.scale) * [1, -1, 1]
         carrier.pose = sapien.Pose(carrier.pose.p * [1, -1, 1], carrier.pose.q)
+        # The servo casing shares planes with the printed carrier at x=-15
+        # and z=-11 mm. Inset its visual by about 0.1 mm to avoid depth ties.
+        servo, = [v for v in jaw.visual_records if Path(v.filename).name == "sts3215_03a_v1.stl"]
+        servo.scale = np.asarray(servo.scale) * 0.993
         moving = next(b for b in builder.link_builders if b.name == "moving_jaw_so101_v1_link")
         moving_collision, = moving.collision_records
         moving.collision_records.remove(moving_collision)
@@ -111,13 +141,13 @@ def _split_jaw_arm(loader, urdf, scene, calibration=None, *, side="right"):
     return component.articulation
 
 
-def _add_follower(scene, layout, lateral_center, angles, opening, settings, *, split_fixed_jaw=False, side="right"):
+def _add_follower(scene, layout, lateral_center, angles, opening, settings, *, split_fixed_jaw=False, side="right", detailed=False):
     loader = scene.create_urdf_loader()
     loader.fix_root_link = True
     urdf = str(Path(__file__).resolve().parents[3] / settings.urdf)
     calibration = settings.get("ta", {}).get(side)
     if split_fixed_jaw or calibration is not None:
-        arm = _split_jaw_arm(loader, urdf, scene, calibration, side=side)
+        arm = _split_jaw_arm(loader, urdf, scene, calibration, side=side, detailed=detailed)
     else:
         arm = loader.load(urdf)
     # Bounds of base_so101_v2.stl after its base_link collision origin transform.
@@ -134,6 +164,13 @@ def _add_follower(scene, layout, lateral_center, angles, opening, settings, *, s
             joint.set_drive_target(0.)
             targets.append(0.)
             continue
+        extension = settings.get("simulation_travel_deg", {}).get(joint.name)
+        if extension is not None:
+            extra = np.asarray(extension, dtype=float)
+            if (joint.name not in settings.joints or extra.shape != (2,)
+                    or not np.isfinite(extra).all() or np.any((extra < 0) | (extra > 10))):
+                raise ValueError(f"Invalid simulator travel for {joint.name}")
+            joint.set_limits(joint.get_limits() + np.deg2rad(extra * [-1, 1]))
         drive = settings
         if joint.name == settings.gripper_joint:
             drive = settings.get("gripper_drive", settings)
@@ -155,6 +192,8 @@ def _add_follower(scene, layout, lateral_center, angles, opening, settings, *, s
             if link.name in ("gripper_link", "moving_jaw_so101_v1_link"):
                 for shape in link.get_collision_shapes():
                     shape.physical_material = material
+    if detailed:
+        follower_hardware.add_fittings(scene, arm, layout.table_thickness_m)
     arm.set_qpos(targets)
     return arm
 
@@ -172,14 +211,14 @@ def build_table(scene, layout):
     return builder.build_static(name="Tabletop")
 
 
-def build_followers(scene, layout, settings=None, *, split_fixed_jaw=False):
+def build_followers(scene, layout, settings=None, *, split_fixed_jaw=False, detailed=False):
     if settings is None:
         settings = default_station().arm
     center = layout.mount_edge_margin_m + layout.mount_width_m / 2
     right = _add_follower(scene, layout, center, settings.right_home_deg, settings.right_open_pct, settings,
-                          split_fixed_jaw=split_fixed_jaw)
+                          split_fixed_jaw=split_fixed_jaw, detailed=detailed)
     left = _add_follower(scene, layout, layout.working_width_m - center,
-                         settings.left_home_deg, settings.left_open_pct, settings, side="left")
+                         settings.left_home_deg, settings.left_open_pct, settings, side="left", detailed=detailed)
     return right, left
 
 
@@ -188,11 +227,12 @@ class TabletopScene:
 
     def __init__(self, station, arm_settle_steps, *, split_fixed_jaw=False):
         self.scene = sapien.Scene()
-        configure_scene(self.scene, station.scene)
+        self.high_fidelity = station.cameras.high_fidelity
+        configure_scene(self.scene, station.scene, diffuse=self.high_fidelity and "fill_rgb" not in station.scene)
 
         self.table = build_table(self.scene, station.layout)
-        self.tape = build_tape(self.scene, station.layout)
-        self.right, self.left = build_followers(self.scene, station.layout, station.arm, split_fixed_jaw=split_fixed_jaw)
+        self.tape = build_tape(self.scene, station.layout, measured=self.high_fidelity)
+        self.right, self.left = build_followers(self.scene, station.layout, station.arm, split_fixed_jaw=split_fixed_jaw, detailed=self.high_fidelity)
         self.wrist_calibration = station.arm.get("ta")
         self.response = station.cameras.response or {}
         self.rgb_transform = {
@@ -201,6 +241,10 @@ class TabletopScene:
             if "rgb" in settings
         }
         wrists = self.wrist_calibration or {}
+        self.wrist_maps = {
+            side: wrist_lens(station.cameras.width_px, station.cameras.height_px, cal)[1]
+            for side, cal in wrists.items() if cal.get("wrist_k1") or cal.get("wrist_center_shift_px")
+        }
         self.left_wrist = add_wrist_camera(self.scene, self.left, station.cameras, wrists.get("left"))
         self.wrist = add_wrist_camera(self.scene, self.right, station.cameras, wrists.get("right"))
         self.front, self.front_map = add_front_camera(self.scene, station)
@@ -209,7 +253,7 @@ class TabletopScene:
         for _ in range(arm_settle_steps):
             self.scene.step()
 
-    def images(self, dual_arm=False):
+    def images(self, dual_arm=False, *, views=None):
         """Capture every requested RGB image at the same physics state."""
         self.scene.update_render()
         result = {}
@@ -218,6 +262,8 @@ class TabletopScene:
             cameras.update(left_wrist=("left", self.left_wrist), right_wrist=("right", self.wrist))
         else:
             cameras["wrist"] = ("right", self.wrist)
+        if views is not None:
+            cameras = {role: cameras[role] for role in views}
         for role, (stream, camera) in cameras.items():
             camera.take_picture()
             color = camera.get_picture("Color")[:, :, :3]
@@ -225,11 +271,24 @@ class TabletopScene:
             if stream in self.rgb_transform:
                 image = cv2.transform(image, self.rgb_transform[stream])
             if role == "front":
+                if self.high_fidelity:
+                    image = cv2.GaussianBlur(image, (7, 7), 1.03)
                 image = cv2.remap(image, self.front_map, None, cv2.INTER_LINEAR,
                                   borderMode=cv2.BORDER_REPLICATE)
+                if self.high_fidelity:
+                    depth = cv2.remap(-camera.get_picture("Position")[:, :, 2], self.front_map,
+                                      None, cv2.INTER_NEAREST)
+                    image = top_response(image, depth, uncorrected=stream not in self.rgb_transform)
             elif self.wrist_calibration is not None:
                 sigma = self.wrist_calibration[stream].near_sigma_px * image.shape[0] / 480
                 depth = -camera.get_picture("Position")[:, :, 2]
+                if stream in self.wrist_maps:
+                    warp = self.wrist_maps[stream]
+                    image = cv2.remap(image, warp, None, cv2.INTER_LINEAR)
+                    depth = cv2.remap(depth, warp, None, cv2.INTER_NEAREST)
+                if self.high_fidelity:
+                    image = wrist_response(image, depth, left=stream == "left",
+                                           uncorrected=stream not in self.rgb_transform)
                 if stream in self.response:
                     image = focus_by_depth(image, depth, sigma, self.response[stream])
                 else:

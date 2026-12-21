@@ -8,8 +8,8 @@ import cv2
 import numpy as np
 
 from so101.actuator.ta import joint_offsets_deg, root_offset_m
-from so101.simulator.front import sensor_pixel
-from so101.simulator.wrist import ta_camera_pose
+from so101.simulator.front import rebase_rays, sensor_pixel
+from so101.simulator.wrist import OPTICAL, ta_camera_pose
 
 
 def diagnostics(demo):
@@ -94,13 +94,16 @@ def wrist_pose(layout, chain, state, *, side="right"):
     return p, r
 
 
-def project(point, pose, intrinsics, distortion, size, edge_radius_px=None):
+def project(point, pose, intrinsics, distortion, size, edge_radius_px=None, shift=None):
     p, r = pose
-    forward, left, up = r.T @ (point - p)
+    eye = p if shift is None else p + np.asarray(shift)
+    forward, left, up = r.T @ (point - eye)
     if forward <= .01:
         return [-1., -1.]
     if edge_radius_px is not None:
         ray = np.array([-left, -up]) / forward
+        if shift is not None:
+            ray = rebase_rays(ray, r @ OPTICAL, eye[2], -np.asarray(shift))
         return sensor_pixel(ray, intrinsics, distortion, edge_radius_px) / size
     pixel = cv2.projectPoints(np.array([-left, -up, forward]), np.zeros(3), np.zeros(3),
                               intrinsics, distortion)[0].reshape(2)
@@ -119,14 +122,16 @@ def supervision(demo):
     if "wrist_focal_px" in wrist_cal:
         f = wrist_cal["wrist_focal_px"] * size[1] / 480
     wk = np.array([[f, 0., size[0] / 2], [0., f, size[1] / 2], [0, 0, 1]])
+    wk[:2, 2] += np.asarray(wrist_cal.get("wrist_center_shift_px", [0, 0])) * size[1] / 480
+    wd = np.array([wrist_cal.get("wrist_k1", 0.), 0., 0., 0.])
     chain = wrist_chain(setup["arm"])
     result = []
     for (centers, grasp), state in zip(aligned_geometry(demo), demo.states, strict=True):
         xy = [project(centers[color], front, k, np.array(c["distortion"]), size,
-                      c.get("front_edge_radius_px"))
+                      c.get("front_edge_radius_px"), c.get("front_viewpoint_delta_m"))
               for color in ("red", "green") if color in centers]
         wrist = wrist_pose(layout, chain, state)
-        xy.append(project(centers["red"], wrist, wk, None, size))
+        xy.append(project(centers["red"], wrist, wk, wd, size))
         row = {"xy": np.asarray(xy, np.float32), "grasp": np.float32(grasp)}
         if "green" in centers:
             row["alignment"] = ((centers["red"] - centers["green"])[:2] / .166).astype(np.float32)

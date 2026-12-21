@@ -54,5 +54,6 @@ then calls `DummyPolicy(config=...)` and its optional `reset()`.
 
 Return one target vector or an array of sequential targets. Lift and Stack
 use six values. Sort uses twelve in left-arm then right-arm order. Each arm
-uses shoulder pan, shoulder lift, elbow flex, wrist flex, and wrist roll in
-degrees, followed by gripper opening in percent.
+uses shoulder pan, shoulder lift, elbow flex, wrist flex, and wrist roll,
+followed by gripper opening in percent.
+By default, the five joints use normalized values (−100 to 100) for both inputs and targets. Uncheck **Normalized** or pass `--no-normalized` to use degrees.

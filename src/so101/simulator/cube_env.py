@@ -39,7 +39,7 @@ def sample_specimen(visual, catalogue, specimens, role, profile):
         mark = visual.choice([b for b in catalogue.values() if b.shape == "box" and b.face_mask])
         color = np.clip(np.array(block.color) * visual.uniform(0.8, 1.15, 3), 0, 1)
         finish = visual.choice([None, "fine_grain", "end_grain"])
-        block = replace(block, symbols=mark.symbols, face_mask=mark.face_mask, color=tuple(color),
+        block = replace(block, face_texture=None, symbols=mark.symbols, face_mask=mark.face_mask, color=tuple(color),
                         wood_finish=finish, tint_grain=bool(finish),
                         visual_mesh="assets/blocks/wood/box.obj" if finish else block.visual_mesh)
     elif profile != "course":
@@ -126,8 +126,11 @@ class CubeEnv(TabletopEnv):
         rng = np.random.default_rng(pose_seed)
         visual = np.random.default_rng(visual_seed)
         catalogue = block_catalog(self.station.objects)
-        blocks = {role: sample_specimen(visual, catalogue, self.config[f"{role}_specimens"], role,
-                                        self.config.reset_profile) for role in self.roles}
+        specimens = self.config.setup.get("walkthrough_specimens", {})
+        blocks = {}
+        for role in self.roles:
+            choices = [specimens[role]] if role in specimens else self.config[f"{role}_specimens"]
+            blocks[role] = sample_specimen(visual, catalogue, choices, role, self.config.reset_profile)
         self._prepare_contacts()
         zone = self.station.layout.zones[self.start_zone]
         scene = self.world.scene

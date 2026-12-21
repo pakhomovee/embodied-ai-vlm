@@ -7,9 +7,13 @@ Start with the [GPU training runbook](training/runbook.md) to sync `lerobot-v3-b
 | Component | Start here |
 |---|---|
 | Architecture | [Repository layout](architecture/README.md) and [Hydra composition](architecture/configuration.md) |
+| Physical SO-101 | [Home arm parameters, camera checks and tape verification](home_arm_params.md) · [Full-precision measurements](hardware/home-right.json) |
+| Home simulator | [Run Lift and Stack with the relocated iPhone and left-mounted wrist camera](home_simulator.md) |
 | Simulation | [Station, cameras, physics and three task environments](simulation/README.md) · [Raster and path-traced galleries](simulation/gallery.md#render-modes-and-files) · [Interactive quality review](simulation/interactive-review.md) |
 | Transfer experiment | [Shampoo-cap Lift, simulated grasp video and hardware comparison protocol](simulation/tasks/cap-lift.md) |
+| MT-01 transfer | [Physical Lift results and 30-minute TA plan](equipment_overview.md) · [Home camera setup and Stack experiments](../experiments/mt01-home-to-ta.md) |
 | Actuation | [Joint order, drive gains and initial poses](actuation/README.md) |
+| TA calibration | [Three arm calibration hypotheses](calibration/ta_arm.md) · [MT-01 and MT-06 closed-loop results](calibration/ta_closed_loop.md) |
 | Adapters | [Console inputs, outputs and timing](adapters/README.md) |
 | Data | [LeRobot v3 inventory, backup and cloud verification](data/README.md) |
 | Experiments | [Training history, paired outcomes, diagnostics and real-data audit](../experiments/README.md) |

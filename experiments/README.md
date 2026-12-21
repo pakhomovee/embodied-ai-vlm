@@ -1,10 +1,12 @@
 # SO-101 experiment register
 
-**Through 14 December 2026** · [Run registry](records/runs.csv) · [Learning curves](records/learning-curves.csv) · [Individual rollouts](records/episodes.csv) · [Demonstration parents](records/parents.csv)
+**Through 15 December 2026** · [Run registry](records/runs.csv) · [Learning curves](records/learning-curves.csv) · [Individual rollouts](records/episodes.csv) · [Demonstration parents](records/parents.csv)
 
-Ten full GPU training runs have saved results, all with training seed 42. Eight used behaviour cloning (BC) on simulated demonstrations. Two fine-tuned the first BC actors with PPO. [Two reduced CPU checks](mixed-bc-plan.md#local-implementation-checks-on-14-december) have since used mixed real and simulated batches. No policy has been evaluated on the physical follower.
+Ten full GPU training runs have saved results, all with training seed 42. Eight used behaviour cloning (BC) on simulated demonstrations. Two fine-tuned the first BC actors with PPO. [Two reduced CPU checks](mixed-bc-plan.md#local-implementation-checks-on-14-december) have since used mixed real and simulated batches. The [MT-01 v2 bench check](mt01-console-v2.md) passed a supervised physical reset. The elbow fell after torque release in the next motion test. Physical Lift is paused.
 
-**Current recommendation.** Keep A0 as the Lift height baseline and A1 as the leading Stack pickup candidate. A1 made 28 timely Stack pickups, but never released red while supported on green after pickup. Complete the mixed study and its handoffs, then run [D0–D4](demonstration-recovery.md) to isolate the effect of failed attempts inside successful recordings.
+**BC study recommendation.** Keep A0 as the Lift height baseline and A1 as the leading Stack pickup candidate. A1 made 28 timely Stack pickups, but never released red while supported on green after pickup. Complete the mixed study and its handoffs, then run [D0–D4](demonstration-recovery.md) to isolate the effect of failed attempts inside successful recordings.
+
+**MT-01 transfer.** The [home setup and TA station checklist](mt01-home-to-ta.md) covers a separately trained DAgger checkpoint. The [wrist experiment](mt01-wrist.md) covers the calibrated USB lens, the single-arm adapter and its paired simulation tests. These results are separate from the BC and PPO runs.
 
 ## What ran
 

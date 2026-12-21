@@ -6,6 +6,12 @@ import av
 
 from lift_loop import JOINTS, RATE
 
+# Encoder spans from the original local followers, for recording-only mode.
+SIMULATED_SPANS = {
+    "left_arm": (2559, 2369, 2214, 2273, 4095),
+    "right_arm": (2558, 2318, 2227, 2380, 4095),
+}
+
 
 class VirtualBus:
     def __init__(self):
@@ -26,17 +32,23 @@ class VirtualFollower:
     def __init__(self, pose):
         self.bus = VirtualBus()
         self.positions = {f"{joint}.pos": float(value) for joint, value in zip(JOINTS, pose)}
+        self.scale = {}
+
+    def set_units(self, scale):
+        # Store positions in degrees across unit switches and resets.
+        self.scale = {f"{j}.pos": float(s) for j, s in zip(JOINTS, scale)}
 
     def configure(self):
         self.bus.enable_torque()
 
     def get_observation(self):
-        return self.positions.copy()
+        return {k: v / self.scale.get(k, 1.0) for k, v in self.positions.items()}
 
     def send_action(self, action):
         for key, value in action.items():
             if key.removesuffix(".pos") in self.bus.enabled:
-                self.positions[key] = min(100.0, max(0.0, value)) if key == "gripper.pos" else value
+                self.positions[key] = (min(100.0, max(0.0, value)) if key == "gripper.pos"
+                                       else value * self.scale.get(key, 1.0))
         return action
 
 

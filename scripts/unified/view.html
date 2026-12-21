@@ -1,0 +1,69 @@
+<!doctype html><meta charset="utf-8"><title>Workspace calibration</title>
+<style>
+body{background:#f5f6f1;color:#102e36;max-width:1600px;margin:2% auto;padding:0 2%;font:15px system-ui}select,button{padding:7px;border-radius:4px;border:1px solid #aeb8b7;background:white;color:inherit;font:inherit;margin:3px}#row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}canvas{width:100%;display:block;background:white;margin-top:8px}#status{background:#e2eee7;padding:12px}#bottom{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px}input[type=range]{width:100%;accent-color:teal}a{color:teal}small{display:block;line-height:1.55}h1{margin-bottom:6px}label{cursor:pointer}@media(max-width:850px){#row,#bottom{grid-template-columns:1fr 1fr}}
+</style>
+<h1>Camera calibration · reserved demonstrations</h1>
+<p>560 comparisons · 50 episodes · 640 × 480 native images · <a href="../mount-fit/right.html">TA checkerboard</a> · <a href="../paired-arm/index.html">Tracking and contact</a></p>
+<select id="view"></select><select id="sort"><option>Episode order</option><option>Largest errors</option><option>Smallest errors</option><option>Largest improvements</option><option>Largest regressions</option></select>
+<select id="frame"></select><button id="prev">Previous</button><button id="next">Next</button><label><input id="overlay" type="checkbox">Geometry</label>
+<p id="status"></p>
+<div id="row"><div>Recording<canvas></canvas></div><div>Phase 3b<canvas></canvas></div><div>Rigid mount<canvas></canvas></div><div>Unified experiment<canvas></canvas></div></div>
+<p><small>Geometry on the recording shows unified finger or board outlines in yellow, projected tape samples in cyan, and candidate dark lines in violet. Orange joins the real and unified color centroids. A moving or partially visible cube can bias this measurement.</small></p>
+<div id="bottom"><div>Compare recording with <select id="model"><option>Unified</option><option>Rigid mount</option><option>Phase 3b</option></select><canvas></canvas><input id="split" type="range" min="0" max="640" value="320"></div>
+<div>Error versus shoulder lift<canvas width="380" height="300"></canvas><small>Horizontal axis in degrees. Vertical axis shows center error in pixels. Selected sample in orange.</small></div>
+<div>Workspace error and field of view<canvas width="380" height="300"></canvas><small>Table footprint at z = 0. Grid cells show mean unified errors by optical footprint center. Green under 15 px, amber under 30 px, red above. Outline shows the selected wrist view. Empty cells have no samples.</small></div></div>
+<p id="joint"></p>
+<script>
+const rows=/*ROWS*/, $=id=>document.getElementById(id),cs=[...document.querySelectorAll('canvas')]
+cs.slice(0,5).forEach(c=>{c.width=640;c.height=480})
+const key=a=>a.task+' / '+a.view
+for(let k of new Set(rows.map(key))) $('view').add(new Option(k,k))
+$('view').value='sort / left_wrist'
+let series=[],current,images
+function populate(){
+ series=rows.filter(a=>key(a)===$('view').value)
+ const i=$('sort').selectedIndex
+ const rank=a=>a.errors.includes(null)?-Infinity:[0,a.errors[2],-a.errors[2],a.errors[0]-a.errors[2],a.errors[2]-a.errors[0]][i]
+ if(i)series.sort((a,b)=>rank(b)-rank(a))
+ $('frame').replaceChildren()
+ series.forEach((a,i)=>$('frame').add(new Option('Episode '+a.episode+' · '+a.color+' · frame '+a.t,i)))
+ show()
+}
+function line(ctx,p,color,close=false){ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();p.forEach(([x,y])=>ctx.lineTo(x,y));if(close)ctx.closePath();ctx.stroke()}
+function graphs(a){
+ const g=cs[5].getContext('2d'),h=cs[6].getContext('2d')
+ for(const x of [g,h]){x.clearRect(0,0,380,300);x.font='14px system-ui';x.fillStyle='#153843'}
+ const max=Math.ceil(Math.max(...series.map(x=>x.errors[2]||0))/10)*10||10
+ g.fillText(max+' px',5,17);g.fillText('−110°',12,290);g.fillText('110°',328,290)
+ line(g,[[16,24],[16,270],[362,270]],'#cccccc')
+ const map=([x,y])=>[30+y*.5,280-x*.5],cells={}
+ for(const b of [...series,a]){
+ let d=b.errors[2];if(d===null)continue
+ g.fillStyle=b===a?'#e67526':'#43878999';g.beginPath();g.arc(16+(110+b.q[1])*1.57,270-240*d/max,b===a?6:3,0,Math.PI*2);g.fill()
+ if(b.frustum&&b!==a){let p=b.frustum.map(map),k=[0,1].map(i=>Math.floor(p.reduce((s,v)=>s+v[i],0)/80)*20);(cells[k]??=[]).push(d)}
+ }
+ for(let [k,v] of Object.entries(cells)){let d=v.reduce((x,y)=>x+y)/v.length;h.fillStyle=d<15?'#76c29a':d<30?'#eac56c':'#d8765e';h.fillRect(...k.split(',').map(Number),19,19)}
+ if(a.frustum)line(h,a.frustum.map(map),'#154453',true);else h.fillText('Choose a wrist camera',90,150)
+}
+function paint(){
+ if(!images)return
+ const a=current
+ for(let i=0;i<4;i++){const ctx=cs[i].getContext('2d');if(i<3)ctx.drawImage(images[0],640*i,0,640,480,0,0,640,480);else ctx.drawImage(images[1],0,0)}
+ if($('overlay').checked){let c=cs[0].getContext('2d');c.fillStyle='cyan';for(let [x,y] of a.tape)c.fillRect(x,y,3,3);for(let p of a.housing)line(c,p,'yellow',true);for(let [x,y,u,v] of a.lines)line(c,[[x,y],[u,v]],'#d277ff');if(a.xy.length)line(c,a.xy,'orange')}
+ wipe()
+}
+async function show(){
+ const a=current=series[$('frame').selectedIndex];images=null
+ $('status').textContent='Center error in pixels · Phase 3b → rigid → unified     '+a.errors.map(v=>v==null?'unavailable':v.toFixed(2)).join(' → ')+'     ·     '+(-a.dt)+' frames before closure'
+ $('joint').textContent=a.side+' arm · '+a.q.slice(0,5).join('°, ')+'° · jaw '+a.q[5]+'% · peak joint speed '+a.speed+'°/s'
+ graphs(a)
+ const pair=['../mount-fit/renders/','renders/'].map(path=>{let i=new Image();i.src=path+a.file;return i})
+ await Promise.all(pair.map(im=>im.decode()));if(a===current){images=pair;paint()}
+}
+function wipe(){let ctx=cs[4].getContext('2d'),n=+$('split').value;ctx.drawImage(cs[3-$('model').selectedIndex],0,0);if(n)ctx.drawImage(cs[0],0,0,n,480,0,0,n,480);ctx.fillStyle='white';ctx.fillRect(n,0,1,480)}
+$('split').oninput=$('model').onchange=wipe
+$('sort').onchange=$('view').onchange=populate
+$('frame').onchange=show;$('overlay').onchange=paint
+for(let [id,d] of [['prev',-1],['next',1]])$(id).onclick=()=>{$('frame').selectedIndex=($('frame').selectedIndex+series.length+d)%series.length;show()}
+populate()
+</script>

@@ -23,12 +23,13 @@ class Block:
     symbols: tuple[str, ...] = ()
     wood_finish: str | None = None
     tint_grain: bool = False
+    face_texture: str | None = None
 
 
 def block_catalog(settings):
     return {key: Block(item.name, item.shape, tuple(item.size_cm), tuple(item.color),
                        item.get("face_mask"), item.get("visual_mesh"), tuple(item.get("symbols", ())),
-                       item.get("wood_finish"))
+                       item.get("wood_finish"), face_texture=item.get("face_texture"))
             for key, item in settings.catalog.items()}
 
 
@@ -93,7 +94,13 @@ def build_block(scene, block, xy=(0, 0), settings=None, *, pose=None, visual_rot
     if block.shape in ("box", "cylinder"):
         half_size = np.asarray(block.size_cm) / 200
         upright = sapien.Pose(center.p, [2**-0.5, 0, 2**-0.5, 0])
-        if block.face_mask:
+        if block.face_texture:
+            root = Path(__file__).resolve().parents[3]
+            material = render.RenderMaterial(roughness=0.46)
+            material.base_color_texture = render.RenderTexture2D(str(root / block.face_texture))
+            visual = center if visual_rotation is None else sapien.Pose(center.p, visual_rotation)
+            builder.add_visual_from_file(str(root / block.visual_mesh), visual, 2 * half_size, material)
+        elif block.face_mask:
             root = Path(__file__).resolve().parents[3]
             mask = cv2.imread(str(root / block.face_mask), cv2.IMREAD_GRAYSCALE)
             if mask is None or not block.visual_mesh:
@@ -161,11 +168,19 @@ def build_block(scene, block, xy=(0, 0), settings=None, *, pose=None, visual_rot
     return entity
 
 
-def build_tape(scene, layout=None):
+def build_tape(scene, layout=None, *, measured=False):
     """Figure 2 markings. +x points across the table away from the followers."""
     if layout is None:
         layout = default_station().layout
     builder = scene.create_actor_builder()
+    if layout.table_asset:
+        path = Path(__file__).resolve().parents[3] / layout.table_asset
+        material = render.RenderMaterial(roughness=0.55)
+        material.base_color_texture = render.RenderTexture2D(str(path.with_suffix(".png")), srgb=False)
+        if measured:
+            path = path.parent.parent / "table-visual.obj"
+        builder.add_visual_from_file(str(path), material=material)
+        return builder.build_static(name="Boundary tape")
     width = layout.tape_width_m
     near = layout.near_boundary_m
     far = near + width + layout.clear_depth_m

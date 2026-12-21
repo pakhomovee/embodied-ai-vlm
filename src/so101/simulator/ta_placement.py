@@ -4,22 +4,29 @@ import cv2
 import numpy as np
 import sapien
 
+from .front import calibrated_rays, rebase_rays, source_pixels
 from .wrist import OPTICAL
 
 
-def table_points(pixels, station, height):
-    """Intersect undistorted optical rays with a horizontal plane, in metres."""
+def table_points(pixels, station, height, *, rendered=False):
+    """Intersect real or rendered camera rays with a horizontal plane, in metres."""
     c = station.cameras
     intrinsic = np.array([[c.fx_px, 0, c.cx_px], [0, c.fy_px, c.cy_px], [0, 0, 1.0]])
-    uv = cv2.undistortPointsIter(
-        np.asarray(pixels, dtype=float).reshape(-1, 1, 2),
-        intrinsic, np.array(c.distortion), None, None,
-        (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 60, 1e-10),
-    )[:, 0]
+    distortion = np.array(c.distortion)
+    if rendered:
+        uv = source_pixels(np.asarray(pixels, float).reshape(-1, 2), intrinsic,
+                           distortion, c.front_edge_radius_px)
+    else:
+        uv = calibrated_rays(pixels, intrinsic, distortion)
     pose = sapien.Pose(q=c.front_orientation_wxyz).to_transformation_matrix()
+    shift = c.front_viewpoint_delta_m if rendered else None
+    if shift is not None:
+        uv = rebase_rays(uv, pose[:3, :3] @ OPTICAL, c.front_height_m, shift)
     directions = np.einsum("ni,ji->nj", np.c_[uv, np.ones(len(uv))], pose[:3, :3] @ OPTICAL)
     lens = np.array([c.front_from_near_m, station.layout.working_width_m - c.front_from_left_m,
                      c.front_height_m])
+    if shift is not None:
+        lens += shift
     return lens[:2] + directions[:, :2] * ((height - lens[2]) / directions[:, 2:])
 
 

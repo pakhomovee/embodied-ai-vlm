@@ -73,7 +73,9 @@ The previous applied target sets the reference for the next command's slew limit
 
 ## 3. Cameras, table and objects
 
-For a station check follow the [paper calibration guide](../console/mt06_b/CALIBRATION.md) and print the [A4 marker sheet](../console/mt06_b/target.pdf). The [calibration policy](../console/mt06_b/calibrate.py) uses the tape for the front view and a measured ArUco grid at nine poses per wrist. The [MT-06 adapter](../console/mt06_b/dummy_eval.py) accepts the exported camera profile through `SO101_ALIGNMENT`. It aligns the selected views at the cube mid-height plane before resizing. The paper fit only affects image projection. Hypothesis B still supplies the joint corrections. The closed-loop results below predate this optional alignment.
+The [unified station workflow](calibration/station.md) reuses both Sort fits for all three TA tasks. The home station needs only the right arm. The independent front-camera roll experiment remains diagnostic.
+
+For a station check follow the [paper calibration guide](../console/mt06_b/CALIBRATION.md) and print the [A4 marker sheet](../console/mt06_b/target.pdf). The [calibration policy](../console/mt06_b/calibrate.py) uses the tape for the front view and a measured ArUco grid at nine poses per wrist. The [MT-06 adapter](../console/mt06_b/dummy_eval.py) accepts the exported camera profile through `SO101_ALIGNMENT`. It aligns the selected views at the cube mid-height plane before resizing. Wrist fits replace hypothesis B for the first four joint corrections on both observations and commands. Sort requires a fit for each arm. Roll retains B. Front-only alignment leaves all joint offsets unchanged. The closed-loop results below predate this optional alignment.
 
 **Lens calibration** estimates focal lengths, principal point and distortion. **Pose calibration** locates the camera relative to the table or gripper. Use the resolution, orientation and crop of the calibration images. A low checkerboard error alone cannot validate a camera mount.
 

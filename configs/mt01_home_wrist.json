@@ -1,0 +1,40 @@
+{
+  "source": "2026-12-15 wrist board observations refitted after the two side poses. Experimental home_right alignment.",
+  "home_plane_mm": 110,
+  "home_pan_delta_deg": 2.0,
+  "pan_source": "2026-12-16 home_right table alignment. Two stationary references and one held-out cube placement. See experiments/records/mt01-home-horizontal.json.",
+  "gripper_from_opencv_camera_mm": [
+    [
+      0.9972183794739811,
+      0.04566983944098283,
+      0.058904748575319535,
+      -1.709329316681457
+    ],
+    [
+      0.06648507511839928,
+      -0.9022785967767903,
+      -0.42599655935817937,
+      66.75746108355048
+    ],
+    [
+      0.033693299419729775,
+      0.42872788521851585,
+      -0.9028051628176875,
+      -8.136163569166316
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "offset_degrees": [
+    6.3407065617342555,
+    -4.3,
+    -5.1,
+    -0.8,
+    0.0
+  ],
+  "projection_plane_z_mm": -100
+}

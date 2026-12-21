@@ -1,5 +1,21 @@
 # Simulation
 
+[Choose a simulator and run it offline](../../README.md#choose-a-simulator) · [Home Lift and Stack](../home_simulator.md) · [TA station scans and articulated poses](walkthrough-reconstruction.md)
+
+The [Phase 4b contact study](phase4b.md) retained the baseline material after the lower-friction variant recovered two Stack replays and lost three Sort replays. The [unified camera fit](unified.md) remains a diagnostic profile. See the [TA closed-loop evaluation](../calibration/ta_closed_loop.md) for policy results.
+
+[Phase 4a cube reconstruction and frozen physics benchmark](phase4a.md)
+
+[Phase 3b wrist calibration and remaining errors](wrist-lens.md)
+
+[Phase 3a demo timing and camera alignment](demo-motion.md)
+
+[Phase 2 camera timing, usage and verification](camera-timing.md)
+
+[Full-frame top and wrist rendering results](sensor-render.md)
+
+[Policy camera update](policy-cameras.md) · [Station geometry, measured camera views and remaining calibration work](station-audit.md) · [Interactive demo comparison](station-views.html)
+
 See the [fingertip geometry and compliance study](ta-fingers.md) for the full replay comparison and the decision to retain the baseline.
 
 See the [experimental wrist and contact replay](ta-contact.md) for the latest comparison and remaining alignment errors.
@@ -13,6 +29,14 @@ uv run --locked python -m scripts.view_ta --task sort
 The [free camera](interactive-review.md) opens a seeded Sort scene without a dataset. Try `--task lift` or `--task stack` to change the task. The [TA replay report](ta-refined.md) compares `ta_refined` with [`ta_fixed`](ta-fixed.md) across all 250 recordings and describes the remaining misses. The task scorers use simulated physics at 240 Hz.
 
 ## Scene assets
+
+[Watch the synchronized top and wrist comparisons](camera-pairs.md) for the TA demonstrations and the separate reconstruction from home logs.
+
+Use [the calibrated TA simulation](ta-calibration.md) with `setup=ta` for the paired follower joint units, gripper dynamics and separate wrist cameras. The page includes held-out demo comparisons and frozen MT-06 results.
+
+The [overhead camera comparison](ta-front-comparison.md) pairs TA video frames with simulated arm poses. It tests a shared Lift and Stack camera fit and two distinct Sort views.
+
+The [simulation and real-robot audit](sim-real-audit.md) compares both TA wrists, the full demonstration archive, MT-06 training and the saved home pickup. It includes joint-unit checks, camera registration, recorded command timing and a physics replay of the release.
 
 Both galleries show the same 33 blocks, two camera modules or rigs, follower arm, front-camera observation and boundary tape. The shared portrait camera distance preserves the relative sizes of the nine measured shapes.
 

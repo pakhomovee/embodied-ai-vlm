@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera alignment · Phase 3</title>
+<style>
+*{box-sizing:border-box}body{max-width:1512px;margin:auto;padding:2vw;background:#101b22;color:#e5ecf1;font:16px/1.45 system-ui}h1{font-size:clamp(23px,3vw,38px);margin:7px 0}p,small{color:#bacad5}b{color:#7edbc5}label{display:flex;align-items:center;gap:7px}
+section{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:15px 0}select,button{color:inherit;background:#20313c;padding:8px 14px;border:1px solid #536a7c;font:inherit;border-radius:6px;cursor:pointer}input{accent-color:#7edbc5}#step{flex:1}
+canvas{width:100%;display:block}header{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:3px;margin:9px 0}#detail{max-width:840px;margin:auto}strong{color:#ffc383}#line{height:2em}
+</style>
+<small>ORIGINAL DEMOS &nbsp; / &nbsp; HELD-OUT EPISODES &nbsp; / &nbsp; 640 × 480</small>
+<h1>Camera alignment during approach</h1>
+<section><select id="task" aria-label="Task"></select><select id="view" aria-label="Camera"></select><button id="prev">←</button><button id="next">→</button><input id="step" type="range" min="0" value="0" aria-label="Sample"><span id="index"></span></section>
+<div id="line"></div>
+<header><b>Original demo</b><span>Phase 1</span><span>Phase 3 candidate</span></header>
+<canvas id="triplet" width="1920" height="480"></canvas>
+<p id="metrics"></p>
+<div id="detail">
+<section><b>Drag to compare</b><select id="version" aria-label="Simulation"><option value="2">Phase 3</option><option value="1">Phase 1</option></select><label>Demo<input id="split" type="range" min="0" max="640" value="320">Simulation</label></section>
+<canvas id="wipe" width="640" height="480"></canvas>
+<p>The simulator uses recorded joint positions and the initial cube pose. Timing shifts apply to the camera being inspected. Each sample precedes the recorded jaw plateau. Views of different arms can come from different frames. Errors measure the distance between visible color patch centers, which can move with occlusion. Missing detections are excluded.</p>
+</div>
+<script>
+const data=/*DATA*/, el=id=>document.getElementById(id), task=el('task'), view=el('view'), step=el('step'), split=el('split'), version=el('version'), img=new Image();
+let rows=[];
+function options(menu,values){
+ menu.replaceChildren();
+ for(const x of new Set(values))menu.add(new Option(x.replaceAll('_',' '),x));
+}
+function chooseTask(){options(view,data.filter(x=>x.task===task.value).map(x=>x.view));chooseView()}
+function chooseView(){
+ rows=data.filter(x=>x.task===task.value&&x.view===view.value);
+ step.max=rows.length-1;step.value=0;show()
+}
+function show(){
+ const r=rows[+step.value];
+ el('index').textContent=(+step.value+1)+' / '+rows.length;
+ el('line').textContent='Episode '+r.episode+' · frame '+r.t+' · '+r.side+' arm · '+r.color+' cube · '+r.dt+' frames';
+ el('metrics').textContent='Visible cube center error, Phase 1 → Phase 3    '+r.errors.map(x=>x===null?'unavailable':x.toFixed(2)+' px').join(' → ');
+ img.src=r.file
+}
+function draw(){
+ if(!img.naturalWidth)return;
+ el('triplet').getContext('2d').drawImage(img,0,0);
+ const ctx=el('wipe').getContext('2d'), x=+split.value;
+ ctx.drawImage(img,-640*version.value,0);
+ if(x)ctx.drawImage(img,0,0,x,480,0,0,x,480);
+ ctx.fillStyle='white';ctx.fillRect(x,0,1,480)
+}
+img.onload=draw;version.onchange=split.oninput=draw;
+el('wipe').onpointermove=e=>{if(e.buttons){split.value=e.offsetX*640/el('wipe').clientWidth;draw()}};
+task.onchange=chooseTask;view.onchange=chooseView;step.oninput=show;
+el('prev').onclick=()=>{step.stepDown();show()};el('next').onclick=()=>{step.stepUp();show()};
+options(task,data.map(x=>x.task));chooseTask()
+</script></html>

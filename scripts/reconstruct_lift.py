@@ -10,16 +10,16 @@ import mitsuba as mi
 import numpy as np
 from omegaconf import OmegaConf
 
-from so101.simulator.ray_backend import configure_renderer
 from so101.config import compose_run
 from so101.simulator.lift import LiftScene
+from so101.simulator.ray_backend import configure_renderer
 
 
 def world_meshes(lift, cfg):
     return scene_meshes(lift.scene, cfg, {lift.cube.name})
 
 
-def scene_meshes(scene, cfg, blocks, include=None):
+def scene_meshes(scene, cfg, blocks, include=None, *, use_material_roughness=False):
     meshes = {}
     for body in scene.render_system.render_bodies:
         if include is not None and body.entity.name not in include:
@@ -33,6 +33,8 @@ def scene_meshes(scene, cfg, blocks, include=None):
                 scale = shape.half_size
             elif hasattr(shape, "radius") and hasattr(shape, "half_length"):
                 scale = [shape.half_length, shape.radius, shape.radius]
+            elif hasattr(shape, "radius"):
+                scale = [shape.radius] * 3
             else:
                 scale = shape.scale
             for part in shape.parts:
@@ -40,13 +42,16 @@ def scene_meshes(scene, cfg, blocks, include=None):
                 paint = {"type": "rgb", "value": list(material.base_color[:3])}
                 if material.base_color_texture is not None:
                     pixels = material.base_color_texture.download()[..., :3].copy()
-                    paint = {"type": "bitmap", "bitmap": mi.Bitmap(pixels), "raw": True}
+                    paint = {"type": "bitmap", "bitmap": mi.Bitmap(pixels), "raw": not material.base_color_texture.is_srgb}
                 bsdf = mi.load_dict({"type": "principled", "base_color": paint,
-                                     "roughness": cfg.roughness[surface]})
+                                     "metallic": material.metallic if use_material_roughness else 0.0,
+                                     "roughness": material.roughness if use_material_roughness else cfg.roughness[surface]})
                 props = mi.Properties()
                 props["bsdf"] = bsdf
-                xyz = (part.vertices * scale) @ transform[:3, :3].T + transform[:3, 3]
-                normals = (part.get_vertex_normal() / scale) @ transform[:3, :3].T
+                xyz = np.einsum("ni,ji->nj", part.vertices * scale, transform[:3, :3]) + transform[:3, 3]
+                normals = np.einsum("ni,ji->nj", part.get_vertex_normal() / scale, transform[:3, :3])
+                if not (np.isfinite(xyz).all() and np.isfinite(normals).all()):
+                    raise ValueError(f"Nonfinite exported mesh attributes for {name}")
                 normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-12)
                 uv = part.get_vertex_uv().copy()
                 textured = uv.shape == (len(xyz), 2)
@@ -57,7 +62,10 @@ def scene_meshes(scene, cfg, blocks, include=None):
                 values["vertex_normals"] = normals.astype("float32").ravel()
                 if textured:
                     values["vertex_texcoords"] = uv.ravel()
-                values["faces"] = part.triangles.ravel()
+                triangles = part.triangles
+                if shape.front_face == "clockwise":
+                    triangles = triangles[:, ::-1]
+                values["faces"] = triangles.ravel()
                 values.update()
                 meshes[f"shape_{len(meshes)}"] = mesh
     return meshes

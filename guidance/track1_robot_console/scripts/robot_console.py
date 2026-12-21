@@ -1,12 +1,15 @@
 """Desktop and headless console for the local SO-101 followers."""
 
 import argparse
+import json
+import logging
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 import queue
 import signal
 import sys
+import tempfile
 import threading
 import time
 
@@ -32,7 +35,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from policy_adapter import PolicyFileAdapter
+from joint_units import SINGLE_LIMITS_DEG, degrees_to_normalized, normalized_to_degrees
 
+TASK_RUN_SECONDS = 45
+GRIPPER_MAX_TORQUE = 1000  # 100% in Feetech register units.
 CAMERA_MAX_AGE = 0.4
 CAMERA_START_TIMEOUT = 8.0
 HOME_TOLERANCE = np.array([20, 18, 12, 12, 15, 8])
@@ -44,13 +50,18 @@ RESET_STALL_READS = 30
 ALL_JOINTS = slice(None)
 CAMERA_ROLES = dict(zip(("left_wrist", "front", "right_wrist"), CAMERAS))
 ARM_LABELS = {"left_arm": "Left arm", "right_arm": "Right arm"}
+RUN_LOG = logging.getLogger("robot_console.run")
+
+
+def log_run(event, **fields):
+    if RUN_LOG.handlers:
+        RUN_LOG.info(json.dumps({"time": time.time(), "event": event, **fields}))
 
 
 @dataclass(frozen=True)
 class Task:
     prompt: str
     homes: dict
-    seconds: int | None
 
     @property
     def camera_roles(self):
@@ -70,14 +81,14 @@ class ActionValues:
 TASKS = {
     "lift": Task(PROMPT, {
         "right_arm": (8.16, -89.46, 88.48, 71.62, 7.98, 22.41),
-    }, None),
+    }),
     "stack": Task("stack the red cube on the green cube", {
         "right_arm": (3.14, -93.87, 92.35, 71.37, 3.92, 22.72),
-    }, 13),  # The longest Stack demonstration is 384 frames at 30 Hz.
+    }),
     "sort": Task("sort the cubes by color", {
         "left_arm": (-4.34, -93.55, 91.68, 70.69, -2.18, 14.37),
         "right_arm": (8.83, -87.42, 89.96, 70.31, 3.60, 22.48),
-    }, 12),
+    }),
 }
 
 
@@ -106,6 +117,22 @@ def pose_mismatches(state, targets, joints, tolerance):
                 f"target {target[index]:.1f}{unit} (±{tolerance[index]:g}{unit})"
             )
     return problems
+
+
+def normalized_scale(spans):
+    """Degrees per normalized unit on this follower. Gripper stays in percent."""
+    spans = np.asarray(spans, dtype=float)
+    if spans.shape != (5,) or not np.all((spans > 0) & (spans <= 4095)):
+        raise ValueError("Invalid calibrated encoder spans")
+    return np.r_[spans * (360.0 / 4095.0 / 200.0), 1.0]
+
+
+def limit_normalized(raw, scale):
+    # Preserve the console's physical limits without treating a normalized
+    # target as an angle. Leave in-range values untouched for LeRobot.
+    low, high = SINGLE_LIMITS_DEG.T / scale
+    low = np.maximum(low, [-100, -100, -100, -100, -100, 0])
+    return np.clip(raw, low, np.minimum(high, 100))
 
 
 class CommandGate:
@@ -141,6 +168,11 @@ class GatedConfigurationBus:
     def configure_motors(self):
         # Route the individual reads and writes in LeRobot's setup through the gate.
         type(self.bus).configure_motors(self)
+
+    def write(self, data_name, motor, value, **kwargs):
+        if data_name == "Max_Torque_Limit" and motor == "gripper":
+            value = GRIPPER_MAX_TORQUE
+        return self.gate.call(self.bus.write, data_name, motor, value, **kwargs)
 
     @contextmanager
     def torque_disabled(self):
@@ -192,10 +224,14 @@ class CameraWorkers:
 
 
 class Controller:
-    def __init__(self, arms, frames, submission=None, simulation=None):
+    lift_until_stopped = False
+
+    def __init__(self, arms, frames, submission=None, simulation=None, normalized=True):
         self.arms = arms
         self.frames = frames
         self.simulation = simulation
+        self.normalized = normalized
+        self.scales = {}
         self.camera_ports = {} if simulation else {
             role: path for role, (path, _, _) in CAMERA_ROLES.items()
         }
@@ -213,10 +249,17 @@ class Controller:
     def set_simulation_task(self, name):
         self.camera_ports = self.simulation.select_task(name, TASKS[name])
 
-    def open_robots(self, sides, robots):
+    def open_robots(self, sides, robots, *, normalized=False):
+        self.scales = {}
         if self.simulation:
+            from console_simulation import SIMULATED_SPANS
+
             self.gate.check()
             robots.update((side, self.simulation.followers[side]) for side in sides)
+            for side, robot in robots.items():
+                if normalized:
+                    self.scales[side] = normalized_scale(SIMULATED_SPANS[side])
+                robot.set_units(self.scales.get(side, ()))
             return
 
         from lerobot.robots import make_robot_from_config
@@ -234,14 +277,20 @@ class Controller:
                 raise RuntimeError(f"{side} serial port is missing: {port}")
             robot = make_robot_from_config(SOFollowerRobotConfig(
                 port=port, id=ident, disable_torque_on_disconnect=False,
-                num_read_retries=0,
+                num_read_retries=0, use_degrees=not normalized,
             ))
             robots[side] = robot
             if not robot.calibration:
                 raise RuntimeError(f"No saved calibration for {side} ({ident}).")
+            if normalized:
+                joints = [robot.calibration[j] for j in JOINTS[:-1]]
+                self.scales[side] = normalized_scale([j.range_max - j.range_min for j in joints])
             self.gate.call(robot.bus.connect)
             if not self.gate.call(lambda: robot.is_calibrated):
-                raise RuntimeError(f"Motor calibration differs from the saved file for {side}.")
+                raise RuntimeError(
+                    f"{ARM_LABELS[side]} on {port} does not match {ident}.json. "
+                    "Check the arm port and calibration ID before recalibrating."
+                )
             modes = self.gate.call(robot.bus.sync_read, "Operating_Mode", normalize=False)
             if any(mode != 0 for mode in modes.values()):
                 raise RuntimeError(f"Configure {side} for Feetech position mode before using the console.")
@@ -263,21 +312,34 @@ class Controller:
         for name, sample in samples.items():
             if sample is None or now - sample[0] > CAMERA_MAX_AGE:
                 raise RuntimeError(f"No fresh frame from {name} ({paths[name]}).")
+        log_run("camera_age", seconds={name: round(now - sample[0], 4)
+                                      for name, sample in samples.items()})
         return samples
 
-    def images(self, task):
+    @staticmethod
+    def prepare_frame(frame):
+        if frame.shape[:2] != (480, 640):
+            frame = cv2.resize(frame, (640, 480))
+        return frame
+
+    def images(self, task_name):
         images = {}
-        for name, (_, frame) in self.camera_samples(task).items():
-            if frame.shape[:2] != (480, 640):
-                frame = cv2.resize(frame, (640, 480))
+        for name, (_, frame) in self.camera_samples(TASKS[task_name]).items():
+            frame = self.prepare_frame(frame)
             images[name] = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         return images
 
     def observation(self, name, task, robots, *, require_home=False):
-        images = self.images(task)
+        images = self.images(name)
         state = self.read_state(robots)
+        log_run("measured", joints={side: values.tolist() for side, values in state.items()})
         if require_home:
-            problems = pose_mismatches(state, task.homes, ALL_JOINTS, HOME_TOLERANCE)
+            degrees = {
+                side: normalized_to_degrees(values, self.scales[side]) if self.match_stack_degrees
+                else values * self.scales.get(side, 1.0)
+                for side, values in state.items()
+            }
+            problems = pose_mismatches(degrees, task.homes, ALL_JOINTS, HOME_TOLERANCE)
             if problems:
                 raise RuntimeError("Starting pose mismatch. " + ". ".join(problems) + ". Use Reset.")
         return {"images": images, "state": state, "task": {"name": name, "prompt": task.prompt}}
@@ -290,17 +352,27 @@ class Controller:
             nonlocal raw
             raw = values
 
+        started = time.monotonic()
         action = self.policy.get_action(observation, strict=True, on_raw=capture_raw)
         expected_shape = (count * len(JOINTS),)
         if raw is None or raw.shape != expected_shape or action.shape != expected_shape:
             raise RuntimeError("Policy returned invalid joint targets.")
+        if not np.isfinite(raw).all() or not np.isfinite(action).all():
+            raise RuntimeError("Policy returned non-finite joint targets.")
         targets = action.reshape(count, len(JOINTS))
+        if self.normalized:
+            targets = np.stack([
+                limit_normalized(row, self.scales[side])
+                for side, row in zip(observation["state"], targets)
+            ])
         self.action_values = {
             side: ActionValues(original, limited)
             for side, original, limited in zip(observation["state"], raw.reshape(targets.shape), targets)
         }
-        if not np.isfinite(raw).all() or not np.isfinite(action).all():
-            raise RuntimeError("Policy returned non-finite joint targets.")
+        log_run("policy_targets", seconds=round(time.monotonic() - started, 4), arms={
+            side: {"raw": values.raw.tolist(), "limited": values.limited.tolist()}
+            for side, values in self.action_values.items()
+        })
         return targets
 
     def send(self, robot, target):
@@ -315,10 +387,19 @@ class Controller:
         sent[-1] = np.clip(sent[-1], 0.0, 100.0)
         values = self.action_values[side]
         self.action_values = {**self.action_values, side: ActionValues(values.raw, values.limited, sent)}
+        log_run("command_sent", arm=side, target=sent.tolist())
+
+    @property
+    def match_stack_degrees(self):
+        return bool(self.scales) and isinstance(self.policy, PolicyFileAdapter) and self.policy.match_stack_degrees
 
     def enable_hold(self, robots, state):
         for side, robot in robots.items():
-            self.send(robot, state[side])
+            target = state[side]
+            if self.match_stack_degrees:
+                scale = self.scales[side]
+                target = degrees_to_normalized(normalized_to_degrees(target, scale), scale)
+            self.send(robot, target)
             for joint in JOINTS:
                 self.gate.call(robot.bus.enable_torque, joint)
 
@@ -376,6 +457,21 @@ class Controller:
             stall_tolerance=HOME_TOLERANCE,
         )
 
+    def configure_gripper_limits(self, robots):
+        # Stack and Sort skip Lift's full follower configuration. Only unlock
+        # a gripper if its saved limit needs changing. enable_hold re-engages it.
+        if self.simulation is not None:
+            return
+        for side, robot in robots.items():
+            bus = GatedConfigurationBus(robot.bus, self.gate)
+            register = "Max_Torque_Limit"
+            if bus.read(register, "gripper", normalize=False) == GRIPPER_MAX_TORQUE:
+                continue
+            bus.disable_torque("gripper")
+            bus.write(register, "gripper", GRIPPER_MAX_TORQUE, normalize=False)
+            if bus.read(register, "gripper", normalize=False) != GRIPPER_MAX_TORQUE:
+                raise RuntimeError(f"Could not verify the gripper torque limit for {side}.")
+
     def run_lift(self, robots, task):
         robot = robots["right_arm"]
         bus = robot.bus
@@ -386,7 +482,7 @@ class Controller:
             robot.bus = bus
 
         def send(action):
-            self.images(task)
+            self.camera_samples(task)
             self.send_policy_target("right_arm", robot, action)
 
         run_lift(
@@ -394,7 +490,9 @@ class Controller:
             lambda observation: self.action(observation, 1)[0],
             send,
             self.gate.latched.wait,
+            seconds=None if self.lift_until_stopped else TASK_RUN_SECONDS,
         )
+        self.gate.check()
 
     def release_torque(self, robots):
         sides = (list(self.simulation.followers) if self.simulation else
@@ -418,6 +516,26 @@ class Controller:
         return f"{status} Move the joints by hand."
 
     def execute(self, operation, name):
+        log_run("operation_started", operation=operation, task=name,
+                joint_units="normalized" if self.normalized and operation in ("check", "run") else "degrees",
+                submission=str(self.submission) if self.submission else None,
+                simulated=self.simulation is not None, joint_order=JOINTS,
+                cameras=self.camera_ports,
+                arms={side: {"port": port, "calibration_id": ident}
+                      for side, (port, ident) in self.arms.items()})
+        try:
+            result = self.execute_operation(operation, name)
+        except Stopped:
+            log_run("operation_stopped", operation=operation, task=name)
+            raise
+        except (Exception, SystemExit) as error:
+            log_run("operation_error", operation=operation, task=name,
+                    error_type=type(error).__name__, message=str(error))
+            raise
+        log_run("operation_finished", operation=operation, task=name, result=result)
+        return result
+
+    def execute_operation(self, operation, name):
         task = TASKS[name]
         robots = {}
         try:
@@ -426,38 +544,41 @@ class Controller:
             if operation != "home":
                 if self.policy is None:
                     raise RuntimeError("Choose a policy file before checking readiness.")
-                self.images(task)
-                self.policy.reset(task_name=name)
-            self.open_robots(task.homes, robots)
+                self.camera_samples(task)
+                self.policy.reset(task_name=name, normalized=self.normalized)
+            self.open_robots(task.homes, robots, normalized=self.normalized and operation != "home")
             if operation == "home":
                 self.home(task, robots)
                 return "Starting pose verified. Check readiness before running."
 
+            if name in ("stack", "sort") and self.normalized and self.submission is not None:
+                self.policy.set_normalized_scales(self.scales)
             observation = self.observation(name, task, robots, require_home=True)
             if operation == "run" and name == "lift":
                 self.run_lift(robots, task)
-                return
+                return "Policy run finished. Followers are holding their last targets."
             action = self.action(observation, len(robots))
-            self.images(task)
+            self.camera_samples(task)
             if operation == "check":
                 return "Readiness checks passed. Ready to run."
 
+            self.configure_gripper_limits(robots)
             self.enable_hold(robots, self.read_state(robots))
-            deadline = time.monotonic() + task.seconds if task.seconds is not None else None
+            deadline = time.monotonic() + TASK_RUN_SECONDS
             tick = time.monotonic()
             while True:
                 # Capture time may advance while the model is running. Abort on feed loss.
-                self.images(task)
+                self.camera_samples(task)
                 for (side, robot), target in zip(robots.items(), action):
                     self.send_policy_target(side, robot, target)
                 self.gate.latched.wait(max(0, 1 / RATE - (time.monotonic() - tick)))
                 self.gate.check()
-                if deadline is not None and time.monotonic() >= deadline:
+                if time.monotonic() >= deadline:
                     return "Policy run finished. Followers are holding their last targets."
                 tick = time.monotonic()
                 observation = self.observation(name, task, robots)
                 action = self.action(observation, len(robots))
-                if deadline is not None and time.monotonic() >= deadline:
+                if time.monotonic() >= deadline:
                     return "Policy run finished. Followers are holding their last targets."
         finally:
             for robot in robots.values():
@@ -474,6 +595,7 @@ class Console:
         self.closing = False
         self.task = tk.StringVar(value="lift")
         self.policy_path = tk.StringVar(value=str(controller.submission or ""))
+        self.normalized = tk.BooleanVar(value=controller.normalized)
         self.status = tk.StringVar(value="Select a task, then check readiness.")
         self.prompt = tk.StringVar()
         self.feed_keys = {}
@@ -512,6 +634,11 @@ class Console:
         self.policy_apply_button.pack(side="left", padx=(8, 0))
         self.policy_file_state = ttk.Label(policy_row, width=15, anchor="center")
         self.policy_file_state.pack(side="left", padx=(8, 0))
+        self.units_toggle = ttk.Checkbutton(
+            policy_row, text="Normalized · original calibration", variable=self.normalized,
+            command=self.change_units,
+        )
+        self.units_toggle.pack(side="left", padx=(10, 0))
 
         feeds = ttk.Frame(panel)
         feeds.pack(fill="both", expand=True)
@@ -540,7 +667,7 @@ class Console:
             footer = ttk.Frame(card, style="Card.TFrame", padding=(12, 7))
             footer.pack(fill="x")
             self.feed_states[role] = ttk.Label(footer, text="Offline", style="Offline.TLabel")
-            self.feed_states[role].pack(anchor="w")
+            self.feed_states[role].pack(side="left")
 
         actions = ttk.Frame(feeds, style="Card.TFrame", padding=(14, 12))
         actions.grid(row=0, column=3, sticky="nsew", padx=(12, 0))
@@ -563,8 +690,8 @@ class Console:
             self.action_table.column(key, width=width, minwidth=width, stretch=key == "joint", anchor=anchor)
         self.action_table.tag_configure("limited", foreground="#9b1c2b", background="#fff0f1")
         self.action_table.pack(side="left", fill="both", expand=True)
-        ttk.Label(actions, text="Target shows the reset pose or policy command.\nAngles in ° · gripper in %.",
-                  style="Meta.TLabel").pack(anchor="w")
+        self.units_label = ttk.Label(actions, style="Meta.TLabel")
+        self.units_label.pack(anchor="w")
         self.port_widgets = []
         if not controller.simulation:
             ttk.Separator(actions).pack(fill="x", pady=12)
@@ -607,6 +734,9 @@ class Console:
         status_row.bind("<Configure>", lambda event: status_text.configure(
             wraplength=max(200, event.width - self.indicator.winfo_reqwidth())))
         self.policy_path.trace_add("write", self.policy_file_edited)
+        if not controller.simulation:
+            for value in (*self.port_inputs.values(), *self.arm_ids.values()):
+                value.trace_add("write", self.ports_edited)
         self.cameras.update(controller.camera_ports)
         self.select_task()
         self.tick()
@@ -626,6 +756,16 @@ class Console:
     def policy_file_edited(self, *_):
         self.ready = False
         self.refresh()
+
+    def change_units(self):
+        if self.busy or self.changing_ports:
+            self.normalized.set(self.controller.normalized)
+            return
+        self.controller.normalized = self.normalized.get()
+        self.select_task()
+        if not self.controller.gate.latched.is_set():
+            mode = "Normalized policy using saved calibration" if self.controller.normalized else "Degree policy"
+            self.status.set(f"{mode}. Check readiness again.")
 
     def apply_policy_file(self, _event=None):
         if self.busy or self.changing_ports:
@@ -724,21 +864,40 @@ class Console:
             return
         self.select_task()
 
-    def apply_ports(self):
-        if self.busy or self.changing_ports:
-            return
+    def selected_ports(self):
         cameras = {role: self.port_inputs[role].get().strip() for role in CAMERA_ROLES}
         arms = {
             role: (self.port_inputs[role].get().strip(), self.arm_ids[role].get().strip())
             for role in ARM_LABELS
         }
+        return cameras, arms
+
+    @property
+    def ports_pending(self):
+        if self.controller.simulation:
+            return False
+        return self.selected_ports() != (self.controller.camera_ports, self.controller.arms)
+
+    def ports_edited(self, *_):
+        self.ready = False
+        if not self.controller.gate.latched.is_set():
+            if self.ports_pending:
+                self.status.set("Port changes pending. Click Apply ports before continuing.")
+            else:
+                self.status.set("Using the active ports. Check readiness again.")
+        self.refresh()
+
+    def apply_ports(self):
+        if self.busy or self.changing_ports:
+            return
+        cameras, arms = self.selected_ports()
         camera_paths = {Path(path).resolve() for path in cameras.values() if path}
         if len(camera_paths) != len(cameras):
             self.status.set("Choose a different port for each camera.")
             return
         arm_ports = [Path(port).resolve() for port, _ in arms.values() if port]
         if len(set(arm_ports)) != len(arm_ports):
-            self.status.set("Choose a different serial port for each arm.")
+            self.status.set("Both arms point to the same device. Choose a different port for each arm, then Apply ports.")
             return
         self.controller.camera_ports = cameras
         self.controller.arms = arms
@@ -746,8 +905,12 @@ class Console:
             label.configure(text=cameras[role])
         self.camera_switching = not self.cameras.update(cameras)
         self.select_task()
-        if self.camera_switching and not self.controller.gate.latched.is_set():
-            self.status.set("Switching camera ports…")
+        if not self.controller.gate.latched.is_set():
+            if self.camera_switching:
+                self.status.set("Switching camera ports…")
+            else:
+                self.status.set(f"Ports applied. Left {arms['left_arm'][0]} · Right {arms['right_arm'][0]}. "
+                                "Check readiness again.")
 
     def configure_styles(self):
         style = ttk.Style(self.root)
@@ -765,6 +928,7 @@ class Console:
         style.configure(".", font=self.body_font)
         style.configure("TFrame", background=surface)
         style.configure("TLabel", background=surface, foreground=text)
+        style.configure("TCheckbutton", background=surface, foreground=text)
         style.configure("Card.TFrame", background=card)
         style.configure("CardTitle.TLabel", background=card, foreground=text, font=heading)
         style.configure("Meta.TLabel", background=card, foreground=muted)
@@ -820,10 +984,12 @@ class Console:
     def refresh(self):
         stopped = self.controller.gate.latched.is_set()
         changing = self.busy or self.changing_ports
-        available = not changing and not stopped
+        pending = self.ports_pending
+        available = not changing and not stopped and not pending
         edit_state = "disabled" if changing else "normal"
         self.policy_entry.configure(state=edit_state)
         self.policy_apply_button.configure(state=edit_state)
+        self.units_toggle.configure(state=edit_state)
         self.policy_file_state.configure(text=(
             "Unapplied" if self.policy_file_pending else "Active" if self.controller.submission else "No file selected"
         ))
@@ -832,11 +998,12 @@ class Console:
         for selector in self.selectors:
             selector.configure(state="disabled" if changing else "normal")
         self.indicator.configure(text=("Stop latched" if stopped else "Working" if changing
+                                       else "Apply ports" if pending
                                        else "Ready" if self.ready else "Standby"))
         for key, button in self.buttons.items():
             enabled = available
             if key in ("check", "run"):
-                enabled = enabled and not self.policy_file_pending
+                enabled = enabled and self.controller.policy is not None and not self.policy_file_pending
             if key == "run":
                 enabled = enabled and self.ready
             button.configure(state="normal" if enabled else "disabled")
@@ -844,6 +1011,9 @@ class Console:
 
     def start(self, operation):
         if self.busy or self.changing_ports or self.controller.gate.latched.is_set():
+            return
+        if self.ports_pending:
+            self.ports_edited()
             return
         if operation in ("check", "run") and self.policy_file_pending:
             return
@@ -857,7 +1027,8 @@ class Console:
                          "check": "Checking cameras, followers and policy…",
                          "run": "Running policy…"}[operation])
         if operation == "run" and self.task.get() == "lift":
-            self.status.set("Running Lift. Press Esc or Emergency Stop to end the run.")
+            duration = "until stopped" if self.controller.lift_until_stopped else "for up to 45 seconds"
+            self.status.set(f"Running Lift {duration}. Press Esc or Emergency Stop to stop commands.")
         self.refresh()
         name = self.task.get()
         threading.Thread(target=self.work, args=(operation, name), daemon=True).start()
@@ -896,6 +1067,9 @@ class Console:
         if values is self.displayed_actions:
             return
         self.displayed_actions = values
+        unit = "Normalized −100 to 100" if values and self.controller.normalized else "Angles in °"
+        self.units_label.configure(text=f"Target shows the {'policy command' if values else 'reset pose'}.\n"
+                                        f"{unit} · gripper in %.")
         table = self.action_table
         active_rows = []
         for side, targets in TASKS[self.task.get()].homes.items():
@@ -1007,6 +1181,7 @@ def run_headless(controller, operation, name):
                     controller.camera_samples(task)
                 except RuntimeError:
                     if time.monotonic() >= deadline:
+                        log_run("camera_start_error", task=name, cameras=controller.camera_ports)
                         raise
                     controller.gate.latched.wait(0.1)
                 else:
@@ -1037,24 +1212,34 @@ def run_headless(controller, operation, name):
             signal.signal(signum, handler)
 
 
-def main():
+def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
+    # Supply the path to your dummy_eval.py directly after robot_console.py.
     parser.add_argument("submission", nargs="?", type=Path,
-                        help="Python file using the Track 1 dummy_eval.py interface") # file path of dummy_eval.py env interface
+                        help="Student Python file using the Track 1 dummy_eval.py interface")
     parser.add_argument("--headless", action="store_true", help="Run a console operation in the terminal")
-    parser.add_argument("--simulate", action="store_true", help="Use recorded video and virtual followers")
+    parser.add_argument("--normalized", action=argparse.BooleanOptionalAction, default=True,
+                        help="Use normalized policy units with each follower's saved calibration (default on)")
     parser.add_argument("--recordings", type=Path, default=ROOT / "data" / "eai",
-                        help="Directory containing the lift, stack, and sort recordings for simulation")
+                        help="Simulation directory containing task folders")
+    parser.add_argument("--log-dir", type=Path, default=ROOT / "outputs" / "console_logs",
+                        help="Directory for session diagnostic logs")
+    parser.add_argument("--simulate", action="store_true", help="Use recorded video and virtual followers")
     parser.add_argument("--task", choices=TASKS, help="Task for headless mode (default: lift)")
     parser.add_argument("--operation", choices=("reset", "check", "run", "release"),
                         help="Headless operation. Run checks readiness before moving.")
-    parser.add_argument("--right-port", help="Serial device for the calibrated right follower")
-    parser.add_argument("--right-id", help="LeRobot calibration ID for the right follower")
-    parser.add_argument("--left-port", help="Serial device for the calibrated left follower")
-    parser.add_argument("--left-id", help="LeRobot calibration ID for the left follower")
+    parser.add_argument("--right-port", default="", help="Right follower serial device")
+    parser.add_argument("--right-id", default="", help="Right follower calibration ID")
+    parser.add_argument("--left-port", default="", help="Left follower serial device")
+    parser.add_argument("--left-id", default="", help="Left follower calibration ID")
     parser.add_argument("--left-camera", help="Video device for the left wrist camera")
     parser.add_argument("--front-camera", help="Video device for the front camera")
     parser.add_argument("--right-camera", help="Video device for the right wrist camera")
+    return parser
+
+
+def main():
+    parser = build_parser()
     args = parser.parse_args()
     if args.headless and args.operation is None:
         parser.error("--headless requires --operation")
@@ -1068,7 +1253,7 @@ def main():
         except (OSError, RuntimeError, ValueError) as error:
             parser.error(str(error))
     if args.headless and args.operation in ("check", "run") and args.submission is None:
-        parser.error("check and run require a submission file")
+        parser.error("Provide the path to your dummy_eval.py for check or run")
     if args.simulate:
         from console_simulation import ConsoleSimulation
 
@@ -1086,18 +1271,39 @@ def main():
         paths = {Path(path).resolve() for path in controller.camera_ports.values() if path}
         if len(paths) != len(CAMERA_ROLES):
             parser.error("choose a different port for each camera")
-    if args.headless:
-        return run_headless(controller, args.operation, args.task or "lift")
-
-    root = tk.Tk()
-    console = Console(root, controller)
+    controller.normalized = args.normalized
+    if controller.normalized:
+        print("Normalized policy enabled. Using original follower ranges for joint inputs and targets.")
     try:
-        root.mainloop()
+        args.log_dir.mkdir(parents=True, exist_ok=True)
+        log_file = tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", prefix=time.strftime("console-%Y%m%d-%H%M%S-"),
+            suffix=".jsonl", dir=args.log_dir, delete=False,
+        )
+    except OSError as error:
+        parser.error(f"Could not open the diagnostic log. {error}")
+    handler = logging.StreamHandler(log_file)
+    RUN_LOG.setLevel(logging.INFO)
+    RUN_LOG.propagate = False
+    RUN_LOG.addHandler(handler)
+    print(f"Console log: {Path(log_file.name).resolve()}", flush=True)
+    try:
+        if args.headless:
+            return run_headless(controller, args.operation, args.task or "lift")
+
+        root = tk.Tk()
+        console = Console(root, controller)
+        try:
+            root.mainloop()
+        finally:
+            controller.gate.latched.set()
+            if console.port_finder:
+                console.port_finder.close()
+            console.cameras.close()
     finally:
-        controller.gate.latched.set()
-        if console.port_finder:
-            console.port_finder.close()
-        console.cameras.close()
+        RUN_LOG.removeHandler(handler)
+        handler.close()
+        log_file.close()
 
 
 if __name__ == "__main__":

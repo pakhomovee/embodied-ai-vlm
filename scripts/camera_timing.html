@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TA camera timing</title>
+<style>
+*{box-sizing:border-box}body{max-width:1120px;padding:3vw;margin:auto;background:#111b23;color:#f5f6f7;font:16px/1.5 system-ui}h1{font-size:clamp(23px,3vw,38px);margin:8px 0}p{color:#bdcad3}b,small{color:#72dfc4}button,select{background:#263642;border:1px solid #536a7c;color:white;border-radius:6px;padding:8px 13px;font:inherit;cursor:pointer}section{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:15px 0}input{flex:1;accent-color:#72dfc4}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #364553;padding:7px}th:first-child,td:first-child{text-align:left}th{font-size:13px;color:#b1bfcc}canvas,img{width:100%}#media{display:grid;grid-template-columns:repeat(3,1fr);margin-top:22px;text-align:center}img{grid-column:span 3}#media[hidden]{display:none}strong{color:#f1bc73}
+</style>
+<small>DECEMBER 17 &nbsp; / &nbsp; HOST ARRIVAL TIMES</small>
+<h1>Which frames reached the policy?</h1>
+<p>Each column represents one observation. The upper strip shows the log estimate and the lower strip shows the simulator. <b>Green means a new frame</b> and <strong>amber means the previous frame was reused.</strong></p>
+<section><select id="run" aria-label="Run"></select><button id="prev">←</button><button id="next">→</button><input id="pos" type="range" min="0" value="0" aria-label="Observation"><span id="label"></span></section>
+<canvas id="chart" width="1600" height="340"></canvas>
+<table><thead><tr><th>Camera</th><th>Frame</th><th>Log age</th><th>Replay age</th><th>State lag¹</th></tr></thead><tbody id="metrics"></tbody></table>
+<div id="media"><span>Top</span><span>Left wrist</span><span>Right wrist</span><img id="image" alt="Simulated camera views"></div>
+<p>¹ Time between estimated frame availability and the physics state used to render it. Pre-reset inputs use the initial state. Ages are measured at the joint read. The first 36 observations of each Sort run include simulated previews. The logs contain no run images.</p>
+<script>
+const data=/*DATA*/, $=id=>document.getElementById(id),run=$('run'),pos=$('pos'),chart=$('chart'),ctx=chart.getContext('2d');
+for(const [id,r] of Object.entries(data))run.add(new Option(r.task+' · run '+id,id));
+run.value='16';let start=0;
+function show(){
+ const r=data[run.value],a=r.rows,i=+pos.value,n=r.views.length;
+ start=Math.min(Math.max(0,i-24),a.length-60);
+ $('label').textContent=(i+1)+' / '+a.length+'   ·   '+(a[i][0]/1000).toFixed(3)+' s';
+ ctx.clearRect(0,0,1600,340);ctx.font='23px system-ui';$('metrics').replaceChildren();
+ for(let j=0;j<n;j++){
+  const y=12+j*108;ctx.fillStyle='#cfdbe4';ctx.fillText(r.views[j],5,y+46);
+  for(let k=0;k<60;k++)for(let m=0;m<2;m++){
+   let step=start+k,l=1+j*4;
+   if(step===0){ctx.fillStyle='#7891a1'}else{ctx.fillStyle=(m?a[step][l+2]===a[step-1][l+2]:Math.abs(a[step][0]-a[step][l]-a[step-1][0]+a[step-1][l])<1)?'#e5b16b':'#4cbfa8'}
+   ctx.fillRect(200+k*23,y+39*m,20,34)
+  }
+  let [log,sim,id,lag]=a[i].slice(1+j*4,5+j*4);
+  const tr=document.createElement('tr');
+  for(const item of [r.views[j],id+1,log.toFixed(2)+' ms',sim.toFixed(2)+' ms',lag<0?'Reset':lag.toFixed(2)+' ms']){
+   const cell=document.createElement('td');cell.textContent=item;tr.append(cell)
+  }$('metrics').append(tr)
+ }
+ ctx.strokeStyle='white';ctx.lineWidth=3;ctx.strokeRect(198+(i-start)*23,5,24,n*108-22);
+ $('media').hidden=n!==3||i>=36;if(!$('media').hidden)$('image').src=run.value+'-'+i+'.jpg'
+}
+function select(){pos.max=data[run.value].rows.length-1;pos.value=0;show()}
+function move(i){pos.value=i;show()}
+chart.onclick=e=>move(start+Math.max(0,Math.min(59,Math.floor((e.offsetX*1600/chart.clientWidth-200)/23))));
+run.onchange=select;pos.oninput=show;$('prev').onclick=()=>move(+pos.value-1);$('next').onclick=()=>move(+pos.value+1);select()
+</script></html>

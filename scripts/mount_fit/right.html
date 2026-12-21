@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Right wrist registration</title>
+<style>body{background:#f6f5f0;color:#163041;font:16px system-ui;max-width:1300px;margin:2em auto;padding:0 2%}select{font:inherit;padding:6px}section{display:grid;grid-template-columns:1fr 1fr;gap:12px}canvas{width:100%;display:block;margin-top:8px}article{margin:1em 0}b{color:#006556}header{position:sticky;top:0;background:#f6f5f0;padding:12px 0}</style>
+<h1>Right wrist · December 17</h1>
+<p>Same recorded frame on both sides. Cyan rings mark measured corners. Orange crosses mark projections. Lines show error. Values are median corner distances in pixels.</p>
+<header>Compare original 54 px baseline with <select id="mode"><option value="held_fold">Excluded posture · refitted lens and mount</option><option value="fold">All five poses fitted</option><option value="rigid">Fixed registration only</option><option value="held_rigid">Excluded posture · fixed registration</option><option value="demo_offsets">Demo arm offsets</option><option value="held_before">Excluded posture · uncorrected</option></select></header>
+<main></main><script>
+const data=/*DATA*/,mode=document.querySelector('select'),root=document.querySelector('main')
+function draw(){root.replaceChildren();for(const d of data){
+let a=document.createElement('article');root.append(a);a.innerHTML='<b>'+d.time+' · '+d.observed.length+' corners</b><section></section>'
+for(const key of ['before',mode.value]){
+let box=document.createElement('div');a.lastChild.append(box);box.textContent=(key==='before'?'Before':'Comparison')+' · '+d.scores[key].toFixed(2)+' px'
+let c=document.createElement('canvas');c.width=640;c.height=480;box.append(c)
+let ctx=c.getContext('2d'),im=new Image()
+im.onload=()=>{ctx.drawImage(im,0,0);d.observed.forEach(([x,y],i)=>{
+let [u,v]=d.predictions[key][i];ctx.lineWidth=2;ctx.strokeStyle='#ff942b';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.moveTo(u-5,v-5);ctx.lineTo(u+5,v+5);ctx.moveTo(u-5,v+5);ctx.lineTo(u+5,v-5);ctx.stroke();ctx.strokeStyle='#00dbed';ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.stroke()})}
+im.src=d.time.replaceAll(':','')+'.png'
+}}}mode.onchange=draw;draw()
+</script>

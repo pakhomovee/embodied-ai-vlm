@@ -1,6 +1,6 @@
 """Course console entry point for the trained Lift and Stack checkpoints."""
-from dataclasses import dataclass
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 from so101.policy.actor import InferencePolicy, load_actor
@@ -14,6 +14,9 @@ class DummyPolicyConfig:
 
 
 class DummyPolicy:
+    def enable_normalized(self):
+        raise ValueError("These checkpoints require degrees. Pass --no-normalized or uncheck Normalized.")
+
     def __init__(self, config):
         if config.policy_type != "single_arm":
             raise ValueError("This checkpoint package supports Lift and Stack")

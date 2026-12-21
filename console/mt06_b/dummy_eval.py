@@ -1,4 +1,4 @@
-"""MT-06 round 20 with hypothesis B. Selected by the TA console as a policy file."""
+"""MT-06 round 76 with hypothesis B. Selected by the TA console as a policy file."""
 
 import hashlib
 import importlib.util
@@ -12,14 +12,16 @@ import cv2
 import numpy as np
 import torch
 
+MODEL_REPO = "StanleyYang/so101-multitask-22854fb2"
+RELEASE_REVISION = "a6dcfc5df6d07830942736141e9bac1089a805e3"
 HERE = Path(__file__).resolve().parent
 RELEASE = HERE / "mt06"
 if not RELEASE.is_dir():
-    RELEASE = HERE.parent.parent / "runs/mt06/42c43b25"
+    RELEASE = HERE.parent.parent / "runs/mt06" / RELEASE_REVISION[:8]
 
 DIGESTS = {
-    "config.json": "76f27967898b9dceda28b7df5f95afa89273ec15f481545b157ec12ab93c9777",
-    "model.safetensors": "4a863e551820d28eeb114acde9e7636322fc231f81963fc3be80fe96661f9d31",
+    "config.json": "2915b683776301cb8166e8c244f44c50db12f3ed8cd087bb133a1dd4e42d28d1",
+    "model.safetensors": "259f3bf59a2f2626ed8bbc957af33fe3adae80e7c90ecd9b478174771e65184d",
     "modeling_so101.py": "fbebf4eb333af9ae10e985573a0c148b198aaf4c577883fc945a250aacd0aa5e",
     "gripper.py": "4941364c7c9bcec856bd5ee4450bc98ac456fd71a0dd8acab98da736bf0cabc9",
 }
@@ -55,7 +57,7 @@ def verify_release():
     for name, digest in DIGESTS.items():
         with (RELEASE / name).open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
-                raise ValueError(f"Unexpected MT-06 round 20 file: {name}")
+                raise ValueError(f"Unexpected MT-06 round 76 file: {name}")
 
 
 def _module(name, folder=RELEASE):
@@ -106,12 +108,12 @@ class DummyPolicyConfig:
 class DummyPolicy:
     """Return one absolute target per observation for per-tick jaw feedback."""
 
-    def __init__(self, config):
+    def __init__(self, config, *, load=None, alignment=None):
         if os.getenv("SO101_SCAN"):
             raise ValueError(
                 "Use calibrate.py for the scan. Clear SO101_SCAN before evaluation."
             )
-        profile = os.getenv("SO101_ALIGNMENT")
+        profile = alignment or os.getenv("SO101_ALIGNMENT")
         self.alignment = (
             _module("calibrate", HERE).Alignment(Path(profile).expanduser())
             if profile
@@ -125,8 +127,20 @@ class DummyPolicy:
             ("front", "left_wrist", "right_wrist") if dual else ("front", "wrist")
         )
         self.offset = np.array([B[s] for s in self.sides], dtype=np.float32)
+        if self.alignment is not None:
+            angles = self.alignment.fitted_angles(self.sides)
+            if angles is not None:
+                # The fitter returns absolute corrections, including its prior.
+                # Neither roll nor gripper is observable in the four-angle solve.
+                self.offset[:, :4] = angles
+            source = "fitted first four, B roll" if angles is not None else "front only, B angles"
+            if self.alignment.home is True:
+                self.offset[:, 4] = 0
+                source = "home fit, unchanged roll"
+            for side, row in zip(self.sides, self.offset, strict=True):
+                print(f"MT-06 {side} ({source}) degrees {row[:5].round(4)}", flush=True)
         self.seed = config.episode_seed
-        self.model, self.gripper, cfg = _load()
+        self.model, self.gripper, cfg = (load or _load)()
         self.tasks = cfg["tasks"]
         self.stride = cfg["stride"]
         self.lo, self.hi, self.slew = (
@@ -146,9 +160,12 @@ class DummyPolicy:
         if self.step:
             raise ValueError("Reset before changing units")
         # Use the console's exact float32 encoder rounding on both boundaries.
-        import joint_units
+        if (HERE / "joint_units.py").is_file():
+            self.units = _module("joint_units", HERE)
+        else:
+            import joint_units
 
-        self.units = joint_units
+            self.units = joint_units
         self.normalized = True
 
     def set_normalized_scales(self, scales):
@@ -182,7 +199,11 @@ class DummyPolicy:
                     raise ValueError(
                         "Normalized Stack and Sort require the console's follower scales"
                     )
-                self.set_normalized_scales({"right_arm": _lift_scale()})
+                if self.alignment is not None and self.alignment.home is True:
+                    scale = np.r_[self.alignment.spans * (360 / 4095 / 200), 1.]
+                else:
+                    scale = _lift_scale()
+                self.set_normalized_scales({"right_arm": scale})
             if np.any(np.abs(values[:, :5]) > 100):
                 raise ValueError("Normalized input outside [-100, 100]")
             values = np.stack(
@@ -193,7 +214,7 @@ class DummyPolicy:
             )
         return values
 
-    def _predict(self, observation, degrees):
+    def _predict(self, observation, degrees, q):
         images = observation["images"]
         for view in self.views:
             frame = images[view]
@@ -207,7 +228,6 @@ class DummyPolicy:
             cv2.resize(images[v], (192, 144), interpolation=cv2.INTER_AREA)
             for v in self.views
         ]
-        q = degrees + self.offset
         state = np.column_stack((q, self.close)).astype(np.float32)
         request = (0, self.tasks.index(self.task), self.step, np.stack(frames), state)
         plan = self.model([request])[0]
@@ -217,6 +237,15 @@ class DummyPolicy:
         ):
             raise ValueError("Invalid MT-06 plan")
         return plan
+
+    def _row(self, observation, degrees, q):
+        index = self.step % self.stride
+        if index == 0:
+            self.plan = self._predict(observation, degrees, q)
+        return self.plan[index]
+
+    def _jaw_target(self, arm, previous, measured, close):
+        return self.gripper.target(previous, measured, close=close, step=self.step)
 
     @torch.inference_mode()
     def get_action(self, observation):
@@ -230,19 +259,14 @@ class DummyPolicy:
         degrees = self._feedback(observation, task)
         q = degrees + self.offset
         self.task = task
-        index = self.step % self.stride
-        if index == 0:
-            self.plan = self._predict(observation, degrees)
-        row = self.plan[index]
+        row = self._row(observation, degrees, q)
         close = row[:, 5] > 0
         prev = q if self.previous is None else self.previous
         # A recorded start can be outside the model's training envelope after
         # adding B. Approach that envelope within the per-command slew limit.
         cmd = np.clip(row, self.lo, self.hi)
         for i, intent in enumerate(close):
-            cmd[i, 5] = self.gripper.target(
-                prev[i, 5], q[i, 5], close=intent, step=self.step
-            )
+            cmd[i, 5] = self._jaw_target(i, prev[i, 5], q[i, 5], intent)
 
         cmd = np.clip(cmd, prev - self.slew, prev + self.slew)
         # Mirror v2's limits so the next slew calculation uses the bounded target.

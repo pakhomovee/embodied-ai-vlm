@@ -10,7 +10,21 @@ Run the [mixed simulation and real BC study](experiments/mixed-bc-plan.md) with 
 
 To operate the simulated arm or record a demonstration, see the [Lift](wiki/simulation/tasks/lift.md#run-or-record-an-episode), [Stack](wiki/simulation/tasks/stack.md), and [Sort](wiki/simulation/tasks/sort.md) recording guides.
 
+## Choose a simulator
+
+After [graphics setup](#simulation-smoke-test), run one of these commands from the repository root. All three work offline without a connected arm, camera, demonstration archive or policy checkpoint.
+
+| Goal | Command |
+|---|---|
+| Explore a static [textured station scan](wiki/simulation/walkthrough-reconstruction.md) | `uv run --locked python -m scripts.view_ta --setup station_8490 --scan` |
+| Inspect the articulated arms at the second station | `uv run --locked python -m scripts.view_ta --setup station_8491 --walkthrough-pose --lighting walkthrough` |
+| Render the [home Lift setup](wiki/home_simulator.md) with the shelf iPhone and left-mounted wrist camera | `uv run --locked --extra policy python -m scripts.home_simulator` |
+
+The home renderer writes four PNGs to `output/home-simulator/` and exits. For Stack, append `--task stack --layout 5 --out output/home-simulator/stack`. The [robot console](console/README.md) and hardware launchers have separate setup instructions and can command a physical arm.
+
 ## Fly around the TA simulator
+
+The [video-based TA reconstructions](wiki/simulation/walkthrough-reconstruction.md) include both textured station scans, articulated walkthrough poses and the measured real-to-sim scorecard.
 
 After the [graphics setup](#simulation-smoke-test), open the calibrated two-arm scene from the repository root.
 
@@ -32,10 +46,11 @@ On macOS, install MoltenVK once. The simulator discovers its driver manifest in 
 brew install molten-vk
 ```
 
-From the repository root, run the tests:
+From the repository root, check station reconstruction and camera timing with the GPU renderer.
 
 ```sh
-uv run --locked python -m unittest discover -s tests -v
+uv run --locked python -m unittest discover -s tests -p 'test_walkthrough_reconstruction.py' -v
+uv run --locked python -m unittest discover -s tests -p 'test_camera_timing.py' -v
 ```
 
-`uv` sets up the Python 3.12 environment from `uv.lock`. The test loads the bundled SO-101 model, steps physics, and captures a 640 × 480 wrist-camera frame using SAPIEN's offscreen renderer.
+`uv` sets up the Python 3.12 environment from `uv.lock`. For the full suite, run `python -m unittest discover -s tests -v` in a configured development environment. Some console and policy tests require additional packages, local checkpoints and recordings under `runs/`. Links into `runs/` and generated previews under `output/` in the wiki refer to local artifacts.

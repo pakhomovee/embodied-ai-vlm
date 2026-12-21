@@ -1,5 +1,7 @@
 """Shared fixed transform for the TA wrist renderer and geometric projections."""
 
+from functools import lru_cache
+
 import cv2
 import numpy as np
 
@@ -59,3 +61,39 @@ def focus_by_depth(rgb, depth_m, near_sigma_px, response):
     close = cv2.resize(blurred, (w, h), interpolation=cv2.INTER_LINEAR)
     distant = cv2.GaussianBlur(rgb, (0, 0), response["far_sigma_px"] * h / 480)
     return np.rint(weight * close + (1 - weight) * distant).astype(np.uint8)
+
+
+def wrist_lens(width, height, calibration):
+    """Return raster focal length and inverse warp for the delivered wrist RGB and depth."""
+    f = calibration["wrist_focal_px"] * height / 480
+    k = calibration.get("wrist_k1", 0.0)
+    offset = np.asarray(calibration.get("wrist_center_shift_px", [0, 0]), float)
+    if offset.shape != (2,) or not np.isfinite(offset).all() or np.any(abs(offset) > 5):
+        raise ValueError("Invalid wrist optical center shift")
+    return _lens_map(width, height, f, k, *offset * (height / 480))
+
+
+@lru_cache(maxsize=8)
+def _lens_map(width, height, f, k, dx=0., dy=0.):
+    if not np.isfinite(k) or not np.isfinite(f) or f <= 0:
+        raise ValueError("Invalid wrist lens")
+    if not (k or dx or dy):
+        return f, None
+    # Render a wider pinhole view so even the distorted corners have real samples.
+    radius = np.hypot(width + 2 * abs(dx), height + 2 * abs(dy)) / (2 * f)
+    if k < 0 and radius >= 2 / (3 * np.sqrt(-3 * k)):
+        raise ValueError("Wrist radial polynomial folds inside the image")
+    yy, xx = np.indices((height, width), dtype=np.float64)
+    center = np.array([width, height]) / 2
+    rays = (np.stack([xx, yy], axis=-1) - center - [dx, dy]) / f
+    r2 = np.sum(rays**2, axis=-1)
+    scale = np.ones_like(r2)
+    for _ in range(8):
+        v = k * r2 * scale**2
+        scale -= (scale * (1 + v) - 1) / (1 + 3 * v)
+    raster_f = f * (1 - 4 / min(width, height)) / scale.max()
+    raster_f /= 1 + max(2 * abs(dx) / width, 2 * abs(dy) / height)
+    warp = center + rays * (raster_f * scale[..., None])
+    warp = warp.astype(np.float32)
+    warp.setflags(write=False)
+    return raster_f, warp

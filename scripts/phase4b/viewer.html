@@ -1,0 +1,107 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Cube tracking and contact laboratory</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.45 system-ui;background:#f4f4ef;color:#143936;max-width:1490px;margin:2% auto;padding:0 2%}h1{font-size:clamp(23px,3vw,36px);margin:7px 0}header{border-top:5px solid #126c60;padding-top:12px}section{margin:12px 0;background:white;padding:16px;border:1px solid #dfe5df;border-radius:10px}button,select{padding:7px;border-radius:6px;border:1px solid #becdc6;background:white;color:inherit;margin:4px 1px;font:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#e2f5ee}input{vertical-align:middle;accent-color:#12776b}#slider{width:100%}.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:12px}.plots{display:grid;grid-template-columns:1fr 1fr;gap:12px}canvas,img{display:block;width:100%}#view{cursor:ew-resize}#legend{color:#995136;font-weight:600}small{color:#53716a}h3{margin:5px 0 10px}#events{max-height:215px;overflow:auto}#events button{font-size:13px}#events .physx{background:#f9e9d8}#events .estimated{background:#e3f3f1}.note{background:#fff0d6;padding:7px 10px;border-radius:5px}#info{font-variant-numeric:tabular-nums}table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}td,th{padding:5px;border-bottom:1px solid #dae1de;text-align:right}td:first-child,th:first-child{text-align:left}
+@media(max-width:850px){.grid,.plots{display:block}}
+</style>
+<header>PHASE 4B &nbsp; / &nbsp; OFFLINE REPLAY <h1>Cube motion and contact</h1>
+<span>250 demonstrations · 240 Hz physics · 30 Hz recordings · Cube friction (static, dynamic) · baseline 0.90, 0.80 · trial 0.63, 0.56</span></header>
+<section>
+<select id="episode"></select> <select id="side"></select> <select id="camera"><option>Wrist</option><option>Top</option></select>
+<button id="first">First mismatch</button><button id="hit">First load</button>
+<div id="outcome"></div></section>
+<div class="grid"><section><div><select id="mode"></select> <button id="prev">←</button><button id="next">→</button> <span id="photo"></span></div>
+<canvas id="view" width="640" height="480"></canvas>
+Recording <input type="range" min="0" max="640" value="320" id="split"> Simulation
+<p id="legend"></p>
+<div id="warning" class="note"></div>
+</section>
+<section><h3>Collision shapes at the loaded tick</h3>
+<select id="which"><option value="base">Baseline</option><option value="trial">Lower friction</option></select>
+<select id="kind"><option value="first">First load</option><option value="peak">Peak load</option></select>
+<img id="collision" alt=""><p id="load"></p>
+<small>Orthographic projections of cooked shapes. Blue is the fixed jaw, orange the moving jaw, magenta the contact and normal. The two projections show XY and XZ. A negative signed gap indicates overlap. Click the diagram to inspect that tick.</small></section></div>
+<section><div id="info"></div>
+<input type="range" min="0" id="slider">
+<b style="color:#157666">Recording estimate</b> · <b style="color:#ba622f">Free physics</b> · <b style="color:#695ac4">Lower friction</b>
+<small>Gray bands mark unknown poses, amber marks interpolation. Estimated paths break where evidence is missing. Click a chart to seek.</small>
+<div class="plots" id="plots"></div></section>
+<section><h3>Event candidates</h3> <small>Green uses recording evidence. Orange uses the selected physics run. Intervals describe candidate observations and may include retries or occlusion. Contact points and forces are simulated only.</small><div id="events"></div></section>
+<section><h3>Reserved approach frames · median cube-center error in pixels</h3>
+<div id="table" style="overflow:auto"></div>
+<small>Same detections across all columns. The reconstruction uses image evidence including the displayed camera, so its score is a fit diagnostic. The simulated cube only column holds the arm at measured positions. The simulated arm only column uses estimated cube poses. Renders use the nearest available clip sample. Full trajectories are available for all episodes.</small></section>
+<script>
+const data=__DATA__, $=k=>document.getElementById(k), modes=['Initial cubes','Reconstructed motion','Simulated cube only','Simulated arm only','Free physics','Lower friction'];
+const specs=[['Cube X · mm',1,4,0],['Cube Y · mm',2,5,1],['Height · mm',3,6,2],['Jaw opening · %',7,8,3],['Arm tracking error · mm',null,9,4],['Arm impulse per frame · N s',null,10,5],['Position error · mm',null,11,6],['Rotation error · degrees',null,12,7]];
+const key=()=> $('episode').value;
+let ref,trial,a,b,F,images=[],last='',idx=0,marker,gen=0;
+function loadSeries(d){if(d[0].task+'-'+d[0].episode===key()){ref=d;start()}}
+function loadTrial(d){if(d[0].task+'-'+d[0].episode===key()){trial=d;start()}}
+function init(){
+ref=trial=a=b=null;gen++;last='';
+for(let suffix of ['','-trial']){const script=document.createElement('script');script.src='series/'+key()+suffix+'.js';document.body.appendChild(script)}
+}
+function start(){if(!ref||!trial)return;
+$('side').innerHTML='';ref.forEach((v,i)=>$('side').add(new Option(v.side+' · '+v.role,i)));
+$('side').value=ref.findIndex(v=>v.role==='green'&&v.side==='left')>=0?ref.findIndex(v=>v.role==='green'&&v.side==='left'):0;select()}
+function select(){
+idx=+$('side').value;a=ref[idx];b=trial[idx];F=data.episodes[key()];
+$('outcome').textContent='First terminal result · '+F.base.join(' at tick ')+' → '+F.trial.join(' at tick ')+' · '+a.split;
+$('slider').max=a.signals.length-1;
+$('slider').value=key()==='sort-8'&&a.side==='left'?252:F.errors[idx]??0;
+details();filter()}
+function filter(){
+images=(F.samples||[]).filter(v=>v.role===a.role&&v.s===a.side&&((v.view==='front')===($('camera').value==='Top')));last='';seek(+$('slider').value)}
+function details(){
+const trialMode=$('which').value==='trial', sim=trialMode?b:a;
+marker=(F.loads||[]).find(x=>x.role===a.role&&x.s===a.side&&x.mode===$('which').value&&x.event===$('kind').value);
+$('collision').hidden=!marker;
+if(marker)$('collision').src='collision/'+marker.file;else $('collision').removeAttribute('src');
+$('load').textContent=marker?'Tick '+marker.tick+' · '+marker.link+' · '+marker.impulse.toFixed(5)+' N s · '+Object.entries(marker.gaps).map(([k,v])=>k.replace('_so101_v1_link','')+' '+v.toFixed(2)+' mm').join(' · '):'No sampled collision diagram for this selection.';
+$('events').innerHTML='';
+for(let e of [...a.events.filter(x=>x.source==='estimated'),...sim.events.filter(x=>x.source==='physx')].sort((a,b)=>a.start-b.start)){
+const button=document.createElement('button');button.className=e.source;button.textContent=e.event.replaceAll('_',' ')+' '+e.start+'–'+e.end+(e.censored?'…':'');button.title=e.source+' · onset '+e.lower+'–'+e.upper;button.onclick=()=>seek(e.start);$('events').append(button)}
+}
+function seek(i){
+if(!a)return;
+$('slider').value=Math.round(i);i=+$('slider').value;
+let x=a.signals[i],grade='ABCD'[x[0]];
+$('info').textContent='Frame '+i+' · '+(i/30).toFixed(2)+' s · '+grade+' · '+['multi-view','moderate','predicted','unknown'][x[0]]+' · arm tracking error '+x[9].toFixed(2)+' mm';
+if(images.length){
+let z=images.reduce((u,v)=>Math.abs(i-v.i)<Math.abs(i-u.i)?v:u);
+$('photo').textContent='Image '+z.i+' · '+(z.repeat?'repeated':'fresh');
+$('warning').textContent=(z.quality>=2?'Cube pose unsupported. Reconstruction shown for diagnosis only. ':'')+'Image evidence '+ 'ABCD'[z.quality]+' · chart cursor '+i+' · image frame '+z.i;
+$('legend').textContent='Visible center error '+(z.errors[+$('mode').value]?.toFixed(1)??'unavailable')+' px';
+let token=z.file+$('mode').value;
+if(token!==last){last=token;let r=new Image(),c=new Image();r.src='media/'+z.file;c.src='collision/'+z.file;
+Promise.all([r.decode(),c.decode()]).then(()=>{if(last===token){window.current=[r,c];paint()}})}
+}else{$('view').getContext('2d').clearRect(0,0,640,480);window.current=null;last='';$('warning').textContent='No sampled image for this arm and cube. Use the charts below.';$('legend').textContent=$('photo').textContent=''}
+specs.forEach((s,j)=>plot(s,j,i))}
+function paint(){if(!window.current)return;let [im,c]=window.current,ctx=$('view').getContext('2d'),n=+$('mode').value,x=+$('split').value;
+ctx.drawImage(n===5?c:im,n===5?0:640*(n+1),0,640,480,0,0,640,480);
+if(x)ctx.drawImage(im,0,0,x,480,0,0,x,480);ctx.fillStyle='white';ctx.fillRect(x-1,0,2,480)}
+function plot([title,r,s,t],j,i){
+let cv=$('g'+j),ctx=cv.getContext('2d'),n=a.signals.length;
+const curves=[a.signals.map(x=>r==null?null:x[r]),a.signals.map(x=>x[s]),b.signals.map(x=>x[t])];
+curves.forEach((v,k)=>v.forEach((y,l)=>{if((k===0&&r!==7||j>=6)&&a.signals[l][0]>=2)v[l]=null}));
+let vals=curves.flat().filter(Number.isFinite),min=Math.min(0,...vals),max=Math.max(.001,...vals),step=630/(n-1);
+ctx.clearRect(0,0,680,168);ctx.fillStyle='#153735';ctx.font='15px system-ui';ctx.fillText(title,5,18);
+ctx.fillText(max.toFixed(j===5?3:1),0,43);ctx.fillText(min.toFixed(0),0,159);
+a.signals.forEach((q,k)=>{if(q[0]>=2){ctx.fillStyle=q[0]===3?'#eceeec':'#fff0c8';ctx.fillRect(48+k*step,30,step+0.5,130)}});
+curves.forEach((v,k)=>{ctx.beginPath();ctx.strokeStyle=['#157666','#ba622f','#695ac4'][k];ctx.lineWidth=1.8;let pen=false;
+v.forEach((y,l)=>{if(!Number.isFinite(y)){pen=false;return}ctx[pen?'lineTo':'moveTo'](48+l*step,158-126*(y-min)/(max-min));pen=true});ctx.stroke()});
+ctx.fillStyle='#153735';ctx.fillRect(48+i*step,28,1.3,136);
+cv.onclick=e=>seek((e.offsetX*680/cv.clientWidth-48)/step)}
+for(let k in data.episodes)$('episode').add(new Option(k+(data.episodes[k].samples?' · images':''),k));
+$('episode').value='sort-8';modes.forEach((m,i)=>$('mode').add(new Option(m,i)));$('mode').value=4;
+$('plots').innerHTML=specs.map((_,i)=>'<canvas width="680" height="168" id="g'+i+'"></canvas>').join('');
+$('episode').onchange=init;$('side').onchange=select;$('camera').onchange=filter;$('mode').onchange=filter;
+$('split').oninput=paint;$('slider').oninput=()=>seek(+$('slider').value);
+$('view').onpointermove=e=>{if(e.buttons){$('split').value=e.offsetX*640/$('view').clientWidth;paint()}};
+$('first').onclick=()=>seek(F.errors[idx]??0);$('hit').onclick=()=>seek((($('which').value==='trial'?b:a).contacts[0]?.start_tick??0)/8);
+$('collision').onclick=()=>marker&&seek(marker.tick/8);
+$('which').onchange=$('kind').onchange=details;
+$('prev').onclick=()=>seek(images.filter(x=>x.i<+$('slider').value).at(-1)?.i??0);
+$('next').onclick=()=>seek(images.find(x=>x.i>+$('slider').value)?.i??$('slider').max);
+$('table').innerHTML='<table><tr>'+['Task / arm','n',...modes].map(v=>'<th>'+v+'</th>').join('')+'</tr>'+Object.entries(data.results).map(([k,row])=>'<tr><td>'+k+'</td><td>'+row[0][0]+'</td>'+row.map(x=>'<td>'+x[1].toFixed(2)+'</td>').join('')+'</tr>').join('')+'</table>';init()
+</script>

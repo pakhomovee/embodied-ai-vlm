@@ -1,0 +1,5 @@
+# Oblique diagnostic illumination for shadow and material checks.
+ambient_rgb: [0.29, 0.29, 0.29]
+light_rgb: [1.60, 1.60, 1.60]
+light_direction: [0.75, -0.5, -0.6]
+shadow_scale: 1.35

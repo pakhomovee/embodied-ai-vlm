@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-16",
+  "calibration_id": "home_right",
+  "description": "Coordinate medians of stationary red silhouettes at three locations. First position checked before switching motor power off. Pose held fixed for all three positions. Dimensions and gaps in mm. Positive table y is left.",
+  "right_inner_edge_y_mm": -81.0,
+  "cube_edge_mm": 29.0,
+  "encoder_ticks": [
+    2238,
+    1050,
+    2876,
+    2854,
+    2139,
+    2363
+  ],
+  "positions": [
+    {
+      "role": "fit",
+      "sample_count": 18,
+      "right_gap_mm": 67,
+      "front_xy_mm": [
+        248.03941,
+        0.18733
+      ],
+      "wrist_uv_px": [
+        470.07235,
+        108.24674
+      ],
+      "fixed_tip_uv_px": [
+        254.5,
+        309.0
+      ],
+      "phone_zoom": 1.053763440860215,
+      "front_range_mm": [
+        0.089,
+        0.078
+      ],
+      "wrist_range_px": [
+        0.206,
+        0.339
+      ]
+    },
+    {
+      "role": "fit",
+      "sample_count": 17,
+      "right_gap_mm": 27,
+      "front_xy_mm": [
+        249.00514,
+        -37.68781
+      ],
+      "wrist_uv_px": [
+        461.61464,
+        223.84485
+      ],
+      "fixed_tip_uv_px": [
+        255.5,
+        308.0
+      ],
+      "phone_zoom": 1.053763440860215,
+      "front_range_mm": [
+        0.081,
+        0.062
+      ],
+      "wrist_range_px": [
+        0.112,
+        0.267
+      ]
+    },
+    {
+      "role": "validation",
+      "sample_count": 18,
+      "right_gap_mm": null,
+      "front_xy_mm": [
+        283.13128,
+        -39.77482
+      ],
+      "wrist_uv_px": [
+        536.07939,
+        195.51786
+      ],
+      "fixed_tip_uv_px": [
+        255.0,
+        308.0
+      ],
+      "phone_zoom": 1.053763440860215,
+      "front_range_mm": [
+        0.136,
+        0.071
+      ],
+      "wrist_range_px": [
+        0.112,
+        0.078
+      ]
+    }
+  ]
+}

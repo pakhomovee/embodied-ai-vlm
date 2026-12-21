@@ -163,14 +163,14 @@ def contact_rows(task, episode, state, held):
                    contact_spans=int(np.count_nonzero(np.diff(np.r_[0, track]) == 1)))
 
 
-def compare(row, setup="ta_refined", contacts=None, *, left_fit=False, finger_model="baseline", outcomes=None):
+def compare(row, setup="ta_refined", contacts=None, *, left_fit=False, finger_model="baseline", outcomes=None, archive_top=False):
     task, episode = row["task"], int(row["episode"])
     data = replay.archive(task)
     state = np.stack(data["observation.state"][data["episode_index"] == episode])
     times = sample_times(state)
     views = ("front", "left_wrist", "right_wrist") if task == "sort" else ("front", "wrist")
     videos = {v: recording(task, episode, v, times, len(state)) for v in views}
-    env = replay.replay_env(task, episode, setup)
+    env = replay.replay_env(task, episode, setup, archive_top=archive_top)
     try:
         from so101.simulator import fingers
         fingers.configure(env, finger_model)
@@ -219,7 +219,7 @@ def compare(row, setup="ta_refined", contacts=None, *, left_fit=False, finger_mo
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--setup", choices=["ta_refined", "ta_contact"], default="ta_refined")
+    parser.add_argument("--setup", choices=["ta_refined", "ta_contact", *replay.WALKTHROUGHS], default="ta_refined")
     parser.add_argument("--output", type=Path, default=Path("runs/ta-camera-metrics.csv"))
     parser.add_argument("--contacts", type=Path, help="Optional 30 Hz jaw and contact interval CSV")
     parser.add_argument("--left-fit", action="store_true", help="Test experimental Sort wrist pose on ta_contact")
@@ -227,8 +227,8 @@ def main():
     parser.add_argument("--task", choices=replay.ENVS, help="Limit verification to one task")
     parser.add_argument("--refit-green", action="store_true", help="Experimental Sort replay placement")
     args = parser.parse_args()
-    if args.refit_green and (args.setup != "ta_contact" or args.task not in (None, "sort")):
-        parser.error("--refit-green requires ta_contact and Sort recordings")
+    if args.refit_green and (args.setup not in ("ta_contact", *replay.WALKTHROUGHS) or args.task not in (None, "sort")):
+        parser.error("--refit-green requires a contact-based profile and Sort recordings")
     if args.left_fit and args.setup != "ta_contact":
         parser.error("--left-fit requires --setup ta_contact")
     args.output.parent.mkdir(exist_ok=True, parents=True)

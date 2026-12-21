@@ -1,0 +1,2 @@
+# Preserve checksums of the recorded camera benchmarks.
+experiments/records/camera-diagnostic/*.csv -text whitespace=cr-at-eol

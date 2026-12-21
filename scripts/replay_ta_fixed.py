@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "experiments/records/ta-fixed-replays.csv"
 ARCHIVE_CASES = FIXTURES.with_name("ta-refined-replays.csv")
 ENVS = {"lift": LiftEnv, "stack": StackEnv, "sort": SortEnv}
+WALKTHROUGHS = ("station_8490", "station_8491")
 EXAMPLES = {("lift", 0), ("stack", 13), ("sort", 43), ("sort", 68)}
 
 
@@ -74,20 +75,39 @@ def initialize(env, row):
     return np.stack(paths, axis=1), requests
 
 
-def replay_env(task, episode, setup):
+def replay_env(task, episode, setup, *, lighting="archive", fixed_wrists=False, archive_top=False, geometry=False, demo_motion=False, wrist_fit=False, paired_arm=False, mount_fit=False, unified_calibration=False):
     overrides = [f"setup={setup}"]
+    if sum(map(bool, (geometry, demo_motion, wrist_fit, paired_arm, mount_fit, unified_calibration))) > 1:
+        raise ValueError("Choose one replay calibration")
+    if geometry or demo_motion or wrist_fit or paired_arm or mount_fit or unified_calibration:
+        if setup not in WALKTHROUGHS or fixed_wrists or archive_top:
+            raise ValueError("Geometry fit requires a native walkthrough profile")
+        group = "unified" if unified_calibration else "mount_fit" if mount_fit else "paired_arm" if paired_arm else "wrist_fit" if wrist_fit else ("demo_motion" if demo_motion else "geometry")
+        overrides.append(f"+{group}@setup={task}")
     if task == "sort" and episode is not None and episode < 49:
         overrides.append("setup.front_view=sort_A")
+    if archive_top and setup in WALKTHROUGHS:
+        overrides.extend(["top_alignment@setup=archive", "setup.cameras.high_fidelity=false"])
+    if lighting != "archive":
+        overrides.append(f"+illumination@setup.scene={lighting}")
     config = compose_run(task + "_env", overrides)
-    if setup == "ta_contact" and episode is not None:
+    if fixed_wrists and task != "sort":
+        # One rigid transform and pinhole per side. Preserve task-specific
+        # servo calibration, focus, color response and front camera pose.
+        reference = compose_run("sort_env", [f"setup={setup}"]).setup.arm.ta
+        for side in ("left", "right"):
+            for key in ("wrist_delta_gripper_mm", "wrist_delta_optical_rotvec_deg", "wrist_focal_px"):
+                config.setup.arm.ta[side][key] = reference[side][key]
+    if (setup == "ta_contact" and episode is not None) or setup in WALKTHROUGHS:
         # The archive supplies yaw but no printed-face identity. Use one visual
         # orientation per task and color, independent of episode and outcome.
         from omegaconf import open_dict
 
         with open_dict(config):
-            config.red_specimens = ["red_cube"]
+            specimens = config.setup.get("walkthrough_specimens", {"red": "red_cube", "green": "green_cube"})
+            config.red_specimens = [specimens["red"]]
             if task != "lift":
-                config.green_specimens = ["green_cube"]
+                config.green_specimens = [specimens["green"]]
             config.replay_face_wxyz = {
                 "red": [0.5, -0.5, 0.5, 0.5],
                 "green": ([2**-0.5, 2**-0.5, 0, 0] if task == "sort"
@@ -96,7 +116,7 @@ def replay_env(task, episode, setup):
     return ENVS[task](config)
 
 
-def replay_frames(env, path, requests, *, stop_at_terminal=True):
+def replay_frames(env, path, requests, *, stop_at_terminal=True, observe_tick=None):
     """Score at every tick. Only visual audits continue to the recording's end."""
     for t in range(1, len(path)):
         start = path[t - 1]
@@ -117,7 +137,9 @@ def replay_frames(env, path, requests, *, stop_at_terminal=True):
                     joint.set_drive_velocity_target(v)
             env.world.scene.step()
             env.physics_ticks += 1
-            _, event = env.measure_tick()
+            metrics, event = env.measure_tick()
+            if observe_tick is not None:
+                observe_tick(env.physics_ticks, targets, metrics, event)
             reason = reason or event
             if reason and stop_at_terminal:
                 break
@@ -150,11 +172,11 @@ def refit_green(row, estimate):
 
 
 def cases(setup="ta_refined", *, green_fit=False):
-    if green_fit and setup != "ta_contact":
-        raise ValueError("--refit-green requires --setup ta_contact")
+    if green_fit and setup not in ("ta_contact", *WALKTHROUGHS):
+        raise ValueError("--refit-green requires ta_contact or a walkthrough station")
     with ARCHIVE_CASES.open() as stream:
         rows = {(r["task"], int(r["episode"])): r for r in csv.DictReader(stream)}
-    if setup == "ta_contact":
+    if setup == "ta_contact" or setup in WALKTHROUGHS:
         with FIXTURES.with_name("ta-contact-outcomes.csv").open() as stream:
             outcomes = {(r["task"], int(r["episode"])): r["expected_pass"]
                         for r in csv.DictReader(stream)}
@@ -179,7 +201,7 @@ def cases(setup="ta_refined", *, green_fit=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--setup", choices=["ta_fixed", "ta_refined", "ta_contact"], default="ta_fixed"
+        "--setup", choices=["ta_fixed", "ta_refined", "ta_contact", *WALKTHROUGHS], default="ta_fixed"
     )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--suite", action="store_true", help="Run the original 52 cases")
@@ -193,8 +215,8 @@ def main():
     )
     parser.add_argument("--refit-green", action="store_true", help="Experimental Sort replay placement")
     args = parser.parse_args()
-    if args.refit_green and args.setup != "ta_contact":
-        parser.error("--refit-green requires --setup ta_contact")
+    if args.refit_green and args.setup not in ("ta_contact", *WALKTHROUGHS):
+        parser.error("--refit-green requires ta_contact or a walkthrough station")
     selected = None
     if args.suite:
         with FIXTURES.open() as stream:

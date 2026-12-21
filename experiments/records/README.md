@@ -1,11 +1,21 @@
 # Numerical records
 
-[Experiment register](../README.md) · Snapshot through 14 December 2026
+[Experiment register](../README.md) · Snapshot through 16 December 2026
 
-These are compact extracts from the available SO-101 training archives and local manifests. No private machine paths, images, action streams or checkpoint binaries are needed to read the tables. The CSVs use a stable short `run` key, decimal points and up to nine fractional digits.
+These are compact extracts from the available SO-101 training archives, local manifests and transfer checks. No private machine paths, images, action streams or checkpoint binaries are needed to read the tables. Training CSVs use a stable short `run` key, decimal points and up to nine fractional digits.
 
 | File | Rows | How to read it |
 |---|---:|---|
+| [camera-pairs.json](camera-pairs.json) | 10 videos | [Synchronized comparisons](../../wiki/simulation/camera-pairs.md) with source checks, tracking errors, camera model differences and red-region coverage. |
+| [ta-front-comparison.json](ta-front-comparison.json) | 4 recording groups | [Overhead camera comparison](../../wiki/simulation/ta-front-comparison.md) with held-out tape landmarks, trial poses, lens consistency and arm projections. |
+| [ta-simulation.json](ta-simulation.json) | 4 task and arm groups | [TA simulation verification](../../wiki/simulation/ta-calibration.md) with reset errors, fingertip projections, gripper response, cube contact and frozen MT-06 episodes. |
+| [ta-wrist-landmarks.csv](ta-wrist-landmarks.csv) | 84 | Approximate upper inner fingertip corners in native 640 × 480 wrist pixels. The fit uses 28 pairs and the test uses 56. |
+| [mt01-chunk-study.csv](mt01-chunk-study.csv) | 153 | [Simulated Lift chunk lengths](../mt01-chunk-study.md). Exclude eight repeated conditions for per-placement counts. A close command, a physical grasp in simulation and a successful lift are recorded separately. |
+| [mt01-home-horizontal.json](mt01-home-horizontal.json) | 3 | [Home pan calibration](../mt01-grasp-alignment.md#horizontal-calibration-on-16-december). Two measured cube positions and one held out at a different depth. Table coordinates are depth and left in mm. Wrist coordinates are rectified image pixels. |
+| [mt01-stack-phases.csv](mt01-stack-phases.csv) | 30 | [MT-01 simulated Stack](../mt01-home-to-ta.md). Match home starts by index. Course indices denote independent seeds. A blank supported offset means no released support after grasp. |
+| [mt01-stack-lighting.csv](mt01-stack-lighting.csv) | 5 | [Fixed-weight lighting check](../mt01-home-to-ta.md#lighting-and-shadows). Each course seed has an original run, repeat and opposite light direction. Steps are control updates at 30 Hz. |
+| [mt01-stack-wrist.csv](mt01-stack-wrist.csv) | 10 | [Wrist viewpoint comparison](../mt01-home-to-ta.md#wrist-camera-check) on five course seeds and five adjusted home starts. Each row compares the original camera, alternate optical pose and alternate pose with the wrist image flipped horizontally. |
+| [mt01-course-inputs.csv](mt01-course-inputs.csv) | 100 | [MT-01 camera check](../mt01-home-to-ta.md). One initial observation per archived course Stack episode. Model and color-region coordinates are in native front pixels. |
 | [runs.csv](runs.csv) | 10 | One row per full GPU training run. `name` is the run directory basename. `selected` counts epochs for BC and updates for PPO. `init` names the initial weights or parent BC actor. Evaluation columns are counts out of `n`. |
 | [learning-curves.csv](learning-curves.csv) | 260 | All 160 BC epochs and 100 PPO updates. Join by `run`. Offline validation losses use demonstrations. The final count columns use closed-loop selection resets only. Blank `n` means no evaluation at this step. |
 | [episodes.csv](episodes.csv) | 1,000 | One selected-actor evaluation per `run,seed`. Four historical test reports and six development reports. Use `reason=success` for the strict task score. Match resets only within task and evaluation block. |

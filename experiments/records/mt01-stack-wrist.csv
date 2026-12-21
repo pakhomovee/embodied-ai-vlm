@@ -1,0 +1,11 @@
+mode,start,original_grasped,original_reason,original_steps,other_side_grasped,other_side_reason,other_side_steps,other_side_flipped_grasped,other_side_flipped_reason,other_side_flipped_steps
+course,0,1,success,203,0,timeout,390,0,timeout,390
+course,1,1,success,121,0,timeout,390,0,timeout,390
+course,2,1,success,225,0,timeout,390,0,timeout,390
+course,3,1,success,186,0,timeout,390,0,timeout,390
+course,4,1,timeout,390,0,timeout,390,0,timeout,390
+balanced,0,1,timeout,390,0,timeout,390,0,timeout,390
+balanced,1,1,timeout,390,0,timeout,390,0,timeout,390
+balanced,2,1,timeout,390,0,timeout,390,0,timeout,390
+balanced,3,1,timeout,390,0,timeout,390,0,timeout,390
+balanced,4,1,success,376,0,timeout,390,0,timeout,390

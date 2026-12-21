@@ -189,6 +189,8 @@ class AlignmentTest(unittest.TestCase):
         from unittest.mock import Mock
 
         policy = DummyPolicy(DummyPolicyConfig())
+        with self.assertRaisesRegex(ValueError, "--no-normalized"):
+            policy.enable_normalized()
         policy.policy = Mock(task="lift")
         observation = {"prompt": "lift up the red cube"}
         policy.get_actions(observation)

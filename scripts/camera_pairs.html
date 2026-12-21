@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SO-101 · Camera comparisons</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4ec;color:#162e35;font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{width:min(95%,1670px);margin:1.6rem auto 3rem}header,nav,.tools,.modes,.moments{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+header,.tools{justify-content:space-between}nav{margin:1rem 0 1.3rem}h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,3vw,44px);line-height:1.1;letter-spacing:-.05em}h2{font-size:24px;letter-spacing:-.035em;margin:.55em 0 .4em}
+h3{font-size:16px;margin:1.1em 0 .35em}p{margin:.65em 0;font-size:15px}small,.tag{font:600 13px ui-monospace,monospace;letter-spacing:.045em;color:#136b5c}
+button,select{border:1px solid #acc1b9;border-radius:8px;color:#163238;font:600 14px system-ui;cursor:pointer;background:transparent;padding:.54em .9em}
+button:hover{background:#e2eee6}button[aria-pressed=true]{color:white;border-color:#15373d;background:#15373d}
+a{color:#155b58;font-weight:600;text-decoration-thickness:1px;text-underline-offset:.2em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(295px,26vw,395px);gap:1.7rem;align-items:start}
+video{display:block;width:100%;height:auto;max-height:calc(100vh - 230px);min-height:320px;background:#10242c;border-radius:11px;object-fit:contain}
+.tools{margin-top:.7rem;justify-content:center}.tools button,.tools select{font-size:13px}aside{border-top:2px solid #214249;padding-top:1rem}
+hr{border:none;border-top:1px solid #c9d2c9;margin:1.15rem 0}.modes{margin:1rem 0}
+.moments{gap:.4rem}.moments button{font-weight:550;background:#fffef9}.moments button:hover{border-color:#298579}.tag{display:block}
+.preview{margin:1rem 0;padding:.85rem 1rem;background:#e2ede3;border-radius:8px}.preview p{margin:.25rem 0}.subtle{font-size:13px;color:#496269}details{margin-top:1rem}summary{cursor:pointer;font-weight:650;font-size:14px}
+@media(max-width:920px){.grid{grid-template-columns:1fr}video{min-height:0;max-height:72vh}nav{margin-bottom:.75rem}aside{padding-top:.8rem}main{margin-top:1rem}}
+</style></head>
+<body><main>
+<header><h1>SO-101 camera comparisons</h1><small>TA ARCHIVE &nbsp; / &nbsp; HOME LOGS &nbsp; / &nbsp; 30 FPS</small></header>
+<nav id="tabs" aria-label="Select a camera comparison"></nav>
+<div class="grid"><section><video id="film" aria-label="Synchronized camera comparison" preload="auto" muted controls playsinline></video>
+<div class="tools"><button id="prev" aria-label="Back one frame">−1 frame</button><button id="next" aria-label="Forward one frame">+1 frame</button>
+<select id="speed" aria-label="Speed"><option value="1">1× speed</option><option value="0.5">0.5× speed</option><option value="0.25">0.25× speed</option></select>
+<button id="restart">Replay</button><a id="direct" href="lift-0-drives.mp4">Open MP4</a></div>
+<p class="subtle" id="message" aria-live="polite"></p></section>
+<aside><span class="tag" id="source"></span><h2 id="heading"></h2>
+<div class="modes" id="modes"><button id="drives">Drive replay</button><button id="pose">Pose match</button></div>
+<p id="description"></p><h3>Jump to a moment</h3><div id="moments" class="moments"></div>
+<div class="preview"><b>What to watch</b><p id="watch"></p></div>
+<p id="note"></p>
+<details><summary>How to interpret these clips</summary><p>All panels in each MP4 share one timeline. Lift and Stack put recordings on the left. Sort puts the real top and both wrist cameras in the upper row. The same TA demonstration supplies the recorded joints for each simulation.</p>
+<p>The drive replay uses measured arm positions and velocities as references, plus recorded jaw requests and free cubes. The pose match sets the recorded arm angles directly and uses a trial top camera fit. Each virtual cube starts at an estimated location and disappears when its first grasp becomes plausible. Neither mode runs MT-06.</p>
+<p>Home RGB was unavailable. The home sequence uses interpolated encoder readings, the shelf and USB calibration models, and red patch coordinates retained by the console. The USB image is rectified. Lighting and jaw travel are approximate.</p>
+<a href="measurements.json">View measurements</a></details></aside></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const clips={
+ "lift-0":{tab:"Lift",heading:"Lift · TA package",bookmarks:[["Approach",89],["Compare cube",110],["Close",133],["Lift",164]],watch:"At 3.67 s, compare the wrist images and switch modes. The real cube fills about 28% of the wrist frame. The drive replay sees about 20%. The pose match loses the red patch entirely."},
+ "stack-13":{tab:"Stack",heading:"Stack · episode 13",bookmarks:[["Approach",56],["Before close",74],["Transport",116],["Open",155]],watch:"The top grid aligns in the pose match while the simulated wrist loses sight of the red cube on approach. The drive replay nudges it across the table."},
+ "sort-43":{tab:"Sort · 43",heading:"Sort · early camera position",bookmarks:[["Right approach",69],["Left approach",158],["Left close",175],["End",264]],watch:"Check the right wrist approaching red, then the left wrist approaching green. The real view and simulation can disagree on which cube is visible."},
+ "sort-68":{tab:"Sort · 68",heading:"Sort · later camera position",bookmarks:[["Right approach",100],["Right close",108],["Left approach",212],["Left close",242]],watch:"The recorded tape moved right after episode 48. A separate trial pose brings the central crossings close, while the arm and cube positions still differ."},
+ "wrist-comparison":{tab:"Wrist camera swap",heading:"One motion, three camera models",bookmarks:[["Fingers",23],["Approach",90],["Compare scale",110],["Closing",124]],watch:"Only the upper left is real. At 3.67 s, the red patch covers about 28% there, 0% in the TA render, 8.6% through the home lens model and 8.5% after projection.",description:"The three rendered views use the same TA arm pose, cube, and scene. The bottom row switches to the home USB calibration and then applies the home runner’s MT-06 mapping.",note:"The camera models differ even though the optical axes point in similar directions. The TA virtual center was assumed from the robot model. Its exact physical location is unknown."},
+ "home-reconstruction":{tab:"Home reconstruction",heading:"Home · first pickup attempt",bookmarks:[["Early reach",90],["Re-approach",411],["Before close",441],["Raise",472]],watch:"At 14.7 s, compare the ring with the cube in the center wrist view. The ring marks the red centroid from the most recent policy image. It can lag motion and shift with occlusion.",description:"All six views are rendered from the home joint log. The left column models the shelf phone and rectified wrist. The center applies the runner’s image maps. The right uses the TA camera models on the same home scene.",note:"The cube is shown at its estimated starting point until 15.1 s. The rest of the clip omits it because its trajectory was not recorded. The rings still show the saved color measurements."}
+};
+let active="lift-0",mode="drives",request=0;
+const film=$("film");
+function go(t){film.pause();film.currentTime=Math.max(0,Math.min(t,film.duration-1/30))}
+function loadClip(key,keep){
+ const pos=keep?film.currentTime:0,play=keep&&!film.paused,d=clips[key],special=!!d.description;
+ active=key;
+ for(const b of $("tabs").children)b.setAttribute("aria-pressed",b.dataset.clip===key);
+ $("modes").style.display=special?"none":"flex";
+ for(const k of ["drives","pose"])$(k).setAttribute("aria-pressed",mode===k);
+ $("heading").textContent=d.heading;
+ $("source").textContent=special?(key==="home-reconstruction"?"SYNTHETIC VIEWS · REAL ENCODERS":"TA FOOTAGE + CAMERA MODELS"):"TA FOOTAGE + SIMULATOR";
+ $("description").textContent=d.description||(mode==="drives"?"The current simulator follows recorded motion with finite motor forces. The cubes respond to simulated contact. Watch what happens to the object as the hand closes.":"The arm follows the measured poses exactly. The top camera uses a trial fit. Each virtual cube is hidden at its first possible pickup because its 3D path is unknown.");
+ $("watch").textContent=d.watch;
+ $("note").textContent=d.note||(mode==="drives"?"No simulated cube cleared the table by 1 mm in these four drive replays. This tests replay fidelity. The policy was idle throughout.":"The trial camera fit is only in this comparison. Switch back to see the current simulator. Both modes use estimated cube starts.");
+ $("moments").replaceChildren();
+ for(const [text,n] of d.bookmarks){const b=document.createElement("button");b.textContent=text+" · "+(n/30).toFixed(2)+" s";b.onclick=()=>go((n+.1)/30);$("moments").append(b)}
+ const file=key+(special?"":"-"+mode)+".mp4";const seq=++request;
+ $("direct").href=file;$("message").textContent="";
+ film.onloadedmetadata=()=>{if(seq!==request)return;film.playbackRate=Number($("speed").value);film.currentTime=pos;if(play)film.play().catch(()=>{})};
+ film.onerror=()=>{$("message").textContent="Keep the MP4s and index.html in the same folder. Open the MP4 directly if playback is unavailable."};
+ film.src=file;film.load();
+}
+for(const [key,d] of Object.entries(clips)){const b=document.createElement("button");b.dataset.clip=key;b.textContent=d.tab;b.onclick=()=>loadClip(key,false);$("tabs").append(b)}
+for(const m of ["drives","pose"])$(m).onclick=()=>{if(mode!==m){mode=m;loadClip(active,true)}};
+$("prev").onclick=()=>go((Math.floor(film.currentTime*30+.001)-.9)/30);
+$("next").onclick=()=>go((Math.floor(film.currentTime*30+.001)+1.1)/30);
+$("speed").onchange=()=>film.playbackRate=Number($("speed").value);
+$("restart").onclick=()=>{go(0);film.play()};
+loadClip("lift-0",false);
+</script></body></html>

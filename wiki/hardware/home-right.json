@@ -1,0 +1,55 @@
+{
+  "measured_on": "2026-12-15",
+  "follower": {
+    "profile": "home_right",
+    "model_number": 777,
+    "firmware_major": 3,
+    "firmware_minor": 10,
+    "operating_mode": 0,
+    "cw_dead_zone_ticks": 1,
+    "ccw_dead_zone_ticks": 1,
+    "joints": [
+      {"id": 1, "joint": "shoulder_pan", "homing_offset_ticks": 1991, "stored_limits_ticks": [803, 3500], "endpoints_measured": true},
+      {"id": 2, "joint": "shoulder_lift", "homing_offset_ticks": -1124, "stored_limits_ticks": [875, 3257], "endpoints_measured": true},
+      {"id": 3, "joint": "elbow_flex", "homing_offset_ticks": -998, "stored_limits_ticks": [772, 2969], "endpoints_measured": true},
+      {"id": 4, "joint": "wrist_flex", "homing_offset_ticks": -1511, "stored_limits_ticks": [872, 3206], "endpoints_measured": true},
+      {"id": 5, "joint": "wrist_roll", "homing_offset_ticks": -1287, "stored_limits_ticks": [0, 4095], "endpoints_measured": false},
+      {"id": 6, "joint": "gripper", "homing_offset_ticks": 1204, "stored_limits_ticks": [2057, 3400], "endpoints_measured": true}
+    ],
+    "readback_example": {
+      "present_position_ticks": [2104, 991, 2968, 2688, 2114, 2325],
+      "state_deg_pct": [-4.175824175824176, -94.50549450549451, 96.48351648351648, 57.05494505494506, 5.846153846153846, 19.955323901712585]
+    }
+  },
+  "front": {
+    "device": "iPhone Camera",
+    "size_px": [1280, 720],
+    "K": [
+      [991.7339799789972, 0.0, 639.5593610449625],
+      [0.0, 981.9663123670238, 355.0470166772013],
+      [0.0, 0.0, 1.0]
+    ],
+    "k1": -0.009629722766612942,
+    "fit_rms_px": 0.29280809177370376,
+    "check_rms_px": 0.4890150749971162,
+    "table_from_raw_opencv_m": [
+      [0.9995347294743008, 0.0017685906809646575, -0.03044990413350913, 0.3469059873404348],
+      [0.0020125188379692873, -0.9999661179959533, 0.007982019044718323, -0.000481896094124062],
+      [-0.030434755505236284, -0.008039586252204288, -0.9995044225566138, 0.6548360745137575],
+      [0.0, 0.0, 0.0, 1.0]
+    ]
+  },
+  "wrist": {
+    "device": "USB HD Camera",
+    "size_px": [640, 480],
+    "K": [
+      [461.4323584855787, 0.0, 319.9721307499684],
+      [0.0, 463.5136212612286, 242.48801292731045],
+      [0.0, 0.0, 1.0]
+    ],
+    "k1": 0.05021245121853951,
+    "k2": -0.060256262335555026,
+    "fit_rms_px": 0.2854037710788089,
+    "cross_validation_rms_px": 0.32242877678040494
+  }
+}

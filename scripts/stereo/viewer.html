@@ -1,0 +1,81 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Cube tracking · Occlusion review</title>
+<style>
+*{box-sizing:border-box}body{max-width:1460px;margin:2% auto;padding:0 2%;background:#f5f5f0;color:#193837;font:15px/1.5 system-ui}
+header{border-top:5px solid #197768;padding-top:15px}
+h1{font-size:clamp(23px,3vw,34px);margin:3px 0}section{border:1px solid #d5dfd9;background:white;border-radius:12px;padding:14px;margin:12px 0}
+select,button{padding:7px;margin:3px;border:1px solid #c1d3ca;border-radius:6px;color:inherit;background:white;font:inherit;cursor:pointer}button:hover{background:#e2f5ee}
+label{margin:0 8px}input{accent-color:#147568;vertical-align:middle}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+canvas{display:block;width:100%;border-radius:4px}small{color:#4d6760}.meta{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+#slider{width:100%}#summary{padding:8px 10px;background:#edf5ee;border-radius:6px;font-variant-numeric:tabular-nums}
+#note{background:#fff1dc;padding:8px;border-radius:6px}#legend{display:flex;gap:18px;flex-wrap:wrap}
+#legend b:before{content:'';display:inline-block;background:var(--ink);height:4px;width:25px;margin-right:6px;vertical-align:middle}
+#plot{cursor:crosshair}figure{margin:0}figcaption{padding:6px 0;font-weight:600}
+@media(max-width:780px){.grid{display:block}}
+</style>
+<header>OFFLINE TRACKING &nbsp; / &nbsp; 100 SORT RECORDINGS<h1>Left wrist and overhead · green cube</h1>
+<div id="legend"><b style="--ink:#ff841e">Previous full projection</b><b style="--ink:#00b8cf">Trial projection</b><b style="--ink:#b93fd6">Visible color patch</b></div></header>
+<section>
+<div class="meta"><div><select id="ep"></select><select id="obj"></select><select id="view"></select></div>
+<div><button id="prev">←</button><button id="play">Play</button><button id="next">→</button><button id="jaw">Jaw closure</button></div></div>
+<div class="meta"><div><label><input id="before" type="checkbox" checked>Before</label><label><input id="after" type="checkbox" checked>After</label><label><input id="mask" type="checkbox">Visible patch</label><label><input id="zoom" type="checkbox" checked>Zoom top</label></div><b id="counter"></b></div>
+<div class="grid"><figure><figcaption id="toplabel"></figcaption><canvas width="640" height="480" id="top"></canvas></figure><figure><figcaption id="wlabel"></figcaption><canvas width="640" height="480" id="wrist"></canvas></figure></div>
+<input type="range" min="0" id="slider"><div id="summary"></div>
+<p id="note"></p>
+<small>Solid cyan segments lie within 3 top or 12 wrist pixels of a color contour. Dashed cyan shows unsupported spans. Proximity alone does not establish visibility. Outlines show the entire projected cube, including surfaces hidden behind fingers. A indicates multiple consistent views, B moderate evidence, C weak or inferred pose and D insufficient evidence. Estimates shown for C/D are hypotheses. Camera samples share a recording index and have different effective times.</small>
+</section>
+<section><b>Cube center · millimeters</b> <small>Click the timeline to seek to the nearest sampled frame. Gray indicates unknown positions and amber indicates weak evidence. Curves break at unsupported frames.</small>
+<canvas id="plot" width="1240" height="350"></canvas></section>
+<script src="catalog.js"></script>
+<script>
+const $=id=>document.getElementById(id),orange='#ff861f',cyan='#03ecff';
+let series,track,idx,timer,seq=0;
+function pause(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function load(){pause();seq++;const s=document.createElement('script');s.src='series/'+$('ep').value+'.js';document.body.appendChild(s)}
+function display(d){if(d.key!==$('ep').value)return;series=d;$('obj').innerHTML='';for(const role of catalog[d.key])$('obj').add(new Option(role+' cube',role));
+$('obj').value=d.key.startsWith('sort')?'green':'red';select()}
+function select(){pause();track=series.objects[$('obj').value];$('view').innerHTML='';
+for(let v of Object.keys(track.views))if(v!=='front')$('view').add(new Option(v.replace('_',' '),v));
+$('view').value=track.wrist;$('slider').max=series.frames.length-1;seek(({'sort-8':252,'sort-53':205})[series.key]??track.start-12)}
+function seek(frame){let arr=series.frames;idx=arr.reduce((a,t,i)=>Math.abs(t-frame)<Math.abs(arr[a]-frame)?i:a,0);draw()}
+function polygon(ctx,p,color,size){if(!p.length)return;ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.strokeStyle=color;ctx.lineWidth=size;ctx.stroke()}
+async function draw(){let id=++seq;const i=series.frames[idx],side=$('view').value;
+$('slider').value=idx;let x=track.traces[i];$('counter').textContent='Frame '+i+' / '+(track.traces.length-1)+'  ·  '+(i/30).toFixed(2)+' s';
+const pos=j=>x[j+3]>=2?'unverified':x.slice(j,j+3).map(z=>z.toFixed(1)).join(', ')+' mm';
+$('summary').textContent='Before '+ 'ABCD'[x[3]]+'   ('+pos(0)+')    →    After '+'ABCD'[x[7]]+'   ('+pos(4)+')';
+$('note').textContent=(series.key.startsWith('stack')&&$('obj').value==='green'?'The trial regressed for Stack green. Retain the previous estimate. ':'')+(x[7]>=2?'Insufficient evidence for physical scoring.':'The estimate is image-supported. Absolute position and height remain unverified.');
+graph(i);
+for(let [key,v,caption] of [['top','front','toplabel'],['wrist',side,'wlabel']]){
+let [a,b,m,rep]=track.views[v][idx],im=new Image();
+im.src='../occlusion/frames/'+series.key+'-'+i+'-'+v+'.jpg';await im.decode();if(id!==seq)return;
+let ctx=$(key).getContext('2d');ctx.resetTransform();ctx.drawImage(im,0,0);
+let z=1;if(key==='top'&&$('zoom').checked&&b.length){let cx=b.reduce((s,p)=>s+p[0],0)/b.length,cy=b.reduce((s,p)=>s+p[1],0)/b.length;
+z=2.5;ctx.scale(z,z);ctx.translate(-Math.min(384,Math.max(0,cx-128)),-Math.min(288,Math.max(0,cy-96)));ctx.drawImage(im,0,0)}
+if($('mask').checked)polygon(ctx,m,'#eb61fa',3/z);
+if($('before').checked)polygon(ctx,a,orange,3/z);
+if($('after').checked){
+ctx.save();ctx.setLineDash([6/z,5/z]);ctx.globalAlpha=.78;polygon(ctx,b,cyan,1.7/z);ctx.restore();
+for(let [x0,y0,x1,y1] of track.views[v][idx][4]){
+ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.strokeStyle=cyan;ctx.lineWidth=3/z;ctx.stroke()}
+}
+$(caption).textContent=(key==='top'?'Overhead':v.replace('_',' '))+(rep?' · repeated, excluded':m.length?' · patch detected':' · no patch')
+}}
+function graph(i){const c=$('plot').getContext('2d'),n=track.traces.length,step=1160/(n-1);
+c.clearRect(0,0,1240,350);c.font='15px system-ui';
+for(let j=0;j<3;j++){let v=track.traces.flatMap(x=>[x[3]<2?x[j]:null,x[7]<2?x[j+4]:null]).filter(Number.isFinite);
+let min=Math.min(...v,1e3)-5,max=Math.max(...v,0)+5,Y=110+j*114;
+c.fillStyle='#193837';c.fillText('XYZ'[j]+' '+Math.round(max),5,Y-80);c.fillText(Math.round(min),23,Y);
+track.traces.forEach((x,l)=>{if(x[7]>=2){c.fillStyle=x[7]===3?'#eceeea':'#ffe6c4';c.fillRect(65+l*step,Y-96,step+.2,100)}});
+for(let k of [0,4]){let pen=false;c.beginPath();c.strokeStyle=k?'#008ca7':'#ec7912';c.lineWidth=2;
+track.traces.forEach((x,l)=>{if(x[k+3]>=2){pen=false;return}c[pen?'lineTo':'moveTo'](65+l*step,Y-92*(x[k+j]-min)/(max-min));pen=true});c.stroke()}
+c.fillStyle='#193837';c.fillRect(65+i*step,Y-96,1.5,100)}}
+for(let key of Object.keys(catalog))$('ep').add(new Option(key,key));$('ep').value='sort-8';
+$('slider').oninput=()=>{idx=+$('slider').value;draw()};
+$('ep').onchange=load;$('obj').onchange=select;
+for(let k of ['view','before','after','mask','zoom'])$(k).onchange=draw;
+function move(j){idx=(idx+j+series.frames.length)%series.frames.length;draw()}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('jaw').onclick=()=>seek(track.start);
+$('play').onclick=()=>{if(timer)pause();else{timer=setInterval(()=>move(1),310);$('play').textContent='Pause'}};
+$('plot').onclick=e=>seek((1240*e.offsetX/$('plot').clientWidth-65)/1160*(track.traces.length-1));load()
+</script>

@@ -107,14 +107,15 @@ def evaluate(policy, seeds, env_overrides=(), record_dir=None, record_seeds=(), 
                     clipped += int(np.any(abs(raw - action) > 1e-5))
                     commands.append(action)
                     gaps.append(abs(float(action[-1] - obs["state"]["right_arm"][-1])))
+                    previous_tick = env.physics_ticks
                     next_obs, reward, terminated, truncated, info = env.step(action, observe_tick=observe_tick)
                     if first_motion is None and np.max(abs(next_obs["state"]["right_arm"][:5] - home[:5])) > 3:
-                        first_motion = info["step"] / env.config.control_hz
+                        first_motion = info["physics_ticks"] / physics_hz
                     if previous_grasp and not info["grasped"]:
                         losses += 1
                     previous_grasp = info["grasped"]
                     if policy.task == "stack" and pickup.first_pickup_tick is not None:
-                        if (info["step"] - 1) * env.substeps >= pickup.first_pickup_tick:
+                        if previous_tick >= pickup.first_pickup_tick:
                             placements.append(placement_flags(info, env.diagnostic_center_tolerance_m))
                         supported |= bool(info["red_supported_by_green"])
                         released |= bool(info["released"] and info["red_supported_by_green"])
