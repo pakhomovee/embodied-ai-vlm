@@ -22,6 +22,8 @@ After [graphics setup](#simulation-smoke-test), run one of these commands from t
 
 The home renderer writes four PNGs to `output/home-simulator/` and exits. For Stack, append `--task stack --layout 5 --out output/home-simulator/stack`. The [robot console](console/README.md) and hardware launchers have separate setup instructions and can command a physical arm.
 
+For closed-loop tests with TA position commands, use the optional [Phase 3b learned motor response](wiki/simulation/motor-response.md). It runs on the CPU and leaves the default simulator drive unchanged.
+
 ## Fly around the TA simulator
 
 The [video-based TA reconstructions](wiki/simulation/walkthrough-reconstruction.md) include both textured station scans, articulated walkthrough poses and the measured real-to-sim scorecard.
