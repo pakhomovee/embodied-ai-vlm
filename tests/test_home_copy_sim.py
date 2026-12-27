@@ -88,7 +88,10 @@ class HomeSceneTests(unittest.TestCase):
         self.assertAlmostEqual(sim.state[0], q[0], delta=0.25)
         self.assertAlmostEqual(sim.state[-1], q[-1], delta=0.4)
 
-    @unittest.skipUnless((ROOT / "runs/home-pilot").exists(), "local pilot recordings required")
+    @unittest.skipUnless(
+        any((ROOT / path).is_dir() for path in ("dataset/home-pilot", "runs/home-pilot")),
+        "pilot recordings required",
+    )
     def test_miss_and_retry(self):
         from scripts.home_copy_replay import replay
 

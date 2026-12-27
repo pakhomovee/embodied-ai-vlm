@@ -1,2 +1,5 @@
 # Preserve checksums of the recorded camera benchmarks.
 experiments/records/camera-diagnostic/*.csv -text whitespace=cr-at-eol
+
+# Preserve the published pilot checksums across checkout platforms.
+dataset/home-pilot/*/*.json* -text

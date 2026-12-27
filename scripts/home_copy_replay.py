@@ -29,7 +29,9 @@ TAKES = dict(
 
 
 def read(label):
-    folder = ROOT / "runs/home-pilot" / TAKES[label]
+    folder = ROOT / "dataset/home-pilot" / TAKES[label]
+    if not folder.is_dir():
+        folder = ROOT / "runs/home-pilot" / TAKES[label]
     meta = json.loads((folder / "episode.json").read_text())
     rows = [json.loads(line) for line in (folder / "controls.jsonl").read_text().splitlines()]
     targets = np.array([[r["t"], *r["target"]] for r in rows if r["event"] == "command_sent"])
