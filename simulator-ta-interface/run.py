@@ -22,12 +22,16 @@ from so101.simulator.stack_env import StackEnv
 
 POLICY = HERE / "scripted_policy" / "scripted_policy_eval.py"
 NORMALIZED = False
-SEED = 0
 STATION = "station_8490"
 SHOW_3D = True
-VIEWER_FPS = 15
 
 ENVS = {"lift": LiftEnv, "stack": StackEnv, "sort": SortEnv}
+
+
+def report_delay(stage, started):
+    elapsed = time.monotonic() - started
+    if elapsed >= 0.25:
+        print(f"[sim] {stage} took {elapsed:.3f}s", flush=True)
 
 
 class SimController(console.Controller):
@@ -67,6 +71,7 @@ class SimController(console.Controller):
         while True:
             started = time.monotonic()
             targets = self.action(observation, len(task.homes))
+            report_delay("policy action", started)
             if operation == "check":
                 return "Readiness checks passed. Ready to run."
             commands = {}
@@ -165,7 +170,8 @@ class Station:
             side + "_arm": console.normalized_scale(self.env.station.arm.ta[side].span_ticks[:5])
             for side in self.env.arms
         }
-        sample, _ = self.env.reset(seed=SEED)
+        sample, info = self.env.reset()
+        print(f"[sim] {name} episode seed={info['seed']}", flush=True)
         if SHOW_3D:
             self.viewer = open_viewer(self.env)
         self.publish(sample)
@@ -177,14 +183,14 @@ class Station:
 
     def step(self, commands):
         action = np.concatenate([commands[side + "_arm"] for side in self.env.arms])
+        started = time.monotonic()
         sample, _, terminated, truncated, info = self.env.step(action)
         self.publish(sample)
+        report_delay("physics and camera capture", started)
         return info["reason"] if terminated or truncated else None
 
 
 class SimConsole(console.Console):
-    next_render = 0.0
-
     def feed_label(self, role):
         return "SAPIEN" if role in self.controller.camera_ports else "Unused for this task"
 
@@ -209,16 +215,19 @@ class SimConsole(console.Console):
         elif self.busy and operation == "run":
             self.status.set("Running policy for up to 45 simulated seconds. Press Esc to stop.")
 
+    def tick(self):
+        started = time.monotonic()
+        super().tick()
+        report_delay("TA console redraw", started)
+
     def pump(self):
         station = self.controller.simulation
         viewer = station.viewer
-        # Give pending camera captures priority over the optional 3D preview.
-        now = time.monotonic()
-        if (viewer is not None and not self.closing and now >= self.next_render
-                and (viewer.paused or self.controller.requests.empty() or now - self.next_render > 0.1)):
-            self.next_render = now + 1 / VIEWER_FPS
+        if viewer is not None and not self.closing:
             try:
+                started = time.monotonic()
                 viewer.render()
+                report_delay("3D viewer", started)
                 if not viewer.closed:
                     viewer.paused = viewer.plugins[0].was_paused
             except Exception as error:
@@ -238,7 +247,7 @@ class SimConsole(console.Console):
         for key, (timestamp, frame) in station.frames.items():
             if now - timestamp > console.CAMERA_MAX_AGE / 2:
                 station.frames[key] = (now, frame)
-        self.root.after(1 if self.busy else 5, self.pump)
+        self.root.after(5, self.pump)
 
     def process_request(self):
         try:
