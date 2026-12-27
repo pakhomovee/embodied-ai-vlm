@@ -15,6 +15,7 @@ from so101.actuator.ta import jaw_range
 from . import home_materials as surfaces
 from .home_contact import rounded_block
 from .home_optics import wrist_rgb
+from .home_stream import WristStream
 from .sensor import _occlusion
 from .setup import default_station
 from .station import _add_follower
@@ -125,7 +126,11 @@ class HomeCopy:
         config=CONFIG,
         visuals=True,
         yaw_deg=None,
+        timed_wrist=False,
     ):
+        if timed_wrist and (not visuals or "wrist_lag_s" not in config):
+            raise ValueError("timed_wrist needs visuals and a profile with wrist_lag_s")
+        self._wrist_stream = None
         self.cfg = config
         self.wrist_mount = np.asarray(config.get("gripper_from_opencv_camera_mm", WRIST_MOUNT))
         # SAPIEN can change cwd during macOS renderer initialization.
@@ -236,6 +241,9 @@ class HomeCopy:
             surfaces.surroundings(scene, table)
             surfaces.dress(scene, arm, st.cameras.rig)
             self._cameras(pilot or config)
+            if timed_wrist:
+                self._wrist_stream = WristStream(self.hz, config["wrist_lag_s"])
+                self._wrist_stream.reset(self.tick, self.render)
 
     def _cameras(self, data):
         scene, cfg = self.scene, self.cfg
@@ -299,6 +307,8 @@ class HomeCopy:
         self.pending.clear()
         if self.servo is not None:
             self.servo.reset(pose)
+        if self._wrist_stream is not None:
+            self._wrist_stream.reset(self.tick, self.render)
 
     @property
     def state(self):
@@ -325,6 +335,8 @@ class HomeCopy:
                 self._drive(self.servo.advance())
             self.scene.step()
             self.tick += 1
+            if self._wrist_stream is not None:
+                self._wrist_stream.advance(self.tick, self.render)
         return self.state
 
     def _capture(self, view, samples, *, wrist_light=None):
@@ -404,8 +416,18 @@ class HomeCopy:
             )[:, :, None]
         return (cv.GaussianBlur(rgb, (5, 5), 0.72).clip(0, 1) * 255).astype(np.uint8)
 
+    def read_wrist(self, samples=1):
+        """Return (RGB, exposure time in seconds), or (None, None) during warmup."""
+        if self._wrist_stream is None:
+            return self.render("wrist", samples), self.tick / self.hz
+        if samples != 1:
+            raise ValueError("timed_wrist captures single-sample frames only")
+        return self._wrist_stream.read()
+
     def observe(self, *, hide_model=True, samples=1):
-        """Mask the fixed reference area for the copy policy, leaving the wrist clear."""
+        """Mask the phone reference. timed_wrist adds wrist_t and can return no frame yet."""
+        if self._wrist_stream is not None and samples != 1:
+            raise ValueError("timed_wrist captures single-sample frames only")
         phone = self.render("phone", samples)
         if hide_model:
             # Envelope of a 130 mm build, up to 8 cubes high, including parallax.
@@ -425,9 +447,11 @@ class HomeCopy:
                 np.ceil(pixels.max(0)).astype(int),
             )
             cv.rectangle(phone, lo, hi, (0, 0, 0), -1)
+        wrist, exposure = self.read_wrist(samples)
         return {
             "phone": phone,
-            "wrist": self.render("wrist", samples),
+            "wrist": wrist,
+            **({"wrist_t": exposure} if self._wrist_stream is not None else {}),
             "state": self.state,
             "t": self.tick / self.hz,
         }

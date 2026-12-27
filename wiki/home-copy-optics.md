@@ -42,3 +42,5 @@ Each entry is mean absolute RGB error on a 0–255 scale, **REFINED → PHOTOMET
 As a check on blur, the audit compares gradient strength at 0.8 and 3.5 px blur near strong edges. The average of the per-frame median ratios was 2.61 in the recordings, 2.37 with REFINED and 2.44 with PHOTOMETRIC. The ratio moved away from the measured value in both green takes.
 
 These numbers describe this camera, workspace and lighting. Timing, geometry and [release errors](home-copy-tracking.md) also affect pixel differences. The blue cube still turns too little as the gripper opens. A smaller image error alone cannot establish that a policy transfers to the robot.
+
+For control with delayed camera observations, see [wrist timing and video motion checks](home-copy-timing.md).
