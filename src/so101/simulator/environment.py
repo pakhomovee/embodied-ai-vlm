@@ -34,6 +34,7 @@ class TabletopEnv:
 
     def close(self):
         self.done = True
+        self._physical_driver = None
         self.drives.clear()
         self.camera_buffer = None
         self._last_metrics = {}
@@ -92,6 +93,12 @@ class TabletopEnv:
     def step(self, action, *, observe_tick=None):
         if self.done:
             raise RuntimeError("Call reset before stepping a finished or new environment")
+        if getattr(self, "_physical_station", None) is not None:
+            if self._physical_driver is None:
+                from .motor_driver import SimDriver
+
+                self._physical_driver = SimDriver(self, profile="physical")
+            return self._physical_driver.step(action, observe_tick=observe_tick)
         action = np.asarray(action, dtype=np.float64)
         if action.shape != (6 * len(self.arms),) or not np.isfinite(action).all():
             raise ValueError(f"Expected {6 * len(self.arms)} finite targets")
