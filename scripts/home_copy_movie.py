@@ -7,18 +7,21 @@ import subprocess
 import cv2 as cv
 import numpy as np
 
+from so101.simulator.home_copy import CONFIG, PHYSICAL
+
 from .align_iphone import ffmpeg
 from .home_copy_replay import OUT, TAKES, read, replay
 
 
-def movie(label, samples=4):
+def movie(label, samples=4, *, physical=False):
     folder, *_ = read(label)
     rows = [json.loads(line) for line in (folder / "frames.jsonl").read_text().splitlines()]
     names = ("phone", "wrist")
     times = {v: np.array([r["t"] for r in rows if r["camera"] == v]) for v in names}
     videos = {v: cv.VideoCapture(str(folder / f"{v}.mp4")) for v in names}
     OUT.mkdir(exist_ok=True, parents=True)
-    path = OUT / f"replay-{label}.mp4"
+    prefix = "physical" if physical else "replay"
+    path = OUT / f"{prefix}-{label}.mp4"
     proc = subprocess.Popen(
         [
             ffmpeg(),
@@ -63,7 +66,14 @@ def movie(label, samples=4):
             (658, "SIMULATED    /    sent commands"),
         ]:
             cv.putText(
-                header, text, (x, 32), cv.FONT_HERSHEY_SIMPLEX, 0.7, (245, 242, 235), 1, cv.LINE_AA
+                header,
+                text,
+                (x, 32),
+                cv.FONT_HERSHEY_SIMPLEX,
+                0.7,
+                (245, 242, 235),
+                1,
+                cv.LINE_AA,
             )
         panes = [header]
         for view in names:
@@ -85,7 +95,7 @@ def movie(label, samples=4):
         proc.stdin.write(np.vstack(panes).tobytes())
 
     try:
-        result = replay(label, sample=sample)
+        result = replay(label, PHYSICAL if physical else CONFIG, sample=sample)
     finally:
         for cap in videos.values():
             cap.release()
@@ -100,5 +110,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("take", choices=list(TAKES))
     parser.add_argument("--samples", type=int, default=4)
+    parser.add_argument("--physical", action="store_true")
     args = parser.parse_args()
-    movie(args.take, args.samples)
+    movie(args.take, args.samples, physical=args.physical)

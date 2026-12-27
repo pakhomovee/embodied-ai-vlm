@@ -20,6 +20,10 @@ from .wrist import OPTICAL
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFIG = json.loads((ROOT / "configs/home_copy.json").read_text())
+PHYSICAL = {
+    **json.loads((ROOT / "configs/home_copy_baseline.json").read_text()),
+    **json.loads((ROOT / "configs/home_copy_servo.json").read_text()),
+}
 START = [-3.6, -78.6, 91.65, 59.87, 3.91, 25.69]
 # Offline inspection preset, in the simulator's joint convention.
 INSPECT = [-11.2, -93.66, 96.56, 24.74, -90, 47]
@@ -100,7 +104,14 @@ class HomeCopy:
     hz = 240
 
     def __init__(
-        self, blocks=None, start=START, *, pilot=None, config=CONFIG, visuals=True, yaw_deg=None
+        self,
+        blocks=None,
+        start=START,
+        *,
+        pilot=None,
+        config=CONFIG,
+        visuals=True,
+        yaw_deg=None,
     ):
         self.cfg = config
         # SAPIEN can change cwd during macOS renderer initialization.
@@ -119,12 +130,17 @@ class HomeCopy:
                 "fixed_tip_patch": True,
             }
         }
+        if config.get("pad_stiffness"):
+            settings.ta.right.flex_stiffness = config["pad_stiffness"]
         settings.stiffness, settings.damping, settings.force_limit = config["arm_drive"]
         settings.gripper_drive = dict(
             zip(("stiffness", "damping", "force_limit"), config["jaw_drive"])
         )
         settings.jaw_material = dict(
-            zip(("static_friction", "dynamic_friction", "restitution"), config["jaw_contact"])
+            zip(
+                ("static_friction", "dynamic_friction", "restitution"),
+                config["jaw_contact"],
+            )
         )
         settings.simulation_travel_deg = {"shoulder_lift": [6, 0]}
         thickness = st.layout.table_thickness_m
@@ -142,7 +158,13 @@ class HomeCopy:
         self.arm = arm = _add_follower(
             scene, st.layout, 0.0, start[:5], start[5], settings, detailed=visuals
         )
-        self.joints = js = arm.get_active_joints()
+        self.joints = js = arm.get_active_joints()[:6]
+        if config.get("pad_stiffness"):
+            from .fingers import FLEX_JOINT
+
+            (pad,) = arm.get_active_joints()[6:]
+            assert pad.name == FLEX_JOINT
+            pad.set_limits([[0.0, config["pad_travel_m"]]])
         assert [j.name for j in js] == [*settings.joints, settings.gripper_joint]
         self.bounds = np.array([j.get_limits()[0] for j in js])
         lo, hi, _ = jaw_range(settings, "right", *self.bounds[-1])
@@ -153,6 +175,11 @@ class HomeCopy:
         self.scale = np.r_[np.full(5, np.pi / 180), (hi - lo) / 100]
         self.pending = deque()
         self.tick = 0
+        self.servo = None
+        if "servo" in config:
+            from .home_servo import HomeServo
+
+            self.servo = HomeServo(self, config["servo"])
         self.place_arm(start)
         self.cubes = []
         wood = scene.create_physical_material(*config["wood_contact"])
@@ -164,7 +191,9 @@ class HomeCopy:
                 [np.cos(theta), 0, 0, np.sin(theta)],
             )
             b.add_box_collision(
-                half_size=[EDGE * 0.0005] * 3, material=wood, density=config["cube_density"]
+                half_size=[EDGE * 0.0005] * 3,
+                material=wood,
+                density=config["cube_density"],
             )
             cube = b.build(name=f"{color}_{i}")
             if visuals:
@@ -236,17 +265,21 @@ class HomeCopy:
     def place_arm(self, q):
         """For initialization or measured-pose imaging only."""
         pose = self.angles(q)
-        self.arm.set_qpos(pose)
-        self.arm.set_qvel(np.zeros(6))
+        self.arm.set_qpos(np.pad(pose, (0, self.arm.dof - 6)))
+        self.arm.set_qvel(np.zeros(self.arm.dof))
         self._drive(pose)
         self.pending.clear()
+        if self.servo is not None:
+            self.servo.reset(pose)
 
     @property
     def state(self):
-        return (self.arm.get_qpos() - self.zero) / self.scale
+        return (self.arm.get_qpos()[:6] - self.zero) / self.scale
 
     def step(self, action=None, ticks=1):
-        if action is not None:
+        if action is not None and self.servo is not None:
+            self.servo.send(self.angles(action))
+        elif action is not None:
             if "drive_weights" in self.cfg:
                 action = np.array(action, dtype=float, copy=True)
                 self.angles(action)
@@ -258,6 +291,8 @@ class HomeCopy:
         for _ in range(ticks):
             while self.pending and self.pending[0][0] <= self.tick:
                 self._drive(self.pending.popleft()[1])
+            if self.servo is not None:
+                self._drive(self.servo.advance())
             self.scene.step()
             self.tick += 1
         return self.state
@@ -328,7 +363,10 @@ class HomeCopy:
                 @ np.array(self.cfg["phone_K"]).T
             )
             pixels = xy[:, :2] / xy[:, 2:]
-            lo, hi = np.floor(pixels.min(0)).astype(int), np.ceil(pixels.max(0)).astype(int)
+            lo, hi = (
+                np.floor(pixels.min(0)).astype(int),
+                np.ceil(pixels.max(0)).astype(int),
+            )
             cv.rectangle(phone, lo, hi, (0, 0, 0), -1)
         return {
             "phone": phone,

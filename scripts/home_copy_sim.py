@@ -8,8 +8,10 @@ import cv2 as cv
 import numpy as np
 
 from so101.simulator.home_copy import (
+    CONFIG,
     INSPECT,
     INSPECT_TALL,
+    PHYSICAL,
     START,
     HomeCopy,
     bonus,
@@ -26,10 +28,16 @@ def save(name, rgb):
         raise OSError(name)
 
 
-def comparison(label, t, samples):
+def comparison(label, t, samples, config=CONFIG):
     folder, meta, _, measured = read(label)
     frames = [json.loads(s) for s in (folder / "frames.jsonl").read_text().splitlines()]
-    sim = HomeCopy(initial(meta), measured[0, 1:], pilot=meta, yaw_deg=yaw(folder, meta))
+    sim = HomeCopy(
+        initial(meta),
+        measured[0, 1:],
+        pilot=meta,
+        config=config,
+        yaw_deg=yaw(folder, meta),
+    )
     rows = []
     for view in ("phone", "wrist"):
         stamp = min((f for f in frames if f["camera"] == view), key=lambda f: abs(f["t"] - t))
@@ -55,7 +63,14 @@ def comparison(label, t, samples):
         (658, "SIMULATED     /     measured joints"),
     ]:
         cv.putText(
-            header, caption, (x, 34), cv.FONT_HERSHEY_SIMPLEX, 0.7, (232, 241, 244), 1, cv.LINE_AA
+            header,
+            caption,
+            (x, 34),
+            cv.FONT_HERSHEY_SIMPLEX,
+            0.7,
+            (232, 241, 244),
+            1,
+            cv.LINE_AA,
         )
     save(f"comparison-{label}.jpg", np.vstack((header, image)))
 
@@ -94,16 +109,20 @@ def main():
     parser.add_argument("--view", action="store_true")
     parser.add_argument("--samples", type=int, default=32)
     parser.add_argument(
-        "--inspect", action="store_true", help="Initialize in the simulated wrist inspection pose"
+        "--inspect",
+        action="store_true",
+        help="Initialize in the simulated wrist inspection pose",
     )
     layout = parser.add_mutually_exclusive_group()
     layout.add_argument("--build", type=Path, help="Existing columns/uncertain JSON contract")
     layout.add_argument("--pole", nargs="+", choices=["red", "green", "blue", "yellow"])
     parser.add_argument("--compare", choices=list(TAKES))
     parser.add_argument("--time", type=float, default=0.0)
+    parser.add_argument("--physical", action="store_true")
     args = parser.parse_args()
+    config = PHYSICAL if args.physical else CONFIG
     if args.compare:
-        comparison(args.compare, args.time, args.samples)
+        comparison(args.compare, args.time, args.samples, config)
         return
     blocks = bonus()
     if args.build or args.pole:
@@ -115,10 +134,13 @@ def main():
         plan(report, ["red", "green", "blue", "yellow"])
         blocks = bonus(columns=report["columns"])
     inspect_pose = INSPECT_TALL if max(b[3] for b in blocks) >= 4 else INSPECT
-    sim = HomeCopy(blocks, start=inspect_pose if args.inspect else START)
+    sim = HomeCopy(blocks, config=config, start=inspect_pose if args.inspect else START)
     sim.step(ticks=sim.hz)
     for view in sim.views:
-        save(("inspect-" if args.inspect else "") + view + ".png", sim.render(view, args.samples))
+        save(
+            ("inspect-" if args.inspect else "") + view + ".png",
+            sim.render(view, args.samples),
+        )
     save("inspect-policy.png" if args.inspect else "policy.png", sim.observe()["phone"])
     if args.view:
         explore(sim)
