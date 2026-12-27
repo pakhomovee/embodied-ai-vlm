@@ -82,3 +82,5 @@ PYTHONPATH=tests:src:. python -m unittest test_home_refined test_home_servo test
 The audit writes `output/home-copy-sim/refined-audit-*.json`. The alternate initialization uses centroid starts for both profiles and still scores with outlines. Fitted candidates go to separate files and leave the installed profiles unchanged. The movie propagates commands. The separate `home_copy_sim --compare` utility is a static camera check at measured joint positions.
 
 The sensitivity check perturbs initial X and Y by up to 2 mm and yaw by up to 4°. A lift of at least 10 mm ending within 10 mm of the original observed position occurred in 28/30 → 30/30 single-axis tests and 75/80 → 78/80 simultaneous Sobol shifts (seed 2027). These are synthetic stress tests of the same five takes. No real trajectories at the shifted starts were recorded.
+
+See [wrist video measurements](home-copy-tracking.md) for the cube trajectory, release clearance and rotation through the opening.
