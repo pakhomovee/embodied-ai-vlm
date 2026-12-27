@@ -8,14 +8,14 @@ from contextlib import contextmanager
 import numpy as np
 import sapien
 
-from .home_copy import CONFIG, COPY, EDGE, MODEL, PHYSICAL, REFINED, START, SUPPLY, HomeCopy
+from .home_copy import CONFIG, COPY, EDGE, MODEL, PHYSICAL, PILOT, REFINED, START, SUPPLY, HomeCopy
 
 HZ = 30
 TICKS = HomeCopy.hz // HZ
 COLOURS = ("red", "green", "blue", "yellow")
 SECONDS_PER_CUBE, SECONDS_TO_LOOK = 24, 12
 HOLD_S = 0.5
-ARMS = {"refined": REFINED, "physical": PHYSICAL, "original": CONFIG}   # newest calibration first
+ARMS = {"pilot": PILOT, "refined": REFINED, "physical": PHYSICAL, "original": CONFIG}   # newest calibration first
 LEVEL_MM, OFFSET_MM, SITE_MM, MOVED_MM = 4.0, 12.0, 20.0, 10.0
 
 
@@ -28,8 +28,8 @@ class LazyViews(dict):
     def __missing__(self, key):
         if key not in ("phone", "wrist"):
             raise KeyError(key)
-        if key == "phone":
-            self.update({k: v for k, v in self.sim.observe(samples=self.samples).items() if k in ("phone", "wrist")})
+        if key == "phone" or self.sim._wrist_stream is not None:
+            self.update({k: v for k, v in self.sim.observe(samples=self.samples).items() if k in ("phone", "wrist", "phone_t", "wrist_t")})
         else:
             self["wrist"] = self.sim.render("wrist", self.samples)
         return self[key]
@@ -70,16 +70,24 @@ def solid_contacts():
 
 
 class HomeCopyTask:
-    def __init__(self, seed, levels=4, *, arm="refined", samples=1, visuals=True, **placement):
+    def __init__(self, seed, levels=4, *, arm="refined", samples=1, visuals=True, timed_cameras=False,
+                 station_config=None, root_pose=None, control_hz=HZ, **placement):
+        if not isinstance(control_hz, int) or not 1 <= control_hz <= HomeCopy.hz:
+            raise ValueError("Control frequency must be an integer between 1 and the physics rate")
+        self.control_hz = control_hz
         blocks, yaws, self.target = layout(seed, levels, **placement)
+        config = ARMS[arm] if station_config is None else station_config
         with solid_contacts():
-            self.sim = HomeCopy(blocks, start=START, yaw_deg=yaws, visuals=visuals, config=ARMS[arm])
+            self.sim = HomeCopy(blocks, start=START, yaw_deg=yaws, visuals=visuals, config=config,
+                                timed_phone=timed_cameras, timed_wrist=timed_cameras)
+        if root_pose is not None:
+            self.sim.arm.root_pose = root_pose
         self.samples = samples
         self.colours = [b[0] for b in blocks]
         self.sim.step(ticks=self.sim.hz)
         self.reference = [c.pose.p.copy() for c in self.sim.cubes[8:]]
         self.steps, self.still, self.reason = 0, 0, None
-        self.max_steps = HZ * (SECONDS_TO_LOOK + SECONDS_PER_CUBE * levels)
+        self.max_steps = self.control_hz * (SECONDS_TO_LOOK + SECONDS_PER_CUBE * levels)
 
     def observe(self):
         return LazyViews(self.sim, self.samples)
@@ -87,13 +95,16 @@ class HomeCopyTask:
     def step(self, action):
         if self.reason:
             raise RuntimeError("The episode is over")
-        self.sim.step(action, ticks=TICKS)
+        # Alternate whole physics steps for rates such as 26 Hz. Keep the same wall-time deadlines.
+        period = self.sim.hz / self.control_hz
+        ticks = round((self.steps + 1) * period) - round(self.steps * period)
+        self.sim.step(action, ticks=ticks)
         self.steps += 1
         info = self.score()
         self.still = self.still + 1 if info["complete"] and info["resting"] else 0
         if info["reference_moved"]:
             self.reason = "reference moved"
-        elif self.still >= HOLD_S * HZ:
+        elif self.still >= HOLD_S * self.control_hz:
             self.reason = "success"
         elif self.steps >= self.max_steps:
             self.reason = "timeout"

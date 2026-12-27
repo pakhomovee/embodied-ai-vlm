@@ -25,8 +25,8 @@ GOOD = 0.86         # outline overlap of a reliable measurement
 GAIN = 0.02         # least improvement from assuming a cube on top
 
 
-def colour_mask(hsv, colour):
-    (low, high), saturation, value = HUES[colour]
+def colour_mask(hsv, colour, ranges=HUES):
+    (low, high), saturation, value = ranges[colour]
     hue = hsv[..., 0].astype(int)
     inside = (hue >= low) & (hue <= high) | (hue + 180 >= low) & (hue + 180 <= high)
     return inside & (hsv[..., 1] >= saturation) & (hsv[..., 2] >= value)
@@ -46,6 +46,9 @@ def corners(xy, yaw, level):
 
 
 class Phone:
+    half_window, min_pixels, min_overlap = 42, 500, GOOD
+    mask = staticmethod(colour_mask)
+
     def __init__(self):
         self.pose = phone_pose()
         self.k = np.array(CONFIG["phone_K"], float)
@@ -65,7 +68,7 @@ class Phone:
     def _fit(self, mask, start, level, under=()):
         """Fit one cube outline to ``mask``. ``under``: (xy, yaw, same colour?) of the cubes below it."""
         middle = self.project([[*start, (level + .5) * CUBE]])[0]
-        half = 42
+        half = self.half_window
         lo = np.maximum(np.round(middle).astype(int) - half, 0)
         crop = mask[lo[1]:lo[1] + 2 * half, lo[0]:lo[0] + 2 * half]
         truth = cv.resize(crop.astype(np.uint8), None, fx=4, fy=4, interpolation=cv.INTER_NEAREST)
@@ -99,31 +102,35 @@ class Phone:
         """Every separate cube lying on the table outside the copy site."""
         hsv, found = cv.cvtColor(image, cv.COLOR_RGB2HSV), []
         for colour in HUES:
-            mask = colour_mask(hsv, colour)
+            mask = self.mask(hsv, colour)
             count, labels, stats, centres = cv.connectedComponentsWithStats(mask.astype(np.uint8))
             for i in range(1, count):
-                if stats[i, 4] < 500:
+                if stats[i, 4] < self.min_pixels:
                     continue
                 xy = self.on_plane(centres[i], .6 * CUBE)
                 if not all(a <= v <= b for v, (a, b) in zip(xy, TABLE)):
                     continue
                 xy, yaw, overlap = self._fit(labels == i, xy, 0)
-                if overlap > GOOD and np.linalg.norm(xy - SPOT) > AWAY_M:
+                if overlap > self.min_overlap and np.linalg.norm(xy - SPOT) > AWAY_M:
                     found.append(Seen(colour, xy, yaw, overlap))
         return found
 
     def on_copy(self, image, colour, level, under=()):
         """The cube of ``colour`` on top of ``level`` others at the copy site, or None.
         ``under``: the Seen cubes below, bottom first."""
-        mask = colour_mask(cv.cvtColor(image, cv.COLOR_RGB2HSV), colour)
+        mask = self.mask(cv.cvtColor(image, cv.COLOR_RGB2HSV), colour)
         start = under[-1].xy if under else SPOT
         xy, yaw, overlap = self._fit(mask, start, level, [(c.xy, c.yaw, c.colour == colour) for c in under])
-        if overlap < GOOD or np.linalg.norm(xy - start) > .8 * CUBE:
+        if overlap < self.min_overlap or np.linalg.norm(xy - start) > .8 * CUBE:
             return None
         return Seen(colour, xy, yaw, overlap)
 
 
 class Wrist:
+    ranges = HUES
+    sample_y = (-.007, 0, .007)
+    sample_z = (.3, .5, .7)
+
     def __init__(self, kin, mount=None):
         """``mount``: the calibrated camera pose in the gripper frame, in mm (default: the first calibration)."""
         if mount is None:
@@ -166,12 +173,12 @@ class Wrist:
     def _sample(self, hsv, joints, level, dx, any_colour=False):
         """Colours seen at nine points of one cube's front or rear face; None where there is no block colour."""
         spots = [[REFERENCE[0] + dx, REFERENCE[1] + dy, (level + dz) * CUBE]
-                 for dy in (-.007, 0, .007) for dz in (.3, .5, .7)]
+                 for dy in self.sample_y for dz in self.sample_z]
         seen = []
         for u, v in np.round(self.project(spots, joints)).astype(int):
             if 2 <= u < 638 and 2 <= v < 478:
                 patch = hsv[v - 2:v + 3, u - 2:u + 3]
-                share = {c: colour_mask(patch, c).mean() for c in HUES}
+                share = {c: colour_mask(patch, c, self.ranges).mean() for c in HUES}
                 top = max(share, key=share.get)
                 seen.append(top if (sum(share.values()) if any_colour else share[top]) > .6 else None)
         return seen

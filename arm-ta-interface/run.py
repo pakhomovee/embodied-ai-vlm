@@ -47,6 +47,13 @@ def capture(device, pixel_format, frames, stop):
         stop.wait(1)
 
 
+COPY_POLICY = HERE / "home_copy_eval.py"
+
+
+class CopyFinished(Exception):
+    """End the console loop while retaining its normal disconnect cleanup."""
+
+
 class HomeController(console.Controller):
     def __init__(self, args):
         super().__init__(
@@ -57,6 +64,38 @@ class HomeController(console.Controller):
             normalized=not args.degrees,
         )
         self.camera_ports = {"front": args.phone, "right_wrist": args.wrist}
+        self.home_copy = getattr(args, "home_copy", False)
+
+    def images(self, task_name):
+        if not self.home_copy:
+            return super().images(task_name)
+        images = {}
+        for key, (stamp, bgr) in self.camera_samples(console.TASKS[task_name]).items():
+            images[key] = console.cv2.cvtColor(self.prepare_frame(bgr), console.cv2.COLOR_BGR2RGB)
+            images[key + "_t"] = stamp
+        images["t"] = time.monotonic()
+        return images
+
+    def action(self, observation, count):
+        targets = super().action(observation, count)
+        if self.home_copy:
+            adapter = self.policy.policy
+            policy = adapter.controller
+            for event in policy.log[adapter.reported:]:
+                console.log_run("home_copy", phase=policy.phase, message=event)
+            adapter.reported = len(policy.log)
+            if policy.done:
+                raise CopyFinished
+        return targets
+
+    def execute_operation(self, operation, name):
+        if self.home_copy and operation != "release":
+            if name != "home copy" or self.submission != COPY_POLICY:
+                raise RuntimeError("Use the Home Copy policy and task together")
+        try:
+            return super().execute_operation(operation, name)
+        except CopyFinished:
+            return "Copy confirmed by camera. Follower holding its last target."
 
     def camera_workers(self):
         return console.CameraWorkers(self.frames, capture)
@@ -69,6 +108,11 @@ class HomeController(console.Controller):
 
 
 class HomeConsole(console.Console):
+    def select_task(self, _event=None):
+        if self.controller.home_copy:
+            self.task.set("home copy")
+        super().select_task(_event)
+
     def build_port_controls(self, card):
         # The TA port picker is Linux-specific. Select Mac devices with the CLI.
         self.port_inputs = {}
@@ -97,9 +141,18 @@ def probe(controller):
                 robot.bus.disconnect(disable_torque=False)
 
 
-def configure():
-    # Keep the original hardware controller, policy adapter and GUI lifecycle.
-    console.TASKS = {name: console.TASKS[name] for name in ("lift", "stack")}
+def configure(home_copy=False):
+    if home_copy:
+        # Home Copy lives in the project package, separate from the TA snapshot.
+        sys.path.insert(0, str(PROJECT / "src"))
+        packages = PROJECT / ".venv" / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
+        if packages.is_dir():
+            sys.path.append(str(packages))
+        from home_copy_eval import PROMPT, START
+        console.TASKS = {"home copy": console.Task(PROMPT, {SIDE: tuple(START)})}
+        console.TASK_RUN_SECONDS = 195
+    else:
+        console.TASKS = {name: console.TASKS[name] for name in ("lift", "stack")}
     console.ARM_LABELS = {SIDE: "Right arm"}
     console.CAMERA_ROLES = {
         "front": ("iPhone Camera", "Home overhead", "nv12"),
@@ -119,8 +172,13 @@ def main():
         "--probe", action="store_true", help="Read calibration and encoders, then exit"
     )
     parser.add_argument("--cameras", action="store_true", help="Check RGB feeds only, then exit")
+    parser.add_argument("--home-copy", action="store_true", help="Enable the right-arm tower task only")
     args = parser.parse_args()
-    configure()
+    if args.home_copy:
+        if args.policy != POLICY:
+            parser.error("--home-copy selects its own policy file")
+        args.policy = COPY_POLICY
+    configure(args.home_copy)
     controller = HomeController(args)
     if args.probe:
         probe(controller)
@@ -132,8 +190,9 @@ def main():
             deadline = time.monotonic() + 15
             while time.monotonic() < deadline and len(controller.frames) < 2:
                 time.sleep(0.05)
-            images = controller.images("lift")
-            for name, img in images.items():
+            images = controller.images("home copy" if args.home_copy else "lift")
+            for name in ("front", "wrist"):
+                img = images[name]
                 print(name, img.shape, img.dtype, float(img.std()))
         finally:
             workers.close()

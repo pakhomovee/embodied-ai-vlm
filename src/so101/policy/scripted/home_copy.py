@@ -129,7 +129,8 @@ class HomeCopyPolicy:
         across = self.kin._matrix(joints)[:3, 0]
         if across[1] * flip < 0:
             joints[4] -= flip * 180.0
-        plane = -np.radians(joints[0] + self.kin.offset_deg[0])
+        base_yaw = np.arctan2(self.kin.root[1, 0], self.kin.root[0, 0])
+        plane = base_yaw - np.radians(joints[0] + self.kin.offset_deg[0])
         return float((self.kin.grasp_center(joints)[:2] - self.kin.pan_xy) @ [-np.sin(plane), np.cos(plane)])
 
     def square_yaw(self, xy, flip):
@@ -284,6 +285,9 @@ class HomeCopyPolicy:
             self.log.append(f"dropped {cube.colour}")
             yield from self.back_off()
             return False
+        return (yield from self.deposit(plan))
+
+    def deposit(self, plan):
         goal = plan["goal"]
         for _ in range(3):
             error = goal[:2] - self.held_at()[:2]
@@ -294,6 +298,10 @@ class HomeCopyPolicy:
         offset = self.centre() - self.held_at()
         yield from self.line(goal + [0, 0, DROP_M] + offset)
         yield from self.settle(12)
+        yield from self.release()
+        return True
+
+    def release(self):
         self.trace("placed")
         self.frozen = True
         yield from self.jaws(OPEN, 14)
@@ -304,7 +312,6 @@ class HomeCopyPolicy:
         self.trace("freed")
         self.frozen = False
         yield from self.back_off()
-        return True
 
     def back_off(self):
         """Leave along the fingers."""
@@ -394,7 +401,9 @@ class HomeCopyPolicy:
         if not turns:
             raise Failed(f"no way to turn {colour}")
         self.log.append(f"turning {colour}")
-        yield from self.carry_out(min(turns, key=lambda p: p["cost"]))
+        plan = min(turns, key=lambda p: p["cost"])
+        if not (yield from self.carry_out(plan)):
+            self.bad.append((plan["cube"].xy, plan["tilt"], plan["yaw"]))
 
     def _lean(self, stack):
         lean = stack[0].xy - stack[-1].xy
@@ -419,6 +428,9 @@ class HomeCopyPolicy:
                     return plan
         return None
 
+    def staging_clear(self, xy):
+        return True
+
     def plan_turn(self, cube, aim, seat, level, others):
         """Set the cube down facing the shoulder, at the nearest free point where the tilted pick works."""
         faces = [wrap(cube.yaw + k * np.pi / 2) for k in range(4)]
@@ -429,6 +441,8 @@ class HomeCopyPolicy:
         tried = 0
         for xy in points:
             if not least <= self.radius(xy) <= REACH_MOST - .004:
+                continue
+            if not self.staging_clear(xy):
                 continue
             if xy[1] * cube.xy[1] < 0:   # carrying it across would pass between the two towers
                 continue
