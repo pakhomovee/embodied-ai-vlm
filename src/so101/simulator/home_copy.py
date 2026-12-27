@@ -14,6 +14,7 @@ from so101.actuator.ta import jaw_range
 
 from . import home_materials as surfaces
 from .home_contact import rounded_block
+from .home_optics import wrist_rgb
 from .sensor import _occlusion
 from .setup import default_station
 from .station import _add_follower
@@ -28,6 +29,10 @@ PHYSICAL = {
 REFINED = {
     **PHYSICAL,
     **json.loads((ROOT / "configs/home_copy_refined.json").read_text()),
+}
+PHOTOMETRIC = {
+    **REFINED,
+    **json.loads((ROOT / "configs/home_copy_photometric.json").read_text()),
 }
 WRIST_MOUNT = json.loads((ROOT / "configs/mt01_home_wrist.json").read_text())[
     "gripper_from_opencv_camera_mm"
@@ -246,6 +251,11 @@ class HomeCopy:
             shadow_map_size=2048,
         )
         scene.add_directional_light([-0.6, -0.5, -1], [0.28] * 3)
+        # Vulkan pipelines can cache the shadow flag after the first capture.
+        # Switch power between two permanently configured lights instead.
+        self._unshadowed = scene.add_directional_light(
+            cfg["direction"], [0.0] * 3, shadow=False
+        )
         phone = scene.add_camera("phone", 1280, 720, 1.0, 0.01, 4.0)
         phone.entity.pose = optical_pose(phone_pose(data))
         intrinsics(phone, cfg["phone_K"], 0.01)
@@ -317,39 +327,66 @@ class HomeCopy:
             self.tick += 1
         return self.state
 
-    def render(self, view="phone", samples=1):
-        """RGB uint8. Integrate a finite ceiling light for high quality stills."""
-        camera = self.views[view]
-        pose = self.key.pose
+    def _capture(self, view, samples, *, wrist_light=None):
+        """Return linear radiance, depth in metres and optional unshadowed RGB.
+
+        The calibrated wrist pipeline instead expects display RGB for both captures.
+        """
         if samples < 1:
             raise ValueError("At least one light sample is required")
+        camera = self.views[view]
+        pose = self.key.entity_pose
+        clear_pose = self._unshadowed.entity_pose
+        power = self.key.color.copy()
+        direction = np.array((wrist_light or self.cfg)["direction"])
+
+        def set_direction(light, d):
+            light.entity_pose = sapien.Pose(pose.p, sapien.math.shortest_rotation([1, 0, 0], d))
+
+        def capture():
+            self.scene.update_render()
+            camera.take_picture()
+            return camera.get_picture("Color")[:, :, :3].clip(0, 1)
+
+        clear = None
         total = 0.0
         try:
             for i in range(samples):
                 if samples > 1:
                     angle = i * 2.399963
                     radius = 0.32 * np.sqrt((i + 0.5) / samples)
-                    d = np.array(self.cfg["direction"]) + radius * np.array(
-                        [np.cos(angle), np.sin(angle), 0]
-                    )
-                    self.key.pose = sapien.Pose(pose.p, sapien.math.shortest_rotation([1, 0, 0], d))
-                self.scene.update_render()
-                camera.take_picture()
-                total += camera.get_picture("Color")[:, :, :3].clip(0, 1) ** 2.2
+                    d = direction + radius * np.array([np.cos(angle), np.sin(angle), 0])
+                    set_direction(self.key, d)
+                elif wrist_light:
+                    set_direction(self.key, direction)
+                frame = capture()
+                total += frame if wrist_light and samples == 1 else frame**2.2
             depth = -camera.get_picture("Position")[:, :, 2].copy()
-            if samples > 1:
-                # Estimate direct-light attenuation separately from texture detail.
-                self.key.pose = pose
-                self.key.shadow = False
-                self.scene.update_render()
-                camera.take_picture()
-                clear = camera.get_picture("Color")[:, :, :3].clip(0, 1) ** 2.2
+            if samples > 1 or wrist_light:
+                self.key.color = [0.0] * 3
+                set_direction(self._unshadowed, direction)
+                self._unshadowed.color = power
+                clear = capture()
         finally:
-            self.key.pose = pose
-            if samples > 1:
-                self.key.shadow = True
-        linear = total / samples
+            if samples > 1 or wrist_light:
+                self.key.entity_pose = pose
+                self.key.color = power
+                self._unshadowed.entity_pose = clear_pose
+                self._unshadowed.color = [0.0] * 3
+        total /= samples
+        if wrist_light and samples > 1:
+            total **= 1 / 2.2
+        return total, depth, clear
+
+    def render(self, view="phone", samples=1):
+        """RGB uint8. Integrate a finite ceiling light for high quality stills."""
+        light = self.cfg.get("wrist_light") if view == "wrist" else None
+        image, depth, clear = self._capture(view, samples, wrist_light=light)
+        if light:
+            return wrist_rgb(image, clear, depth, self.warp, light)
+        linear = image
         if samples > 1:
+            clear = clear**2.2
             # Blur only the lighting ratio. Preserve crisp printed edges and decals.
             ratio = ((linear.sum(2) + 0.004) / (clear.sum(2) + 0.004)).clip(0.15, 1.3)
             sigma = 10 if view == "wrist" else 3.2

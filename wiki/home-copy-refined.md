@@ -12,6 +12,8 @@ sim.step(command, ticks=8)  # 8 physics ticks at 240 Hz
 
 The original default and [first calibrated profile](home-copy-dynamics.md) remain available. No live robot is needed. The replay starts with the first measured joint vector and an estimate of the resting cube from the initial phone image. It sends the saved follower commands at their recorded times on a 240 Hz clock. PhysX moves the arm and object. Later measurements and images are used for scoring only.
 
+For wrist RGB observations, the optional [PHOTOMETRIC profile](home-copy-optics.md) adds calibrated lighting and uses the same physics.
+
 ## What changed
 
 - Convert the floating-point targets back to the integer motor goals using the recorded bus calibration. Bound the friction state update and fit the drive against positions at the same tick used in replay. The offline drive approximation uses an implicit integration estimate. Final scores come from full simulation.
