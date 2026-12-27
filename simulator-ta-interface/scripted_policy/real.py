@@ -8,6 +8,7 @@ from .backend import Backend
 from .tasks import run
 from .vision import View
 
+TRACKING_LIMIT = 8
 LOW = np.array([-109, -99, -96, -94, -156])
 HIGH = np.array([109, 99, 96, 94, 162])
 
@@ -64,23 +65,33 @@ class Real(Backend):
             angles = np.rad2deg(q) - self.bias[side]
             if not np.all((LOW <= angles) & (angles <= HIGH)):
                 raise RuntimeError("Target outside follower limits")
+            # A planned waypoint can be too far ahead even when the last
+            # command is tracking normally. Wait at most one second for it.
+            for _ in range(self.hz):
+                measured = self.observation["state"][side + "_arm"]
+                if np.max(abs(angles - measured[:5])) <= TRACKING_LIMIT:
+                    break
+                self._send_checked()
             target[:5] = angles
         if jaw is not None:
             low, high = self.geometry[side]["jaw"]
             target[5] = np.clip(100 * (jaw - low) / (high - low), 0, 100)
+        self._send_checked()
+
+    def _send_checked(self):
         for name, command in self.commands.items():
             measured = self.observation["state"][name + "_arm"]
             if not np.isfinite(command).all() or not np.isfinite(measured).all():
                 raise RuntimeError(f"Non-finite {name} arm target {command} or reading {measured}")
             errors = abs(command[:5] - measured[:5])
-            if errors.max() > 8:
+            if errors.max() > TRACKING_LIMIT:
                 joints = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
                 details = ", ".join(
                     f"{joints[i]} off by {errors[i]:.3f}° "
                     f"(target {command[i]:.3f}°, measured {measured[i]:.3f}°)"
-                    for i in np.flatnonzero(errors > 8)
+                    for i in np.flatnonzero(errors > TRACKING_LIMIT)
                 )
-                raise RuntimeError(f"Follower tracking error on {name} arm (limit 8°): {details}")
+                raise RuntimeError(f"Follower tracking error on {name} arm (limit {TRACKING_LIMIT}°): {details}")
         # Suspend the synchronous motion routine until the console's next cycle.
         self.observation = getcurrent().parent.switch(
             np.concatenate(list(self.commands.values()))
