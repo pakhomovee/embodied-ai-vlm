@@ -1,0 +1,29 @@
+# Home SO-101 hardware console
+
+From the repository root, open **Home Arm TA.command** or run `./"Home Arm TA.command"`. This copy runs the physical right follower through the TA console's LeRobot backend. It imports the original console, kinematics and shared policy helpers from the sibling simulator-ta-interface directory. Keep both directories together.
+
+## Running
+
+- **Lift** expects one red 29 mm cube. **Stack** expects one red and one green cube and places red on green. Keep the 1× phone in the fitted pose. The policy uses the home supply area, with the copy position at (235, 0) mm. There is no dual-arm Sort task.
+- Launch opens the feeds only. **Check readiness** reads the follower and evaluates the first policy action. **Reset** physically moves the arm to the selected TA starting pose. **Run policy** drives the real arm. The TA console's own controls and checks are unchanged. Esc stops commands and does not release torque.
+- The default file is scripted_policy/scripted_policy_eval.py. To use another TA policy, select its file and apply it, or pass `--policy /absolute/path/eval.py`. Normalized units use home_right encoder spans. For a degrees policy pass `--degrees`. Joint order is shoulder pan, shoulder lift, elbow flex, wrist flex, wrist roll, gripper. The gripper is in percent.
+- The iPhone front feed is resized from 1280 × 720 to 640 × 480. The wrist feed is unmirrored 640 × 480. Both are RGB in policy observations. The bundled policy uses the measured wrist mount, joint offsets and phone projection. Third-party policies receive the original TA observation format and need their own geometry if applicable.
+
+## Local setup
+
+The launcher uses the local Tk-enabled Python 3.12 in runs/home-arm-python, the pilot environment at scripts/h0/.venv, runs/team-console-deps, and FFmpeg with AVFoundation. Hardware defaults are `--port /dev/cu.usbmodem5B901009721 --id home_right --phone "iPhone Camera" --wrist "USB HD Camera"`. LeRobot reads its existing calibration in ~/.cache/huggingface/lerobot/calibration/robots/so_follower/. Run logs go to arm-ta-interface/outputs.
+
+With the GUI closed, use `./"Home Arm TA.command" --probe` for read-only motor status or `./"Home Arm TA.command" --cameras` for a feed check.
+
+The current calibration uses arm-ta-interface/configs/phone_layout.json. Its effective phone intrinsics assume unchanged shelf height and a centered zoom change since the reference capture. A layout without phone_K uses the original 1× intrinsics. The policy loads geometry at each new run.
+
+```sh
+PYTHONPATH=runs/team-console-deps .venv/bin/python arm-ta-interface/fit_home.py arm-ta-interface/configs/phone_layout.json
+runs/home-arm-python/cpython-3.12-macos-aarch64-none/bin/python3 arm-ta-interface/test_interface.py
+```
+
+## Wrist alignment
+
+The current hardware mounting is registered to the table by configs/wrist_registration.json. The two wrist views use the same fixed lens and gripper mount. Their tape endpoints and a black square determine a planar rotation and translation applied to the nominal arm root in both tasks. This affects wrist localization and inverse kinematics together. The phone fitting script preserves this registration. Recheck it if the arm base or wrist mount moves. The check cube was excluded from the fit and agreed within 1.5 mm across six frames at one placement.
+
+Lift tries a vertical grasp first. If that fails, automatic mode tries direct angled grasps at 45°, 55° and 65° from vertical, preferring to recenter a distant cube during the lift. It can lift in place if recentering is infeasible. Stack can still stage and regrasp. Its home staging area spans x = 180–280 mm and y = −160–160 mm before the planner's edge margin.

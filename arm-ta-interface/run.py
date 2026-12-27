@@ -1,0 +1,159 @@
+"""Home TA console. Live camera preview on launch, real follower on operator commands."""
+
+import argparse
+import logging
+import os
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PROJECT = HERE.parent
+TA = PROJECT / "simulator-ta-interface"
+sys.path[:0] = [
+    str(TA / "src"),
+    str(TA / "guidance/track1_details/robot_console2/scripts"),
+    str(PROJECT),
+]
+# The pilot's LeRobot environment and the scripted policy's dependencies are separate.
+for extra in (
+    PROJECT / "runs/team-console-deps",
+    PROJECT / "scripts/h0/.venv/lib/python3.12/site-packages",
+):
+    if extra.is_dir():
+        sys.path.append(str(extra))
+
+import robot_console as console
+from scripts.align_iphone import LocalVideo
+
+SIDE = "right_arm"
+POLICY = HERE / "scripted_policy/scripted_policy_eval.py"
+PORT = "/dev/cu.usbmodem5B901009721"
+
+
+def capture(device, pixel_format, frames, stop):
+    """AVFoundation camera producer with the TA console's BGR and timestamp convention."""
+    width, height = (1280, 720) if pixel_format == "nv12" else (640, 480)
+    while not stop.is_set():
+        video = LocalVideo(device, width, height, pixel_format, single_thread_output=True)
+        try:
+            while not stop.wait(0.003) and video.thread.is_alive():
+                sample = video.latest
+                if sample is not None:
+                    frames[device] = sample
+        finally:
+            video.close()
+            frames.pop(device, None)
+        stop.wait(1)
+
+
+class HomeController(console.Controller):
+    def __init__(self, args):
+        super().__init__(
+            {SIDE: (args.port, args.id)},
+            {},
+            args.policy.resolve(),
+            simulation=None,
+            normalized=not args.degrees,
+        )
+        self.camera_ports = {"front": args.phone, "right_wrist": args.wrist}
+
+    def camera_workers(self):
+        return console.CameraWorkers(self.frames, capture)
+
+    def open_robots(self, sides, robots, *, normalized=False):
+        super().open_robots(sides, robots, normalized=normalized)
+        # Match the simulator adapter for Lift as well as Stack.
+        if normalized and self.policy is not None and self.policy.policy is not None:
+            self.policy.set_normalized_scales(self.scales)
+
+
+class HomeConsole(console.Console):
+    def build_port_controls(self, card):
+        # The TA port picker is Linux-specific. Select Mac devices with the CLI.
+        self.port_inputs = {}
+        self.arm_ids = {}
+        port, ident = self.controller.arms[SIDE]
+        for message in ("Home  /  Right follower", port, f"Calibration   {ident}"):
+            console.ttk.Label(card, text=message, style="Meta.TLabel").pack(anchor="w")
+
+    def selected_ports(self):
+        return self.controller.camera_ports, self.controller.arms
+
+
+def probe(controller):
+    """Read the actual calibration and encoders. No torque, target, or configuration writes."""
+    robots = {}
+    try:
+        controller.open_robots([SIDE], robots, normalized=controller.normalized)
+        robot = robots[SIDE]
+        print("Calibration", robot.calibration_fpath, flush=True)
+        print("Torque", robot.bus.sync_read("Torque_Enable", normalize=False), flush=True)
+        print("Measured", controller.read_state(robots)[SIDE], flush=True)
+        print("Scales", controller.scales, flush=True)
+    finally:
+        for robot in robots.values():
+            if robot.bus.is_connected:
+                robot.bus.disconnect(disable_torque=False)
+
+
+def configure():
+    # Keep the original hardware controller, policy adapter and GUI lifecycle.
+    console.TASKS = {name: console.TASKS[name] for name in ("lift", "stack")}
+    console.ARM_LABELS = {SIDE: "Right arm"}
+    console.CAMERA_ROLES = {
+        "front": ("iPhone Camera", "Home overhead", "nv12"),
+        "right_wrist": ("USB HD Camera", "Right wrist", "uyvy422"),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", default=os.getenv("SO101_PORT", PORT))
+    parser.add_argument("--id", default="home_right")
+    parser.add_argument("--phone", default="iPhone Camera")
+    parser.add_argument("--wrist", default="USB HD Camera")
+    parser.add_argument("--policy", type=Path, default=POLICY)
+    parser.add_argument("--degrees", action="store_true")
+    parser.add_argument(
+        "--probe", action="store_true", help="Read calibration and encoders, then exit"
+    )
+    parser.add_argument("--cameras", action="store_true", help="Check RGB feeds only, then exit")
+    args = parser.parse_args()
+    configure()
+    controller = HomeController(args)
+    if args.probe:
+        probe(controller)
+        return
+    if args.cameras:
+        workers = controller.camera_workers()
+        try:
+            workers.update(controller.camera_ports)
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline and len(controller.frames) < 2:
+                time.sleep(0.05)
+            images = controller.images("lift")
+            for name, img in images.items():
+                print(name, img.shape, img.dtype, float(img.std()))
+        finally:
+            workers.close()
+        return
+    if console.GUI_IMPORT_ERROR:
+        raise RuntimeError(console.GUI_IMPORT_ERROR)
+    log = HERE / "outputs" / time.strftime("console-%Y%m%d-%H%M%S.jsonl")
+    log.parent.mkdir(exist_ok=True)
+    console.RUN_LOG.setLevel(logging.INFO)
+    console.RUN_LOG.propagate = False
+    console.RUN_LOG.addHandler(logging.FileHandler(log, encoding="utf-8"))
+    print(f"Physical SO-101  /  {args.port}  /  {args.id}  /  {log}", flush=True)
+    root = console.tk.Tk()
+    window = HomeConsole(root, controller)
+    try:
+        root.mainloop()
+    finally:
+        controller.gate.latched.set()
+        window.cameras.close()
+
+
+if __name__ == "__main__":
+    main()
