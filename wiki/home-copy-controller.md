@@ -11,11 +11,11 @@ git fetch origin
 git switch luca/home-copy
 uv sync --locked
 
-# One four-cube episode, filmed at 3x speed
-uv run --locked python -m scripts.evaluate_home_copy --levels 4 --seed-start 70000 --output output/home-copy-policy/try.jsonl --video output/home-copy-policy/try.mp4
+# One six-cube episode, filmed at 3x speed
+uv run --locked python -m scripts.evaluate_home_copy --levels 6 --seed-start 90000 --output output/home-copy-policy/try.jsonl --video output/home-copy-policy/try.mp4
 ```
 
-This scene should end with `70000 4 success` and a step count. Open `output/home-copy-policy/try.mp4` to watch it.
+This scene should end with `90000 6 refined success 3300`. Open `output/home-copy-policy/try.mp4` to watch it.
 
 ```sh
 # Ten six-cube scenes
@@ -34,6 +34,7 @@ uv run --locked python -m unittest tests.test_home_copy_policy
 | `--seeds`, `--seed-start` | Number of scenes and the first seed |
 | `--output` | Result file, one JSON line per episode. New runs are added to the end |
 | `--video` | Films the first episode only |
+| `--arm` | Simulated arm: `refined` (default, [newest calibration](home-copy-refined.md)), `physical` or `original` |
 | `--calibration-error` | Shifts each joint zero by up to 0.5° and the phone camera by up to 2 mm |
 
 In the result file, `success` and `reason` give the outcome, `target` and `read` the true and perceived tower, `stack` the final build, and `log` the controller's last decisions. An episode has 30 steps per simulated second.
@@ -45,7 +46,7 @@ from so101.policy.scripted.home_copy import HomeCopyPolicy, home_kinematics
 from so101.simulator.home_copy_task import HomeCopyTask
 
 task = HomeCopyTask(seed=0, levels=4)
-policy = HomeCopyPolicy(home_kinematics(task.sim))
+policy = HomeCopyPolicy(home_kinematics(task.sim), wrist_mount=task.sim.wrist_mount)
 observation = task.observe()
 while task.reason is None and not policy.done:
     observation, info = task.step(policy.act(observation))
@@ -63,18 +64,19 @@ The simulator defines no scoring, so these rules are ours. Cubes start up to 4 m
 
 ## Results
 
-Code was frozen before these runs. The seeds start at 70000 and were not used for tuning.
+The controller was tuned on the `original` arm. It has not been retuned for the newer ones. Each row uses scenes that were not used for tuning, with the code frozen beforehand.
 
-| | 4 cubes | 6 cubes |
-|---|---:|---:|
-| Exact calibration | 38/40 | 37/40 |
-| Small calibration errors | 19/20 | 17/20 |
-| Median simulated time, exact calibration | 57 s | 103 s |
+| Simulated arm | Seeds from | 4 cubes | 6 cubes | Median simulated time |
+|---|---:|---:|---:|---:|
+| **`refined` (default)** | 91000 | **33/40** | **29/40** | 61 s, 110 s |
+| `physical` | 80000 | 37/40 | 35/40 | 62 s, 111 s |
+| `original` | 70000 | 38/40 | 37/40 | 57 s, 103 s |
+| `original`, small calibration errors | 70000 | 19/20 | 17/20 | 59 s, 106 s |
 
-Of the five failures with exact calibration, three stopped because no loose cube of the needed color was in view, and two finished a tower that did not pass the check. Of the four with calibration errors, two could not read the reference and two ran out of time.
+The tower was read correctly in all 80 `refined` episodes. Of their 18 failures, 10 stopped because no loose cube of the needed color was in view, 4 finished a tower that did not pass the check, 3 moved the reference and 1 ran out of time.
 
 ## Limits
 
 - Tested in simulation only. Connecting it to the real arm and cameras is still to do.
 - Side-by-side columns are not supported.
-- The simulator [does not validate precision stacking](home-copy-simulator.md#replay-validation). Its mean endpoint error against the real arm is 4.27 mm. Start with a two-cube tower on hardware.
+- The simulator is calibrated on single-cube recordings. Stacking has not been [checked against the real arm](home-copy-refined.md). Start with a two-cube tower on hardware.

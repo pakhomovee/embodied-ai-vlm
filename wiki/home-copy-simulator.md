@@ -1,5 +1,9 @@
 # Home Copy • single-arm SO-101 simulator
 
+Use [the refined profile](home-copy-refined.md) with `--refined` for the updated encoder, fingertip and cube models and the release analysis.
+
+For calibrated motor response and a compliant finger, see [Home Copy dynamics and replay results](home-copy-dynamics.md). Use `--physical` for this profile.
+
 Use **Home Copy** for the bonus task. One arm inspects a reference through its wrist camera and has eight loose cubes to reproduce it. This scene provides physics, camera observations and a symbolic build format. You supply the perception model, controller and success check.
 
 ![Simulated home station with a reference tower and two groups of supply cubes](simulation/figures/home-copy/overview.png)
@@ -78,9 +82,9 @@ Both camera arrays are height × width × 3. `step(target, ticks=10)` advances 4
 - [Settings](../configs/home_copy.json) include the assumed wood density of 550 kg/m³ (13.4 g per block), friction, motor drives, effective 45 ms command delay and light direction. Drive stiffness and delay were compared on the free motion and red, green and yellow trials. The delay combines with motor response and the sampled control interval. These are effective parameters. Weighing a cube and measuring sliding friction would improve their physical interpretation.
 - The phone uses a nominal 775 px focal length at 1280 × 720 and a pose fitted to five marks. The lens height comes out near 601 mm. The wrist uses the existing home camera transform and radial distortion at 640 × 480. The renderer approximates exposure and soft shadows. The actual wrist view can be substantially darker beneath the arm. The physical loom flexes and the real setup includes clutter outside the table.
 
-## Optional replay with local pilot data
+## Replay the six included demos
 
-The repository includes metrics and simulated previews. Raw recordings remain local. The [take map](../scripts/home_copy_replay.py) lists the exact folder names under `runs/home-pilot/`. Each take needs `episode.json`, `controls.jsonl`, `frames.jsonl`, `initial.png`, `phone.mp4` and `wrist.mp4`. Install FFmpeg for movie export. Take 1 is free motion, 2 red, 3a and 3b green, 4 yellow and 5 blue.
+The [Home Copy pilot dataset](../dataset/home-pilot/README.md) includes all six takes. The [replay loader](../scripts/home_copy_replay.py) reads `dataset/home-pilot/` first and falls back to the original `runs/home-pilot/` location for missing takes. Each take needs `episode.json`, `controls.jsonl`, `frames.jsonl`, `initial.png`, `phone.mp4` and `wrist.mp4`. Install FFmpeg for movie export. Take 1 is free motion, 2 red, 3a and 3b green, 4 yellow and 5 blue.
 
 ```sh
 .venv/bin/python -m scripts.home_copy_replay
@@ -93,7 +97,7 @@ Results go to `output/home-copy-sim/`. Replay uses the installed model. Validati
 
 ## Checks and troubleshooting
 
-- Run `uv run --locked python -m unittest tests.test_home_copy_sim tests.test_home_copy tests.test_simulation`. The test that replays both green takes skips when the local pilot folder is absent.
+- Run `uv run --locked python -m unittest tests.test_home_copy_sim tests.test_home_copy tests.test_simulation`. The test that replays both green takes skips when both dataset locations are absent.
 - If the viewer cannot open a display, omit `--view` and inspect the saved PNGs. For Vulkan initialization errors, verify the driver and run the [graphics smoke test](../README.md#simulation-smoke-test).
 - If a replay reports missing files, check the exact take folders. Use the ordinary viewer or still renderer to work without recordings.
 - If the supplied configuration changes, rerun the tests and compare against the [baseline settings](../configs/home_copy_baseline.json). Keep a copy of local settings before using `--install`.

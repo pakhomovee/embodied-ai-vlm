@@ -5,13 +5,14 @@ only to place cubes and to score the result.
 """
 import numpy as np
 
-from .home_copy import COPY, EDGE, MODEL, START, SUPPLY, HomeCopy
+from .home_copy import CONFIG, COPY, EDGE, MODEL, PHYSICAL, REFINED, START, SUPPLY, HomeCopy
 
 HZ = 30
 TICKS = HomeCopy.hz // HZ
 COLOURS = ("red", "green", "blue", "yellow")
 SECONDS_PER_CUBE, SECONDS_TO_LOOK = 24, 12
 HOLD_S = 0.5
+ARMS = {"refined": REFINED, "physical": PHYSICAL, "original": CONFIG}   # newest calibration first
 LEVEL_MM, OFFSET_MM, SITE_MM, MOVED_MM = 4.0, 12.0, 20.0, 10.0
 
 
@@ -49,9 +50,9 @@ def layout(seed, levels, *, place_mm=4.0, turn_deg=8.0, reference_mm=2.0):
 
 
 class HomeCopyTask:
-    def __init__(self, seed, levels=4, *, samples=1, visuals=True, **placement):
+    def __init__(self, seed, levels=4, *, arm="refined", samples=1, visuals=True, **placement):
         blocks, yaws, self.target = layout(seed, levels, **placement)
-        self.sim = HomeCopy(blocks, start=START, yaw_deg=yaws, visuals=visuals)
+        self.sim = HomeCopy(blocks, start=START, yaw_deg=yaws, visuals=visuals, config=ARMS[arm])
         self.samples = samples
         self.colours = [b[0] for b in blocks]
         self.sim.step(ticks=self.sim.hz)

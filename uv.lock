@@ -759,6 +759,7 @@ dependencies = [
     { name = "hydra-core" },
     { name = "numpy" },
     { name = "opencv-python" },
+    { name = "pillow" },
     { name = "sapien" },
     { name = "scipy" },
 ]
@@ -797,6 +798,7 @@ requires-dist = [
     { name = "mitsuba", marker = "extra == 'raytrace'", specifier = ">=3.9.1" },
     { name = "numpy", specifier = ">=1.26,<3" },
     { name = "opencv-python", specifier = ">=4.8" },
+    { name = "pillow", specifier = ">=10" },
     { name = "pyserial", marker = "extra == 'leader'", specifier = ">=3.5,<4" },
     { name = "sapien", specifier = "==3.0.3" },
     { name = "scipy", specifier = ">=1.14,<2" },

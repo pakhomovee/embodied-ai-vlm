@@ -8,6 +8,7 @@ from scripts.evaluate_home_copy import episode
 from scripts.home_copy_plan import plan
 from so101.policy.scripted.home_copy import FOLD, READ_TALL, HomeCopyPolicy, home_kinematics
 from so101.policy.scripted.home_vision import CUBE, SPOT, Phone, Wrist
+from so101.simulator.home_copy import REFINED
 from so101.simulator.home_copy_task import COLOURS, HomeCopyTask, layout
 
 
@@ -45,6 +46,11 @@ class HomeCopyPolicyTests(unittest.TestCase):
             task.sim.place_arm(q)
             np.testing.assert_allclose(kin.fk(task.sim.state[:5]).p, tool.entity_pose.p, atol=1e-5)
 
+    def test_newest_arm_calibration_is_the_default(self):
+        task = HomeCopyTask(0, 1, visuals=False)
+        self.assertIs(task.sim.cfg, REFINED)
+        self.assertIsNotNone(task.sim.servo)
+
     def test_success_needs_the_order_and_rest(self):
         task = HomeCopyTask(1, 4, visuals=False)
         still = np.r_[85, FOLD[1:], 30]   # clear of the copy site
@@ -67,7 +73,7 @@ class HomeCopyPolicyTests(unittest.TestCase):
             task = HomeCopyTask(seed, levels)
             task.sim.place_arm(np.r_[READ_TALL, 47])
             task.sim.step(ticks=60)
-            report = Wrist(home_kinematics(task.sim)).read(task.sim.render("wrist"), task.sim.state[:5])
+            report = Wrist(home_kinematics(task.sim), task.sim.wrist_mount).read(task.sim.render("wrist"), task.sim.state[:5])
             self.assertEqual(report, {"columns": [task.target], "uncertain": False})
             self.assertEqual(len(plan(report, COLOURS)), levels)
 

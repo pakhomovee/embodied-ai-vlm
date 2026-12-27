@@ -84,7 +84,7 @@ def placements(rng, roles, zone, half, clearance):
 @dataclass
 class Cube:
     body: sapien.physx.PhysxRigidDynamicComponent
-    shape: sapien.physx.PhysxCollisionShapeBox
+    shape: sapien.physx.PhysxCollisionShapeBox | sapien.physx.PhysxCollisionShapeConvexMesh
 
     @property
     def pose(self):
@@ -147,6 +147,9 @@ class CubeEnv(TabletopEnv):
                                      visual_rotation=rotation)
                 body = entity.find_component_by_type(sapien.physx.PhysxRigidDynamicComponent)
                 shape, = body.get_collision_shapes()
+                if getattr(self, "_physical_station", None) is not None:
+                    from .motor_contact import bevel_cube
+                    body, shape = bevel_cube(scene, body, shape, self._cube_edge_mm)
                 self.cubes[role] = Cube(body, shape)
                 manifest[role] = dict(specimen=key, symbols=list(block.symbols), color=list(block.color),
                                       finish=block.wood_finish, down_face=face, yaw_rad=yaw,

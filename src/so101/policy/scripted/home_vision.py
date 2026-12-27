@@ -124,9 +124,11 @@ class Phone:
 
 
 class Wrist:
-    def __init__(self, kin):
-        mount = json.loads((ROOT / "configs/mt01_home_wrist.json").read_text())
-        self.mount = np.array(mount["gripper_from_opencv_camera_mm"], float)
+    def __init__(self, kin, mount=None):
+        """``mount``: the calibrated camera pose in the gripper frame, in mm (default: the first calibration)."""
+        if mount is None:
+            mount = json.loads((ROOT / "configs/mt01_home_wrist.json").read_text())["gripper_from_opencv_camera_mm"]
+        self.mount = np.array(mount, float)
         self.mount[:3, 3] /= 1000
         self.k, self.d = np.array(CONFIG["wrist_K"], float), np.array(CONFIG["wrist_D"], float)
         self.kin = kin

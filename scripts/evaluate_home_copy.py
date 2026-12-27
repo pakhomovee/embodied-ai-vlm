@@ -14,18 +14,18 @@ import cv2 as cv
 import numpy as np
 
 from so101.policy.scripted.home_copy import HomeCopyPolicy, home_kinematics
-from so101.simulator.home_copy_task import HZ, HomeCopyTask
+from so101.simulator.home_copy_task import ARMS, HZ, HomeCopyTask
 
 JOINT_DEG, CAMERA_MM = 0.5, 2.0
 
 
-def episode(seed, levels, *, calibration_error=False, video=None, visuals=True):
-    task = HomeCopyTask(seed, levels, visuals=visuals)
+def episode(seed, levels, *, arm="refined", calibration_error=False, video=None, visuals=True):
+    task = HomeCopyTask(seed, levels, arm=arm, visuals=visuals)
     kin = home_kinematics(task.sim)
     if calibration_error:
         rng = np.random.default_rng([seed, 1])
         kin.offset_deg = kin.offset_deg + rng.uniform(-JOINT_DEG, JOINT_DEG, 5)
-    policy = HomeCopyPolicy(kin)
+    policy = HomeCopyPolicy(kin, wrist_mount=task.sim.wrist_mount)
     if calibration_error:
         policy.phone.pose[:2, 3] += rng.uniform(-CAMERA_MM, CAMERA_MM, 2)
     writer = None
@@ -49,7 +49,7 @@ def episode(seed, levels, *, calibration_error=False, video=None, visuals=True):
             break
     if writer:
         writer.release()
-    return dict(seed=seed, levels=levels, calibration_error=calibration_error, success=task.reason == "success",
+    return dict(seed=seed, levels=levels, arm=arm, calibration_error=calibration_error, success=task.reason == "success",
                 reason=task.reason or ("error" if error else "controller stopped"), error=error, steps=task.steps,
                 target=task.target, read=policy.report, stack=info["stack"], levels_correct=info["levels_correct"],
                 longest_think_s=round(longest, 2), log=policy.log[-40:])
@@ -58,6 +58,7 @@ def episode(seed, levels, *, calibration_error=False, video=None, visuals=True):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--levels", type=int, default=4, choices=range(1, 7))
+    parser.add_argument("--arm", choices=ARMS, default="refined", help="simulated arm calibration")
     parser.add_argument("--seeds", type=int, default=1)
     parser.add_argument("--seed-start", type=int, default=0)
     parser.add_argument("--output", type=Path, required=True)
@@ -67,10 +68,10 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("a") as out:
         for i, seed in enumerate(range(args.seed_start, args.seed_start + args.seeds)):
-            row = episode(seed, args.levels, calibration_error=args.calibration_error,
+            row = episode(seed, args.levels, arm=args.arm, calibration_error=args.calibration_error,
                           video=args.video if i == 0 else None)
             print(json.dumps(row), file=out, flush=True)
-            print(seed, args.levels, row["reason"], row["steps"], flush=True)
+            print(seed, args.levels, args.arm, row["reason"], row["steps"], flush=True)
 
 
 if __name__ == "__main__":

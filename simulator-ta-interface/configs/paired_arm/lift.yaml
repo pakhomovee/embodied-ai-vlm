@@ -1,0 +1,39 @@
+# Experimental B2 travel and paired optical candidate only.
+arm:
+  simulation_travel_deg:
+    shoulder_lift:
+    - 4.5
+    - 0.0
+    wrist_flex:
+    - 0.0
+    - 8.0
+  ta:
+    right:
+      joint_delta_deg:
+      - -2.4235315083378235
+      - 1.1667899594059783
+      - -9.890576681566642
+      - -2.000957547629387
+      - 0.27194456855639904
+      root_delta_world_mm:
+      - -9.579283628030302
+      - -4.864937994573289
+      - -0.19980920915199862
+      wrist_delta_gripper_mm:
+      - 5.2361257801321095
+      - 29.074507087523827
+      - 55.93639762820665
+      wrist_delta_optical_rotvec_deg:
+      - -0.2709064828211141
+      - -3.8083684609764386
+      - 0.6555140223617792
+      wrist_focal_px: 1200.5
+      wrist_k1: -0.495
+      wrist_center_shift_px:
+      - 0.0
+      - 0.0
+cameras:
+  front_viewpoint_delta_m:
+  - 0.012226466071189455
+  - -0.03521300461738944
+  - -0.09388041773868272

@@ -1,6 +1,7 @@
 """Geometry shared by the task scene and the asset gallery."""
 
 from pathlib import Path
+from threading import Lock
 
 import cv2
 import numpy as np
@@ -8,12 +9,38 @@ import sapien
 
 from so101.actuator.ta import jaw_range, joint_offsets_deg, root_offset_m
 
+from . import fingers, follower_hardware
 from .cameras import add_front_camera, add_wrist_camera
 from .objects import build_tape
-from . import fingers, follower_hardware
-from .setup import default_station
 from .sensor import top_response, wrist_response
+from .setup import default_station
 from .wrist import focus_by_depth, near_focus, ta_mount_pose, wrist_lens
+
+_SCENE_CONFIG = Lock()
+
+
+def _make_scene(settings):
+    """Set an optional impact threshold only while this CPU system is created.
+
+    SAPIEN 3 reads the process default when constructing a PhysX system. Never
+    change an existing scene or leave the calibration active for other tasks.
+    """
+    threshold = settings.get("bounce_threshold_m_s")
+    with _SCENE_CONFIG:
+        if threshold is None:
+            system = sapien.physx.PhysxCpuSystem()
+        else:
+            if not np.isfinite(threshold) or threshold < 0:
+                raise ValueError("Invalid contact bounce threshold")
+            before = sapien.physx.get_scene_config()
+            local = sapien.physx.get_scene_config()
+            local.bounce_threshold = threshold
+            try:
+                sapien.physx.set_scene_config(local)
+                system = sapien.physx.PhysxCpuSystem()
+            finally:
+                sapien.physx.set_scene_config(before)
+    return sapien.Scene([system, sapien.render.RenderSystem()])
 
 
 def configure_scene(scene, settings, *, diffuse=False):
@@ -37,7 +64,8 @@ def configure_scene(scene, settings, *, diffuse=False):
     )
 
 
-def _attach_sections(entity, link, record, axis, cuts, *, clip=False, tip_patch=False):
+def _attach_sections(entity, link, record, axis, cuts, *, clip=False, tip_patch=False,
+                     split_housing=False, pad_patch_mm=None):
     """Approximate a stepped finger with local convex hulls in the link frame."""
     component = entity.find_component_by_type(sapien.physx.PhysxArticulationLinkComponent)
     visual = entity.find_component_by_type(sapien.render.RenderBodyComponent)
@@ -60,16 +88,33 @@ def _attach_sections(entity, link, record, axis, cuts, *, clip=False, tip_patch=
         raise ValueError("Non-finite jaw geometry")
     sections = np.digitize(points[:, axis], cuts)
     pieces = (points[sections == i] for i in range(len(cuts) + 1))
-    if clip:
+    if clip or split_housing:
         triangles = []
         offset = 0
         for part in mesh.parts:
             triangles.append(part.triangles.reshape(-1, 3) + offset)
             offset += len(part.vertices)
-        pieces = fingers.clipped_sections(points, np.vstack(triangles), axis, cuts)
+        triangles = np.vstack(triangles)
+        if clip:
+            pieces = fingers.clipped_sections(points, triangles, axis, cuts)
+        if split_housing:
+            # The single upper hull can span air between the camera bracket
+            # and the motor housing. Keep the existing distal finger hull.
+            # Split only the upper housing at its outer edge in local X.
+            region = points[:, 2] >= cuts[-1]
+            upper = triangles[region[triangles].all(axis=1)]
+            local = np.searchsorted(np.flatnonzero(region), upper)
+            bracket = fingers.clipped_sections(points[region], local, 0, [-.017])
+            pieces = [*list(pieces)[:-1], *bracket]
     for index, subset in enumerate(pieces):
         shape = sapien.physx.PhysxCollisionShapeConvexMesh(subset * 1000, [.001] * 3, record.material)
-        if tip_patch and index == 0:
+        if pad_patch_mm is not None and index < 2:
+            # Both gripping faces on each clipped finger have a finite
+            # torsional contact patch. Leave all proximal hulls unchanged.
+            radius, minimum = pad_patch_mm
+            shape.patch_radius = radius * .001
+            shape.min_patch_radius = minimum * .001
+        elif tip_patch and index == 0:
             # Distal fixed finger only. The mount and the moving jaw retain
             # their original contact mechanics and all clearances stay fixed.
             shape.patch_radius = .003
@@ -109,6 +154,9 @@ def _split_jaw_arm(loader, urdf, scene, calibration=None, *, side="right", detai
     clip = calibration is not None and calibration.get("clip_fingers", False)
     if calibration is not None and calibration.get("flex_stiffness", 0):
         moving = fingers.add_flex_link(builder, moving)
+        if "pad_limits_m" in calibration:
+            moving.set_joint_properties("prismatic", [list(calibration.pad_limits_m)],
+                                        sapien.Pose(), sapien.Pose())
     entities = builder.build_entities()
     # Below -39 mm in the URDF gripper frame only the finger remains. A single
     # convex hull bridges the empty space from the camera bracket to the tip.
@@ -116,16 +164,20 @@ def _split_jaw_arm(loader, urdf, scene, calibration=None, *, side="right", detai
     fixed_cuts = [-.090, -.080, -.060, -.039] if stepped else [-.039]
     if clip:
         fixed_cuts = fingers.FIXED_CUTS
+    patch = calibration.get("pad_patch_mm") if clip else None
     tip_patch = calibration is not None and calibration.get("fixed_tip_patch", False)
+    split = calibration is not None and calibration.get("split_housing", False)
     component = _attach_sections(entities[jaw.index], jaw, original, 2, fixed_cuts,
-                                 clip=clip, tip_patch=tip_patch)
+                                 clip=clip, tip_patch=tip_patch, split_housing=split,
+                                 pad_patch_mm=patch)
     if calibration is not None:
         # Local -Y runs from the moving pivot to the tip. Split at the pad
         # and pivot shoulders to keep the recessed gripping surface clear.
         moving_cuts = [-.069, -.059, -.027] if stepped else [-.069, -.027]
         if clip:
             moving_cuts = fingers.MOVING_CUTS
-        _attach_sections(entities[moving.index], moving, moving_collision, 1, moving_cuts, clip=clip)
+        _attach_sections(entities[moving.index], moving, moving_collision, 1, moving_cuts,
+                         clip=clip, pad_patch_mm=patch)
     if calibration is not None and calibration.get("flex_stiffness", 0):
         # The extra joint makes the originally adjacent fixed/moving pair
         # non-adjacent. Preserve the URDF parent-child collision exclusion.
@@ -226,7 +278,7 @@ class TabletopScene:
     """Mounted followers and synchronized RGB cameras on the course tabletop."""
 
     def __init__(self, station, arm_settle_steps, *, split_fixed_jaw=False):
-        self.scene = sapien.Scene()
+        self.scene = _make_scene(station.scene)
         self.high_fidelity = station.cameras.high_fidelity
         configure_scene(self.scene, station.scene, diffuse=self.high_fidelity and "fill_rgb" not in station.scene)
 

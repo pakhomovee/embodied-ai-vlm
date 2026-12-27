@@ -50,8 +50,8 @@ def home_kinematics(sim):
 
 
 class HomeCopyPolicy:
-    def __init__(self, kin, trace=None):
-        self.kin, self.phone, self.wrist = kin, Phone(), Wrist(kin)
+    def __init__(self, kin, trace=None, wrist_mount=None):
+        self.kin, self.phone, self.wrist = kin, Phone(), Wrist(kin, wrist_mount)
         self.trace = trace or (lambda label: None)
         self.sideways = {flip: self._sideways(flip) for flip in (1, -1)}
         self.log, self.report, self.done = [], None, False

@@ -1,0 +1,20 @@
+defaults:
+  - optics
+  - _self_
+
+# Effective bimanual fit, shared by both Sort camera sessions.
+arm:
+  ta:
+    right:
+      joint_delta_deg: [-1.8086845669148663, 1.692497789223178, -10.797224185092068, -3.0081138712829456, 0.6726891444627566]
+      root_delta_world_mm: [-12.188629685019356, -3.147739643189495, -0.7135397194902242]
+      wrist_delta_gripper_mm: [4.05102, 28.37719, 58.92097]
+      wrist_delta_optical_rotvec_deg: [1.26846, -3.15814, -2.22773]
+      wrist_focal_px: 1215.9559
+    left:
+      joint_delta_deg: [-2.1309681508819454, -0.7961877810930895, -5.558422125019749, -0.7732543743901398, 4.877258074955649]
+      root_delta_world_mm: [2.380897897796249, -7.95335133194691, -0.5083165223008332]
+      # The joint fit preserves the original mount position for this lens.
+      wrist_delta_gripper_mm: [1.9264, 28.0142, 61.5747]
+      wrist_delta_optical_rotvec_deg: [3.05332, -3.68685, 0.13436]
+      wrist_focal_px: 1134.9967

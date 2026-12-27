@@ -6,8 +6,16 @@ import json
 import cv2 as cv
 import numpy as np
 
-from so101.simulator.home_copy import CONFIG, ROOT, HomeCopy, phone_pose
+from so101.simulator.home_copy import (
+    CONFIG,
+    PHYSICAL,
+    REFINED,
+    ROOT,
+    HomeCopy,
+    phone_pose,
+)
 
+from .home_copy_outline import fit_outline
 from .home_pilot_data import Trial, locate, placement
 
 BASELINE = json.loads((ROOT / "configs/home_copy_baseline.json").read_text())
@@ -29,10 +37,17 @@ TAKES = dict(
 
 
 def read(label):
-    folder = ROOT / "runs/home-pilot" / TAKES[label]
+    folder = ROOT / "dataset/home-pilot" / TAKES[label]
+    if not folder.is_dir():
+        folder = ROOT / "runs/home-pilot" / TAKES[label]
     meta = json.loads((folder / "episode.json").read_text())
-    rows = [json.loads(line) for line in (folder / "controls.jsonl").read_text().splitlines()]
-    targets = np.array([[r["t"], *r["target"]] for r in rows if r["event"] == "command_sent"])
+    rows = [
+        json.loads(line)
+        for line in (folder / "controls.jsonl").read_text().splitlines()
+    ]
+    targets = np.array(
+        [[r["t"], *r["target"]] for r in rows if r["event"] == "command_sent"]
+    )
     measured = np.array(
         [[r["t"], *r["joints"]["right_arm"]] for r in rows if r["event"] == "measured"]
     )
@@ -52,25 +67,62 @@ def initial(meta):
 def yaw(folder, meta):
     if not meta["trial"]["color"]:
         return []
-    x, y = np.rint(meta["setup_detection"]["uv"]).astype(int)
-    image = cv.imread(str(folder / "initial.png"))[y - 35 : y + 35, x - 35 : x + 35]
+    image = cv.imread(str(folder / "initial.png"))
+    return [color_heading(image, meta["setup_detection"]["uv"], meta["table_xy_to_uv"])]
+
+
+def color_heading(image, uv, h):
+    x, y = np.rint(uv).astype(int)
+    image = image[y - 35 : y + 35, x - 35 : x + 35]
     hsv = cv.cvtColor(image, cv.COLOR_BGR2HSV)
     mask = ((hsv[:, :, 1] > 90) & (hsv[:, :, 2] > 45)).astype(np.uint8)
     contours, _ = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
     points = np.float32(max(contours, key=cv.contourArea) + [x - 35, y - 35])
-    xy = cv.perspectiveTransform(points, np.linalg.inv(meta["table_xy_to_uv"]))
-    return [(cv.minAreaRect(xy)[2] + 45) % 90 - 45]
+    xy = cv.perspectiveTransform(points, np.linalg.inv(h))
+    return (cv.minAreaRect(xy)[2] + 45) % 90 - 45
 
 
-def replay(label, config=CONFIG, sample=None, *, trace=None):
+def scene_start(folder, meta, outline):
+    blocks = initial(meta)
+    if not blocks or not outline:
+        return blocks, yaw(folder, meta)
+    image = cv.imread(str(folder / "initial.png"))
+    h = np.array(meta["table_xy_to_uv"])
+    color, x, y, level = blocks[0]
+    angle = color_heading(image, meta["setup_detection"]["uv"], h)
+    x, y, angle = fit_outline(image, h, phone_pose(meta)[:3, 3], [x, y, angle])
+    return [(color, x, y, level)], [angle]
+
+
+def replay(
+    label,
+    config=CONFIG,
+    sample=None,
+    *,
+    trace=None,
+    visuals=None,
+    perturb=(0, 0, 0),
+    outline=None,
+    score_outline=None,
+):
     folder, meta, sent, measured = read(label)
+    if outline is None:
+        outline = config.get("fit_outline", False)
+    if score_outline is None:
+        score_outline = outline
+    blocks, heading = scene_start(folder, meta, outline)
+    if blocks:
+        dx, dy, angle = perturb
+        color, x, y, level = blocks[0]
+        blocks = [(color, x + dx, y + dy, level)]
+        heading[0] += angle
     sim = HomeCopy(
-        initial(meta),
+        blocks,
         measured[0, 1:],
         pilot=meta,
         config=config,
-        visuals=sample is not None,
-        yaw_deg=yaw(folder, meta),
+        visuals=sample is not None if visuals is None else visuals,
+        yaw_deg=heading,
     )
     states, path = [], []
     i = j = 0
@@ -86,7 +138,8 @@ def replay(label, config=CONFIG, sample=None, *, trace=None):
             path.append(sim.cubes[0].pose.p * 1000)
         if sample:
             sample(sim, t)
-        sim.step()
+        if j < len(measured) or i < len(sent):
+            sim.step()
     if trace is not None:
         trace.append(np.array(states))
     error = np.abs(np.array(states) - measured[:, 1:])
@@ -96,12 +149,21 @@ def replay(label, config=CONFIG, sample=None, *, trace=None):
     pts = np.column_stack((meta["marks_xy_mm"], np.zeros(5)))
     uv = (pts - eye[:3, 3]) @ eye[:3, :3] @ np.array(config["phone_K"]).T
     result["marker_rms_px"] = round(
-        float(np.sqrt(np.mean(np.sum((uv[:, :2] / uv[:, 2:] - meta["marks_uv"]) ** 2, axis=1)))), 3
+        float(
+            np.sqrt(
+                np.mean(np.sum((uv[:, :2] / uv[:, 2:] - meta["marks_uv"]) ** 2, axis=1))
+            )
+        ),
+        3,
     )
     if path:
+        result["initial_xy_mm"] = list(map(float, blocks[0][1:3]))
+        result["initial_yaw_deg"] = float(heading[0])
         rotation = sim.cubes[0].pose.to_transformation_matrix()
         result["yaw_deg"] = round(
-            float(np.degrees(np.arctan2(rotation[1, 0], rotation[0, 0])) + 45) % 90 - 45, 2
+            float(np.degrees(np.arctan2(rotation[1, 0], rotation[0, 0])) + 45) % 90
+            - 45,
+            2,
         )
         dest = meta["trial"]["destination"]
         result.update(
@@ -121,19 +183,42 @@ def replay(label, config=CONFIG, sample=None, *, trace=None):
             raise ValueError(f"No final cube found for {label}")
         xy = np.array(obs["apparent_xy_mm"])
         xy += (eye[:2, 3] - xy) * 20 / eye[2, 3]
+        if score_outline:
+            angle = color_heading(image, obs["uv"], h)
+            x, y, heading = fit_outline(image, h, eye[:3, 3], [*xy, angle])
+            xy = np.array([x, y])
+            result["estimated_real_yaw_deg"] = float(heading)
         result["estimated_real_end_mm"] = xy.round(2).tolist()
         result["end_difference_mm"] = round(float(np.linalg.norm(path[-1][:2] - xy)), 2)
     return result
 
 
+def add_profiles(parser):
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--physical", action="store_true", help="Use the compliant pad profile"
+    )
+    group.add_argument(
+        "--refined", action="store_true", help="Use the refined pilot profile"
+    )
+
+
+def profile(physical=False, refined=False):
+    if refined:
+        return "refined", REFINED
+    return ("physical", PHYSICAL) if physical else ("replay", CONFIG)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("takes", nargs="*", default=list(TAKES))
+    add_profiles(parser)
     args = parser.parse_args()
+    name, config = profile(args.physical, args.refined)
     rows = []
     for take in args.takes:
-        rows.append(replay(take))
+        rows.append(replay(take, config))
         print(rows[-1], flush=True)
     if args.takes == list(TAKES):
         OUT.mkdir(exist_ok=True, parents=True)
-        (OUT / "replay.json").write_text(json.dumps(rows, indent=2) + "\n")
+        (OUT / f"{name}.json").write_text(json.dumps(rows, indent=2) + "\n")

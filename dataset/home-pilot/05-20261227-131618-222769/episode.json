@@ -1,0 +1,439 @@
+{
+  "mode": "LIVE",
+  "video": {
+    "codec": "H.264",
+    "max_kbps": {
+      "phone": 3000,
+      "wrist": 1500
+    },
+    "sizes": {
+      "phone": [
+        1280,
+        720
+      ],
+      "wrist": [
+        640,
+        480
+      ]
+    }
+  },
+  "trial": {
+    "name": "Right outer",
+    "instruction": "Lift blue, pause 2 s, then place between white strips.",
+    "color": "blue",
+    "source": [
+      185,
+      -155
+    ],
+    "destination": [
+      255,
+      -155
+    ]
+  },
+  "number": 5,
+  "clock": "seconds since start, monotonic host receipt",
+  "marks_uv": [
+    [
+      358.5,
+      88.0
+    ],
+    [
+      773.0,
+      104.5
+    ],
+    [
+      750.9999389648438,
+      619.0
+    ],
+    [
+      342.0,
+      598.0
+    ],
+    [
+      562.5,
+      95.0
+    ]
+  ],
+  "table_xy_to_uv": [
+    [
+      1.2614502532320715,
+      0.02990722612060109,
+      235.76112101004077
+    ],
+    [
+      0.04809681537887639,
+      -1.2827075822382443,
+      339.42070218266906
+    ],
+    [
+      -2.8723091016576623e-05,
+      -3.208034091077764e-05,
+      1.0
+    ]
+  ],
+  "check_mm": 1.9924876032031602,
+  "setup_detection": {
+    "uv": [
+      469.491156462585,
+      544.8312925170068
+    ],
+    "apparent_xy_mm": [
+      188.7178955078125,
+      -152.8423309326172
+    ],
+    "offset_mm": 4.298637320285695
+  },
+  "marks_xy_mm": [
+    [
+      90,
+      200
+    ],
+    [
+      410,
+      200
+    ],
+    [
+      410,
+      -200
+    ],
+    [
+      90,
+      -200
+    ],
+    [
+      250,
+      200
+    ]
+  ],
+  "cube_edge_mm": 29,
+  "planned_white_strips_xy_mm": [
+    [
+      [
+        157.0,
+        170.0
+      ],
+      [
+        167.0,
+        170.0
+      ],
+      [
+        167.0,
+        140.0
+      ],
+      [
+        157.0,
+        140.0
+      ]
+    ],
+    [
+      [
+        203.0,
+        170.0
+      ],
+      [
+        213.0,
+        170.0
+      ],
+      [
+        213.0,
+        140.0
+      ],
+      [
+        203.0,
+        140.0
+      ]
+    ],
+    [
+      [
+        157.0,
+        -80.0
+      ],
+      [
+        167.0,
+        -80.0
+      ],
+      [
+        167.0,
+        -110.0
+      ],
+      [
+        157.0,
+        -110.0
+      ]
+    ],
+    [
+      [
+        203.0,
+        -80.0
+      ],
+      [
+        213.0,
+        -80.0
+      ],
+      [
+        213.0,
+        -110.0
+      ],
+      [
+        203.0,
+        -110.0
+      ]
+    ],
+    [
+      [
+        227.0,
+        110.0
+      ],
+      [
+        237.0,
+        110.0
+      ],
+      [
+        237.0,
+        80.0
+      ],
+      [
+        227.0,
+        80.0
+      ]
+    ],
+    [
+      [
+        273.0,
+        110.0
+      ],
+      [
+        283.0,
+        110.0
+      ],
+      [
+        283.0,
+        80.0
+      ],
+      [
+        273.0,
+        80.0
+      ]
+    ],
+    [
+      [
+        227.0,
+        -140.0
+      ],
+      [
+        237.0,
+        -140.0
+      ],
+      [
+        237.0,
+        -170.0
+      ],
+      [
+        227.0,
+        -170.0
+      ]
+    ],
+    [
+      [
+        273.0,
+        -140.0
+      ],
+      [
+        283.0,
+        -140.0
+      ],
+      [
+        283.0,
+        -170.0
+      ],
+      [
+        273.0,
+        -170.0
+      ]
+    ]
+  ],
+  "active_drop_strips_xy_mm": [
+    [
+      [
+        227.0,
+        -140.0
+      ],
+      [
+        237.0,
+        -140.0
+      ],
+      [
+        237.0,
+        -170.0
+      ],
+      [
+        227.0,
+        -170.0
+      ]
+    ],
+    [
+      [
+        273.0,
+        -140.0
+      ],
+      [
+        283.0,
+        -140.0
+      ],
+      [
+        283.0,
+        -170.0
+      ],
+      [
+        273.0,
+        -170.0
+      ]
+    ]
+  ],
+  "units": "degrees x5, jaw percent",
+  "control_mode": "relative_joint_positions",
+  "joints": [
+    "shoulder_pan",
+    "shoulder_lift",
+    "elbow_flex",
+    "wrist_flex",
+    "wrist_roll",
+    "gripper"
+  ],
+  "console": "TA v2",
+  "follower_id": "home_right",
+  "leader_id": "home_leader",
+  "leader_calibration": {
+    "shoulder_pan": {
+      "id": 1,
+      "drive_mode": 0,
+      "homing_offset": 1768,
+      "range_min": 705,
+      "range_max": 3287
+    },
+    "shoulder_lift": {
+      "id": 2,
+      "drive_mode": 0,
+      "homing_offset": -1585,
+      "range_min": 813,
+      "range_max": 3186
+    },
+    "elbow_flex": {
+      "id": 3,
+      "drive_mode": 0,
+      "homing_offset": -1138,
+      "range_min": 820,
+      "range_max": 3013
+    },
+    "wrist_flex": {
+      "id": 4,
+      "drive_mode": 0,
+      "homing_offset": 168,
+      "range_min": 1141,
+      "range_max": 3195
+    },
+    "wrist_roll": {
+      "id": 5,
+      "drive_mode": 0,
+      "homing_offset": -122,
+      "range_min": 0,
+      "range_max": 4095
+    },
+    "gripper": {
+      "id": 6,
+      "drive_mode": 0,
+      "homing_offset": 1801,
+      "range_min": 2045,
+      "range_max": 3192
+    }
+  },
+  "follower_calibration": {
+    "shoulder_pan": {
+      "id": 1,
+      "drive_mode": 0,
+      "homing_offset": 1991,
+      "range_min": 803,
+      "range_max": 3500
+    },
+    "shoulder_lift": {
+      "id": 2,
+      "drive_mode": 0,
+      "homing_offset": -1124,
+      "range_min": 875,
+      "range_max": 3257
+    },
+    "elbow_flex": {
+      "id": 3,
+      "drive_mode": 0,
+      "homing_offset": -998,
+      "range_min": 772,
+      "range_max": 2969
+    },
+    "wrist_flex": {
+      "id": 4,
+      "drive_mode": 0,
+      "homing_offset": -1511,
+      "range_min": 872,
+      "range_max": 3206
+    },
+    "wrist_roll": {
+      "id": 5,
+      "drive_mode": 0,
+      "homing_offset": -1287,
+      "range_min": 0,
+      "range_max": 4095
+    },
+    "gripper": {
+      "id": 6,
+      "drive_mode": 0,
+      "homing_offset": 1204,
+      "range_min": 2057,
+      "range_max": 3400
+    }
+  },
+  "monotonic_start": 652204.355940583,
+  "unix_start": 1798348578.223089,
+  "outcome": "success",
+  "joint_reference": {
+    "leader": [
+      4.65934065934066,
+      -94.1978021978022,
+      90.85714285714286,
+      54.59340659340659,
+      -2.32967032967033,
+      20.40104620749782
+    ],
+    "follower": [
+      -7.07692289352417,
+      -77.18681335449219,
+      90.4175796508789,
+      64.79120635986328,
+      -0.9230769276618958,
+      22.189128875732422
+    ],
+    "offset": [
+      -11.73626355286483,
+      17.010988843310017,
+      -0.43956320626395495,
+      10.19779976645669,
+      1.406593402008434,
+      1.7880826682346012
+    ]
+  },
+  "commands": 773,
+  "reason": "",
+  "streams": {
+    "phone": {
+      "frames": 924,
+      "encoded": 924,
+      "bytes": 11725542,
+      "max_gap_s": 0.07110658404417336
+    },
+    "wrist": {
+      "frames": 925,
+      "encoded": 925,
+      "bytes": 5875331,
+      "max_gap_s": 0.06634108396247029
+    }
+  }
+}

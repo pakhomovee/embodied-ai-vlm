@@ -1,0 +1,24 @@
+# Provisional home rig only. Table origin at chair edge on the base centerline.
+# x is away from the chair, y to the left when facing the work surface.
+cube_edge_mm: 29
+table_depth_mm: 600  # visible edges suggest about 600 mm, pending a ruler check
+table_width_mm: 800  # off-screen extent only
+opening_center_mm: [250, 2]
+opening_width_depth_mm: [166, 164]
+tape_mm: 20
+stack_centers_mm:
+  red: [232, 44]
+  green: [268, -40]
+# Illustrative materials and lighting. Wrist defaults and robot pose from Track 1.
+table_rgb: [0.85, 0.77, 0.69]
+cube_rgb:
+  red: [0.56, 0.012, 0.016]
+  green: [0.035, 0.205, 0.085]
+ambient_rgb: [0.34, 0.33, 0.31]
+light_direction: [0.38, 2.4, -1.0]
+light_rgb: [1.50, 1.48, 1.44]
+
+# Projection of the virtual, undistorted 640 x 480 iPhone crop.
+camera_to_table_sapien_m: [[-0.03044990413350913, 0.0017685906809646575, -0.9995347294743008, 0.3469059873404348], [0.007982019044718323, -0.9999661179959533, -0.0020125188379692873, -0.000481896094124062], [-0.9995044225566138, -0.008039586252204288, 0.030434755505236284, 0.6548360745137575], [0.0, 0.0, 0.0, 1.0]]
+output_size: [640, 480]
+output_K: [[872.8589443262433, 0.0, 323.45820739804327], [0.0, 881.5413155368864, 346.2194320399667], [0.0, 0.0, 1.0]]
