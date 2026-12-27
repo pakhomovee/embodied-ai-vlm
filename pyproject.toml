@@ -7,6 +7,7 @@ dependencies = [
     "numpy>=1.26,<3",
     "opencv-python>=4.8",
     "sapien==3.0.3",
+    "scipy>=1.14,<2",
 ]
 
 [project.optional-dependencies]
