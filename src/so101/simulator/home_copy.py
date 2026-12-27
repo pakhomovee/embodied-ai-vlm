@@ -13,6 +13,9 @@ from omegaconf import OmegaConf
 from so101.actuator.ta import jaw_range
 
 from . import home_materials as surfaces
+from .home_contact import rounded_block
+from .home_optics import wrist_rgb
+from .home_stream import WristStream
 from .sensor import _occlusion
 from .setup import default_station
 from .station import _add_follower
@@ -24,6 +27,17 @@ PHYSICAL = {
     **json.loads((ROOT / "configs/home_copy_baseline.json").read_text()),
     **json.loads((ROOT / "configs/home_copy_servo.json").read_text()),
 }
+REFINED = {
+    **PHYSICAL,
+    **json.loads((ROOT / "configs/home_copy_refined.json").read_text()),
+}
+PHOTOMETRIC = {
+    **REFINED,
+    **json.loads((ROOT / "configs/home_copy_photometric.json").read_text()),
+}
+WRIST_MOUNT = json.loads((ROOT / "configs/mt01_home_wrist.json").read_text())[
+    "gripper_from_opencv_camera_mm"
+]
 START = [-3.6, -78.6, 91.65, 59.87, 3.91, 25.69]
 # Offline inspection preset, in the simulator's joint convention.
 INSPECT = [-11.2, -93.66, 96.56, 24.74, -90, 47]
@@ -112,8 +126,13 @@ class HomeCopy:
         config=CONFIG,
         visuals=True,
         yaw_deg=None,
+        timed_wrist=False,
     ):
+        if timed_wrist and (not visuals or "wrist_lag_s" not in config):
+            raise ValueError("timed_wrist needs visuals and a profile with wrist_lag_s")
+        self._wrist_stream = None
         self.cfg = config
+        self.wrist_mount = np.asarray(config.get("gripper_from_opencv_camera_mm", WRIST_MOUNT))
         # SAPIEN can change cwd during macOS renderer initialization.
         with chdir(Path.cwd()):
             self.scene = scene = sapien.Scene()
@@ -132,6 +151,8 @@ class HomeCopy:
         }
         if config.get("pad_stiffness"):
             settings.ta.right.flex_stiffness = config["pad_stiffness"]
+        if "pad_patch_mm" in config:
+            settings.ta.right.pad_patch_mm = config["pad_patch_mm"]
         settings.stiffness, settings.damping, settings.force_limit = config["arm_drive"]
         settings.gripper_drive = dict(
             zip(("stiffness", "damping", "force_limit"), config["jaw_drive"])
@@ -184,18 +205,26 @@ class HomeCopy:
         self.cubes = []
         wood = scene.create_physical_material(*config["wood_contact"])
         for i, (color, x, y, level) in enumerate(bonus() if blocks is None else blocks):
-            b = scene.create_actor_builder()
             theta = 0 if yaw_deg is None else np.deg2rad(yaw_deg[i]) / 2
-            b.initial_pose = sapien.Pose(
+            cube_pose = sapien.Pose(
                 np.array([x, y, (level + 0.5) * EDGE + 0.02]) * 0.001,
                 [np.cos(theta), 0, 0, np.sin(theta)],
             )
-            b.add_box_collision(
-                half_size=[EDGE * 0.0005] * 3,
-                material=wood,
-                density=config["cube_density"],
-            )
-            cube = b.build(name=f"{color}_{i}")
+            name = f"{color}_{i}"
+            if config.get("rounding_mm"):
+                cube = rounded_block(
+                    scene, name, cube_pose, wood, config["cube_density"],
+                    EDGE / 2, config["rounding_mm"],
+                )
+            else:
+                b = scene.create_actor_builder()
+                b.initial_pose = cube_pose
+                b.add_box_collision(
+                    half_size=[EDGE * 0.0005] * 3,
+                    material=wood,
+                    density=config["cube_density"],
+                )
+                cube = b.build(name=name)
             if visuals:
                 body = sapien.render.RenderBodyComponent()
                 body.attach(surfaces.block_mesh(color, EDGE * 0.0005))
@@ -212,6 +241,9 @@ class HomeCopy:
             surfaces.surroundings(scene, table)
             surfaces.dress(scene, arm, st.cameras.rig)
             self._cameras(pilot or config)
+            if timed_wrist:
+                self._wrist_stream = WristStream(self.hz, config["wrist_lag_s"])
+                self._wrist_stream.reset(self.tick, self.render)
 
     def _cameras(self, data):
         scene, cfg = self.scene, self.cfg
@@ -227,15 +259,19 @@ class HomeCopy:
             shadow_map_size=2048,
         )
         scene.add_directional_light([-0.6, -0.5, -1], [0.28] * 3)
+        # Vulkan pipelines can cache the shadow flag after the first capture.
+        # Switch power between two permanently configured lights instead.
+        self._unshadowed = scene.add_directional_light(
+            cfg["direction"], [0.0] * 3, shadow=False
+        )
         phone = scene.add_camera("phone", 1280, 720, 1.0, 0.01, 4.0)
         phone.entity.pose = optical_pose(phone_pose(data))
         intrinsics(phone, cfg["phone_K"], 0.01)
         holder = next(l.entity for l in self.arm.links if l.name == "gripper_link")
-        mount = json.loads((ROOT / "configs/mt01_home_wrist.json").read_text())
         wrist = scene.add_mounted_camera(
             "wrist",
             holder,
-            optical_pose(np.array(mount["gripper_from_opencv_camera_mm"])),
+            optical_pose(self.wrist_mount),
             640,
             480,
             1.0,
@@ -271,6 +307,8 @@ class HomeCopy:
         self.pending.clear()
         if self.servo is not None:
             self.servo.reset(pose)
+        if self._wrist_stream is not None:
+            self._wrist_stream.reset(self.tick, self.render)
 
     @property
     def state(self):
@@ -278,6 +316,8 @@ class HomeCopy:
 
     def step(self, action=None, ticks=1):
         if action is not None and self.servo is not None:
+            if self.servo.encoder_ranges is not None:
+                action = self.servo.encoder_targets(action, self.servo.encoder_ranges)
             self.servo.send(self.angles(action))
         elif action is not None:
             if "drive_weights" in self.cfg:
@@ -295,41 +335,70 @@ class HomeCopy:
                 self._drive(self.servo.advance())
             self.scene.step()
             self.tick += 1
+            if self._wrist_stream is not None:
+                self._wrist_stream.advance(self.tick, self.render)
         return self.state
 
-    def render(self, view="phone", samples=1):
-        """RGB uint8. Integrate a finite ceiling light for high quality stills."""
-        camera = self.views[view]
-        pose = self.key.pose
+    def _capture(self, view, samples, *, wrist_light=None):
+        """Return linear radiance, depth in metres and optional unshadowed RGB.
+
+        The calibrated wrist pipeline instead expects display RGB for both captures.
+        """
         if samples < 1:
             raise ValueError("At least one light sample is required")
+        camera = self.views[view]
+        pose = self.key.entity_pose
+        clear_pose = self._unshadowed.entity_pose
+        power = self.key.color.copy()
+        direction = np.array((wrist_light or self.cfg)["direction"])
+
+        def set_direction(light, d):
+            light.entity_pose = sapien.Pose(pose.p, sapien.math.shortest_rotation([1, 0, 0], d))
+
+        def capture():
+            self.scene.update_render()
+            camera.take_picture()
+            return camera.get_picture("Color")[:, :, :3].clip(0, 1)
+
+        clear = None
         total = 0.0
         try:
             for i in range(samples):
                 if samples > 1:
                     angle = i * 2.399963
                     radius = 0.32 * np.sqrt((i + 0.5) / samples)
-                    d = np.array(self.cfg["direction"]) + radius * np.array(
-                        [np.cos(angle), np.sin(angle), 0]
-                    )
-                    self.key.pose = sapien.Pose(pose.p, sapien.math.shortest_rotation([1, 0, 0], d))
-                self.scene.update_render()
-                camera.take_picture()
-                total += camera.get_picture("Color")[:, :, :3].clip(0, 1) ** 2.2
+                    d = direction + radius * np.array([np.cos(angle), np.sin(angle), 0])
+                    set_direction(self.key, d)
+                elif wrist_light:
+                    set_direction(self.key, direction)
+                frame = capture()
+                total += frame if wrist_light and samples == 1 else frame**2.2
             depth = -camera.get_picture("Position")[:, :, 2].copy()
-            if samples > 1:
-                # Estimate direct-light attenuation separately from texture detail.
-                self.key.pose = pose
-                self.key.shadow = False
-                self.scene.update_render()
-                camera.take_picture()
-                clear = camera.get_picture("Color")[:, :, :3].clip(0, 1) ** 2.2
+            if samples > 1 or wrist_light:
+                self.key.color = [0.0] * 3
+                set_direction(self._unshadowed, direction)
+                self._unshadowed.color = power
+                clear = capture()
         finally:
-            self.key.pose = pose
-            if samples > 1:
-                self.key.shadow = True
-        linear = total / samples
+            if samples > 1 or wrist_light:
+                self.key.entity_pose = pose
+                self.key.color = power
+                self._unshadowed.entity_pose = clear_pose
+                self._unshadowed.color = [0.0] * 3
+        total /= samples
+        if wrist_light and samples > 1:
+            total **= 1 / 2.2
+        return total, depth, clear
+
+    def render(self, view="phone", samples=1):
+        """RGB uint8. Integrate a finite ceiling light for high quality stills."""
+        light = self.cfg.get("wrist_light") if view == "wrist" else None
+        image, depth, clear = self._capture(view, samples, wrist_light=light)
+        if light:
+            return wrist_rgb(image, clear, depth, self.warp, light)
+        linear = image
         if samples > 1:
+            clear = clear**2.2
             # Blur only the lighting ratio. Preserve crisp printed edges and decals.
             ratio = ((linear.sum(2) + 0.004) / (clear.sum(2) + 0.004)).clip(0.15, 1.3)
             sigma = 10 if view == "wrist" else 3.2
@@ -347,8 +416,18 @@ class HomeCopy:
             )[:, :, None]
         return (cv.GaussianBlur(rgb, (5, 5), 0.72).clip(0, 1) * 255).astype(np.uint8)
 
+    def read_wrist(self, samples=1):
+        """Return (RGB, exposure time in seconds), or (None, None) during warmup."""
+        if self._wrist_stream is None:
+            return self.render("wrist", samples), self.tick / self.hz
+        if samples != 1:
+            raise ValueError("timed_wrist captures single-sample frames only")
+        return self._wrist_stream.read()
+
     def observe(self, *, hide_model=True, samples=1):
-        """Mask the fixed reference area for the copy policy, leaving the wrist clear."""
+        """Mask the phone reference. timed_wrist adds wrist_t and can return no frame yet."""
+        if self._wrist_stream is not None and samples != 1:
+            raise ValueError("timed_wrist captures single-sample frames only")
         phone = self.render("phone", samples)
         if hide_model:
             # Envelope of a 130 mm build, up to 8 cubes high, including parallax.
@@ -368,9 +447,11 @@ class HomeCopy:
                 np.ceil(pixels.max(0)).astype(int),
             )
             cv.rectangle(phone, lo, hi, (0, 0, 0), -1)
+        wrist, exposure = self.read_wrist(samples)
         return {
             "phone": phone,
-            "wrist": self.render("wrist", samples),
+            "wrist": wrist,
+            **({"wrist_t": exposure} if self._wrist_stream is not None else {}),
             "state": self.state,
             "t": self.tick / self.hz,
         }

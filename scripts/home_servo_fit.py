@@ -12,7 +12,8 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import differential_evolution, minimize
 
-from so101.simulator.home_copy import CONFIG, PHYSICAL, ROOT
+from so101.simulator.home_copy import CONFIG, PHYSICAL, REFINED, ROOT
+from so101.simulator.home_servo import HomeServo
 
 from .home_copy_replay import BASELINE, OUT, read, replay
 from .home_copy_validate import GROUPS, training_labels
@@ -34,7 +35,25 @@ KEYS = [
 TAU = [0.018, 0.019, 0.020, 0.008, 0.009, 0.038]
 
 
-def features(label, config):
+def drive_response(params, iterations=16):
+    """Approximate one 240 Hz tick of the implicit PD drive, offline only.
+
+    A diagonal approximation to the effective link inertia (kg m²) plus
+    motor armature. Propagate position error and velocity (angle per tick)
+    for one solver iteration, then compose the 2x2 maps for the full tick.
+    """
+    mass = np.array([0.007, 0.007, 0.007, 0.001, 0.000045, 0.000016])
+    k = np.array(params["stiffness"])
+    a = np.array(params["damping"]) / k * 240
+    b = (mass + params["inertia"]) * 240**2 / k
+    n = iterations
+    z = 1 / (a * n + 1 + b * n * n)
+    step = np.moveaxis(np.array([[1 - z, z * b * n], [-n * z, z * b * n * n]]), -1, 0)
+    r = np.linalg.matrix_power(step, n)
+    return np.array([1 - r[:, 0, 0], r[:, 0, 1], -r[:, 1, 0], r[:, 1, 1]]).T
+
+
+def features(label, config, encoder_ranges=None):
     _, _, sent, measured = read(label)
     gravity = []
 
@@ -44,7 +63,10 @@ def features(label, config):
     replay(label, config, sample=sample, visuals=False)
     g = np.asarray(gravity)
     ix = np.searchsorted(sent[:, 0], np.arange(len(g)) / 240, "right") - 1
-    targets = np.where(ix[:, None] < 0, measured[0, 1:], sent[ix, 1:])
+    actions = sent[:, 1:]
+    if encoder_ranges is not None:
+        actions = HomeServo.encoder_targets(actions, encoder_ranges)
+    targets = np.where(ix[:, None] < 0, measured[0, 1:], actions[ix])
     idx = np.ceil(measured[:, 0] * 240).astype(int)
     return targets, g, idx, measured[:, 1:]
 
@@ -62,13 +84,15 @@ def rows(data, j):
     return a
 
 
-def fit(fn, records, labels, j):
+def fit(fn, records, labels, task, *, response=None):
+    j, seed = task
+    refined = response is not None
     # Avoid learning a jaw drive from intervals blocked by a cube.
     selected = ["1"] if j == 5 else labels
     data = np.vstack([rows(records[l], j) for l in selected])
 
     def cost(p):
-        p = np.ascontiguousarray(p, dtype=np.float64)
+        p = np.ascontiguousarray((*p, *response[j]) if refined else p, dtype=np.float64)
         return (
             fn(len(data), data.ctypes.data, p.ctypes.data, TAU[j])
             + 0.025 * p[8] ** 2
@@ -96,22 +120,39 @@ def fit(fn, records, labels, j):
     if j in (1, 2):
         b[4] = (-3, 3)
     res = differential_evolution(
-        cost, b, popsize=5, maxiter=60, seed=271 + j, tol=0.001, polish=False
+        cost,
+        b,
+        popsize=7 if refined else 5,
+        maxiter=100 if refined else 60,
+        seed=seed + j,
+        tol=0.001,
+        polish=False,
     )
     res = minimize(
         cost,
         res.x,
         method="Nelder-Mead",
         bounds=b,
-        options={"maxiter": 750, "xatol": 1e-5},
+        options={"maxiter": 1250 if refined else 750, "xatol": 1e-5},
     )
-    return res.x
+    return res.fun, res.x
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fold", choices=[*GROUPS, "all"], default="blue")
+    parser.add_argument(
+        "--refined", action="store_true", help="Fit encoder-aware, second-order drives"
+    )
+    parser.add_argument(
+        "--fit-only", action="store_true", help="Do not replay the excluded takes"
+    )
     args = parser.parse_args()
+    profile_name = "home_copy_refined" if args.refined else "home_copy_servo"
+    base = REFINED if args.refined else PHYSICAL
+    prefix = "refined-" if args.refined else ""
+    seeds = (271, 557, 821) if args.refined else (271,)
+    response = drive_response(base["servo"]) if args.refined else None
     OUT.mkdir(exist_ok=True, parents=True)
     with (
         tempfile.TemporaryDirectory() as folder,
@@ -122,6 +163,7 @@ def main():
             [
                 "c++",
                 "-O3",
+                *(["-ffp-contract=off", "-fno-math-errno"] if args.refined else []),
                 "-std=c++17",
                 "-fPIC",
                 "-shared",
@@ -131,7 +173,8 @@ def main():
             ],
             check=True,
         )
-        fn = C.CDLL(str(lib)).loss
+        module = C.CDLL(str(lib))
+        fn = module.refined_loss if args.refined else module.loss
         fn.argtypes = [C.c_int, C.c_void_p, C.c_void_p, C.c_double]
         fn.restype = C.c_double
         cache = {}
@@ -144,18 +187,27 @@ def main():
             for label in labels:
                 key = (group == "blue", label)
                 if key not in cache:
-                    cache[key] = features(label, model)
+                    cache[key] = features(label, model, base.get("encoder_ranges"))
                 records[label] = cache[key]
-            p = np.stack(list(pool.map(partial(fit, fn, records, labels), range(6)))).T
+            search = partial(fit, fn, records, labels, response=response)
+            tasks = [(j, seed) for seed in seeds for j in range(6)]
+            fits = list(pool.map(search, tasks))
+            # Select by training loss only, independently for each servo.
+            p = np.stack([min(fits[j::6], key=lambda r: r[0])[1] for j in range(6)]).T
             servo = {
-                **PHYSICAL["servo"],
+                **base["servo"],
                 **dict(zip(KEYS, p.round(7).tolist(), strict=True)),
             }
-            profile = json.loads((ROOT / "configs/home_copy_servo.json").read_text())
+            profile = json.loads((ROOT / f"configs/{profile_name}.json").read_text())
             profile["servo"] = servo
-            (OUT / f"without-{group}.json").write_text(json.dumps(profile, indent=2) + "\n")
+            (OUT / f"{prefix}without-{group}.json").write_text(
+                json.dumps(profile, indent=2) + "\n"
+            )
+            print(f"Wrote {prefix}without-{group}.json", flush=True)
+            if args.fit_only:
+                continue
             for label in GROUPS[group]:
-                res = replay(label, {**PHYSICAL, **profile})
+                res = replay(label, {**base, **profile})
                 print(group, label, res["mae"], res["end_difference_mm"], flush=True)
 
 
