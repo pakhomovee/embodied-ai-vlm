@@ -11,9 +11,9 @@ From the repository root, open **Home Arm TA.command** or run `./"Home Arm TA.co
 
 ## Luca’s controller
 
-Run `./"Home Arm TA.command" --luca` for Lift or Stack. Launching without the flag still selects Jonas. The physical entry is [home_luca/luca_policy_eval.py](home_luca/luca_policy_eval.py). Use this file for the home follower because the simulator entry assumes the TA station’s camera and bases.
+Run `./"Home Arm TA.command" --luca` for Lift, Stack or [Tower](../wiki/home-copy-robust.md). Add `--home-copy` to preselect Tower. Launching without the flag still selects Jonas. The physical entry is [home_luca/luca_policy_eval.py](home_luca/luca_policy_eval.py). Use this file for the home follower because the simulator entry assumes the TA station’s camera and bases.
 
-Luca’s controller uses the registered iPhone view and joint readings. It shares Jonas’s 29 mm cube silhouette fitting, home arm geometry and 8° tracking limit. The wrist feed remains available for monitoring. Luca plans the grasp from the phone alone, so check that the camera still matches the saved layout. Use one red cube for Lift, plus one green for Stack. The measured gripper opening is used to infer a grasp. The offline tests use an ideal follower and synthetic images. Physical pickup and placement need supervised validation.
+For Lift and Stack, Luca’s controller uses the registered iPhone view and joint readings. It shares Jonas’s 29 mm cube silhouette fitting, home arm geometry and 8° tracking limit. The wrist feed remains available for monitoring. Luca plans the grasp from the phone alone, so check that the camera still matches the saved layout. Use one red cube for Lift, plus one green for Stack. The measured gripper opening is used to infer a grasp. The offline tests use an ideal follower and synthetic images. Physical pickup and placement need supervised validation.
 
 **Check readiness** verifies the starting pose before running detection. **Reset** and **Run policy** can move the real arm. Keep clear of the motion area. Esc stops new commands and can leave torque on.
 

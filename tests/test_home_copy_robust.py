@@ -58,3 +58,17 @@ class FollowerTests(unittest.TestCase):
                 self.assertLessEqual(max(abs(cmd[:5] - self.state[:5])), 7.901)
                 self.assertLessEqual(max(abs(cmd[:5] - previous[:5])), 1.501)
                 previous = cmd
+
+    def test_far_pick_requires_clear_inward_lift(self):
+        from so101.policy.scripted.home_vision import CUBE, SPOT, Seen
+        cube = Seen("red", np.array([.310, .120]), 0., 1.)
+        self.p.report = {"columns": [["red", "blue", "green"]]}
+        self.p.loose = [cube]
+        plan = self.p.plan_place(cube, SPOT, CUBE / 2, 0)
+        self.assertIsNotNone(plan)
+        first = self.p.kin.grasp_center(plan["first"])
+        self.assertLess(self.p.radius(first[:2]), self.p.radius(cube.xy) - .025)
+        for q in plan["down"] + plan["carry"]:
+            self.assertTrue(np.all((q >= self.p.low) & (q <= self.p.high)))
+        self.p.loose.append(Seen("green", np.array([.246, .089]), 0., 1.))
+        self.assertIsNone(self.p.plan_place(cube, SPOT, CUBE / 2, 0))

@@ -2,7 +2,7 @@
 import cv2 as cv
 import numpy as np
 
-from so101.simulator.home_copy import CONFIG, phone_pose
+from ...simulator.home_copy import CONFIG, phone_pose
 
 from .home_vision import CUBE, HUES, SPOT, Phone, Wrist, colour_mask
 

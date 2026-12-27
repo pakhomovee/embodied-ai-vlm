@@ -8,9 +8,9 @@ from copy import copy
 
 import numpy as np
 
-from so101.simulator.home_copy import PILOT
+from ...simulator.home_copy import PILOT
 
-from .home_copy import (FOLD, GRASP_DZ, LAG, OPEN, READ_OPEN,
+from .home_copy import (FOLD, GRASP_DZ, LAG, OPEN, READ_OPEN, ROOM_M, TOWER_M,
                         Failed, HomeCopyPolicy)
 from .home_station import StationPhone, StationWrist, rgb_view
 from .home_vision import CUBE, REFERENCE, SPOT
@@ -65,9 +65,21 @@ class RobustHomeCopyPolicy(HomeCopyPolicy):
         self.holds = self.waiting = 0
         self.exposures = {}
         self.stack = []
+        self.loose = []
         self.rescans = 0
         self.phase = "start"
         self.low, self.high = self.kin.limits.T
+
+    def constrain_travel(self, half_spans):
+        """Plan inside live encoder travel, before trying a grasp or a camera pose."""
+        spans = np.asarray(half_spans, float)
+        if spans.shape != (5,) or not np.isfinite(spans).all() or (spans <= 0).any():
+            raise StopMotion("invalid follower span")
+        self.low[:] = np.maximum(self.low, -spans + .1)
+        self.high[:] = np.minimum(self.high, spans - .1)
+        poses = np.stack([SCAN, SURVEY, SURVEY * [-1, 1, 1, 1, 1]])
+        if (poses < self.low).any() or (poses > self.high).any():
+            raise StopMotion("camera poses outside calibrated encoder travel")
 
     def act(self, observation):
         """Issue one bounded command. Freeze the generator while catching up to a waypoint."""
@@ -166,7 +178,8 @@ class RobustHomeCopyPolicy(HomeCopyPolicy):
                 raise StopMotion("unsettled camera")
         else:
             error = self.kin.grasp_center(angles) - self.centre()
-            if residual > 4.5 or np.linalg.norm(error) > .008:
+            limit_deg = 2.5 if self.phase == "grasp" else 4.5
+            if residual > limit_deg or np.linalg.norm(error) > .008:
                 raise StopMotion("tool too far from planned pose")
         self.log.append(f"{self.phase} stable at {residual:.1f} deg")
 
@@ -304,7 +317,27 @@ class RobustHomeCopyPolicy(HomeCopyPolicy):
 
         yaws = [y for y in yaws if clear(cube.xy, y)]
         goals = [g for g in goals if g[2] > CUBE or clear(g[0], g[1])]
-        return super().plan_move(cube, yaws, goals, tilt) if yaws and goals else None
+        if not yaws or not goals:
+            return None
+        plan = super().plan_move(cube, yaws, goals, tilt)
+        radius = self.radius(cube.xy)
+        if plan or tilt or radius < .25 or not any(o is cube for o in self.loose):
+            return plan
+
+        # Evgenii's far Stack lift, expressed radially about this arm's calibrated
+        # shoulder. Only use a clear corridor, with both paths solved before closing.
+        inward = min(.050, radius - .235)
+        end = cube.xy + (self.kin.pan_xy - cube.xy) * (inward / radius)
+        corridor = np.linspace(cube.xy, end, 12)
+        if any(np.min(np.linalg.norm(corridor - xy, axis=1)) < TOWER_M for xy in (base, REFERENCE)):
+            return None
+        if any(np.min(np.linalg.norm(corridor - o.xy, axis=1)) < ROOM_M for o in self.loose if o is not cube):
+            return None
+        yaws = [y for y in yaws if all(clear(xy, y) for xy in corridor)]
+        goals = [g for g in goals if g[3] is not None]
+        if yaws and goals:
+            return super().plan_move(cube, yaws, goals, tilt, inward=inward)
+        return None
 
     def carry_out(self, plan):
         self.phase = "approach"

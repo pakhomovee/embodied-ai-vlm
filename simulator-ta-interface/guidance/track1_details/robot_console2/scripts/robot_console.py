@@ -62,6 +62,7 @@ def log_run(event, **fields):
 class Task:
     prompt: str
     homes: dict
+    run_seconds: float | None = None
 
     @property
     def camera_roles(self):
@@ -562,7 +563,7 @@ class Controller:
 
             self.configure_gripper_limits(robots)
             self.enable_hold(robots, self.read_state(robots))
-            deadline = time.monotonic() + TASK_RUN_SECONDS
+            deadline = time.monotonic() + (task.run_seconds if task.run_seconds is not None else TASK_RUN_SECONDS)
             tick = time.monotonic()
             while True:
                 # Capture time may advance while the model is running. Abort on feed loss.

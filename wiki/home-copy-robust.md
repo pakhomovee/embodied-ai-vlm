@@ -1,21 +1,22 @@
 # Home Copy with grip recovery
 
-This opt-in controller builds on Luca's `4f22bfe` and the calibrated home simulator. It uses the two RGB feeds, joint readings and saved station geometry. The normal Lift and Stack launcher stays unchanged.
+Tower is integrated with the home Luca console from `ca213ba`. It uses the two RGB feeds, joint readings and saved station geometry. The normal Lift and Stack launcher stays unchanged.
 
 ## Try it on the home Mac
 
-Use the existing home console installation described in [the setup guide](../arm-ta-interface/README.md). From the repository root, with local work saved and the bundle downloaded, run
+Use the existing home console installation described in [the setup guide](../arm-ta-interface/README.md). From the repository root with local work saved, run
 
 ```sh
-git fetch origin main
-git fetch ~/Downloads/home-copy-robustness.bundle refs/heads/codex/home-copy-robustness
-git switch -c codex/home-copy-robustness FETCH_HEAD
+git fetch origin codex/home-copy-robustness
+git switch --detach FETCH_HEAD
 uv sync --locked --python 3.12
-./"Home Arm TA.command" --home-copy --cameras
-./"Home Arm TA.command" --home-copy
+./"Home Arm TA.command" --luca --home-copy --cameras
+./"Home Arm TA.command" --luca --home-copy
 ```
 
 The first launch checks camera feeds only. The second opens the console. Verify the right arm, saved calibration, clear workspace, wrist view, and all five black phone marks. Use Check readiness before Run. Start with a single cube under supervision, with Stop accessible. Reset moves the arm. Inspect and clear the scene before resetting after a fault. No physical robot has been tested with this version.
+
+With `--luca`, the console offers Lift, Stack and Tower. Adding `--home-copy` preselects Tower. Tower allows 195 seconds. It reads the saved home arm geometry, joint offsets, motion settings, wrist calibration and phone marks. For distant cubes that exceed wrist travel on a straight lift, the planner checks a 10 mm vertical lift followed by an inward path. It requires clearance from both towers and other visible cubes and verifies joint reach on the approach and carry paths.
 
 The initial jaw target ramps from 32% open to 12%, then tightens in small stages only if resistance is insufficient. The hand shifts up to 10.5 mm to compensate for the single moving finger. This is position control. Jaw width and tracking error indicate resistance, without measuring force. The console's existing torque settings are unchanged.
 

@@ -19,6 +19,7 @@ sys.path[:0] = [
 for extra in (
     PROJECT / "runs/team-console-deps",
     PROJECT / "scripts/h0/.venv/lib/python3.12/site-packages",
+    PROJECT / ".venv" / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages",
 ):
     if extra.is_dir():
         sys.path.append(str(extra))
@@ -48,9 +49,6 @@ def capture(device, pixel_format, frames, stop):
         stop.wait(1)
 
 
-COPY_POLICY = HERE / "home_copy_eval.py"
-
-
 class CopyFinished(Exception):
     """End the console loop while retaining its normal disconnect cleanup."""
 
@@ -65,10 +63,10 @@ class HomeController(console.Controller):
             normalized=not args.degrees,
         )
         self.camera_ports = {"front": args.phone, "right_wrist": args.wrist}
-        self.home_copy = getattr(args, "home_copy", False)
+        self.initial_task = "tower" if getattr(args, "home_copy", False) else "lift"
 
     def images(self, task_name):
-        if not self.home_copy:
+        if task_name != "tower":
             return super().images(task_name)
         images = {}
         for key, (stamp, bgr) in self.camera_samples(console.TASKS[task_name]).items():
@@ -79,22 +77,24 @@ class HomeController(console.Controller):
 
     def action(self, observation, count):
         targets = super().action(observation, count)
-        if self.home_copy:
+        if observation["task"]["name"] == "tower":
             adapter = self.policy.policy
-            policy = adapter.controller
-            for event in policy.log[adapter.reported:]:
+            policy = adapter.tower.controller
+            for event in policy.log[adapter.tower.reported:]:
                 console.log_run("home_copy", phase=policy.phase, message=event)
-            adapter.reported = len(policy.log)
+            adapter.tower.reported = len(policy.log)
             if policy.done:
                 raise CopyFinished
         return targets
 
     def execute_operation(self, operation, name):
-        if self.home_copy and operation != "release":
-            if name != "home copy" or self.submission != COPY_POLICY:
-                raise RuntimeError("Use the Home Copy policy and task together")
+        if name == "tower" and operation != "release" and self.submission != LUCA_POLICY:
+            raise RuntimeError("Select the home Luca policy for Tower")
         try:
-            return super().execute_operation(operation, name)
+            result = super().execute_operation(operation, name)
+            if name == "tower" and operation == "run":
+                return "Tower timed out without camera confirmation. Follower holding its last target."
+            return result
         except CopyFinished:
             return "Copy confirmed by camera. Follower holding its last target."
 
@@ -110,8 +110,9 @@ class HomeController(console.Controller):
 
 class HomeConsole(console.Console):
     def select_task(self, _event=None):
-        if self.controller.home_copy:
-            self.task.set("home copy")
+        if self.controller.initial_task is not None:
+            self.task.set(self.controller.initial_task)
+            self.controller.initial_task = None
         super().select_task(_event)
 
     def build_port_controls(self, card):
@@ -142,18 +143,11 @@ def probe(controller):
                 robot.bus.disconnect(disable_torque=False)
 
 
-def configure(home_copy=False):
-    if home_copy:
-        # Home Copy lives in the project package, separate from the TA snapshot.
-        sys.path.insert(0, str(PROJECT / "src"))
-        packages = PROJECT / ".venv" / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
-        if packages.is_dir():
-            sys.path.append(str(packages))
-        from home_copy_eval import PROMPT, START
-        console.TASKS = {"home copy": console.Task(PROMPT, {SIDE: tuple(START)})}
-        console.TASK_RUN_SECONDS = 195
-    else:
-        console.TASKS = {name: console.TASKS[name] for name in ("lift", "stack")}
+def configure(luca=False):
+    console.TASKS = {name: console.TASKS[name] for name in ("lift", "stack")}
+    if luca:
+        from home_luca.tower import PROMPT, START
+        console.TASKS["tower"] = console.Task(PROMPT, {SIDE: tuple(START)}, run_seconds=195)
     console.ARM_LABELS = {SIDE: "Right arm"}
     console.CAMERA_ROLES = {
         "front": ("iPhone Camera", "Home overhead", "nv12"),
@@ -161,7 +155,7 @@ def configure(home_copy=False):
     }
 
 
-def main():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", default=os.getenv("SO101_PORT", PORT))
     parser.add_argument("--id", default="home_right")
@@ -170,19 +164,24 @@ def main():
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--policy", type=Path, default=POLICY)
     selection.add_argument("--luca", dest="policy", action="store_const", const=LUCA_POLICY,
-                           help="Use Luca’s Lift and Stack with home calibration")
+                           help="Use Luca’s Lift, Stack and Tower with home calibration")
     parser.add_argument("--degrees", action="store_true")
     parser.add_argument(
         "--probe", action="store_true", help="Read calibration and encoders, then exit"
     )
     parser.add_argument("--cameras", action="store_true", help="Check RGB feeds only, then exit")
-    parser.add_argument("--home-copy", action="store_true", help="Enable the right-arm tower task only")
-    args = parser.parse_args()
+    parser.add_argument("--home-copy", action="store_true", help="Open Luca’s controller with Tower selected")
+    args = parser.parse_args(argv)
     if args.home_copy:
-        if args.policy != POLICY:
-            parser.error("--home-copy selects its own policy file")
-        args.policy = COPY_POLICY
-    configure(args.home_copy)
+        if args.policy.resolve() not in (POLICY, LUCA_POLICY):
+            parser.error("--home-copy requires the home Luca policy")
+        args.policy = LUCA_POLICY
+    return args
+
+
+def main():
+    args = parse_args()
+    configure(luca=args.policy.resolve() == LUCA_POLICY)
     controller = HomeController(args)
     if args.probe:
         probe(controller)
@@ -194,7 +193,7 @@ def main():
             deadline = time.monotonic() + 15
             while time.monotonic() < deadline and len(controller.frames) < 2:
                 time.sleep(0.05)
-            images = controller.images("home copy" if args.home_copy else "lift")
+            images = controller.images(controller.initial_task)
             for name in ("front", "wrist"):
                 img = images[name]
                 print(name, img.shape, img.dtype, float(img.std()))

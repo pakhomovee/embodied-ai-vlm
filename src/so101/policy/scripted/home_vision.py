@@ -10,7 +10,7 @@ import cv2 as cv
 import numpy as np
 from scipy.optimize import minimize
 
-from so101.simulator.home_copy import CONFIG, COPY, EDGE, MODEL, ROOT, phone_pose
+from ...simulator.home_copy import CONFIG, COPY, EDGE, MODEL, ROOT, phone_pose
 
 CUBE = EDGE / 1000
 SPOT = np.array(COPY) / 1000

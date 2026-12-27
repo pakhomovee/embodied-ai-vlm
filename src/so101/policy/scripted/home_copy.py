@@ -184,7 +184,7 @@ class HomeCopyPolicy:
         """The polar pose ``height`` back along the fingers."""
         return self.polar(np.asarray(point) - down_rotation(yaw, tilt)[:, 2] * height, yaw, tilt)
 
-    def plan_move(self, cube, yaws, goals, tilt):
+    def plan_move(self, cube, yaws, goals, tilt, *, inward=0.):
         """Pick ``cube`` at one of ``yaws`` and bring it to one of ``goals`` (xy, jaw yaw, seat height,
         swing). ``swing`` is how far to the side to arrive over the goal, None to stay low.
         Returns joint paths, or None when no combination is reachable."""
@@ -194,27 +194,32 @@ class HomeCopyPolicy:
             if any(np.linalg.norm(xy - cube.xy) < .006 and abs(t - tilt) < .02 and abs(wrap(y - yaw)) < .3
                    for xy, t, y in self.bad):
                 continue
-            for lift in (HOVER_M, .035, .025):
+            here = self.polar(start, yaw, tilt)
+            # For a distant vertical pick, approach along the reverse lift route.
+            # Keep the last 10 mm straight so the fingers never sweep into the cube.
+            via = [here + [0, 0, .010, 0, 0]] if inward else []
+            for lift in ((CARRY_M - start[2],) if inward else (HOVER_M, .035, .025)):
                 over = self.hover(start, yaw, tilt, lift)
+                over[0] -= inward
                 first = self.reach(over)
                 if first is not None:
                     break
             else:
                 continue
-            down = self.path(first, [over, self.polar(start, yaw, tilt)], .003)
+            down = self.path(first, [over, *via, here], .003)
             if down is None:
                 continue
             for xy, goal_yaw, seat, swing in goals:
                 end = np.r_[xy, seat + GRASP_DZ]
                 goal = self.polar(end, goal_yaw, tilt)
-                here = self.polar(start, yaw, tilt)
                 if swing is not None:
                     turn = np.sign(wrap(here[1] - goal[1])) or 1.0
                     high = goal + [0, 0, ABOVE_M, 0, 0]
                     over_site = high.copy(); over_site[2] = max(high[2], CARRY_M)   # above loose cubes
                     near = over_site + [0, turn * swing, 0, 0, 0]
                     rise = here.copy(); rise[2] = CARRY_M
-                    stops = [here, rise, near, over_site] + ([high] if over_site[2] > high[2] else [])
+                    rise[0] -= inward
+                    stops = [here, *via, rise, near, over_site] + ([high] if over_site[2] > high[2] else [])
                 else:
                     rise = here.copy(); rise[2] = start[2] + .012
                     stops = [here, rise, goal + [0, 0, .012, 0, 0]]
@@ -383,6 +388,7 @@ class HomeCopyPolicy:
         """Bring the next cube, turning it first when it needs a tilted tool."""
         level, colour = len(stack), tower[len(stack)]
         loose = self.phone.loose(image)
+        self.loose = loose
         cubes = [c for c in loose if c.colour == colour]
         if not cubes:
             raise Failed(f"no loose {colour} cube in view")

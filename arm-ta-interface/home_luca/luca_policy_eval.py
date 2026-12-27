@@ -1,4 +1,4 @@
-"""Luca's RGB Lift and Stack on the registered home SO-101 right follower."""
+"""Luca's RGB Lift, Stack and Tower on the registered home SO-101 right follower."""
 from pathlib import Path
 import sys
 
@@ -7,13 +7,14 @@ import sapien
 from transforms3d.quaternions import mat2quat
 
 HOME = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(HOME), str(HOME.parent / "simulator-ta-interface")]
+sys.path[:0] = [str(HOME), str(HOME.parent), str(HOME.parent / "simulator-ta-interface")]
 try:
+    from home_luca import tower
     from scripted_policy.real import Real, TRACKING_LIMIT
     from scripted_policy.vision import HALF, estimates
     from luca_policy.luca_policy_eval import DummyPolicy as StationPolicy, DummyPolicyConfig
 finally:
-    del sys.path[:2]
+    del sys.path[:3]
 
 
 class HomeWorld:
@@ -81,6 +82,7 @@ class DummyPolicy(StationPolicy):
 
     def reset(self):
         super().reset()
+        self.tower = None
         self.pending = self.previous = None
         self.waited = 0
 
@@ -90,6 +92,14 @@ class DummyPolicy(StationPolicy):
     def get_action(self, observation):
         if self.scales == {}:
             raise ValueError("Home policy requires the follower's calibration scales or degree mode")
+        prompt = observation["prompt"].strip().lower().rstrip(".")
+        if prompt == tower.PROMPT:
+            if self.task not in (None, "tower"):
+                raise ValueError("Reset before changing tasks")
+            if self.tower is None:
+                self.tower = tower.Tower(self.scales)
+                self.task = "tower"
+            return self.tower.action(observation)
         return super().get_action(observation)
 
     def predict(self, obs):
