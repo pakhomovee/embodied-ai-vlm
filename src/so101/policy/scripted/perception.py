@@ -30,10 +30,13 @@ CUBE = 0.03
 COLOURS = {
     "red": [((0, 45, 70), (9, 255, 255)), ((168, 45, 70), (179, 255, 255))],
     "green": [((35, 45, 50), (85, 255, 255))],
+    "yellow": [((16, 90, 70), (34, 255, 255))],
+    "blue": [((95, 60, 40), (130, 255, 255))],
 }
 MIN_PIXELS = 60
 MIN_OVERLAP = 0.8   # below this the silhouette fit is ignored (e.g. a partly hidden cube)
 MAX_FIT_SHIFT_M = 0.005  # nor is a fit that moved farther than this from the top-face estimate
+SURE_OVERLAP = 0.95      # unless it matches the blob this well: then the top face was misjudged
 SIDE_CONTRAST = 18  # V-channel gap between lit top face and walls before splitting them
 
 
@@ -45,6 +48,7 @@ class Detection:
     top_pixels: int       # area attributed to the top face
     image_xy: np.ndarray  # blob centroid in the image
     overlap: float = 0.0  # intersection over union of the fitted cube outline and the blob
+    region: np.ndarray = None  # filled outline of the blob, a boolean image
 
 
 class FrontCamera:
@@ -218,7 +222,20 @@ def detect(rgb, camera, colour, top_height=CUBE, exclude=None):
     # every cube pixel, so it does not depend on how the faces are lit.
     fitted, fitted_yaw, overlap = fit_silhouette(camera, region, centre, yaw, top_height - CUBE)
     # A truncated or merged blob can pull the fit away; then keep the top-face estimate.
-    if overlap > MIN_OVERLAP and np.linalg.norm(fitted - centre) < MAX_FIT_SHIFT_M:
+    if overlap > SURE_OVERLAP or (
+            overlap > MIN_OVERLAP and np.linalg.norm(fitted - centre) < MAX_FIT_SHIFT_M):
         centre = fitted
         yaw = (fitted_yaw + np.pi / 4) % (np.pi / 2) - np.pi / 4
-    return Detection(centre, float(yaw), area, int(face_mask.sum()), centroids[blob], overlap)
+    return Detection(centre, float(yaw), area, int(face_mask.sum()), centroids[blob], overlap, region)
+
+
+def detect_all(rgb, camera, colour, top_height=CUBE, limit=8):
+    """Every separate blob of ``colour``, largest first, each fitted as in :func:`detect`."""
+    found, seen = [], np.zeros(rgb.shape[:2], bool)
+    while len(found) < limit:
+        one = detect(rgb, camera, colour, top_height, exclude=seen)
+        if one is None:
+            break
+        found.append(one)
+        seen |= cv2.dilate(one.region.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    return found

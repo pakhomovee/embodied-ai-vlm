@@ -31,9 +31,11 @@ def sample_pose(rng, zone, half):
 def sample_specimen(visual, catalogue, specimens, role, profile):
     key = str(visual.choice(specimens))
     block = catalogue[key]
-    channel = {"red": 0, "green": 1}[role]
+    # Channels brighter than every other channel: yellow is red and green light together.
+    strong = {"red": (0,), "green": (1,), "blue": (2,), "yellow": (0, 1)}[role]
     if (block.shape != "box" or block.size_cm != (3, 3, 3) or
-            block.color[channel] <= max(c for i, c in enumerate(block.color) if i != channel)):
+            min(block.color[i] for i in strong) <=
+            1.5 * max(c for i, c in enumerate(block.color) if i not in strong)):
         raise ValueError(f"{role} requires a matching 3 cm cube")
     if profile == "augmented":
         mark = visual.choice([b for b in catalogue.values() if b.shape == "box" and b.face_mask])
@@ -129,8 +131,9 @@ class CubeEnv(TabletopEnv):
         specimens = self.config.setup.get("walkthrough_specimens", {})
         blocks = {}
         for role in self.roles:
-            choices = [specimens[role]] if role in specimens else self.config[f"{role}_specimens"]
-            blocks[role] = sample_specimen(visual, catalogue, choices, role, self.config.reset_profile)
+            colour = role.split("_")[0]   # red_2 is a second red cube
+            choices = [specimens[role]] if role in specimens else self.config[f"{colour}_specimens"]
+            blocks[role] = sample_specimen(visual, catalogue, choices, colour, self.config.reset_profile)
         self._prepare_contacts()
         zone = self.station.layout.zones[self.start_zone]
         scene = self.world.scene
@@ -138,7 +141,7 @@ class CubeEnv(TabletopEnv):
         clearance = self.config.get("clearance_m", 0)
         # Rejected Stack proposals can nudge a follower. Restore the settled station before retry.
         station_state = scene.physx_system.pack() if len(self.roles) > 1 else None
-        for attempt, samples in placements(rng, self.roles, zone, self.half, clearance):
+        for attempt, samples in self.placements(rng, zone, clearance):
             manifest = {}
             for role, (pose, face, yaw) in samples.items():
                 key, block = blocks[role]
@@ -161,6 +164,9 @@ class CubeEnv(TabletopEnv):
             if station_state is not None:
                 scene.physx_system.unpack(station_state)
         raise RuntimeError(f"No separated, table-supported placement inside {self.start_zone} zone for seed {seed}")
+
+    def placements(self, rng, zone, clearance):
+        return placements(rng, self.roles, zone, self.half, clearance)
 
     def _settle_start(self, zone, clearance):
         scene = self.world.scene

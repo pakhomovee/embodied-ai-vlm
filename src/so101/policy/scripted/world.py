@@ -15,7 +15,7 @@ from so101.config import compose_run
 from so101.simulator.setup import station_from
 
 from .kinematics import face_yaws
-from .perception import CUBE, FrontCamera, detect
+from .perception import CUBE, MIN_OVERLAP, FrontCamera, detect, detect_all
 
 FULL_VIEW = 0.9   # fraction of the first clear view's top-face pixels needed to update an estimate
 HELD_PCT = 6.0   # measured opening this far above the closed-on-air reading: the jaws stopped on a cube
@@ -84,9 +84,20 @@ class SimWorld:
 
     def holding(self, side, role):
         metrics, _ = self.env.measure()
+        if "held" in metrics:     # Pile lists every held cube
+            return role in metrics["held"]
         if "objects" in metrics:  # Sort reports grasps per cube and arm
             return side in metrics["objects"][role]["held_by"]
+        if role != "red":  # the single-arm scorers only report red
+            return self.env.grasp(list(self.env.contacts(self.env.cubes[role])), side)[1]
         return bool(metrics["grasped"])
+
+    def survey(self):
+        pass
+
+    def strayed(self, role):
+        """Whether a cube that was set on the stack now lies on the table."""
+        return self.env.cubes[role].pose.p[2] < CUBE
 
     def spin(self):
         metrics, _ = self.env.measure()
@@ -98,7 +109,10 @@ class CameraWorld:
 
     privileged = False
 
-    def __init__(self, config, roles=("red", "green")):
+    def __init__(self, config, roles=("red", "green"), top_heights=None):
+        """``top_heights``: height of each cube's top face at the start, where it is not on the
+        table. None marks a cube that starts hidden and is first looked for by a refresh."""
+        self.top_heights = dict(top_heights or {})
         self.station = station_from(config.setup)
         self.camera = FrontCamera(self.station)
         self.zones = self.station.layout.zones
@@ -126,12 +140,13 @@ class CameraWorld:
         self.observation = observation
         # Detect every cube once at the start, while the arms are parked out of view.
         for role in self.roles:
-            if role not in self.memory:
-                found = self._detect(role)
+            height = self.top_heights.get(role, CUBE)
+            if role not in self.memory and height is not None:
+                found = self._detect(role, top_height=height)
                 if found is not None:
-                    self.memory[role] = (np.r_[found.xy, CUBE / 2],
+                    self.memory[role] = (np.r_[found.xy, height - CUBE / 2],
                                          [found.yaw + k * np.pi / 2 for k in range(4)])
-                    self.full_view[(role, CUBE)] = found.top_pixels
+                    self.full_view[(role, height)] = found.top_pixels
 
     def _detect(self, role, top_height=CUBE, near=None, tolerance=0.03):
         images = self.observation["images"]
@@ -174,6 +189,13 @@ class CameraWorld:
         centre, yaws = self.memory[role]
         return centre.copy(), list(yaws)
 
+    def relocate(self, role, top_height=CUBE):
+        """Look for a cube anywhere, for when it was pushed. Keep the old estimate if it is hidden."""
+        found = self._detect(role, top_height=top_height)
+        if found is not None and found.overlap > MIN_OVERLAP:   # a whole cube outline
+            self.memory[role] = (np.r_[found.xy, top_height - CUBE / 2],
+                                 [found.yaw + k * np.pi / 2 for k in range(4)])
+
     def expect(self, role, centre, yaws):
         """Record where a skill has just set a cube down, until the camera confirms it."""
         self.memory[role] = (np.asarray(centre, dtype=float), list(yaws))
@@ -188,3 +210,64 @@ class CameraWorld:
 
     def spin(self):
         return None
+
+
+class PileWorld(CameraWorld):
+    """Several cubes, possibly of the same colour, named red, red_2 and so on.
+
+    Cubes of one colour look alike, so a detection belongs to the cube remembered nearest to it
+    in the image. ``survey`` finds them all once; there is no detection before that."""
+
+    SAME_PX = 30        # a blob this close to a cube's remembered top face is that cube
+    MOVED_M = 0.02      # a cube seen this far from where it was put has moved
+    WHOLE = 0.93        # outline match of a cube in full view; a partly hidden one is biased
+
+    def observe(self, observation):
+        self.observation = observation
+
+    def candidates(self, role, top_height):
+        colour = role.split("_")[0]
+        return [d for d in detect_all(self.observation["images"]["front"], self.camera, colour, top_height)
+                if d.top_pixels >= 40]
+
+    def survey(self):
+        for colour in dict.fromkeys(role.split("_")[0] for role in self.roles):
+            names = [role for role in self.roles if role.split("_")[0] == colour]
+            found = [d for d in self.candidates(colour, CUBE) if d.overlap > MIN_OVERLAP]
+            if len(found) < len(names):
+                raise LookupError(f"see {len(found)} of {len(names)} {colour} cubes")
+            for role, one in zip(names, found):
+                self.expect(role, np.r_[one.xy, CUBE / 2], [one.yaw + k * np.pi / 2 for k in range(4)])
+
+    def pixel(self, role):
+        centre = self.memory[role][0]
+        return self.camera.to_pixel([centre + [0, 0, CUBE / 2]])[0]
+
+    def others(self, role):
+        return [self.pixel(r) for r in self.memory if r != role and r.split("_")[0] == role.split("_")[0]]
+
+    def relocate(self, role, top_height=CUBE):
+        found = self._detect(role, top_height, whole=MIN_OVERLAP)   # it moved: any view helps
+        if found is not None:
+            self.expect(role, np.r_[found.xy, top_height - CUBE / 2],
+                        [found.yaw + k * np.pi / 2 for k in range(4)])
+
+    def _detect(self, role, top_height=CUBE, near=None, tolerance=0.03, whole=WHOLE):
+        taken = self.others(role)
+        found = [d for d in self.candidates(role, top_height) if d.overlap > whole and
+                 all(np.linalg.norm(d.image_xy - p) > self.SAME_PX for p in taken)]
+        if near is not None:
+            found = [d for d in found if np.linalg.norm(d.xy - near[:2]) <= tolerance]
+            found.sort(key=lambda d: np.linalg.norm(d.xy - near[:2]))
+        return found[0] if found else None
+
+    def strayed(self, role):
+        """Whether a cube that was set on the stack is now seen on the table. Updates its position."""
+        expected = self.memory[role][0]
+        one = self._detect(role)
+        if one is None or np.linalg.norm(one.image_xy - self.pixel(role)) <= 2 * self.SAME_PX:
+            return False
+        if np.linalg.norm(one.xy - expected[:2]) < self.MOVED_M:
+            return False
+        self.memory[role] = (np.r_[one.xy, CUBE / 2], [one.yaw + k * np.pi / 2 for k in range(4)])
+        return True

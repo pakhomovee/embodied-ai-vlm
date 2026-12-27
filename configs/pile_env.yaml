@@ -1,0 +1,15 @@
+defaults:
+  - stack_env
+  - _self_
+
+cubes: 4                 # stack height, 2 to 6
+steps_per_cube: 720      # deadline: 24 seconds per cube at 30 Hz
+max_steps: null          # steps_per_cube * cubes unless set
+yellow_specimens: [block_e, block_l, block_s, block_v]
+blue_specimens: [block_t, block_u]
+# Cubes start spread over the right zone and the near part of the middle zone.
+start_low_m: [0.165, 0.030]
+start_high_m: [0.360, 0.250]
+shoulder_forward_m: 0.040     # the right follower turns about a point this far in front of its base
+start_radius_m: [0.145, 0.31] # cube centre from that point
+spacing_m: 0.066              # least distance between cube centres

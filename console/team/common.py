@@ -9,11 +9,12 @@ PROMPTS = {
     "lift up the red cube": "lift",
     "stack the red cube on the green cube": "stack",
     "sort the cubes by color": "sort",
+    "swap the stacked cubes so the red cube is on top": "swap",
 }
 
 
 def task_for(prompt, mode):
-    task = PROMPTS[prompt]
+    task = "pile" if prompt.startswith("stack the cubes from bottom to top: ") else PROMPTS[prompt]
     if mode != ("dual_arm" if task == "sort" else "single_arm"):
         raise ValueError(f"{task} does not match {mode}")
     return task

@@ -1,0 +1,8 @@
+defaults:
+  - stack_env
+  - _self_
+
+max_steps: 780  # Two Stack-length transfers (26 seconds at 30 Hz)
+# Green starts on red, as a person would set it down.
+stack_offset_m: 0.005  # maximum horizontal centre offset
+stack_yaw_deg: 45      # maximum yaw between the cubes, which covers every relative angle
