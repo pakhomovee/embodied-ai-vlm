@@ -89,7 +89,8 @@ class PickupController:
         return self.io.read(self.side)[:5]
 
     def move(self, goal, *, tolerance_deg=0.8, step_rad=0.012):
-        start = self.joints_now()
+        # Small measured overshoots must not become out-of-range waypoints.
+        start = np.clip(self.joints_now(), *self.limits)
         steps = max(
             1, int(np.ceil(np.max(abs(goal - start)) / self.io.stride(step_rad)))
         )
