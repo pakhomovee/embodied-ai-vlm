@@ -10,6 +10,7 @@ from so101.simulator.home_copy import (
     CONFIG,
     PHOTOMETRIC,
     PHYSICAL,
+    PILOT,
     REFINED,
     ROOT,
     HomeCopy,
@@ -146,7 +147,7 @@ def replay(
     error = np.abs(np.array(states) - measured[:, 1:])
     result = {"take": label, "commands": i, "mae": error.mean(axis=0).round(3).tolist()}
     result["operator"] = meta["outcome"]
-    eye = phone_pose(meta)
+    eye = phone_pose(meta, config["phone_K"])
     pts = np.column_stack((meta["marks_xy_mm"], np.zeros(5)))
     uv = (pts - eye[:3, 3]) @ eye[:3, :3] @ np.array(config["phone_K"]).T
     result["marker_rms_px"] = round(
@@ -158,6 +159,8 @@ def replay(
         3,
     )
     if path:
+        # Keep one independent benchmark for starts and final poses across profiles.
+        eye = phone_pose(meta)
         result["initial_xy_mm"] = list(map(float, blocks[0][1:3]))
         result["initial_yaw_deg"] = float(heading[0])
         rotation = sim.cubes[0].pose.to_transformation_matrix()
@@ -208,8 +211,14 @@ def add_profiles(parser):
         help="Use refined dynamics and calibrated wrist lighting",
     )
 
+    group.add_argument(
+        "--pilot", action="store_true", help="Use the latest home pilot profile"
+    )
 
-def profile(physical=False, refined=False, photometric=False):
+
+def profile(physical=False, refined=False, photometric=False, pilot=False):
+    if pilot:
+        return "pilot", PILOT
     if photometric:
         return "photometric", PHOTOMETRIC
     if refined:
@@ -222,7 +231,7 @@ if __name__ == "__main__":
     parser.add_argument("takes", nargs="*", default=list(TAKES))
     add_profiles(parser)
     args = parser.parse_args()
-    name, config = profile(args.physical, args.refined, args.photometric)
+    name, config = profile(args.physical, args.refined, args.photometric, args.pilot)
     rows = []
     for take in args.takes:
         rows.append(replay(take, config))

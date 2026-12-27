@@ -15,6 +15,7 @@ from so101.actuator.ta import jaw_range
 from . import home_materials as surfaces
 from .home_contact import rounded_block
 from .home_optics import wrist_rgb
+from .home_stream import CameraStream, WristStream
 from .sensor import _occlusion
 from .setup import default_station
 from .station import _add_follower
@@ -33,6 +34,10 @@ REFINED = {
 PHOTOMETRIC = {
     **REFINED,
     **json.loads((ROOT / "configs/home_copy_photometric.json").read_text()),
+}
+PILOT = {
+    **PHOTOMETRIC,
+    **json.loads((ROOT / "configs/home_copy_phone.json").read_text()),
 }
 WRIST_MOUNT = json.loads((ROOT / "configs/mt01_home_wrist.json").read_text())[
     "gripper_from_opencv_camera_mm"
@@ -59,10 +64,13 @@ def bonus(pole=("red", "green", "blue", "yellow"), *, columns=None):
     ]
 
 
-def phone_pose(data=CONFIG):
+def phone_pose(data=CONFIG, intrinsics=None):
     xy = np.array(data["marks_xy_mm"], float)
     xyz = np.column_stack((xy, np.zeros(len(xy))))
-    k = np.array(CONFIG["phone_K"], float)
+    k = np.array(
+        data.get("phone_K", CONFIG["phone_K"]) if intrinsics is None else intrinsics,
+        float,
+    )
     ok, r, t = cv.solvePnP(xyz, np.array(data["marks_uv"], float), k, None)
     if not ok:
         raise ValueError("Could not register overhead camera")
@@ -80,7 +88,9 @@ def optical_pose(matrix):
 
 
 def intrinsics(camera, k, near):
-    camera.set_perspective_parameters(near, 4.0, k[0][0], k[1][1], k[0][2] + 0.5, k[1][2] + 0.5, 0)
+    camera.set_perspective_parameters(
+        near, 4.0, k[0][0], k[1][1], k[0][2] + 0.5, k[1][2] + 0.5, 0
+    )
 
 
 def look_at(eye, target):
@@ -125,9 +135,19 @@ class HomeCopy:
         config=CONFIG,
         visuals=True,
         yaw_deg=None,
+        timed_wrist=False,
+        timed_phone=False,
     ):
+        if timed_wrist and (not visuals or "wrist_lag_s" not in config):
+            raise ValueError("timed_wrist needs visuals and a profile with wrist_lag_s")
+        if timed_phone and (not visuals or "phone_lag_s" not in config):
+            raise ValueError("timed_phone needs visuals and a profile with phone_lag_s")
+        self._phone_stream = None
+        self._wrist_stream = None
         self.cfg = config
-        self.wrist_mount = np.asarray(config.get("gripper_from_opencv_camera_mm", WRIST_MOUNT))
+        self.wrist_mount = np.asarray(
+            config.get("gripper_from_opencv_camera_mm", WRIST_MOUNT)
+        )
         # SAPIEN can change cwd during macOS renderer initialization.
         with chdir(Path.cwd()):
             self.scene = scene = sapien.Scene()
@@ -208,8 +228,13 @@ class HomeCopy:
             name = f"{color}_{i}"
             if config.get("rounding_mm"):
                 cube = rounded_block(
-                    scene, name, cube_pose, wood, config["cube_density"],
-                    EDGE / 2, config["rounding_mm"],
+                    scene,
+                    name,
+                    cube_pose,
+                    wood,
+                    config["cube_density"],
+                    EDGE / 2,
+                    config["rounding_mm"],
                 )
             else:
                 b = scene.create_actor_builder()
@@ -236,6 +261,14 @@ class HomeCopy:
             surfaces.surroundings(scene, table)
             surfaces.dress(scene, arm, st.cameras.rig)
             self._cameras(pilot or config)
+            if timed_phone:
+                self._phone_stream = CameraStream(
+                    self.hz, config["phone_lag_s"], "phone"
+                )
+                self._phone_stream.reset(self.tick, self.render)
+            if timed_wrist:
+                self._wrist_stream = WristStream(self.hz, config["wrist_lag_s"])
+                self._wrist_stream.reset(self.tick, self.render)
 
     def _cameras(self, data):
         scene, cfg = self.scene, self.cfg
@@ -257,7 +290,7 @@ class HomeCopy:
             cfg["direction"], [0.0] * 3, shadow=False
         )
         phone = scene.add_camera("phone", 1280, 720, 1.0, 0.01, 4.0)
-        phone.entity.pose = optical_pose(phone_pose(data))
+        phone.entity.pose = optical_pose(phone_pose(data, cfg["phone_K"]))
         intrinsics(phone, cfg["phone_K"], 0.01)
         holder = next(l.entity for l in self.arm.links if l.name == "gripper_link")
         wrist = scene.add_mounted_camera(
@@ -299,6 +332,10 @@ class HomeCopy:
         self.pending.clear()
         if self.servo is not None:
             self.servo.reset(pose)
+        if self._phone_stream is not None:
+            self._phone_stream.reset(self.tick, self.render)
+        if self._wrist_stream is not None:
+            self._wrist_stream.reset(self.tick, self.render)
 
     @property
     def state(self):
@@ -325,6 +362,10 @@ class HomeCopy:
                 self._drive(self.servo.advance())
             self.scene.step()
             self.tick += 1
+            if self._phone_stream is not None:
+                self._phone_stream.advance(self.tick, self.render)
+            if self._wrist_stream is not None:
+                self._wrist_stream.advance(self.tick, self.render)
         return self.state
 
     def _capture(self, view, samples, *, wrist_light=None):
@@ -341,7 +382,9 @@ class HomeCopy:
         direction = np.array((wrist_light or self.cfg)["direction"])
 
         def set_direction(light, d):
-            light.entity_pose = sapien.Pose(pose.p, sapien.math.shortest_rotation([1, 0, 0], d))
+            light.entity_pose = sapien.Pose(
+                pose.p, sapien.math.shortest_rotation([1, 0, 0], d)
+            )
 
         def capture():
             self.scene.update_render()
@@ -395,23 +438,53 @@ class HomeCopy:
         rgb = linear ** (1 / 2.2)
         rgb *= (1 - 0.026 * _occlusion(depth))[:, :, None]
         if view == "wrist":
-            rgb = cv.remap(rgb, self.warp, None, cv.INTER_LINEAR, borderMode=cv.BORDER_REPLICATE)
+            rgb = cv.remap(
+                rgb, self.warp, None, cv.INTER_LINEAR, borderMode=cv.BORDER_REPLICATE
+            )
             rgb = (rgb - 0.15) * np.float32([1.13, 1.19, 1.245])
         elif view == "phone":
             y, x = np.ogrid[-0.5:0.5:720j, -0.5:0.5:1280j]
             rgb *= (
-                0.982 - 0.11 * x - 0.08 * y * y + 0.11 * np.exp(-((x + 0.21) ** 2 + y * y) * 12)
+                0.982
+                - 0.11 * x
+                - 0.08 * y * y
+                + 0.11 * np.exp(-((x + 0.21) ** 2 + y * y) * 12)
             )[:, :, None]
         return (cv.GaussianBlur(rgb, (5, 5), 0.72).clip(0, 1) * 255).astype(np.uint8)
 
+    def read_phone(self, samples=1):
+        """Return unmasked RGB and exposure time, or (None, None) during warmup."""
+        if self._phone_stream is None:
+            return self.render("phone", samples), self.tick / self.hz
+        if samples != 1:
+            raise ValueError("timed_phone captures single-sample frames only")
+        return self._phone_stream.read()
+
+    def read_wrist(self, samples=1):
+        """Return (RGB, exposure time in seconds), or (None, None) during warmup."""
+        if self._wrist_stream is None:
+            return self.render("wrist", samples), self.tick / self.hz
+        if samples != 1:
+            raise ValueError("timed_wrist captures single-sample frames only")
+        return self._wrist_stream.read()
+
     def observe(self, *, hide_model=True, samples=1):
-        """Mask the fixed reference area for the copy policy, leaving the wrist clear."""
-        phone = self.render("phone", samples)
-        if hide_model:
+        """Mask the reference. Timed views have exposure timestamps and warm up as None."""
+        if self._wrist_stream is not None and samples != 1:
+            raise ValueError("timed_wrist captures single-sample frames only")
+        phone, phone_t = self.read_phone(samples)
+        if hide_model and phone is not None:
             # Envelope of a 130 mm build, up to 8 cubes high, including parallax.
-            transform = np.linalg.inv(self.views["phone"].entity.pose.to_transformation_matrix())
+            transform = np.linalg.inv(
+                self.views["phone"].entity.pose.to_transformation_matrix()
+            )
             corners = np.array(
-                [[x, y, z, 1] for x in (0.343, 0.401) for y in (-0.08, 0.08) for z in (0, 0.235)]
+                [
+                    [x, y, z, 1]
+                    for x in (0.343, 0.401)
+                    for y in (-0.08, 0.08)
+                    for z in (0, 0.235)
+                ]
             )
             xy = (
                 corners
@@ -425,9 +498,12 @@ class HomeCopy:
                 np.ceil(pixels.max(0)).astype(int),
             )
             cv.rectangle(phone, lo, hi, (0, 0, 0), -1)
+        wrist, exposure = self.read_wrist(samples)
         return {
             "phone": phone,
-            "wrist": self.render("wrist", samples),
+            "wrist": wrist,
+            **({"phone_t": phone_t} if self._phone_stream is not None else {}),
+            **({"wrist_t": exposure} if self._wrist_stream is not None else {}),
             "state": self.state,
             "t": self.tick / self.hz,
         }

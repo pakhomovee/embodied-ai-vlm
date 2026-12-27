@@ -11,7 +11,9 @@ from .align_iphone import ffmpeg
 from .home_copy_replay import OUT, TAKES, add_profiles, profile, read, replay
 
 
-def movie(label, samples=4, *, physical=False, refined=False, photometric=False):
+def movie(
+    label, samples=4, *, physical=False, refined=False, photometric=False, pilot=False
+):
     folder, *_ = read(label)
     rows = [
         json.loads(line) for line in (folder / "frames.jsonl").read_text().splitlines()
@@ -20,7 +22,7 @@ def movie(label, samples=4, *, physical=False, refined=False, photometric=False)
     times = {v: np.array([r["t"] for r in rows if r["camera"] == v]) for v in names}
     videos = {v: cv.VideoCapture(str(folder / f"{v}.mp4")) for v in names}
     OUT.mkdir(exist_ok=True, parents=True)
-    prefix, config = profile(physical, refined, photometric)
+    prefix, config = profile(physical, refined, photometric, pilot)
     # Frame stamps are arrival times. When available, compensate the wrist
     # stream by its measured lag. Neither stream affects propagation.
     times["wrist"] -= config.get("wrist_lag_s", 0)
@@ -126,4 +128,5 @@ if __name__ == "__main__":
         physical=args.physical,
         refined=args.refined,
         photometric=args.photometric,
+        pilot=args.pilot,
     )

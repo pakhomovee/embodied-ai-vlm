@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 from greenlet import greenlet, getcurrent
 from .backend import Backend
+from .calibration import fallback_scales
 from .tasks import run
 from .vision import View
 
@@ -107,7 +108,7 @@ TASKS = {
 
 class DummyPolicy:
     def __init__(self, config):
-        self.scales = {}
+        self.scales = None
         self.dual = config.policy_type == "dual_arm"
         self.reset()
 
@@ -115,10 +116,10 @@ class DummyPolicy:
         self.worker = None
 
     def enable_normalized(self):
-        self.scales = None
+        self.scales = {}
 
     def set_normalized_scales(self, scales):
-        self.scales = scales
+        self.scales = dict(scales)
 
     def routine(self, obs):
         io = Real(self.task, "default", obs)
@@ -126,10 +127,11 @@ class DummyPolicy:
         return np.concatenate(list(io.commands.values()))
 
     def get_action(self, obs):
-        if self.scales is None:
-            raise ValueError("Normalized mode requires follower calibration scales.")
         sides = ("left_arm", "right_arm") if self.dual else ("right_arm",)
-        if self.scales:
+        if self.scales is not None:
+            for side in sides:
+                if side not in self.scales:
+                    self.scales[side] = fallback_scales(side)
             # Keep kinematics and tracking checks in degrees. Jaw scale is one.
             state = {side: obs["state"][side] * self.scales[side] for side in sides}
             obs = {**obs, "state": state}

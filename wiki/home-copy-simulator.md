@@ -1,5 +1,9 @@
 # Home Copy • single-arm SO-101 simulator
 
+Use [the pilot profile](home-copy-phone.md) with `--pilot` for calibrated overhead projection, wrist lighting and refined physics. Both cameras support optional delayed delivery in Python.
+
+See [the finger flex audit](home-copy-jaw.md) to compare the moving jaw against the wrist video at the same encoder reading.
+
 Use [the refined profile](home-copy-refined.md) with `--refined` for the updated encoder, fingertip and cube models and the release analysis.
 
 For calibrated motor response and a compliant finger, see [Home Copy dynamics and replay results](home-copy-dynamics.md). Use `--physical` for this profile.

@@ -131,7 +131,7 @@ def main():
     parser.add_argument("--time", type=float, default=0.0)
     add_profiles(parser)
     args = parser.parse_args()
-    _, config = profile(args.physical, args.refined, args.photometric)
+    _, config = profile(args.physical, args.refined, args.photometric, args.pilot)
     if args.compare:
         comparison(args.compare, args.time, args.samples, config)
         return
