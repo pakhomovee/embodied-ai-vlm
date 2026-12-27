@@ -1,5 +1,9 @@
 # Track 1 simulator policy interface
 
+This folder connects the TA console’s policy interface to the simulator so we can test our final submission before running it on the robot. It uses the same policy adapter as the TA console, so we can load the same Python file and test it with simulated camera images and joint readings. The observation and action formats match the console exactly.
+
+One difference matters for Lift. The simulator supplies calibration scales for all three tasks, while the current TA console supplies them only for Stack and Sort. See [Policy inputs and outputs](#policy-inputs-and-outputs) for details.
+
 ## Available policies
 
 | Policy | Entry script | Status |
@@ -55,6 +59,8 @@ Use `observation["prompt"]` to distinguish Lift from Stack. Both use the same po
 | Sort | `dual_arm` | `front`, `left_wrist`, `right_wrist` | `left_arm`, then `right_arm` |
 
 Images are RGB `uint8` arrays of shape `(480, 640, 3)`. Each arm has six values in order — shoulder pan, shoulder lift, elbow flex, wrist flex, wrist roll and gripper opening. The first five values use normalized units from −100 to 100 by default, or degrees with **Normalized** unchecked. The gripper always uses 0–100%.
+
+**Calibration scales.** In normalized mode, the [current TA console](../guidance/track1_details/robot_console2/scripts/robot_console.py) passes calibration scales to the policy through `set_normalized_scales()` for Stack and Sort only. It skips this step for Lift. The simulator supplies scales for all three tasks. For scripted Lift on the original TA console, uncheck **Normalized** because the policy needs these scales to convert normalized values to degrees. Policies that use normalized values directly can leave **Normalized** checked.
 
 Return **absolute targets** in the same units as the input. Return one vector of shape `(6,)` or `(12,)`, or a sequence of shape `(H, 6)` or `(H, 12)`. The console executes all H targets before asking for another prediction.
 
