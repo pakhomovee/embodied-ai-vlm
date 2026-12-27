@@ -1,0 +1,10 @@
+{
+  "coordinates": "Upright 720 x 1280 pixels on fitting frames. Approximate center of the swivel on 8490, two rear case corners on 8491.",
+  "station_8490": {
+    "swivel": [[380,[679,688]], [387,[566,599]], [390,[513,557]], [398,[302,469]]]
+  },
+  "station_8491": {
+    "rear_slot": [[572,[396,226]], [579,[686,353]]],
+    "rear_corner": [[572,[356,389]], [579,[647,531]]]
+  }
+}

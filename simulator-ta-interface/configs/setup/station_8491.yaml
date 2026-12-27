@@ -1,0 +1,20 @@
+defaults:
+  - ta_contact
+  - /top_alignment@_here_: cubes
+  - _self_
+
+layout:
+  table_asset: assets/stations/station_8491/table.obj
+walkthrough_specimens:
+  red: red_cube
+  green: green_cube
+cameras:
+  show_wrist_board: true
+  high_fidelity: true
+  wrist_board_texture: assets/stations/wrist-reference.jpg
+objects:
+  catalog:
+    red_cube:
+      face_texture: assets/stations/station_8491/red-cube.png
+    green_cube:
+      face_texture: assets/stations/station_8491/green-cube.png

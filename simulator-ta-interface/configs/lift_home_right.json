@@ -1,0 +1,10 @@
+{
+  "task": "lift",
+  "calibration_id": "home_right",
+  "joints": ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"],
+  "units": ["deg", "deg", "deg", "deg", "deg", "percent"],
+  "target": [8.16, -89.46, 88.48, 71.62, 7.98, 22.41],
+  "target_ticks": [2244, 1048, 2876, 2853, 2138, 2357],
+  "staged_target": [8.16, -91.96, 85.98, 69.12, 7.98, 22.41],
+  "staged_ticks": [2244, 1019, 2848, 2825, 2138, 2357]
+}
