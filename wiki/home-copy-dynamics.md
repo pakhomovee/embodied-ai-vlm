@@ -1,5 +1,7 @@
 # Home Copy • motor and contact validation
 
+Use [the refined profile](home-copy-refined.md) with `--refined` for the updated encoder, fingertip and cube models and the release analysis.
+
 Use `--physical` to replay Evgenii’s Home Copy commands with the calibrated drive. The original profile remains the default so existing results are reproducible. This calibration applies to the home robot only.
 
 ## What changed

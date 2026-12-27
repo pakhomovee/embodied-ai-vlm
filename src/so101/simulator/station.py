@@ -9,13 +9,12 @@ import sapien
 
 from so101.actuator.ta import jaw_range, joint_offsets_deg, root_offset_m
 
+from . import fingers, follower_hardware
 from .cameras import add_front_camera, add_wrist_camera
 from .objects import build_tape
-from . import fingers, follower_hardware
-from .setup import default_station
 from .sensor import top_response, wrist_response
+from .setup import default_station
 from .wrist import focus_by_depth, near_focus, ta_mount_pose, wrist_lens
-
 
 _SCENE_CONFIG = Lock()
 
@@ -66,7 +65,7 @@ def configure_scene(scene, settings, *, diffuse=False):
 
 
 def _attach_sections(entity, link, record, axis, cuts, *, clip=False, tip_patch=False,
-                     split_housing=False):
+                     split_housing=False, pad_patch_mm=None):
     """Approximate a stepped finger with local convex hulls in the link frame."""
     component = entity.find_component_by_type(sapien.physx.PhysxArticulationLinkComponent)
     visual = entity.find_component_by_type(sapien.render.RenderBodyComponent)
@@ -109,7 +108,13 @@ def _attach_sections(entity, link, record, axis, cuts, *, clip=False, tip_patch=
             pieces = [*list(pieces)[:-1], *bracket]
     for index, subset in enumerate(pieces):
         shape = sapien.physx.PhysxCollisionShapeConvexMesh(subset * 1000, [.001] * 3, record.material)
-        if tip_patch and index == 0:
+        if pad_patch_mm is not None and index < 2:
+            # Both gripping faces on each clipped finger have a finite
+            # torsional contact patch. Leave all proximal hulls unchanged.
+            radius, minimum = pad_patch_mm
+            shape.patch_radius = radius * .001
+            shape.min_patch_radius = minimum * .001
+        elif tip_patch and index == 0:
             # Distal fixed finger only. The mount and the moving jaw retain
             # their original contact mechanics and all clearances stay fixed.
             shape.patch_radius = .003
@@ -159,17 +164,20 @@ def _split_jaw_arm(loader, urdf, scene, calibration=None, *, side="right", detai
     fixed_cuts = [-.090, -.080, -.060, -.039] if stepped else [-.039]
     if clip:
         fixed_cuts = fingers.FIXED_CUTS
+    patch = calibration.get("pad_patch_mm") if clip else None
     tip_patch = calibration is not None and calibration.get("fixed_tip_patch", False)
     split = calibration is not None and calibration.get("split_housing", False)
     component = _attach_sections(entities[jaw.index], jaw, original, 2, fixed_cuts,
-                                 clip=clip, tip_patch=tip_patch, split_housing=split)
+                                 clip=clip, tip_patch=tip_patch, split_housing=split,
+                                 pad_patch_mm=patch)
     if calibration is not None:
         # Local -Y runs from the moving pivot to the tip. Split at the pad
         # and pivot shoulders to keep the recessed gripping surface clear.
         moving_cuts = [-.069, -.059, -.027] if stepped else [-.069, -.027]
         if clip:
             moving_cuts = fingers.MOVING_CUTS
-        _attach_sections(entities[moving.index], moving, moving_collision, 1, moving_cuts, clip=clip)
+        _attach_sections(entities[moving.index], moving, moving_collision, 1, moving_cuts,
+                         clip=clip, pad_patch_mm=patch)
     if calibration is not None and calibration.get("flex_stiffness", 0):
         # The extra joint makes the originally adjacent fixed/moving pair
         # non-adjacent. Preserve the URDF parent-child collision exclusion.

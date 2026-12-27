@@ -11,7 +11,6 @@ from so101.simulator.home_copy import (
     CONFIG,
     INSPECT,
     INSPECT_TALL,
-    PHYSICAL,
     START,
     HomeCopy,
     bonus,
@@ -19,7 +18,7 @@ from so101.simulator.home_copy import (
 )
 
 from .home_copy_plan import plan
-from .home_copy_replay import OUT, TAKES, initial, read, yaw
+from .home_copy_replay import OUT, TAKES, add_profiles, profile, read, scene_start
 
 
 def save(name, rgb):
@@ -31,16 +30,21 @@ def save(name, rgb):
 def comparison(label, t, samples, config=CONFIG):
     folder, meta, _, measured = read(label)
     frames = [json.loads(s) for s in (folder / "frames.jsonl").read_text().splitlines()]
+    blocks, heading = scene_start(folder, meta, config.get("fit_outline", False))
     sim = HomeCopy(
-        initial(meta),
+        blocks,
         measured[0, 1:],
         pilot=meta,
         config=config,
-        yaw_deg=yaw(folder, meta),
+        yaw_deg=heading,
     )
     rows = []
     for view in ("phone", "wrist"):
-        stamp = min((f for f in frames if f["camera"] == view), key=lambda f: abs(f["t"] - t))
+        lag = config.get("wrist_lag_s", 0) if view == "wrist" else 0
+        stamp = min(
+            (f for f in frames if f["camera"] == view),
+            key=lambda f: abs(f["t"] - lag - t),
+        )
         video = cv.VideoCapture(str(folder / (view + ".mp4")))
         video.set(cv.CAP_PROP_POS_FRAMES, stamp["frame"])
         ok, raw = video.read()
@@ -48,13 +52,18 @@ def comparison(label, t, samples, config=CONFIG):
         if not ok:
             raise OSError(view)
         # Compare pre-contact views at received encoder positions. No inferred object motion.
-        q = [np.interp(stamp["t"], measured[:, 0], joint) for joint in measured[:, 1:].T]
+        q = [
+            np.interp(stamp["t"] - lag, measured[:, 0], joint)
+            for joint in measured[:, 1:].T
+        ]
         sim.place_arm(q)
         pair = [raw[:, :, ::-1], sim.render(view, samples)]
         if view == "phone":
             pair = [im[0:720, 60:1020] for im in pair]
         rows.append(
-            np.hstack([cv.resize(im, (640, 480), interpolation=cv.INTER_AREA) for im in pair])
+            np.hstack(
+                [cv.resize(im, (640, 480), interpolation=cv.INTER_AREA) for im in pair]
+            )
         )
     image = np.vstack(rows)
     header = np.full((52, 1280, 3), (22, 30, 36), np.uint8)
@@ -114,13 +123,15 @@ def main():
         help="Initialize in the simulated wrist inspection pose",
     )
     layout = parser.add_mutually_exclusive_group()
-    layout.add_argument("--build", type=Path, help="Existing columns/uncertain JSON contract")
+    layout.add_argument(
+        "--build", type=Path, help="Existing columns/uncertain JSON contract"
+    )
     layout.add_argument("--pole", nargs="+", choices=["red", "green", "blue", "yellow"])
     parser.add_argument("--compare", choices=list(TAKES))
     parser.add_argument("--time", type=float, default=0.0)
-    parser.add_argument("--physical", action="store_true")
+    add_profiles(parser)
     args = parser.parse_args()
-    config = PHYSICAL if args.physical else CONFIG
+    _, config = profile(args.physical, args.refined)
     if args.compare:
         comparison(args.compare, args.time, args.samples, config)
         return

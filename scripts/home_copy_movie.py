@@ -7,20 +7,24 @@ import subprocess
 import cv2 as cv
 import numpy as np
 
-from so101.simulator.home_copy import CONFIG, PHYSICAL
-
 from .align_iphone import ffmpeg
-from .home_copy_replay import OUT, TAKES, read, replay
+from .home_copy_replay import OUT, TAKES, add_profiles, profile, read, replay
 
 
-def movie(label, samples=4, *, physical=False):
+def movie(label, samples=4, *, physical=False, refined=False):
     folder, *_ = read(label)
-    rows = [json.loads(line) for line in (folder / "frames.jsonl").read_text().splitlines()]
+    rows = [
+        json.loads(line) for line in (folder / "frames.jsonl").read_text().splitlines()
+    ]
     names = ("phone", "wrist")
     times = {v: np.array([r["t"] for r in rows if r["camera"] == v]) for v in names}
     videos = {v: cv.VideoCapture(str(folder / f"{v}.mp4")) for v in names}
     OUT.mkdir(exist_ok=True, parents=True)
-    prefix = "physical" if physical else "replay"
+    prefix, config = profile(physical, refined)
+    # Frame stamps are arrival times. When available, compensate the wrist
+    # stream by its measured lag. Neither stream affects propagation.
+    times["wrist"] -= config.get("wrist_lag_s", 0)
+    previous = {}
     path = OUT / f"{prefix}-{label}.mp4"
     proc = subprocess.Popen(
         [
@@ -79,12 +83,16 @@ def movie(label, samples=4, *, physical=False):
         for view in names:
             cap = videos[view]
             index = int(np.argmin(abs(times[view] - t)))
-            while cap.get(cv.CAP_PROP_POS_FRAMES) < index:
-                if not cap.grab():
+            # A slow stream can map adjacent samples to the same frame.
+            if view not in previous or previous[view][0] != index:
+                while cap.get(cv.CAP_PROP_POS_FRAMES) < index:
+                    if not cap.grab():
+                        raise OSError(view)
+                ok, raw = cap.read()
+                if not ok:
                     raise OSError(view)
-            ok, raw = cap.read()
-            if not ok:
-                raise OSError(view)
+                previous[view] = (index, raw)
+            _, raw = previous[view]
             synthetic = sim.render(view, samples)[:, :, ::-1]
             if view == "phone":
                 raw, synthetic = (
@@ -95,7 +103,7 @@ def movie(label, samples=4, *, physical=False):
         proc.stdin.write(np.vstack(panes).tobytes())
 
     try:
-        result = replay(label, PHYSICAL if physical else CONFIG, sample=sample)
+        result = replay(label, config, sample=sample)
     finally:
         for cap in videos.values():
             cap.release()
@@ -110,6 +118,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("take", choices=list(TAKES))
     parser.add_argument("--samples", type=int, default=4)
-    parser.add_argument("--physical", action="store_true")
+    add_profiles(parser)
     args = parser.parse_args()
-    movie(args.take, args.samples, physical=args.physical)
+    movie(args.take, args.samples, physical=args.physical, refined=args.refined)

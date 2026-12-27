@@ -13,6 +13,7 @@ from omegaconf import OmegaConf
 from so101.actuator.ta import jaw_range
 
 from . import home_materials as surfaces
+from .home_contact import rounded_block
 from .sensor import _occlusion
 from .setup import default_station
 from .station import _add_follower
@@ -24,6 +25,13 @@ PHYSICAL = {
     **json.loads((ROOT / "configs/home_copy_baseline.json").read_text()),
     **json.loads((ROOT / "configs/home_copy_servo.json").read_text()),
 }
+REFINED = {
+    **PHYSICAL,
+    **json.loads((ROOT / "configs/home_copy_refined.json").read_text()),
+}
+WRIST_MOUNT = json.loads((ROOT / "configs/mt01_home_wrist.json").read_text())[
+    "gripper_from_opencv_camera_mm"
+]
 START = [-3.6, -78.6, 91.65, 59.87, 3.91, 25.69]
 # Offline inspection preset, in the simulator's joint convention.
 INSPECT = [-11.2, -93.66, 96.56, 24.74, -90, 47]
@@ -114,6 +122,7 @@ class HomeCopy:
         yaw_deg=None,
     ):
         self.cfg = config
+        self.wrist_mount = np.asarray(config.get("gripper_from_opencv_camera_mm", WRIST_MOUNT))
         # SAPIEN can change cwd during macOS renderer initialization.
         with chdir(Path.cwd()):
             self.scene = scene = sapien.Scene()
@@ -132,6 +141,8 @@ class HomeCopy:
         }
         if config.get("pad_stiffness"):
             settings.ta.right.flex_stiffness = config["pad_stiffness"]
+        if "pad_patch_mm" in config:
+            settings.ta.right.pad_patch_mm = config["pad_patch_mm"]
         settings.stiffness, settings.damping, settings.force_limit = config["arm_drive"]
         settings.gripper_drive = dict(
             zip(("stiffness", "damping", "force_limit"), config["jaw_drive"])
@@ -184,18 +195,26 @@ class HomeCopy:
         self.cubes = []
         wood = scene.create_physical_material(*config["wood_contact"])
         for i, (color, x, y, level) in enumerate(bonus() if blocks is None else blocks):
-            b = scene.create_actor_builder()
             theta = 0 if yaw_deg is None else np.deg2rad(yaw_deg[i]) / 2
-            b.initial_pose = sapien.Pose(
+            cube_pose = sapien.Pose(
                 np.array([x, y, (level + 0.5) * EDGE + 0.02]) * 0.001,
                 [np.cos(theta), 0, 0, np.sin(theta)],
             )
-            b.add_box_collision(
-                half_size=[EDGE * 0.0005] * 3,
-                material=wood,
-                density=config["cube_density"],
-            )
-            cube = b.build(name=f"{color}_{i}")
+            name = f"{color}_{i}"
+            if config.get("rounding_mm"):
+                cube = rounded_block(
+                    scene, name, cube_pose, wood, config["cube_density"],
+                    EDGE / 2, config["rounding_mm"],
+                )
+            else:
+                b = scene.create_actor_builder()
+                b.initial_pose = cube_pose
+                b.add_box_collision(
+                    half_size=[EDGE * 0.0005] * 3,
+                    material=wood,
+                    density=config["cube_density"],
+                )
+                cube = b.build(name=name)
             if visuals:
                 body = sapien.render.RenderBodyComponent()
                 body.attach(surfaces.block_mesh(color, EDGE * 0.0005))
@@ -231,11 +250,10 @@ class HomeCopy:
         phone.entity.pose = optical_pose(phone_pose(data))
         intrinsics(phone, cfg["phone_K"], 0.01)
         holder = next(l.entity for l in self.arm.links if l.name == "gripper_link")
-        mount = json.loads((ROOT / "configs/mt01_home_wrist.json").read_text())
         wrist = scene.add_mounted_camera(
             "wrist",
             holder,
-            optical_pose(np.array(mount["gripper_from_opencv_camera_mm"])),
+            optical_pose(self.wrist_mount),
             640,
             480,
             1.0,
@@ -278,6 +296,8 @@ class HomeCopy:
 
     def step(self, action=None, ticks=1):
         if action is not None and self.servo is not None:
+            if self.servo.encoder_ranges is not None:
+                action = self.servo.encoder_targets(action, self.servo.encoder_ranges)
             self.servo.send(self.angles(action))
         elif action is not None:
             if "drive_weights" in self.cfg:
