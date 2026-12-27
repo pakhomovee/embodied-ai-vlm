@@ -1,4 +1,6 @@
 """Hardware-free test of the actual console adapter and normalized command path."""
+import subprocess
+import sys
 import time
 import unittest
 from types import SimpleNamespace
@@ -10,9 +12,11 @@ import run
 
 class HomeCopyAdapterTest(unittest.TestCase):
     def test_readiness_and_step(self):
-        old_tasks, old_duration = run.console.TASKS, run.console.TASK_RUN_SECONDS
-        self.addCleanup(setattr, run.console, 'TASKS', old_tasks)
-        self.addCleanup(setattr, run.console, 'TASK_RUN_SECONDS', old_duration)
+        # The TA snapshot and Home Copy use separate packages named so101.
+        # Match the launcher by loading this console in a fresh interpreter.
+        if __name__ != "__main__":
+            subprocess.run([sys.executable, __file__], check=True)
+            return
         run.configure(True)
         from home_copy_eval import START, PROMPT
 
@@ -36,3 +40,7 @@ class HomeCopyAdapterTest(unittest.TestCase):
             self.assertLessEqual(np.max(abs(command[:5] - state[:5])), 1.501)
             state = command
         self.assertIsNotNone(policy.phone.last_marks)
+
+
+if __name__ == "__main__":
+    unittest.main()
