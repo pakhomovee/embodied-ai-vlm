@@ -7,9 +7,9 @@ import sapien
 from scripts.evaluate_home_copy import episode
 from scripts.home_copy_plan import plan
 from so101.policy.scripted.home_copy import FOLD, READ_TALL, HomeCopyPolicy, home_kinematics
-from so101.policy.scripted.home_vision import CUBE, SPOT, Phone, Wrist
+from so101.policy.scripted.home_vision import CUBE, SPOT, Phone, Seen, Wrist
 from so101.simulator.home_copy import REFINED
-from so101.simulator.home_copy_task import COLOURS, HomeCopyTask, layout
+from so101.simulator.home_copy_task import COLOURS, HomeCopyTask, layout, solid_contacts
 
 
 def put(task, i, xy, level, yaw=0.0):
@@ -106,6 +106,23 @@ class HomeCopyPolicyTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             observation["overview"]
         self.assertEqual(HomeCopyPolicy(home_kinematics(task.sim)).act(observation).shape, (6,))
+
+    def test_scenes_are_built_without_contact_manifolds(self):
+        before = sapien.physx.get_scene_config().enable_pcm
+        with solid_contacts():
+            self.assertFalse(sapien.physx.get_scene_config().enable_pcm)
+        self.assertEqual(sapien.physx.get_scene_config().enable_pcm, before)
+
+    def test_turning_a_cube_stays_clear_of_the_reference(self):
+        task = HomeCopyTask(0, 1, visuals=False)
+        policy = HomeCopyPolicy(home_kinematics(task.sim))
+        policy.q = FOLD
+        for y in (-.095, .095):
+            cube = Seen("green", np.array([.255, y]), 0.0, 1.0)
+            turn = policy.plan_turn(cube, SPOT, 5 * CUBE, 5, [])
+            self.assertIsNotNone(turn)
+            side = [np.sign(y) * policy.kin.grasp_center(q)[1] for q in turn["carry"]]
+            self.assertGreater(min(side), min(side[0], side[-1]) - .01)
 
     def test_copies_a_tower(self):
         row = episode(1, 3)

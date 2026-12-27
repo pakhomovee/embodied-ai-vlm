@@ -185,7 +185,8 @@ class HomeCopyPolicy:
 
     def plan_move(self, cube, yaws, goals, tilt):
         """Pick ``cube`` at one of ``yaws`` and bring it to one of ``goals`` (xy, jaw yaw, seat height,
-        arrive from the side?). Returns joint paths, or None when no combination is reachable."""
+        swing). ``swing`` is how far to the side to arrive over the goal, None to stay low.
+        Returns joint paths, or None when no combination is reachable."""
         start = np.r_[cube.xy, CUBE / 2 + GRASP_DZ]
         best = None
         for yaw in yaws:
@@ -202,15 +203,15 @@ class HomeCopyPolicy:
             down = self.path(first, [over, self.polar(start, yaw, tilt)], .003)
             if down is None:
                 continue
-            for xy, goal_yaw, seat, side in goals:
+            for xy, goal_yaw, seat, swing in goals:
                 end = np.r_[xy, seat + GRASP_DZ]
                 goal = self.polar(end, goal_yaw, tilt)
                 here = self.polar(start, yaw, tilt)
-                if side:
+                if swing is not None:
                     turn = np.sign(wrap(here[1] - goal[1])) or 1.0
                     high = goal + [0, 0, ABOVE_M, 0, 0]
                     over_site = high.copy(); over_site[2] = max(high[2], CARRY_M)   # above loose cubes
-                    near = over_site + [0, turn * SWING, 0, 0, 0]
+                    near = over_site + [0, turn * swing, 0, 0, 0]
                     rise = here.copy(); rise[2] = CARRY_M
                     stops = [here, rise, near, over_site] + ([high] if over_site[2] > high[2] else [])
                 else:
@@ -402,7 +403,7 @@ class HomeCopyPolicy:
     def plan_place(self, cube, aim, seat, level):
         if level < TILT_FROM:
             faces = [wrap(cube.yaw + k * np.pi / 2) for k in range(4)]
-            goals = [(aim, y, seat, True) for y in (np.pi / 2, -np.pi / 2)]
+            goals = [(aim, y, seat, SWING) for y in (np.pi / 2, -np.pi / 2)]
             return self.plan_move(cube, faces, goals, 0.0)
         for degrees in TILTS[level]:
             if not np.interp(degrees, REACH_TILTS, REACH_LEAST) <= self.radius(cube.xy) <= REACH_MOST:
@@ -413,7 +414,7 @@ class HomeCopyPolicy:
                 if abs((yaw - cube.yaw + np.pi / 4) % (np.pi / 2) - np.pi / 4) > SQUARE:
                     continue
                 goal_yaw = self.square_yaw(aim, flip)
-                plan = self.plan_move(cube, [yaw], [(aim, goal_yaw, seat, True)], tilt)
+                plan = self.plan_move(cube, [yaw], [(aim, goal_yaw, seat, SWING)], tilt)
                 if plan:
                     return plan
         return None
@@ -429,13 +430,17 @@ class HomeCopyPolicy:
         for xy in points:
             if not least <= self.radius(xy) <= REACH_MOST - .004:
                 continue
+            if xy[1] * cube.xy[1] < 0:   # carrying it across would pass between the two towers
+                continue
             if (np.linalg.norm(xy - SPOT) < TOWER_M or any(np.linalg.norm(xy - o.xy) < ROOM_M for o in others)):
                 continue
             h = next((y for y in (self.square_yaw(xy, 1), self.square_yaw(xy, -1))
                       if self.plan_place(Seen(cube.colour, xy, y, 1.0), aim, seat, level)), None)
             if h is None:
                 continue
-            goals = [(xy, wrap(h + k * np.pi / 2), CUBE / 2, np.linalg.norm(xy - cube.xy) > .02) for k in range(4)]
+            # No swing: with a spot further out than the cube it would sweep in between the towers.
+            swing = 0.0 if np.linalg.norm(xy - cube.xy) > .02 else None
+            goals = [(xy, wrap(h + k * np.pi / 2), CUBE / 2, swing) for k in range(4)]
             plan = self.plan_move(cube, faces, goals, 0.0)
             if plan:
                 return plan

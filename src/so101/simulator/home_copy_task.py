@@ -3,7 +3,10 @@
 The controller sees the masked phone view, the wrist view and the joint readings. Poses are used here
 only to place cubes and to score the result.
 """
+from contextlib import contextmanager
+
 import numpy as np
+import sapien
 
 from .home_copy import CONFIG, COPY, EDGE, MODEL, PHYSICAL, REFINED, START, SUPPLY, HomeCopy
 
@@ -49,10 +52,28 @@ def layout(seed, levels, *, place_mm=4.0, turn_deg=8.0, reference_mm=2.0):
     return blocks, yaws, pole
 
 
+@contextmanager
+def solid_contacts():
+    """Build scenes without PhysX's persistent contact manifold (PCM).
+
+    With it, a cube released just above another now and then falls straight through, with no contact
+    reported: 22 of 3000 drops without a robot, on every arm calibration, against 0 of 3900 without it.
+    The setting is read when a scene is created, so the process default is restored afterwards.
+    """
+    before, local = sapien.physx.get_scene_config(), sapien.physx.get_scene_config()
+    local.enable_pcm = False
+    sapien.physx.set_scene_config(local)
+    try:
+        yield
+    finally:
+        sapien.physx.set_scene_config(before)
+
+
 class HomeCopyTask:
     def __init__(self, seed, levels=4, *, arm="refined", samples=1, visuals=True, **placement):
         blocks, yaws, self.target = layout(seed, levels, **placement)
-        self.sim = HomeCopy(blocks, start=START, yaw_deg=yaws, visuals=visuals, config=ARMS[arm])
+        with solid_contacts():
+            self.sim = HomeCopy(blocks, start=START, yaw_deg=yaws, visuals=visuals, config=ARMS[arm])
         self.samples = samples
         self.colours = [b[0] for b in blocks]
         self.sim.step(ticks=self.sim.hz)
@@ -114,5 +135,4 @@ class HomeCopyTask:
                     reference_moved=bool(moved > MOVED_MM), order=stack)
 
     def _body(self, i):
-        import sapien
         return self.sim.cubes[i].find_component_by_type(sapien.physx.PhysxRigidDynamicComponent)

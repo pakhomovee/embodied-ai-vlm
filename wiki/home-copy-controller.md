@@ -15,7 +15,7 @@ uv sync --locked
 uv run --locked python -m scripts.evaluate_home_copy --levels 6 --seed-start 90000 --output output/home-copy-policy/try.jsonl --video output/home-copy-policy/try.mp4
 ```
 
-This scene should end with `90000 6 refined success 3300`. Open `output/home-copy-policy/try.mp4` to watch it.
+This scene should end with `90000 6 refined success 3297`. Open `output/home-copy-policy/try.mp4` to watch it.
 
 ```sh
 # Ten six-cube scenes
@@ -64,16 +64,20 @@ The simulator defines no scoring, so these rules are ours. Cubes start up to 4 m
 
 ## Results
 
-The controller was tuned on the `original` arm. It has not been retuned for the newer ones. Each row uses scenes that were not used for tuning, with the code frozen beforehand.
+Default `refined` arm, on scenes not used for tuning, with the code frozen beforehand:
 
-| Simulated arm | Seeds from | 4 cubes | 6 cubes | Median simulated time |
-|---|---:|---:|---:|---:|
-| **`refined` (default)** | 91000 | **33/40** | **29/40** | 61 s, 110 s |
-| `physical` | 80000 | 37/40 | 35/40 | 62 s, 111 s |
-| `original` | 70000 | 38/40 | 37/40 | 57 s, 103 s |
-| `original`, small calibration errors | 70000 | 19/20 | 17/20 | 59 s, 106 s |
+| Seeds from | 4 cubes | 6 cubes | Median simulated time |
+|---:|---:|---:|---:|
+| 92000 | **40/40** | **39/40** | 62 s, 109 s |
 
-The tower was read correctly in all 80 `refined` episodes. Of their 18 failures, 10 stopped because no loose cube of the needed color was in view, 4 finished a tower that did not pass the check, 3 moved the reference and 1 ran out of time.
+The tower was read correctly in all 80 episodes. In the one failure the copy fell while a cube was being turned, and the controller found no way to rebuild it.
+
+An earlier version scored 33/40 and 29/40 on seeds from 91000. Two changes since then:
+
+- **Simulator:** the task now builds its scenes with PhysX's persistent contact manifold (`enable_pcm`) off. With it on, a released cube sometimes fell straight through the one below: 22 of 3000 drops without a robot, against 0 of 3900 with it off. This happened on all three arms. Success rules are unchanged.
+- **Controller:** turning a cube on the table no longer swings the gripper in between the two towers.
+
+The `physical` and `original` arms, and calibration errors, have not been scored again since these changes.
 
 ## Limits
 
