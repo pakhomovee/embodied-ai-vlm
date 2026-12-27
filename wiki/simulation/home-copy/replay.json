@@ -1,0 +1,151 @@
+[
+  {
+    "take": "1",
+    "commands": 1130,
+    "mae": [
+      0.227,
+      0.468,
+      0.722,
+      0.376,
+      0.2,
+      0.196
+    ],
+    "operator": "success",
+    "marker_rms_px": 1.659
+  },
+  {
+    "take": "2",
+    "commands": 1129,
+    "mae": [
+      0.23,
+      0.669,
+      0.702,
+      0.401,
+      0.181,
+      0.854
+    ],
+    "operator": "success",
+    "marker_rms_px": 1.692,
+    "yaw_deg": -7.24,
+    "peak_lift_mm": 122.26,
+    "end_mm": [
+      191.79,
+      138.46,
+      14.5
+    ],
+    "target_error_mm": 17.88,
+    "estimated_real_end_mm": [
+      191.48,
+      143.06
+    ],
+    "end_difference_mm": 4.61
+  },
+  {
+    "take": "3a",
+    "commands": 785,
+    "mae": [
+      0.294,
+      0.583,
+      0.623,
+      0.617,
+      0.228,
+      0.285
+    ],
+    "operator": "failure",
+    "marker_rms_px": 1.659,
+    "yaw_deg": -4.54,
+    "peak_lift_mm": 87.57,
+    "end_mm": [
+      261.59,
+      -143.57,
+      14.5
+    ],
+    "target_error_mm": 90.69,
+    "estimated_real_end_mm": [
+      257.45,
+      -141.72
+    ],
+    "end_difference_mm": 4.54
+  },
+  {
+    "take": "3b",
+    "commands": 750,
+    "mae": [
+      0.277,
+      0.557,
+      0.599,
+      0.661,
+      0.258,
+      0.572
+    ],
+    "operator": "success",
+    "marker_rms_px": 1.741,
+    "yaw_deg": 0.67,
+    "peak_lift_mm": 107.22,
+    "end_mm": [
+      189.85,
+      -91.19,
+      14.5
+    ],
+    "target_error_mm": 6.17,
+    "estimated_real_end_mm": [
+      187.96,
+      -89.11
+    ],
+    "end_difference_mm": 2.8
+  },
+  {
+    "take": "4",
+    "commands": 741,
+    "mae": [
+      0.247,
+      0.538,
+      0.543,
+      0.526,
+      0.182,
+      0.232
+    ],
+    "operator": "success",
+    "marker_rms_px": 1.692,
+    "yaw_deg": -3.14,
+    "peak_lift_mm": 104.83,
+    "end_mm": [
+      257.79,
+      89.27,
+      14.5
+    ],
+    "target_error_mm": 6.37,
+    "estimated_real_end_mm": [
+      259.08,
+      91.47
+    ],
+    "end_difference_mm": 2.56
+  },
+  {
+    "take": "5",
+    "commands": 773,
+    "mae": [
+      0.285,
+      0.714,
+      0.577,
+      0.735,
+      0.248,
+      0.635
+    ],
+    "operator": "success",
+    "marker_rms_px": 1.659,
+    "yaw_deg": -4.95,
+    "peak_lift_mm": 93.51,
+    "end_mm": [
+      267.12,
+      -139.62,
+      14.5
+    ],
+    "target_error_mm": 19.58,
+    "estimated_real_end_mm": [
+      260.97,
+      -146.17
+    ],
+    "end_difference_mm": 8.99
+  }
+]

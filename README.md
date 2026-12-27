@@ -12,15 +12,16 @@ To operate the simulated arm or record a demonstration, see the [Lift](wiki/simu
 
 ## Choose a simulator
 
-After [graphics setup](#simulation-smoke-test), run one of these commands from the repository root. All three work offline without a connected arm, camera, demonstration archive or policy checkpoint.
+After [graphics setup](#simulation-smoke-test), run one of these commands from the repository root. These commands work offline without a connected arm, camera, demonstration archive or policy checkpoint.
 
 | Goal | Command |
 |---|---|
+| Run [Home Copy](wiki/home-copy-simulator.md) with one arm, eight supply cubes and a reference tower | `uv run --locked python -m scripts.home_copy_sim --inspect --view` |
 | Explore a static [textured station scan](wiki/simulation/walkthrough-reconstruction.md) | `uv run --locked python -m scripts.view_ta --setup station_8490 --scan` |
 | Inspect the articulated arms at the second station | `uv run --locked python -m scripts.view_ta --setup station_8491 --walkthrough-pose --lighting walkthrough` |
 | Render the [home Lift setup](wiki/home_simulator.md) with the shelf iPhone and left-mounted wrist camera | `uv run --locked --extra policy python -m scripts.home_simulator` |
 
-The home renderer writes four PNGs to `output/home-simulator/` and exits. For Stack, append `--task stack --layout 5 --out output/home-simulator/stack`. The [robot console](console/README.md) and hardware launchers have separate setup instructions and can command a physical arm.
+The older MT-01 home renderer writes four PNGs to `output/home-simulator/` and exits. For Stack, append `--task stack --layout 5 --out output/home-simulator/stack`. The [robot console](console/README.md) and hardware launchers have separate setup instructions and can command a physical arm.
 
 For closed-loop tests with TA position commands, use the optional [Phase 3b learned motor response](wiki/simulation/motor-response.md). It runs on the CPU and leaves the default simulator drive unchanged.
 

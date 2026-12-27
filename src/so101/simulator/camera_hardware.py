@@ -147,7 +147,7 @@ def wrist_module(builder, board, length_mm=17.3):
     box(builder, board, [-3.8, 0, -12.9], [0.2, 7, 2.2], rim)
 
 
-def wire_arm(scene, arm, board, *, detailed=False):
+def wire_arm(scene, arm, board, *, detailed=False, servo_colors=None, wrist_loop=None):
     """Terminate adjacent runs on the joint axes so they meet throughout rotation."""
     jacket = finish([0.012, 0.014, 0.019], 0.32)
     links = {link.name: link.entity for link in arm.links}
@@ -276,8 +276,9 @@ def wire_arm(scene, arm, board, *, detailed=False):
         body = clips.build_render_component()
         cable(body, points, 2.0 if detailed else 1.55, jacket)
         if name in servo_runs:
-            for shift in ((-1.4, 0, 1.4) if detailed else (-0.8, 0.8)):
-                cable(body, np.array(servo_runs[name]) + [0, 0, shift], 0.83, jacket)
+            for index, shift in enumerate((-1.4, 0, 1.4) if detailed else (-0.8, 0.8)):
+                insulation = finish(servo_colors[index]) if servo_colors else jacket
+                cable(body, np.array(servo_runs[name]) + [0, 0, shift], 0.83, insulation)
         links[name].add_component(body)
 
     body = render.RenderBodyComponent()
@@ -296,9 +297,10 @@ def wire_arm(scene, arm, board, *, detailed=False):
             0.46,
             finish(rgb),
         )
-    cable(
-        body,
-        [
+    if wrist_loop is not None:
+        route = [connector, *wrist_loop]
+    elif detailed:
+        route = [
             connector,
             (9, 56, 27),
             (34, 69, 45),
@@ -308,7 +310,9 @@ def wire_arm(scene, arm, board, *, detailed=False):
             (40, -30, 43),
             (12, -24, 16),
             (0, 0, 0),
-        ] if detailed else [
+        ]
+    else:
+        route = [
             connector,
             (2, 57, 21),
             (0, 45, 18),
@@ -317,7 +321,10 @@ def wire_arm(scene, arm, board, *, detailed=False):
             (-22, 15, 18),
             (-18, 8, 12),
             (0, 0, 0),
-        ],
+        ]
+    cable(
+        body,
+        route,
         1.8 if detailed else 1.35,
         jacket,
     )
@@ -336,7 +343,7 @@ def wire_arm(scene, arm, board, *, detailed=False):
                 (0, -17, -16 + i),
             ],
             0.69,
-            jacket,
+            finish(servo_colors[i + 1]) if servo_colors else jacket,
         )
     links["gripper_link"].add_component(body)
 

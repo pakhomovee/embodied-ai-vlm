@@ -1,5 +1,7 @@
 # Home simulator for MT-01
 
+For the newer single-arm cube copying task, use [Home Copy](home-copy-simulator.md). This page covers the December 16 Lift and Stack setup.
+
 **16 December 2026** · One right SO-101 follower, the overhead iPhone shifted left on the shelf, and the USB camera mounted on the **left side of the gripper**. The [offline launcher](../scripts/home_simulator.py) renders both cameras in SAPIEN. It needs no connected devices, policy weights or recorded episode.
 
 ## Run from the repository root

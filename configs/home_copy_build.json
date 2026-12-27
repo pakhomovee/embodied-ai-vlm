@@ -1,0 +1,4 @@
+{
+  "columns": [["yellow", "red"], ["green", "blue", "yellow"], ["blue", "green"], ["red"]],
+  "uncertain": false
+}

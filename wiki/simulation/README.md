@@ -1,5 +1,7 @@
 # Simulation
 
+For the single-arm bonus task, use the [Home Copy guide](../home-copy-simulator.md). It covers switching from the TA viewer, camera masking, command units, build files and validation.
+
 [Choose a simulator and run it offline](../../README.md#choose-a-simulator) · [Home Lift and Stack](../home_simulator.md) · [TA station scans and articulated poses](walkthrough-reconstruction.md)
 
 The [Phase 4b contact study](phase4b.md) retained the baseline material after the lower-friction variant recovered two Stack replays and lost three Sort replays. The [unified camera fit](unified.md) remains a diagnostic profile. See the [TA closed-loop evaluation](../calibration/ta_closed_loop.md) for policy results.
