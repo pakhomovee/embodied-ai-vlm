@@ -1,6 +1,10 @@
 # Phase 3b learned motor response
 
+For new TA console integrations see the [physical drive](physical-drive.md) and [π0.5 interface guide](ta-policy-interface.md).
+
 Use `so101.simulator.motor_response.SimDriver` to test a policy with the TA follower's estimated delay and tracking error. This is an optional simulator mode. Calling `env.step` still runs the original position drive.
+
+For the improved command replay and the paired trajectory benchmark, see [calibrated tracking](motor-tracking.md). This page describes the original `response` profile.
 
 ## Try a recording
 
