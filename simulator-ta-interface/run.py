@@ -20,11 +20,12 @@ from so101.simulator.lift_env import LiftEnv
 from so101.simulator.sort_env import SortEnv
 from so101.simulator.stack_env import StackEnv
 
-POLICY = HERE / "dummy_eval.py"
-NORMALIZED = True
+POLICY = HERE / "scripted_policy" / "scripted_policy_eval.py"
+NORMALIZED = False
 SEED = 0
 STATION = "station_8490"
 SHOW_3D = True
+VIEWER_FPS = 15
 
 ENVS = {"lift": LiftEnv, "stack": StackEnv, "sort": SortEnv}
 
@@ -182,6 +183,8 @@ class Station:
 
 
 class SimConsole(console.Console):
+    next_render = 0.0
+
     def feed_label(self, role):
         return "SAPIEN" if role in self.controller.camera_ports else "Unused for this task"
 
@@ -209,7 +212,11 @@ class SimConsole(console.Console):
     def pump(self):
         station = self.controller.simulation
         viewer = station.viewer
-        if viewer is not None and not self.closing:
+        # Give pending camera captures priority over the optional 3D preview.
+        now = time.monotonic()
+        if (viewer is not None and not self.closing and now >= self.next_render
+                and (viewer.paused or self.controller.requests.empty() or now - self.next_render > 0.1)):
+            self.next_render = now + 1 / VIEWER_FPS
             try:
                 viewer.render()
                 if not viewer.closed:
@@ -231,7 +238,7 @@ class SimConsole(console.Console):
         for key, (timestamp, frame) in station.frames.items():
             if now - timestamp > console.CAMERA_MAX_AGE / 2:
                 station.frames[key] = (now, frame)
-        self.root.after(5, self.pump)
+        self.root.after(1 if self.busy else 5, self.pump)
 
     def process_request(self):
         try:

@@ -264,8 +264,10 @@ class TabletopScene:
             cameras["wrist"] = ("right", self.wrist)
         if views is not None:
             cameras = {role: cameras[role] for role in views}
-        for role, (stream, camera) in cameras.items():
+        # Submit every view before waiting on the first GPU readback.
+        for _, camera in cameras.values():
             camera.take_picture()
+        for role, (stream, camera) in cameras.items():
             color = camera.get_picture("Color")[:, :, :3]
             image = (color.clip(0, 1) * 255).astype(np.uint8)
             if stream in self.rgb_transform:
