@@ -11,6 +11,7 @@ from scripted_policy.real import Real
 from scripted_policy import tasks
 from scripted_policy.grasp import PickupController
 from scripted_policy.tasks import locate
+from scripted_policy.vision import CORNERS, HALF
 
 ta = run.console
 side = run.SIDE
@@ -76,6 +77,108 @@ class InterfaceTest(unittest.TestCase):
                             list(sent.values()), list(observation().values()), atol=0.2
                         )
                         self.assertIsNone(ctl.simulation)
+
+    def test_luca_home_actions(self):
+        for task in ("lift", "stack"):
+            for normalized in (False, True):
+                with self.subTest(task=task, normalized=normalized):
+                    adapter = ta.PolicyFileAdapter(run.LUCA_POLICY)
+                    adapter.reset(task, normalized=normalized)
+                    scale = np.ones(6)
+                    if normalized:
+                        scale = ta.normalized_scale([2697, 2382, 2197, 2334, 4095])
+                        adapter.set_normalized_scales({side: scale})
+                    home = np.array(ta.TASKS[task].homes[side])
+                    rgb = np.full((480, 640, 3), 150, np.uint8)
+                    obs = dict(images={"front": rgb, "wrist": self.wrist}, state={side: home / scale},
+                               task={"prompt": ta.TASKS[task].prompt})
+                    view = Real(task, "default", obs).view("front")
+
+                    def cube(x, y, z, color):
+                        points = np.rint(view.project(CORNERS + [x, y, z])).astype(np.int32)
+                        cv2.fillConvexPoly(rgb, cv2.convexHull(points), color)
+
+                    with self.assertRaisesRegex(LookupError, "red"):
+                        adapter.get_action(obs)
+                    cube(.245, -.09, HALF, (220, 0, 0))
+                    if task == "stack":
+                        cube(.235, 0, HALF, (0, 200, 0))
+                    # Ideal follower with a 16% jaw reading on a gripped cube.
+                    closed = released = False
+                    for _ in range(240):
+                        command = adapter.get_action(obs)
+                        delta = abs((command - obs["state"][side]) * scale)
+                        self.assertLessEqual(max(delta[:5]), 4.01)
+                        if command[5] < 16:
+                            closed = True
+                            command[5] = 16
+                        if task == "stack" and closed and command[5] > 20 and not released:
+                            released = True
+                            rgb[:] = 150
+                            cube(.235, 0, 3 * HALF, (220, 0, 0))
+                        obs["state"][side] = command
+                    self.assertTrue(closed)
+                    self.assertEqual(released, task == "stack")
+                    expert = adapter.policy.expert
+                    self.assertIn("grasp red attempt 1", expert.log)
+                    if task == "lift":
+                        self.assertGreater(expert.centre()[2], .065)
+                    else:
+                        np.testing.assert_allclose((command * scale)[:5], home[:5], atol=.01)
+                    obs["state"][side][0] += 15
+                    with self.assertRaisesRegex(RuntimeError, "tracking error"):
+                        adapter.get_action(obs)
+
+    def test_luca_far_lift_keeps_wrist_inside_limits(self):
+        adapter = ta.PolicyFileAdapter(run.LUCA_POLICY)
+        adapter.reset("lift")
+        from src.so101.policy.scripted.expert import LiftExpert, LIFT_CENTRE_M
+
+        # Commanded grasp just before the failed 25 mm vertical lift.
+        grasp = np.array([-5.38308, 41.62273, -26.82265, 83.83561, -1.36703, .005])
+        expert = LiftExpert()
+        expert.reset(adapter.module.HomeWorld("lift", {"state": {side: grasp}}))
+        expert._start()
+        expert.yaw = 3.110878
+        start = expert.centre()
+        path = list(expert.raise_held(LIFT_CENTRE_M))
+        first = expert.kin.grasp_center(path[8][:5])
+        np.testing.assert_allclose(first - start, [-.005, 0, .025], atol=.0001)
+        self.assertLess(max(q[3] for q in path), expert.kin.limits[3, 1])
+        self.assertGreater(expert.centre()[2], .08)
+
+    def test_luca_diagonal_stack(self):
+        adapter = ta.PolicyFileAdapter(run.LUCA_POLICY)
+        adapter.reset("stack")
+        from src.so101.policy.scripted.expert import StackExpert, Unreachable
+
+        # Replay the 22:19 grasp with the measured jaw opening.
+        q = np.array([-9.46996, 42.89201, -28.98621, 84.73483, -3.13341, 12.96])
+        world = adapter.module.HomeWorld("stack", {"state": {side: q}})
+        expert = StackExpert()
+        expert.reset(world)
+        expert._start()
+        expert.yaw = -3.131807
+        expert.grip = .005
+        with self.assertRaises(Unreachable):
+            next(expert.transfer([.299, .01], .0705, .0585))
+        with self.assertRaises(Unreachable):
+            next(expert.transfer([.339, -.078], .0705, .0585))
+        path = np.array(list(expert.transfer([.299, -.062], .0705, .0585)))
+        xyz = np.array([expert.kin.grasp_center(row[:5]) for row in path])
+        np.testing.assert_allclose(xyz[-1], [.299, -.062, .064], atol=.0001)
+        self.assertTrue(np.all(xyz[xyz[:, 2] < .0585, 1] > .014))
+        self.assertLess(path[:, 3].max(), expert.kin.limits[3, 1])
+        self.assertTrue(np.all(abs(np.diff(path[:, :5], axis=0)) <= expert.adapter.slew[:5] + .001))
+
+    def test_luca_requires_home_calibration(self):
+        adapter = ta.PolicyFileAdapter(run.LUCA_POLICY)
+        with self.assertRaisesRegex(ValueError, "right follower"):
+            adapter.reset("sort")
+        adapter.reset("lift", normalized=True)
+        with self.assertRaisesRegex(ValueError, "calibration scales"):
+            adapter.get_action(dict(images={}, state={side: np.zeros(6)},
+                                    task={"prompt": ta.TASKS["lift"].prompt}))
 
     def test_home_routes(self):
         # Last measured state and wrist XY from the failed Lift. Yaw approximated

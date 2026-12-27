@@ -28,6 +28,7 @@ from scripts.align_iphone import LocalVideo
 
 SIDE = "right_arm"
 POLICY = HERE / "scripted_policy/scripted_policy_eval.py"
+LUCA_POLICY = HERE / "home_luca/luca_policy_eval.py"
 PORT = "/dev/cu.usbmodem5B901009721"
 
 
@@ -166,7 +167,10 @@ def main():
     parser.add_argument("--id", default="home_right")
     parser.add_argument("--phone", default="iPhone Camera")
     parser.add_argument("--wrist", default="USB HD Camera")
-    parser.add_argument("--policy", type=Path, default=POLICY)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--policy", type=Path, default=POLICY)
+    selection.add_argument("--luca", dest="policy", action="store_const", const=LUCA_POLICY,
+                           help="Use Luca’s Lift and Stack with home calibration")
     parser.add_argument("--degrees", action="store_true")
     parser.add_argument(
         "--probe", action="store_true", help="Read calibration and encoders, then exit"

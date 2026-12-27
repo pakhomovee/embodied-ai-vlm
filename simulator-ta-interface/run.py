@@ -1,15 +1,38 @@
 """Run a robot_console2 submission against Track 1 physics."""
+import argparse
 from concurrent.futures import Future
+from importlib.util import find_spec
 import logging
+import os
 import queue
 import sys
+import sysconfig
 import time
 from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def use_local_tk():
+    """Use the home console's matching Tk build with this venv's simulator packages."""
+    if sys.platform != "darwin" or find_spec("_tkinter") is not None:
+        return
+    python = HERE.parent / "runs/home-arm-python/cpython-3.12-macos-aarch64-none/bin/python3"
+    if sys.version_info[:2] != (3, 12) or not python.is_file() or python.samefile(sys.executable):
+        return
+    paths = [sysconfig.get_path("purelib"), str(HERE.parent / "runs/team-console-deps")]
+    if os.environ.get("PYTHONPATH"):
+        paths.append(os.environ["PYTHONPATH"])
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(paths))
+    os.execve(python, [str(python), "-u", *sys.argv], env)
+
+
+if __name__ == "__main__":
+    use_local_tk()
 
 import cv2
 import numpy as np
 
-HERE = Path(__file__).resolve().parent
 sys.path[:0] = [
     str(HERE / "src"),
     str(HERE / "guidance/track1_details/robot_console2/scripts"),
@@ -22,6 +45,7 @@ from so101.simulator.sort_env import SortEnv
 from so101.simulator.stack_env import StackEnv
 
 POLICY = HERE / "scripted_policy" / "scripted_policy_eval.py"
+LUCA_POLICY = HERE / "luca_policy" / "luca_policy_eval.py"
 NORMALIZED = True
 STATION = "station_8490"
 SHOW_3D = True
@@ -38,9 +62,9 @@ def report_delay(stage, started):
 class SimController(console.Controller):
     """Policy work runs on the TA worker. Only the GUI thread touches SAPIEN."""
 
-    def __init__(self):
+    def __init__(self, policy=None):
         simulation = Station()
-        super().__init__({}, simulation.frames, POLICY.resolve(), simulation, NORMALIZED)
+        super().__init__({}, simulation.frames, (policy or POLICY).resolve(), simulation, NORMALIZED)
         self.requests = queue.SimpleQueue()
         self.running_policy = False
 
@@ -262,7 +286,7 @@ class SimConsole(console.Console):
                 result.set_exception(error)
 
 
-def run():
+def run(policy=None):
     if console.GUI_IMPORT_ERROR:
         raise RuntimeError(console.GUI_IMPORT_ERROR)
     log_path = HERE / "outputs" / "console.jsonl"
@@ -272,7 +296,7 @@ def run():
     console.RUN_LOG.addHandler(logging.FileHandler(log_path, encoding="utf-8"))
     print(f"Console log: {log_path}", flush=True)
     root = console.tk.Tk()
-    controller = SimController()
+    controller = SimController(policy)
     try:
         window = SimConsole(root, controller)
         root.after(20, window.pump)
@@ -283,4 +307,7 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--policy", choices=("jonas", "luca"), default="jonas")
+    args = parser.parse_args()
+    run(LUCA_POLICY if args.policy == "luca" else POLICY)

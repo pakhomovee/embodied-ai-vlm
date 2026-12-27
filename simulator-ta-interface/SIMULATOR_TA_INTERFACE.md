@@ -6,7 +6,22 @@ This folder connects the TA console’s policy interface to the simulator so we 
 
 | Policy | Entry script | Status |
 | --- | --- | --- |
-| Scripted policy (default) | [scripted_policy/scripted_policy_eval.py](scripted_policy/scripted_policy_eval.py) | [Benchmark results](benchmarks/scripted_policy/SCRIPTED_POLICY_BENCHMARK.md) |
+| Jonas scripted policy (default) | [scripted_policy/scripted_policy_eval.py](scripted_policy/scripted_policy_eval.py) | [Benchmark results](benchmarks/scripted_policy/SCRIPTED_POLICY_BENCHMARK.md) |
+| Luca scripted policy | [luca_policy/luca_policy_eval.py](luca_policy/luca_policy_eval.py) | Lift, Stack, Sort |
+
+### Luca’s policy
+
+From the repository root, launch the TA simulator with Luca selected.
+
+```sh
+.venv/bin/python simulator-ta-interface/run.py --policy luca
+```
+
+Choose **Lift**, **Stack** or **Sort**, then **Check readiness** and **Run policy**. Both normalized and degree modes work. The initial front view must show the red cube for Lift and both red and green for Stack and Sort. Sort sends left-arm targets first. Reset before switching tasks.
+
+This entry uses the RGB experts from `luca/home-copy` at `4f22bfe` in the repository’s [scripted policy directory](../src/so101/policy/scripted/). Keep the checkout together. The adapter uses the task-specific `station_8490` calibration and reads only RGB and measured joints. For a physical TA station, use the [team launcher](../console/team/README.md) with its measured calibration. The home phone and single follower have different geometry.
+
+Run `.venv/bin/python simulator-ta-interface/test_luca.py` for offline file-loader checks. The simulated console also completed one normalized trial per task at seed 887. Lift took 83 steps, Stack 176 and Sort 268. These counts describe one scene per task.
 
 ## Benchmarks
 
