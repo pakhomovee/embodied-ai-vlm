@@ -1,5 +1,7 @@
 # Home Copy • single-arm SO-101 simulator
 
+For calibrated motor response and a compliant finger, see [Home Copy dynamics and replay results](home-copy-dynamics.md). Use `--physical` for this profile.
+
 Use **Home Copy** for the bonus task. One arm inspects a reference through its wrist camera and has eight loose cubes to reproduce it. This scene provides physics, camera observations and a symbolic build format. You supply the perception model, controller and success check.
 
 ![Simulated home station with a reference tower and two groups of supply cubes](simulation/figures/home-copy/overview.png)
