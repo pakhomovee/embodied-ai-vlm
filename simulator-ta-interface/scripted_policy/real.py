@@ -70,11 +70,17 @@ class Real(Backend):
             target[5] = np.clip(100 * (jaw - low) / (high - low), 0, 100)
         for name, command in self.commands.items():
             measured = self.observation["state"][name + "_arm"]
-            if (
-                not np.isfinite(command).all()
-                or np.max(abs(command[:5] - measured[:5])) > 8
-            ):
-                raise RuntimeError("Follower tracking error")
+            if not np.isfinite(command).all() or not np.isfinite(measured).all():
+                raise RuntimeError(f"Non-finite {name} arm target {command} or reading {measured}")
+            errors = abs(command[:5] - measured[:5])
+            if errors.max() > 8:
+                joints = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
+                details = ", ".join(
+                    f"{joints[i]} off by {errors[i]:.3f}° "
+                    f"(target {command[i]:.3f}°, measured {measured[i]:.3f}°)"
+                    for i in np.flatnonzero(errors > 8)
+                )
+                raise RuntimeError(f"Follower tracking error on {name} arm (limit 8°): {details}")
         # Suspend the synchronous motion routine until the console's next cycle.
         self.observation = getcurrent().parent.switch(
             np.concatenate(list(self.commands.values()))
@@ -90,6 +96,7 @@ TASKS = {
 
 class DummyPolicy:
     def __init__(self, config):
+        self.scales = {}
         self.dual = config.policy_type == "dual_arm"
         self.reset()
 
@@ -97,7 +104,10 @@ class DummyPolicy:
         self.worker = None
 
     def enable_normalized(self):
-        raise ValueError("Select degree mode for the scripted policy.")
+        self.scales = None
+
+    def set_normalized_scales(self, scales):
+        self.scales = scales
 
     def routine(self, obs):
         io = Real(self.task, "default", obs)
@@ -105,6 +115,13 @@ class DummyPolicy:
         return np.concatenate(list(io.commands.values()))
 
     def get_action(self, obs):
+        if self.scales is None:
+            raise ValueError("Normalized mode requires follower calibration scales.")
+        sides = ("left_arm", "right_arm") if self.dual else ("right_arm",)
+        if self.scales:
+            # Keep kinematics and tracking checks in degrees. Jaw scale is one.
+            state = {side: obs["state"][side] * self.scales[side] for side in sides}
+            obs = {**obs, "state": state}
         prompt = obs["prompt"].strip().lower().rstrip(".")
         task = TASKS.get(prompt)
         if task is None or (task == "sort") != self.dual:
@@ -112,12 +129,14 @@ class DummyPolicy:
         if self.worker is None:
             self.task = task
             self.worker = greenlet(self.routine)
-            sides = ("left_arm", "right_arm") if self.dual else ("right_arm",)
             self.hold = np.concatenate([obs["state"][side] for side in sides])
         elif self.task != task:
             raise ValueError("Reset before changing tasks.")
         elif not self.worker.dead:
             self.hold = self.worker.switch(obs)
+        if self.scales:
+            scale = np.concatenate([self.scales[side] for side in sides])
+            return np.clip(self.hold / scale, -100, 100)
         return self.hold.copy()
 
     get_actions = get_action

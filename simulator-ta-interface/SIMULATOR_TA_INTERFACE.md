@@ -10,7 +10,7 @@ uv pip install -r simulator-ta-interface/scripted_policy/requirements.txt
 
 The original [TA console](guidance/track1_details/robot_console2/scripts/robot_console.py) opens alongside the SAPIEN viewer. Lift loads initially. Choose Lift, Stack or Sort to load a scene. The camera tiles and policy inputs use the same simulated observations.
 
-1. Keep [scripted_policy_eval.py](scripted_policy/scripted_policy_eval.py) in degree mode. It reads the selected task from the console prompt. For a pose hold, apply [dummy_eval.py](dummy_eval.py).
+1. Use [scripted_policy_eval.py](scripted_policy/scripted_policy_eval.py) with Normalized checked by default. It reads the selected task from the console prompt. For a pose hold, apply [dummy_eval.py](dummy_eval.py).
 2. Choose the same normalized or degree mode as on the robot. Normalized mode uses the station encoder spans.
 3. Click **Check readiness**, then **Run policy**. Readiness checks the starting pose and tests inference without moving the arms.
 4. Press **Esc** in the console or **Emergency stop** to stop. Closing the viewer also latches stop. Click **Reset stop** to unlock the controls, then **Reset** to start a new random episode. The terminal prints the seed for each episode. Manual torque release is disabled.
@@ -36,3 +36,5 @@ Replace each destination with a fresh copy at the same relative path. Keep corre
 ## Verification
 
 The console worker and main-thread command queue passed reset, readiness, three policy steps and emergency stop for all three tasks in both unit modes using synthetic observations and stubbed physics. The macOS test session could not initialize the Tk display or SAPIEN renderer. Live feeds and window interaction remain unverified.
+
+The simulator appends console events to `simulator-ta-interface/outputs/console.jsonl`. Search for `operation_error` to find failed runs and joint tracking errors.

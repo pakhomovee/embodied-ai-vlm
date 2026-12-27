@@ -1,5 +1,6 @@
 """Run a robot_console2 submission against Track 1 physics."""
 from concurrent.futures import Future
+import logging
 import queue
 import sys
 import time
@@ -21,7 +22,7 @@ from so101.simulator.sort_env import SortEnv
 from so101.simulator.stack_env import StackEnv
 
 POLICY = HERE / "scripted_policy" / "scripted_policy_eval.py"
-NORMALIZED = False
+NORMALIZED = True
 STATION = "station_8490"
 SHOW_3D = True
 
@@ -264,6 +265,12 @@ class SimConsole(console.Console):
 def run():
     if console.GUI_IMPORT_ERROR:
         raise RuntimeError(console.GUI_IMPORT_ERROR)
+    log_path = HERE / "outputs" / "console.jsonl"
+    log_path.parent.mkdir(exist_ok=True)
+    console.RUN_LOG.setLevel(logging.INFO)
+    console.RUN_LOG.propagate = False
+    console.RUN_LOG.addHandler(logging.FileHandler(log_path, encoding="utf-8"))
+    print(f"Console log: {log_path}", flush=True)
     root = console.tk.Tk()
     controller = SimController()
     try:

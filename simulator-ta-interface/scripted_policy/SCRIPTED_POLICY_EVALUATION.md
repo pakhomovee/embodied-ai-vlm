@@ -4,8 +4,12 @@ This port of jonas/scripted-policy uses the TA console prompt to choose Lift, St
 
 ## Setup
 
-Follow [the simulator setup](../SIMULATOR_TA_INTERFACE.md). Keep degree mode selected and choose the task in the console.
+Follow [the simulator setup](../SIMULATOR_TA_INTERFACE.md). Leave Normalized checked and choose the task in the console.
 
 ## Results
 
 With synthetic front-camera cube silhouettes and home joint readings, the TA adapter returned a pose hold followed by two motion targets for each task. Lift and Stack produced six values per target and Sort produced twelve. Full physics episodes remain untested.
+
+The simulator supplies per-arm calibration scales for all tasks. The standalone TA console omits them for Lift, so use degree mode there. The arm speed multiplier increased from 1.5 to 3.0. Gripper timing and holds are unchanged.
+
+An adapter smoke test with a synthetic one-degree motion passed for all three tasks in both modes. It checked arm order, gripper preservation and the 4.5-degree maximum stride.
