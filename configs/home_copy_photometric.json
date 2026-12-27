@@ -1,0 +1,30 @@
+{
+  "wrist_light": {
+    "direction": [
+      0.36,
+      0.3,
+      -1.0
+    ],
+    "sigma_px": 0.95,
+    "response": {
+      "exposure": 0.988042,
+      "horizontal": -0.031004,
+      "vertical": -0.017377,
+      "falloff": -0.047372,
+      "depth": -0.030695,
+      "narrow": -0.226309,
+      "broad": -0.869635,
+      "local_depth": 0.003014,
+      "auto_exposure": 0.935951,
+      "shadow_horizontal": -0.429819,
+      "shadow_depth": 0.000803,
+      "saturation": 0.825874,
+      "black": 0.179627,
+      "gamma": 1.063049,
+      "red": 1.251803,
+      "green": 1.317126,
+      "blue": 1.390187,
+      "chroma": 0.229823
+    }
+  }
+}

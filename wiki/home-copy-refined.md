@@ -12,6 +12,8 @@ sim.step(command, ticks=8)  # 8 physics ticks at 240 Hz
 
 The original default and [first calibrated profile](home-copy-dynamics.md) remain available. No live robot is needed. The replay starts with the first measured joint vector and an estimate of the resting cube from the initial phone image. It sends the saved follower commands at their recorded times on a 240 Hz clock. PhysX moves the arm and object. Later measurements and images are used for scoring only.
 
+For wrist RGB observations, the optional [PHOTOMETRIC profile](home-copy-optics.md) adds calibrated lighting and uses the same physics.
+
 ## What changed
 
 - Convert the floating-point targets back to the integer motor goals using the recorded bus calibration. Bound the friction state update and fit the drive against positions at the same tick used in replay. The offline drive approximation uses an implicit integration estimate. Final scores come from full simulation.
@@ -82,3 +84,5 @@ PYTHONPATH=tests:src:. python -m unittest test_home_refined test_home_servo test
 The audit writes `output/home-copy-sim/refined-audit-*.json`. The alternate initialization uses centroid starts for both profiles and still scores with outlines. Fitted candidates go to separate files and leave the installed profiles unchanged. The movie propagates commands. The separate `home_copy_sim --compare` utility is a static camera check at measured joint positions.
 
 The sensitivity check perturbs initial X and Y by up to 2 mm and yaw by up to 4°. A lift of at least 10 mm ending within 10 mm of the original observed position occurred in 28/30 → 30/30 single-axis tests and 75/80 → 78/80 simultaneous Sobol shifts (seed 2027). These are synthetic stress tests of the same five takes. No real trajectories at the shifted starts were recorded.
+
+See [wrist video measurements](home-copy-tracking.md) for the cube trajectory, release clearance and rotation through the opening.

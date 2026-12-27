@@ -8,6 +8,7 @@ import numpy as np
 
 from so101.simulator.home_copy import (
     CONFIG,
+    PHOTOMETRIC,
     PHYSICAL,
     REFINED,
     ROOT,
@@ -201,9 +202,16 @@ def add_profiles(parser):
     group.add_argument(
         "--refined", action="store_true", help="Use the refined pilot profile"
     )
+    group.add_argument(
+        "--photometric",
+        action="store_true",
+        help="Use refined dynamics and calibrated wrist lighting",
+    )
 
 
-def profile(physical=False, refined=False):
+def profile(physical=False, refined=False, photometric=False):
+    if photometric:
+        return "photometric", PHOTOMETRIC
     if refined:
         return "refined", REFINED
     return ("physical", PHYSICAL) if physical else ("replay", CONFIG)
@@ -214,7 +222,7 @@ if __name__ == "__main__":
     parser.add_argument("takes", nargs="*", default=list(TAKES))
     add_profiles(parser)
     args = parser.parse_args()
-    name, config = profile(args.physical, args.refined)
+    name, config = profile(args.physical, args.refined, args.photometric)
     rows = []
     for take in args.takes:
         rows.append(replay(take, config))
