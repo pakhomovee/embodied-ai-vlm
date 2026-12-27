@@ -1,21 +1,20 @@
 # Track 1 simulator policy interface
 
-Set `POLICY`, `TASK` (lift, stack or sort), `NORMALIZED`, `STATION` and `SEED` in [run.py](run.py).
-The included [dummy_eval.py](dummy_eval.py) holds the measured pose. Install your policy's dependencies in the simulator environment.
-
-Run from the repository root with GPU access.
+Run from the repository root with desktop access, Tk, and a SAPIEN-compatible GPU.
 
 ```sh
+uv sync --locked --inexact
 .venv/bin/python simulator-ta-interface/run.py
 ```
 
-The runner uses the [TA console](guidance/track1_details/robot_console2/scripts/robot_console.py) policy adapter, prompts, home checks and target limits. Select the same Python file and unit mode in the real console. Normalized mode uses the simulated station's encoder spans and the real console uses the connected followers' calibration.
+The original [TA console](guidance/track1_details/robot_console2/scripts/robot_console.py) opens alongside the SAPIEN viewer. Lift loads initially. Choose Lift, Stack or Sort to load a scene. The camera tiles and policy inputs use the same simulated observations.
 
-The interactive 3D window shows the whole station. Right-drag to look around, use WASD to move and scroll to zoom. Hold Shift for finer control. Close the 3D window to stop. Set `SHOW_3D = False` to disable it.
+1. Enter a policy path and click **Apply file**, or keep [dummy_eval.py](dummy_eval.py) to hold the measured pose. Install policy dependencies in the same environment.
+2. Choose the same normalized or degree mode as on the robot. Normalized mode uses the station encoder spans.
+3. Click **Check readiness**, then **Run policy**. Readiness checks the starting pose and tests inference without moving the arms.
+4. Press **Esc** in the console or **Emergency stop** to stop. Closing the viewer also latches stop. Click **Reset stop** to unlock the controls, then **Reset** to recreate the station and objects with the configured seed. Manual torque release is disabled.
 
-The separate preview shows the policy camera feeds side by side. Press Q or Esc there to stop. Set `SHOW_WINDOW = False` to hide the preview. The policy still needs GPU rendering.
-
-Each episode runs for up to 45 simulated seconds at 30 Hz and prints the termination reason and step count. Simulation time excludes inference latency. Physical task success depends on camera alignment, calibration, timing and contact dynamics.
+Set the initial policy, units, station, seed and optional 3D viewer in [run.py](run.py). The viewer supports right-drag, WASD and scroll. Physics advances on policy commands for up to 45 simulated seconds at 30 Hz. Slow rendering or inference extends wall time. The console reports the termination reason and step count.
 
 ## Replacing the copied dependencies
 
@@ -35,6 +34,4 @@ Replace each destination with a fresh copy at the same relative path. Keep corre
 
 ## Verification
 
-All 233 copied files matched their sources byte for byte. All three tasks loaded with local imports, configurations and robot model paths.
-
-The example reproduced home targets for all three tasks in both unit modes with synthetic observations. All three tasks ran for three physics control steps with the preview enabled and synthetic frames. The test session could not reach the macOS Metal compiler service to render live frames.
+The console worker and main-thread command queue passed reset, readiness, three policy steps and emergency stop for all three tasks in both unit modes using synthetic observations and stubbed physics. The macOS test session could not initialize the Tk display or SAPIEN renderer. Live feeds and window interaction remain unverified.

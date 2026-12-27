@@ -6,6 +6,7 @@ dependencies = [
     "hydra-core>=1.3.2,<1.4",
     "numpy>=1.26,<3",
     "opencv-python>=4.8",
+    "pillow>=10",
     "sapien==3.0.3",
 ]
 
