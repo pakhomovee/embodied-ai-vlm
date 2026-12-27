@@ -98,6 +98,12 @@ class Phone:
         yaw = (best.x[2] / 50 + np.pi / 4) % (np.pi / 2) - np.pi / 4
         return best.x[:2] / 1000, yaw, -best.fun
 
+    def reject(self, colour, reason):
+        pass
+
+    def loose_fit(self, mask, xy, colour):
+        return self._fit(mask, xy, 0)
+
     def loose(self, image):
         """Every separate cube lying on the table outside the copy site."""
         hsv, found = cv.cvtColor(image, cv.COLOR_RGB2HSV), []
@@ -105,13 +111,20 @@ class Phone:
             mask = self.mask(hsv, colour)
             count, labels, stats, centres = cv.connectedComponentsWithStats(mask.astype(np.uint8))
             for i in range(1, count):
-                if stats[i, 4] < self.min_pixels:
+                area = stats[i, 4]
+                if area < self.min_pixels:
+                    if area >= self.min_pixels // 4:
+                        self.reject(colour, f"small area={area} px")
                     continue
                 xy = self.on_plane(centres[i], .6 * CUBE)
                 if not all(a <= v <= b for v, (a, b) in zip(xy, TABLE)):
+                    self.reject(colour, f"outside table xy_mm={np.round(xy*1000).tolist()} area={area}")
                     continue
-                xy, yaw, overlap = self._fit(labels == i, xy, 0)
-                if overlap > self.min_overlap and np.linalg.norm(xy - SPOT) > AWAY_M:
+                xy, yaw, overlap = self.loose_fit(labels == i, xy, colour)
+                if overlap <= self.min_overlap or np.linalg.norm(xy - SPOT) <= AWAY_M:
+                    why = "outline" if overlap <= self.min_overlap else "copy site"
+                    self.reject(colour, f"{why} xy_mm={np.round(xy*1000).tolist()} area={area} fit={overlap:.3f}")
+                else:
                     found.append(Seen(colour, xy, yaw, overlap))
         return found
 
@@ -122,6 +135,7 @@ class Phone:
         start = under[-1].xy if under else SPOT
         xy, yaw, overlap = self._fit(mask, start, level, [(c.xy, c.yaw, c.colour == colour) for c in under])
         if overlap < self.min_overlap or np.linalg.norm(xy - start) > .8 * CUBE:
+            self.reject(colour, f"tower level={level+1} fit={overlap:.3f} shift_mm={1000*np.linalg.norm(xy-start):.1f}")
             return None
         return Seen(colour, xy, yaw, overlap)
 

@@ -79,15 +79,21 @@ class HomeController(console.Controller):
         return images
 
     def action(self, observation, count):
-        targets = super().action(observation, count)
-        if observation["task"]["name"] == "tower":
-            adapter = self.policy.policy
-            policy = adapter.tower.controller
-            for event in policy.log[adapter.tower.reported:]:
-                console.log_run("home_copy", phase=policy.phase, message=event)
-            adapter.tower.reported = len(policy.log)
-            if policy.done:
-                raise CopyFinished
+        if observation["task"]["name"] != "tower":
+            return super().action(observation, count)
+        try:
+            targets = super().action(observation, count)
+        finally:
+            # Preserve the last rejection even if this action raises StopMotion.
+            adapter = getattr(self.policy, "policy", None)
+            tower = getattr(adapter, "tower", None)
+            if tower is not None:
+                events = tower.controller.log
+                for event in events[tower.reported:]:
+                    console.log_run("home_copy", phase=tower.controller.phase, message=event)
+                tower.reported = len(events)
+        if tower is not None and tower.controller.done:
+            raise CopyFinished
         return targets
 
     def execute_operation(self, operation, name):

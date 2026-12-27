@@ -22,7 +22,14 @@ JOINT_DEG, CAMERA_MM = 0.5, 2.0
 
 
 def episode(seed, levels, *, arm="refined", calibration_error=False, video=None, visuals=True,
-            controller="luca", timed_cameras=False, condition="nominal", step_deg=None, hz=HZ, elbow_error=0.):
+            controller="luca", timed_cameras=False, condition="nominal", step_deg=None, hz=HZ, elbow_error=0.,
+            contact_stress="none", supply_photo=None):
+    stress = None
+    if contact_stress != "none" or supply_photo:
+        from scripts.home_copy_stress import ContactStress
+        if condition == "nominal" or controller != "robust":
+            raise ValueError("Use --controller robust --arm pilot --condition station or transfer")
+        stress = ContactStress(seed, contact_stress, supply_photo)
     if condition == "nominal":
         task = HomeCopyTask(seed, levels, arm=arm, visuals=visuals, timed_cameras=timed_cameras, control_hz=hz)
         kin, saved, view = home_kinematics(task.sim), ARMS[arm], lambda obs: obs
@@ -30,7 +37,7 @@ def episode(seed, levels, *, arm="refined", calibration_error=False, video=None,
         from scripts.home_copy_transfer import station_episode
         if arm != "pilot":
             raise ValueError("The home console fixtures need --arm pilot")
-        task, kin, saved, view = station_episode(seed, levels, condition, visuals=visuals, timed_cameras=timed_cameras, hz=hz)
+        task, kin, saved, view = station_episode(seed, levels, condition, visuals=visuals, timed_cameras=timed_cameras, hz=hz, stress=stress)
     if calibration_error:
         rng = np.random.default_rng([seed, 1])
         kin.offset_deg = kin.offset_deg + rng.uniform(-JOINT_DEG, JOINT_DEG, 5)
@@ -44,6 +51,8 @@ def episode(seed, levels, *, arm="refined", calibration_error=False, video=None,
             policy.phone.k, policy.phone.pose = np.array(saved["phone_K"]), phone_pose(saved)
     if calibration_error:
         policy.phone.pose[:2, 3] += rng.uniform(-CAMERA_MM, CAMERA_MM, 2)
+    if stress is not None:
+        stress.attach(policy, task)
     writer = None
     if video:
         Path(video).parent.mkdir(parents=True, exist_ok=True)
@@ -83,7 +92,8 @@ def episode(seed, levels, *, arm="refined", calibration_error=False, video=None,
                 seed=seed, levels=levels, arm=arm, calibration_error=calibration_error, success=task.reason == "success",
                 reason=task.reason or ("error" if error else "controller stopped"), error=error, steps=task.steps,
                 target=task.target, read=policy.report, stack=info["stack"], levels_correct=info["levels_correct"],
-                longest_think_s=round(longest, 2), log=policy.log[-40:])
+                longest_think_s=round(longest, 2), log=policy.log,
+                stress=stress.summary() if stress is not None else None)
 
 
 def main():
@@ -101,6 +111,9 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--video", type=Path, help="film the first episode at 3x speed")
     parser.add_argument("--calibration-error", action="store_true")
+    parser.add_argument("--contact-stress", choices=("none", "all", "grasp", "rotation", "friction"),
+                        default="none", help="seeded, simulator-only contact perturbations")
+    parser.add_argument("--supply-photo", type=Path, help="registered overhead photo of eight loose blocks")
     args = parser.parse_args()
     cv.setNumThreads(1)
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -109,6 +122,7 @@ def main():
             row = episode(seed, args.levels, arm=args.arm, calibration_error=args.calibration_error,
                           controller=args.controller, timed_cameras=args.timed_cameras,
                           condition=args.condition, step_deg=args.step_deg, hz=args.hz, elbow_error=args.elbow_error,
+                          contact_stress=args.contact_stress, supply_photo=args.supply_photo,
                           video=args.video if i == 0 else None)
             print(json.dumps(row), file=out, flush=True)
             print(seed, args.levels, args.arm, row["reason"], row["steps"], flush=True)

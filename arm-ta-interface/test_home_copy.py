@@ -34,6 +34,19 @@ class HomeCopyAdapterTest(unittest.TestCase):
         return dict(task=dict(prompt=PROMPT, name="tower"), images=self.ctl.images("tower"),
                     state={SIDE: state})
 
+    def test_rejection_logged_on_stop(self):
+        adapter = self.ctl.policy
+        adapter.reset("tower")
+        observation = self.observation(np.array(START))
+        adapter.get_action(observation)
+        tower = adapter.policy.tower
+        tower.controller.log.append("rejected blue: outline")
+        with (patch.object(ta.Controller, "action", side_effect=StopMotion("stopped")),
+              patch.object(ta, "log_run") as log, self.assertRaises(StopMotion)):
+            self.ctl.action(observation, 1)
+        log.assert_called_once_with("home_copy", phase=tower.controller.phase, message="rejected blue: outline")
+        self.assertEqual(tower.reported, 1)
+
     def test_selection(self):
         self.assertEqual(self.ctl.submission, run.LUCA_POLICY)
         self.assertEqual(list(ta.TASKS), ["lift", "stack", "tower"])

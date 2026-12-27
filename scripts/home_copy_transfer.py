@@ -32,7 +32,7 @@ class ConsoleViews(dict):
         return rgb
 
 
-def station_episode(seed, levels, condition, *, visuals, timed_cameras, hz):
+def station_episode(seed, levels, condition, *, visuals, timed_cameras, hz, stress=None):
     """Plant and policy have the same saved alignment, before any test perturbation."""
     kin, layout = station_calibration()
     saved = dict(PILOT, phone_K=layout["phone_K"], marks_uv=layout["mark_centers_uv"])
@@ -46,6 +46,10 @@ def station_episode(seed, levels, condition, *, visuals, timed_cameras, hz):
         plant["servo"] = dict(saved["servo"], delay_ticks=(np.array(saved["servo"]["delay_ticks"]) + extra).tolist())
         jaw_bias = rng.uniform(-1.5, 1.5)
         gain = rng.uniform(.80, 1.1)
+    if stress is not None:
+        stress.configure(plant)
     task = HomeCopyTask(seed, levels, arm="pilot", visuals=visuals, timed_cameras=timed_cameras,
                         station_config=plant, root_pose=kin.root_pose, control_hz=hz)
+    if stress is not None:
+        stress.arrange(task)
     return task, kin, saved, lambda obs: ConsoleViews(obs, jaw_bias, gain)

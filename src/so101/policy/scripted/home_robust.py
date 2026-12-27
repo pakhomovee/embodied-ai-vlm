@@ -12,6 +12,7 @@ from ...simulator.home_copy import PILOT
 
 from .home_copy import (FOLD, GRASP_DZ, LAG, OPEN, READ_OPEN, ROOM_M, TOWER_M,
                         Failed, HomeCopyPolicy)
+from .home_support import supports
 from .home_station import StationPhone, StationWrist, rgb_view
 from .home_vision import CUBE, REFERENCE, SPOT
 from .kinematics import down_rotation
@@ -66,6 +67,9 @@ class RobustHomeCopyPolicy(HomeCopyPolicy):
         self.exposures = {}
         self.stack = []
         self.loose = []
+        self.phone.report = self.log.append
+        self.grip_offset = np.zeros(3)
+        self.residual_offset = np.zeros(3)
         self.rescans = 0
         self.phase = "start"
         self.low, self.high = self.kin.limits.T
@@ -339,7 +343,23 @@ class RobustHomeCopyPolicy(HomeCopyPolicy):
             return super().plan_move(cube, yaws, goals, tilt, inward=inward)
         return None
 
+    def check_support(self, xy, yaw, stage):
+        checks = supports(self.stack, xy, yaw)
+        worst = min(checks, key=lambda x: x.margin)
+        overlap = min(checks, key=lambda x: x.overlap)
+        message = (f"{stage} support margin {worst.margin * 1000:.1f} mm at {worst.level}, "
+                   f"overlap {overlap.overlap:.0%} at {overlap.level}")
+        self.log.append(message)
+        if not all(c.safe for c in checks):
+            raise StopMotion("insufficient support: " + message)
+
     def carry_out(self, plan):
+        self.grip_offset = np.zeros(3)
+        self.residual_offset = np.zeros(3)
+        # A turn on the table is not an addition to the copy.
+        if plan["goal"][2] > CUBE:
+            self.check_support(plan["goal"][:2], plan["goal_yaw"], "planned")
+        self.phone.pending.clear()
         self.phase = "approach"
         cube, self.tilt, self.yaw = plan["cube"], plan["tilt"], plan["yaw"]
         if self.jaw != OPEN:
@@ -408,14 +428,67 @@ class RobustHomeCopyPolicy(HomeCopyPolicy):
         if not self.holding():
             raise StopMotion("uncertain load after a slip")
 
+    def held_at(self):
+        return super().held_at() + self.grip_offset
+
+    def wrist_offset(self, image, colour):
+        joints = self.obs["state"][:5]
+        predicted = super().held_at()
+        observed = self.wrist.held_center(image, joints, colour, predicted)
+        if observed is not None:
+            return self.kin._matrix(joints)[:3, :3].T @ (observed - predicted)
+
+    def measure_grip(self, colour, samples):
+        # The supporting block can merge with the silhouette above it. Use
+        # independent views from the carry if both settled views are obscured.
+        settled = []
+        for _ in range(2):
+            image = yield from self.frame("wrist")
+            offset = self.wrist_offset(image, colour)
+            if offset is not None:
+                settled.append(offset)
+        estimates = (samples + settled)[-2:]
+        if len(estimates) < 2 or np.linalg.norm(estimates[0] - estimates[1]) > .002:
+            raise StopMotion("wrist could not confirm held cube position")
+        shift = self.kin._matrix(self.obs["state"][:5])[:3, :3] @ np.mean(estimates, axis=0)
+        distance = np.linalg.norm(shift[:2])
+        self.log.append(f"wrist {colour} offset mm {np.round(1000 * shift, 2).tolist()} "
+                        f"({len(settled)} settled views)")
+        if distance > .006:
+            raise StopMotion("large lateral displacement in gripper")
+        # Range is less accurate than transverse position. Keep the existing
+        # vertical clearance and bound the XY change to the planned descent.
+        self.grip_offset[:2] = shift[:2] * min(1., .003 / max(distance, 1e-9))
+        # Include the uncompensated portion in both support checks.
+        self.residual_offset[:2] = shift[:2] - self.grip_offset[:2]
+
     def transfer(self, plan):
         lost = 0
-        for waypoint in plan["carry"]:
+        samples = []
+        count = len(plan["carry"])
+        snapshots = {int(count * f) for f in (.45, .55, .65)}
+        for index, waypoint in enumerate(plan["carry"]):
             self.q = waypoint
             yield
+            if index in snapshots and self.holding() and plan["goal"][2] > CUBE:
+                # A wrist-fixed view can be sampled without pausing the arm.
+                try:
+                    image = rgb_view(self.obs["wrist"], ((640, 480),))
+                except KeyError:
+                    image = None
+                stamp = self.obs.get("wrist_t", self.obs.get("t"))
+                now = self.obs.get("t")
+                if (image is not None and stamp is not None and now is not None
+                        and 0 <= now - stamp <= MAX_AGE
+                        and stamp > self.exposures.get("wrist", -np.inf)):
+                    self.exposures["wrist"] = stamp
+                    offset = self.wrist_offset(image, plan["cube"].colour)
+                    if offset is not None:
+                        samples.append(offset)
             lost = 0 if self.holding() else lost + 1
             if lost >= 3:
                 yield from self.check_load()
+                samples.clear()
                 lost = 0
         self.yaw = plan["goal_yaw"]
         yield from self.wait(4)
@@ -423,10 +496,24 @@ class RobustHomeCopyPolicy(HomeCopyPolicy):
         self.phase = "placement"
         if not self.holding():
             yield from self.check_load()
+            samples.clear()
         self.destination = plan["goal"]
+        if self.destination[2] > CUBE:
+            yield from self.measure_grip(plan["cube"].colour, samples)
+            if not self.holding():
+                raise StopMotion("grip changed during wrist measurement")
+
         return (yield from self.deposit(plan))
 
+    def check_descent(self):
+        if self.destination[2] > CUBE:
+            if not self.holding():
+                raise StopMotion("grip changed before descent")
+            self.check_support((self.held_at() + self.residual_offset)[:2], self.yaw, "descent")
+
     def release(self):
+        if self.destination[2] > CUBE and not self.holding():
+            raise StopMotion("grip changed after wrist measurement")
         if not self.holding():
             yield from self.check_load()
         delta = self.held_at() - self.destination
@@ -440,10 +527,17 @@ class RobustHomeCopyPolicy(HomeCopyPolicy):
             yield from self.line(self.centre() - delta + [0, 0, .002])
             yield from self.settle()
             if not self.holding():
+                if self.destination[2] > CUBE:
+                    raise StopMotion("grip changed after placement correction")
                 yield from self.check_load()
             delta = self.held_at() - self.destination
         if np.linalg.norm(delta[:2]) > .005 or not -.003 <= delta[2] <= .008:
             raise StopMotion("could not centre placement")
+        if self.destination[2] > CUBE:
+            actual = self.held_at() + self.residual_offset
+            if np.linalg.norm((actual - self.destination)[:2]) > .005:
+                raise StopMotion("wrist estimate beyond release tolerance")
+            self.check_support(actual[:2], self.yaw, "release")
         self.phase = "release"
         yield from super().release()
 
@@ -484,11 +578,10 @@ class RobustHomeCopyPolicy(HomeCopyPolicy):
             image = yield from self.look()
             before = len(self.log)
             seen = self.standing(image, tower, self.stack)
-            del self.log[before:]
+            self.log[before:] = [s for s in self.log[before:] if s.startswith("rejected ")]
             if self.stack or seen:
                 # Do not stack on a single dubious view, or assume a tower vanished.
                 image = yield from self.frame("phone")
-                del self.log[before:]
                 again = self.standing(image, tower, self.stack)
                 if (len(seen) != len(again) or len(again) < len(self.stack)
                         or (seen and np.linalg.norm(seen[-1].xy - again[-1].xy) > .005)):

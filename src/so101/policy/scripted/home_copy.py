@@ -292,6 +292,9 @@ class HomeCopyPolicy:
             return False
         return (yield from self.deposit(plan))
 
+    def check_descent(self):
+        """Optional station check after centring, before lowering the cube."""
+
     def deposit(self, plan):
         goal = plan["goal"]
         for _ in range(3):
@@ -300,6 +303,7 @@ class HomeCopyPolicy:
                 break
             yield from self.line(self.centre() + [*error, 0])
             yield from self.settle(12)
+        self.check_descent()
         offset = self.centre() - self.held_at()
         yield from self.line(goal + [0, 0, DROP_M] + offset)
         yield from self.settle(12)
