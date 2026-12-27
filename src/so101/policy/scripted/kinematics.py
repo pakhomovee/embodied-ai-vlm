@@ -114,6 +114,8 @@ class ArmKinematics:
         if chain_names != list(names[:5]):
             raise ValueError(f"URDF chain {chain_names} does not match the drive joints {list(names[:5])}")
         self.root = root_pose.to_transformation_matrix()
+        # The point the arm turns about, about 4 cm in front of the base origin.
+        self.pan_xy = self._frames(np.zeros(5))[2][0][:2]
         # Keep IK targets a little inside the limits so the clipped target is the solved one.
         self.limits = np.asarray(limits_deg, dtype=float)[:5] + np.array([1.0, -1.0])
 
@@ -178,6 +180,8 @@ class ArmKinematics:
             jw, ew = jacobian * weight[:, None], error * weight
             delta = jw.T @ np.linalg.solve(jw @ jw.T + 1e-6 * np.eye(6), ew)
             q = q + np.clip(np.rad2deg(delta), -20, 20)
+            if np.max(np.abs(delta)) < 1e-7:   # as near as it gets: out of reach
+                break
         return q
 
     def ik(self, pose, seed_deg, tolerance=2e-3):

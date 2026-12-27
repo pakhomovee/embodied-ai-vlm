@@ -84,6 +84,8 @@ class ScriptedExpert:
             return next(self.plan)
         except (StopIteration, Unreachable, LookupError) as exc:
             if not isinstance(exc, StopIteration):
+                if getattr(self.world, "raise_on_failure", False):
+                    raise
                 self.log.append(f"{type(exc).__name__.lower()}: {exc}")
             self.plan = self._hold()
             return next(self.plan)
@@ -286,10 +288,11 @@ class ScriptedExpert:
         return False
 
     def raise_held(self, target_z):
-        """Lift straight up, then pull towards the base if the far zone limits height."""
+        """Start the inward transfer early on the home arm to preserve wrist travel."""
         here = self.centre()
-        yield from self.line([here[0], here[1], here[2] + 0.025], step_m=0.003)
         xy = np.array([min(here[0], MAX_LIFT_X), here[1]])
+        inward = min(here[0] - xy[0], getattr(self.world, "initial_lift_inward_m", 0.0))
+        yield from self.line([here[0] - inward, here[1], here[2] + 0.025], step_m=0.003)
         top = self.reachable_height(xy, self.yaw, here[2] + 0.025, target_z)
         if top is None:
             raise Unreachable("lift path")
@@ -302,6 +305,10 @@ class ScriptedExpert:
         heights = [self.reachable_height(xy, self.yaw, min(here[2], minimum_z), wanted_z)
                    for xy in (here[:2], np.asarray(goal_xy))]
         if any(h is None for h in heights) or min(heights) < minimum_z - 1e-4:
+            if (self.task == "stack" and getattr(self.world, "diagonal_stack", False)
+                    and heights[1] is not None and heights[1] >= minimum_z):
+                yield from self.diagonal_transfer(goal_xy, min(heights[1], .064), minimum_z)
+                return
             raise Unreachable(f"transfer to {np.round(goal_xy, 3)} below {minimum_z:.3f} m")
         z = min(heights)
         # A joint solution at the goal height, found by climbing from the goal's floor.
@@ -351,9 +358,40 @@ class LiftExpert(ScriptedExpert):
 class StackExpert(ScriptedExpert):
     task = "stack"
 
+    def diagonal_transfer(self, goal_xy, height, minimum_z):
+        """Check the whole route before leaving the grasp. Rise clear of the
+        table, lift toward the base, then cross to green at full clearance."""
+        start = self.centre()
+        # Keep the low part of the route in a separate lane from the green cube.
+        if (self.tilt != 0 or height < minimum_z or start[0] <= .300
+                or abs(start[1] - goal_xy[1]) < .060):
+            raise Unreachable("No clear diagonal Stack approach")
+        route = [start + [0, 0, .010], np.array([.300, start[1], height]),
+                 np.r_[goal_xy, height]]
+        seed = self.q
+        path = []
+        for end in route:
+            steps = max(1, int(np.ceil(np.linalg.norm(end - start) / .002)))
+            for i in range(1, steps + 1):
+                t = i / steps
+                point = start + (end - start) * t * t * (3 - 2 * t)
+                q = self.kin.ik(grasp_frame(point, self.yaw), seed)
+                if q is None or np.any(abs(q - seed) > self.adapter.slew[:5]):
+                    raise Unreachable(f"Diagonal Stack waypoint at {np.round(point, 3)}")
+                path.append(q)
+                seed = q
+            start = end
+        self.log.append(f"diagonal Stack transfer at {height * 1000:.1f} mm")
+        for q in path:
+            if not self.grasped("red"):
+                raise Unreachable("Lost grip during diagonal Stack transfer")
+            self.q = q
+            yield self._action()
+
     def _episode(self):
         green = self.world.cube("green")[0]
-        seat = green[2] + CUBE + GRASP_DZ
+        size = getattr(self.world, "cube_size", CUBE)
+        seat = green[2] + size + GRASP_DZ
         then = [np.r_[green[:2], seat], np.r_[green[:2], seat + 0.02]]
         if not (yield from self.pick("red", avoid=green, then=then)):
             return
@@ -362,7 +400,7 @@ class StackExpert(ScriptedExpert):
         # The pick may have nudged green. The simulator knows; from the camera the arm now
         # hides part of green and a fresh fit is biased by ~5 mm, so keep the first view.
         green = self.world.cube("green", refresh=self.world.privileged)[0]
-        place_z = green[2] + CUBE + 0.001 + GRASP_DZ  # grasp-centre height when seated
+        place_z = green[2] + size + 0.001 + GRASP_DZ  # grasp-centre height when seated
         carry = place_z + 0.02
         yield from self.transfer(green[:2], carry, place_z + 0.008)
         yield from self.wait(6)
@@ -377,7 +415,7 @@ class StackExpert(ScriptedExpert):
         # Lower until red sits on green, then press a little so a tilted grasp seats flat
         # before release. Target red's centre, carrying the measured tool-to-cube offset.
         offset = self.centre() - self.held("red")
-        seated = green[2] + CUBE - PRESS_M
+        seated = green[2] + size - PRESS_M
         yield from self.line(np.r_[green[:2], seated] + offset, step_m=SLOW_M)
         yield from self.wait(6)
         self.trace("placed")
@@ -386,8 +424,8 @@ class StackExpert(ScriptedExpert):
         # Check from the camera, with the arm out of view, and nudge red if it settled off
         # centre. Opening the jaws alone shifts it by a few millimetres.
         for attempt in range(2):
-            self.world.expect("red", np.r_[green[:2], green[2] + CUBE], self.candidate_yaws)
-            red, yaws = self.world.cube("red", refresh=True, top_height=green[2] + CUBE / 2 + CUBE)
+            self.world.expect("red", np.r_[green[:2], green[2] + size], self.candidate_yaws)
+            red, yaws = self.world.cube("red", refresh=True, top_height=green[2] + 1.5 * size)
             error = green[:2] - red[:2]
             # How far the last release moved the cube; aim off by that much next time.
             shift = np.clip(red[:2] - placed[:2], -RELEASE_SHIFT_CAP_M, RELEASE_SHIFT_CAP_M)
