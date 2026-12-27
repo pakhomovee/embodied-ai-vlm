@@ -26,6 +26,7 @@ for extra in (
 
 import robot_console as console
 from scripts.align_iphone import LocalVideo
+from recording import Take
 
 SIDE = "right_arm"
 POLICY = HERE / "scripted_policy/scripted_policy_eval.py"
@@ -64,6 +65,8 @@ class HomeController(console.Controller):
         )
         self.camera_ports = {"front": args.phone, "right_wrist": args.wrist}
         self.initial_task = "tower" if getattr(args, "home_copy", False) else "lift"
+        self.record = getattr(args, "record", False)
+        self.take = None
 
     def images(self, task_name):
         if task_name != "tower":
@@ -90,6 +93,11 @@ class HomeController(console.Controller):
     def execute_operation(self, operation, name):
         if name == "tower" and operation != "release" and self.submission != LUCA_POLICY:
             raise RuntimeError("Select the home Luca policy for Tower")
+        take = None
+        if self.record and operation == "run":
+            take = Take(name, self.frames, self.camera_ports)
+            take.start()
+            self.take = take
         try:
             result = super().execute_operation(operation, name)
             if name == "tower" and operation == "run":
@@ -97,6 +105,9 @@ class HomeController(console.Controller):
             return result
         except CopyFinished:
             return "Copy confirmed by camera. Follower holding its last target."
+        finally:
+            if take is not None:
+                take.finish()
 
     def camera_workers(self):
         return console.CameraWorkers(self.frames, capture)
@@ -122,6 +133,16 @@ class HomeConsole(console.Console):
         port, ident = self.controller.arms[SIDE]
         for message in ("Home  /  Right follower", port, f"Calibration   {ident}"):
             console.ttk.Label(card, text=message, style="Meta.TLabel").pack(anchor="w")
+
+        if self.controller.record:
+            self.video_status = console.ttk.Label(card, style="Meta.TLabel")
+            self.video_status.pack(anchor="w", pady=(6, 0))
+
+    def tick(self):
+        if self.controller.record:
+            take = self.controller.take
+            self.video_status.configure(text=take.status if take else "Video ready · records on Run")
+        super().tick()
 
     def selected_ports(self):
         return self.controller.camera_ports, self.controller.arms
@@ -166,6 +187,7 @@ def parse_args(argv=None):
     selection.add_argument("--luca", dest="policy", action="store_const", const=LUCA_POLICY,
                            help="Use Luca’s Lift, Stack and Tower with home calibration")
     parser.add_argument("--degrees", action="store_true")
+    parser.add_argument("--record", action="store_true", help="Save both cameras for each policy run")
     parser.add_argument(
         "--probe", action="store_true", help="Read calibration and encoders, then exit"
     )

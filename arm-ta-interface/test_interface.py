@@ -1,6 +1,8 @@
 """Offline checks. No serial devices or camera processes are opened."""
 
 import time
+import tempfile
+from pathlib import Path
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -30,6 +32,46 @@ class InterfaceTest(unittest.TestCase):
         )
         self.front = np.full((720, 1280, 3), 170, np.uint8)
         self.wrist = np.full((480, 640, 3), 130, np.uint8)
+
+    def test_recording_survives_stop(self):
+        self.args.record = True
+        self.args.policy = run.LUCA_POLICY
+        run.configure(luca=True)
+        self.addCleanup(run.configure)
+        ctl = run.HomeController(self.args)
+        with tempfile.TemporaryDirectory() as tmp:
+            from recording import Take
+
+            def take(name, frames, ports):
+                return Take(name, frames, ports, root=Path(tmp))
+
+            def interrupted(*args):
+                time.sleep(.2)
+                raise ta.Stopped()
+
+            with patch.object(run, "Take", side_effect=take), patch.object(
+                ta.Controller, "execute_operation", side_effect=interrupted
+            ):
+                with self.assertRaises(ta.Stopped):
+                    ctl.execute_operation("check", "lift")
+                self.assertIsNone(ctl.take)
+                for task in ("lift", "stack", "tower"):
+                    ctl.frames.update(phone=(time.monotonic(), self.front),
+                                      wrist=(time.monotonic(), self.wrist))
+                    with self.assertRaises(ta.Stopped):
+                        ctl.execute_operation("run", task)
+                    clip = ctl.take
+                    clip.worker.join(timeout=15)
+                    self.assertFalse(clip.worker.is_alive())
+                    self.assertIsNone(clip.error)
+                    self.assertTrue(clip.folder.name.startswith(task + "-"))
+                    for name in ("top", "wrist", "side-by-side"):
+                        video = cv2.VideoCapture(str(clip.folder / (name + ".mp4")))
+                        try:
+                            self.assertEqual(video.get(cv2.CAP_PROP_FRAME_COUNT), clip.count)
+                            self.assertTrue(video.read()[0])
+                        finally:
+                            video.release()
 
     def test_commands(self):
         for task in ("lift", "stack"):

@@ -17,6 +17,12 @@ For Lift and Stack, Luca’s controller uses the registered iPhone view and join
 
 **Check readiness** verifies the starting pose before running detection. **Reset** and **Run policy** can move the real arm. Keep clear of the motion area. Esc stops new commands and can leave torque on.
 
+## Presentation recordings
+
+Open [Record Presentation.command](../Record%20Presentation.command) to use Luca with recording enabled for Lift, Stack and Tower. Run `./"Record Presentation.command" --home-copy` to open directly on Tower. For Jonas, run `./"Home Arm TA.command" --record`. The console opens in preview mode. Each **Run policy** records a new take under `runs/presentation/<task>-<timestamp>/`. **Reset** and **Check readiness** do not record. Stopping a run also saves its clip. The video status below the arm details updates as files finish.
+
+Each take contains silent 30 fps H.264 files. The original framing is preserved in `top.mp4` (1280 × 720) and `wrist.mp4` (640 × 480). Use `side-by-side.mp4` for the presentation, with overhead on the left. Both views sample the latest available frames on the same host clock. Camera exposure times can differ. The accompanying `timing.csv` lists receipt times, and `take.json` reports frame counts and encoding errors.
+
 ## Local setup
 
 The launcher uses the local Tk-enabled Python 3.12 in runs/home-arm-python, the pilot environment at scripts/h0/.venv, runs/team-console-deps, and FFmpeg with AVFoundation. Hardware defaults are `--port /dev/cu.usbmodem5B901009721 --id home_right --phone "iPhone Camera" --wrist "USB HD Camera"`. LeRobot reads its existing calibration in ~/.cache/huggingface/lerobot/calibration/robots/so_follower/. Run logs go to arm-ta-interface/outputs.
