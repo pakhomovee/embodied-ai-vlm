@@ -6,7 +6,7 @@ import json
 import cv2 as cv
 import numpy as np
 
-from so101.simulator.home_copy import CONFIG, ROOT, HomeCopy, phone_pose
+from so101.simulator.home_copy import CONFIG, PHYSICAL, ROOT, HomeCopy, phone_pose
 
 from .home_pilot_data import Trial, locate, placement
 
@@ -64,15 +64,21 @@ def yaw(folder, meta):
     return [(cv.minAreaRect(xy)[2] + 45) % 90 - 45]
 
 
-def replay(label, config=CONFIG, sample=None, *, trace=None):
+def replay(label, config=CONFIG, sample=None, *, trace=None, visuals=None, perturb=(0, 0, 0)):
     folder, meta, sent, measured = read(label)
+    blocks, heading = initial(meta), yaw(folder, meta)
+    if blocks:
+        dx, dy, angle = perturb
+        color, x, y, level = blocks[0]
+        blocks = [(color, x + dx, y + dy, level)]
+        heading[0] += angle
     sim = HomeCopy(
-        initial(meta),
+        blocks,
         measured[0, 1:],
         pilot=meta,
         config=config,
-        visuals=sample is not None,
-        yaw_deg=yaw(folder, meta),
+        visuals=sample is not None if visuals is None else visuals,
+        yaw_deg=heading,
     )
     states, path = [], []
     i = j = 0
@@ -98,12 +104,14 @@ def replay(label, config=CONFIG, sample=None, *, trace=None):
     pts = np.column_stack((meta["marks_xy_mm"], np.zeros(5)))
     uv = (pts - eye[:3, 3]) @ eye[:3, :3] @ np.array(config["phone_K"]).T
     result["marker_rms_px"] = round(
-        float(np.sqrt(np.mean(np.sum((uv[:, :2] / uv[:, 2:] - meta["marks_uv"]) ** 2, axis=1)))), 3
+        float(np.sqrt(np.mean(np.sum((uv[:, :2] / uv[:, 2:] - meta["marks_uv"]) ** 2, axis=1)))),
+        3,
     )
     if path:
         rotation = sim.cubes[0].pose.to_transformation_matrix()
         result["yaw_deg"] = round(
-            float(np.degrees(np.arctan2(rotation[1, 0], rotation[0, 0])) + 45) % 90 - 45, 2
+            float(np.degrees(np.arctan2(rotation[1, 0], rotation[0, 0])) + 45) % 90 - 45,
+            2,
         )
         dest = meta["trial"]["destination"]
         result.update(
@@ -131,11 +139,18 @@ def replay(label, config=CONFIG, sample=None, *, trace=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("takes", nargs="*", default=list(TAKES))
+    parser.add_argument(
+        "--physical",
+        action="store_true",
+        help="Use the friction and compliant pad profile",
+    )
     args = parser.parse_args()
     rows = []
     for take in args.takes:
-        rows.append(replay(take))
+        rows.append(replay(take, PHYSICAL if args.physical else CONFIG))
         print(rows[-1], flush=True)
     if args.takes == list(TAKES):
         OUT.mkdir(exist_ok=True, parents=True)
-        (OUT / "replay.json").write_text(json.dumps(rows, indent=2) + "\n")
+        (OUT / ("physical.json" if args.physical else "replay.json")).write_text(
+            json.dumps(rows, indent=2) + "\n"
+        )
