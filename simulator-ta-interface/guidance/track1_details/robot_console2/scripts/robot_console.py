@@ -549,7 +549,7 @@ class Controller:
                 self.home(task, robots)
                 return "Starting pose verified. Check readiness before running."
 
-            if name in ("stack", "sort") and self.normalized and self.submission is not None:
+            if self.normalized and self.submission is not None:
                 self.policy.set_normalized_scales(self.scales)
             observation = self.observation(name, task, robots, require_home=True)
             if operation == "run" and name == "lift":

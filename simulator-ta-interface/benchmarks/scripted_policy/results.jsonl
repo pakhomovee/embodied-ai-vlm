@@ -1,0 +1,30 @@
+{"task": "lift", "seed": 0, "steps": 403, "result": "success", "seconds": 15.0}
+{"task": "lift", "seed": 1, "steps": 398, "result": "error", "error": "MotionStalled: lift motion did not settle", "seconds": 11.06}
+{"task": "stack", "seed": 0, "steps": 784, "result": "success", "seconds": 31.39}
+{"task": "sort", "seed": 0, "steps": 1350, "result": "timeout", "seconds": 38.98}
+{"task": "stack", "seed": 1, "steps": 344, "result": "success", "seconds": 14.41}
+{"task": "lift", "seed": 2, "steps": 334, "result": "success", "seconds": 13.86}
+{"task": "stack", "seed": 2, "steps": 377, "result": "success", "seconds": 15.8}
+{"task": "sort", "seed": 1, "steps": 1350, "result": "timeout", "seconds": 32.24}
+{"task": "lift", "seed": 3, "steps": 398, "result": "success", "seconds": 16.63}
+{"task": "sort", "seed": 2, "steps": 1350, "result": "timeout", "seconds": 25.77}
+{"task": "stack", "seed": 3, "steps": 785, "result": "success", "seconds": 25.88}
+{"task": "lift", "seed": 4, "steps": 381, "result": "success", "seconds": 15.76}
+{"task": "sort", "seed": 3, "steps": 1350, "result": "timeout", "seconds": 37.66}
+{"task": "stack", "seed": 4, "steps": 757, "result": "success", "seconds": 27.28}
+{"task": "sort", "seed": 4, "steps": 1242, "result": "error", "error": "MotionStalled: approach motion did not settle", "seconds": 25.91}
+{"task": "lift", "seed": 5, "steps": 320, "result": "success", "seconds": 16.67}
+{"task": "stack", "seed": 5, "steps": 367, "result": "success", "seconds": 23.66}
+{"task": "lift", "seed": 6, "steps": 399, "result": "success", "seconds": 23.58}
+{"task": "sort", "seed": 5, "steps": 1341, "result": "error", "error": "MotionStalled: approach motion did not settle", "seconds": 41.36}
+{"task": "stack", "seed": 6, "steps": 815, "result": "success", "seconds": 28.52}
+{"task": "lift", "seed": 7, "steps": 413, "result": "error", "error": "MotionStalled: lift motion did not settle", "seconds": 12.33}
+{"task": "stack", "seed": 7, "steps": 357, "result": "success", "seconds": 13.73}
+{"task": "sort", "seed": 6, "steps": 1350, "result": "timeout", "seconds": 31.99}
+{"task": "lift", "seed": 8, "steps": 334, "result": "success", "seconds": 11.29}
+{"task": "stack", "seed": 8, "steps": 375, "result": "success", "seconds": 13.0}
+{"task": "lift", "seed": 9, "steps": 407, "result": "success", "seconds": 16.31}
+{"task": "sort", "seed": 7, "steps": 1072, "result": "error", "error": "MotionStalled: approach motion did not settle", "seconds": 39.78}
+{"task": "sort", "seed": 8, "steps": 1350, "result": "timeout", "seconds": 32.98}
+{"task": "stack", "seed": 9, "steps": 800, "result": "success", "seconds": 24.41}
+{"task": "sort", "seed": 9, "steps": 1350, "result": "timeout", "seconds": 31.99}
