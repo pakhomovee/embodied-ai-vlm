@@ -72,17 +72,19 @@ Set the initial policy, units, station and optional 3D viewer in [run.py](run.py
 
 ## Replacing the copied dependencies
 
-Each path below is both the source relative to the repository root and the destination relative to `simulator-ta-interface/`. The tracked sources came from `3e69244`. The console scripts came from the local, untracked guidance folder.
+Each path below is both the source relative to the repository root and the destination relative to `simulator-ta-interface/`.
 
-| Original path | Purpose |
-| --- | --- |
-| `src/so101/simulator/` | Task environments, physics and rendering |
-| `src/so101/actuator/` | Joint drives and calibration |
-| `src/so101/__init__.py` and `src/so101/config.py` | Package initialization and configuration loader |
-| `configs/` | Hydra task and station settings |
-| `assets/` | Scene meshes and textures |
-| `guidance/track1_details/track1_reference_scripts/assets/SO101/` | Robot URDF and meshes |
-| `guidance/track1_details/robot_console2/scripts/` | TA console, policy adapter and unit conversions |
+| Original path | Source commit | Purpose |
+| --- | --- | --- |
+| `src/so101/simulator/` | `3e69244` | Task environments, physics and rendering |
+| `src/so101/actuator/` | `3e69244` | Joint drives and calibration |
+| `src/so101/__init__.py` and `src/so101/config.py` | `3e69244` | Package initialization and configuration loader |
+| `configs/` | `3e69244` | Hydra task and station settings |
+| `assets/` | `3e69244` | Scene meshes and textures |
+| `guidance/track1_details/track1_reference_scripts/assets/SO101/` | `3e69244` | Robot URDF and meshes |
+| `guidance/track1_details/robot_console2/scripts/` | `6618852` (first tracked) | TA console, policy adapter and unit conversions |
+
+The console scripts were untracked when copied. Both copies are identical in `6618852`. Commit `2d43bd0` later modified the simulator copy of `station.py`.
 
 Replace each destination with a fresh copy at the same relative path. Keep corresponding simulator code, settings and assets together. Only generated Python caches and macOS metadata were excluded. The interface logic lives in [run.py](run.py).
 
