@@ -118,7 +118,7 @@ def hinge(builder, pivot, span, dark):
             box(builder, origin, [0, sign * (span + 3), 0], size, dark)
 
 
-def wrist_module(builder, board, length_mm=17.3):
+def wrist_module(builder, board, length_mm=17.3, *, lead_y=0):
     scale = length_mm / 17.3
     barrel = finish([0.012, 0.014, 0.018], 0.31)
     rim = finish([0.033, 0.035, 0.039], 0.36)
@@ -143,13 +143,78 @@ def wrist_module(builder, board, length_mm=17.3):
             rim,
         )
     # Keep the traces and surface components visible on the photo mesh.
-    box(builder, board, [-2.4, 0, -12.4], [2.7, 12.6, 4.5], socket)
-    box(builder, board, [-3.8, 0, -12.9], [0.2, 7, 2.2], rim)
+    box(builder, board, [-2.4, lead_y, -12.4], [2.7, 9.0 if lead_y else 12.6, 4.5], socket)
+    box(builder, board, [-3.8, lead_y, -12.9], [0.2, 7, 2.2], rim)
+
+
+def instrument_board(builder, board, length_mm):
+    """Back of a 30 mm camera PCB. Solder, via rows, chips, silkscreen and leads."""
+    import cv2
+
+    wrist_module(builder, board, length_mm, lead_y=-4.5)
+    box(builder, board, [0, 0, 0], [2, 30, 30], finish([0.016, 0.017, 0.021]))
+    chip = finish([0.021, 0.022, 0.027], 0.6)
+    box(builder, board, [-1.48, -3, -6.5], [0.8, 8.8, 6.7], chip)
+    metal = finish([0.67, 0.63, 0.58], 0.35, 0.4)
+    for y in (-12.7, 12.7):
+        for z in (-12.7, 12.7):
+            cylinder(builder, board, [-1.42, y, z], 1.35, 0.8, metal)
+            for size in ([0.12, 1.9, 0.4], [0.12, 0.4, 1.9]):
+                box(builder, board, [-1.86, y, z], size, chip)
+
+    # One diffuse layer for submillimetre details. Linear RGB, 10 texels/mm.
+    tex = np.full((300, 300, 4), (4, 4, 6, 255), np.uint8)
+    ink = (162, 153, 138, 255)
+    copper = (104, 84, 56, 255)
+    mask = (3, 3, 5, 255)
+    for x in (22, 278):
+        for y in range(58, 248, 26):
+            cv2.circle(tex, (x, y), 9, copper, -1)
+            cv2.circle(tex, (x, y), 7, ink, -1)
+            cv2.circle(tex, (x, y), 4, mask, -1)
+    for x, y in [
+        (58, 35),
+        (84, 35),
+        (61, 61),
+        (60, 94),
+        (82, 96),
+        (90, 123),
+        (116, 42),
+        (149, 41),
+        (176, 42),
+        (57, 208),
+        (53, 235),
+        (102, 233),
+    ]:
+        cv2.rectangle(tex, (x - 7, y - 10), (x + 7, y + 10), ink, -1)
+        cv2.rectangle(tex, (x - 7, y - 6), (x + 7, y + 6), mask, -1)
+    for x in range(90, 203, 10):
+        cv2.line(tex, (x, 153), (x + 6, 143), ink, 4)
+    for x in range(87, 144, 14):
+        cv2.rectangle(tex, (x, 262), (x + 9, 272), copper, -1)
+    for y in range(177, 235, 8):
+        for x in (129, 223):
+            cv2.line(tex, (x, y), (x + 8, y), copper, 3)
+    mat = finish([1.0, 1.0, 1.0], 0.55)
+    mat.base_color_texture = render.RenderTexture2D(tex, "R8G8B8A8Unorm", address_mode="edge")
+    shape = render.RenderShapeTriangleMesh(
+        np.float32([[-1.07, 15, 15], [-1.07, 15, -15], [-1.07, -15, -15], [-1.07, -15, 15]])
+        * 0.001,
+        np.uint32([[0, 1, 2], [0, 2, 3]]),
+        np.float32([[-1, 0, 0]] * 4),
+        np.float32([[0, 0], [0, 1], [1, 1], [1, 0]]),
+        mat,
+    )
+    shape.local_pose = board
+    body = builder.build_render_component()
+    body.attach(shape)
+    return body
 
 
 def wire_arm(scene, arm, board, *, detailed=False, servo_colors=None, wrist_loop=None):
     """Terminate adjacent runs on the joint axes so they meet throughout rotation."""
-    jacket = finish([0.012, 0.014, 0.019], 0.32)
+    jacket = (finish([.039, .040, .049], .54) if wrist_loop is not None
+              else finish([0.012, 0.014, 0.019], 0.32))
     links = {link.name: link.entity for link in arm.links}
     clip = finish([0.81, 0.79, 0.73]) if detailed else jacket
     # Each pitch joint rotates about local Z. Carry the loom outside its end cap.
@@ -282,7 +347,8 @@ def wire_arm(scene, arm, board, *, detailed=False, servo_colors=None, wrist_loop
         links[name].add_component(body)
 
     body = render.RenderBodyComponent()
-    connector = offset(board, [-5, 0, -19]).p * 1000
+    lead_y = -4.5 if wrist_loop is not None else 0.
+    connector = offset(board, [-5, lead_y, -19]).p * 1000
     for y, rgb in zip(
         (2.1, 0.7, -0.7, -2.1),
         ([0.65, 0.02, 0.01], [0.86] * 3, [0.01, 0.38, 0.21], [0.01] * 3),
@@ -290,8 +356,8 @@ def wire_arm(scene, arm, board, *, detailed=False, servo_colors=None, wrist_loop
         cable(
             body,
             [
-                offset(board, [-3.8, y, -13]).p * 1000,
-                offset(board, [-5.2, y, -15]).p * 1000,
+                offset(board, [-3.8, lead_y+y, -13]).p * 1000,
+                offset(board, [-5.2, lead_y+y, -15]).p * 1000,
                 connector + board.to_transformation_matrix()[:3, 1] * y * 0.35,
             ],
             0.46,
@@ -325,7 +391,7 @@ def wire_arm(scene, arm, board, *, detailed=False, servo_colors=None, wrist_loop
     cable(
         body,
         route,
-        1.8 if detailed else 1.35,
+        1.8 if detailed and wrist_loop is None else 1.35,
         jacket,
     )
     # Slack around the roll housing and the three parallel servo conductors.
@@ -348,7 +414,7 @@ def wire_arm(scene, arm, board, *, detailed=False, servo_colors=None, wrist_loop
     links["gripper_link"].add_component(body)
 
 
-def overhead_module(builder, origin, pivots):
+def overhead_module(builder, origin, pivots, *, compact_lead=False):
     """Sliding clamp, rubber pads, ball head and lead, relative to the optical center."""
     shell = finish([0.027, 0.031, 0.039], 0.38)
     edge = finish([0.053, 0.058, 0.067], 0.35)
@@ -410,10 +476,10 @@ def overhead_module(builder, origin, pivots):
         body,
         [
             (24, 4, 22),
-            (42, 5, 24),
-            (53, 9, 40),
-            (44, 16, 60),
-            (16, 17, 68),
+            (31, 5, 28) if compact_lead else (42, 5, 24),
+            (29, 9, 35) if compact_lead else (53, 9, 40),
+            (19, 14, 40) if compact_lead else (44, 16, 60),
+            (3, 16, 45) if compact_lead else (16, 17, 68),
             tip + [-28, 14, 2],
             tip + [-100, 13.5, 1],
             elbow + [65, 13.5, 1],

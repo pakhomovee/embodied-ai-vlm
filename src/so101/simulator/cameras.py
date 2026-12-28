@@ -30,10 +30,15 @@ def wrist_board_pose(wrist=None):
     ]))
 
 
-def _wrist_board(scene, mount, board, rig, texture=None, length_mm=17.3):
+def _wrist_board(scene, mount, board, rig, texture=None, length_mm=17.3, *, aligned=False):
     """Render the back of the 32 mm camera module visible from above."""
     # Lens looks along +X. Keep all visuals behind it, without a collision body.
     builder = scene.create_actor_builder()
+    if aligned:
+        from .camera_hardware import instrument_board
+
+        mount.add_component(instrument_board(builder, board, length_mm))
+        return
     builder.add_box_visual(board, rig.board_half_m, [0.009, 0.011, 0.012])
     if texture:
         wrist_module(builder, board, length_mm)
@@ -68,10 +73,25 @@ def add_wrist_camera(scene, arm, calibration, wrist=None):
             if calibration.wrist_board_texture:
                 carrier_board = wrist_board_pose(wrist)
                 board = mount.pose.inv() * gripper.pose * carrier_board
-                wire_arm(scene, arm, carrier_board, detailed=calibration.high_fidelity)
+                loop = None
+                if calibration.visual_profile is not None:
+                    # Different slack in the left and right camera leads.
+                    if wrist["optical_side"] == "left":
+                        loop = [(17, 52, 22), (33, 45, 23), (46, 28, 27), (49, 6, 36),
+                                (40, -19, 35), (20, -23, 21), (4, -10, 10), (0, 0, 0)]
+                    else:
+                        loop = [(13, 52, 23), (23, 42, 28), (33, 26, 36), (35, 5, 39),
+                                (30, -19, 43), (15, -25, 35), (3, -10, 14), (0, 0, 0)]
+                wire_arm(scene, arm, carrier_board, detailed=calibration.high_fidelity,
+                         wrist_loop=loop)
             else:
                 board = sapien.Pose(pose) * sapien.Pose([-0.013, 0, 0])
-            _wrist_board(scene, mount, board, rig, calibration.wrist_board_texture, wrist.get("barrel_mm", 17.3))
+            _wrist_board(scene, mount, board, rig, calibration.wrist_board_texture,
+                         wrist.get("barrel_mm", 17.3), aligned=calibration.visual_profile is not None)
+        if calibration.visual_profile is not None:
+            from .aligned import lens_pose
+
+            pose = lens_pose(pose, wrist)
         focal, _ = wrist_lens(calibration.width_px, calibration.height_px, wrist)
         fovy = 2 * np.arctan(calibration.height_px / (2 * focal))
         return scene.add_mounted_camera("Wrist", mount, sapien.Pose(pose),
@@ -95,6 +115,10 @@ def add_front_camera(scene, station):
     c = station.cameras
     x, y, z = c.front_from_near_m, station.layout.working_width_m - c.front_from_left_m, c.front_height_m
     shift = c.front_viewpoint_delta_m
+    if c.visual_profile is not None:
+        from .aligned import viewpoint
+
+        shift = viewpoint(shift)
     if shift is not None:
         if not c.high_fidelity:
             raise ValueError("The calibrated overhead view requires high_fidelity")
@@ -120,7 +144,8 @@ def add_front_camera(scene, station):
         span = rig.bar_offset_m + rig.bar_half_yz_m[0]
         for pivot in pivots:
             hinge(builder, pivot, 1000 * span, dark)
-        housing = overhead_module(builder, sapien.Pose([x, y, z]), pivots)
+        housing = overhead_module(builder, sapien.Pose([x, y, z]), pivots,
+                                  compact_lead=c.visual_profile is not None)
     else:
         housing = None
         builder.add_box_visual(sapien.Pose([x, y, z + rig.housing_above_lens_m]), rig.housing_half_m, dark)
@@ -140,6 +165,10 @@ def add_front_camera(scene, station):
     if c.high_fidelity:
         # Fill the intermediate film with useful rays. Keep the final sensor
         # grid identical, including the continuation at the corners.
+        if c.visual_profile is not None:
+            from .aligned import front_grid
+
+            pixels = front_grid(pixels)
         rays = source_pixels(pixels, k, distortion, c.front_edge_radius_px)
         if shift is not None:
             axes = sapien.Pose(q=c.front_orientation_wxyz).to_transformation_matrix()[:3, :3] @ OPTICAL

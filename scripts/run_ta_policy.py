@@ -12,6 +12,7 @@ import sys
 import numpy as np
 
 from so101.actuator.ta import demo_degrees
+from so101.simulator.aligned import PROFILE
 from so101.simulator.motor_physics import make_physical_env, prepare_station
 
 # The supplied console uses sibling imports, e.g. "from joint_units import ...".
@@ -64,10 +65,11 @@ def command(controller, task, observation):
     return (rows * np.stack(list(controller.scales.values()))).ravel(), clipped
 
 
-def start_episode(task, seed, episode, max_steps):
+def start_episode(task, seed, episode, max_steps, *, visual_profile=None):
     if episode is None:
         env = make_physical_env(task)
         try:
+            env.station.cameras.visual_profile = visual_profile
             env.config.max_steps = max_steps
             observation, _ = env.reset(seed=seed)
             return env, observation
@@ -87,6 +89,7 @@ def start_episode(task, seed, episode, max_steps):
     env = replay.replay_env(task, episode, STATION, wrist_fit=True)
     try:
         prepare_station(env)
+        env.station.cameras.visual_profile = visual_profile
         env.config.max_steps = max_steps
         initial = demo_degrees(data["observation.state"][ids[0]], env.station.arm)
         start_scene(env, row, initial)
@@ -97,8 +100,9 @@ def start_episode(task, seed, episode, max_steps):
         raise
 
 
-def run_episode(controller, task, *, seed=0, episode=None, max_steps=RATE * TASK_RUN_SECONDS):
-    env, observation = start_episode(task, seed, episode, max_steps)
+def run_episode(controller, task, *, seed=0, episode=None, max_steps=RATE * TASK_RUN_SECONDS,
+                visual_profile=None):
+    env, observation = start_episode(task, seed, episode, max_steps, visual_profile=visual_profile)
     try:
         reset_policy(controller, env)
         clips = 0
@@ -124,6 +128,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("policy", type=Path, help="Trusted dummy_eval.py file")
     parser.add_argument("--task", choices=tuple(TASKS))
+    parser.add_argument("--visual-profile", choices=[PROFILE], help="Use calibrated TA camera rendering")
     starts = parser.add_mutually_exclusive_group()
     starts.add_argument("--seed", type=int, help="Sample a scene (default seed 0)")
     starts.add_argument("--episode", type=int, help="Use a recorded initial scene")
@@ -143,7 +148,8 @@ def main():
     controller = Controller(arms={}, frames={}, submission=args.policy.resolve(), normalized=True)
     for task, episode in cases:
         result = run_episode(
-            controller, task, seed=args.seed or 0, episode=episode, max_steps=args.max_steps
+            controller, task, seed=args.seed or 0, episode=episode, max_steps=args.max_steps,
+            visual_profile=args.visual_profile,
         )
         print(json.dumps(result), flush=True)
 
