@@ -104,6 +104,7 @@ class Cameras:
     show_wrist_board: bool = False
     high_fidelity: bool = False
     response: dict | None = None
+    visual_profile: str | None = None
 
 
 @dataclass

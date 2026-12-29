@@ -14,12 +14,21 @@ def table_points(pixels, station, height, *, rendered=False):
     intrinsic = np.array([[c.fx_px, 0, c.cx_px], [0, c.fy_px, c.cy_px], [0, 0, 1.0]])
     distortion = np.array(c.distortion)
     if rendered:
-        uv = source_pixels(np.asarray(pixels, float).reshape(-1, 2), intrinsic,
+        pixels = np.asarray(pixels, float).reshape(-1, 2)
+        if c.visual_profile is not None:
+            from .aligned import front_grid
+
+            pixels = front_grid(pixels)
+        uv = source_pixels(pixels, intrinsic,
                            distortion, c.front_edge_radius_px)
     else:
         uv = calibrated_rays(pixels, intrinsic, distortion)
     pose = sapien.Pose(q=c.front_orientation_wxyz).to_transformation_matrix()
     shift = c.front_viewpoint_delta_m if rendered else None
+    if rendered and c.visual_profile is not None:
+        from .aligned import viewpoint
+
+        shift = viewpoint(shift)
     if shift is not None:
         uv = rebase_rays(uv, pose[:3, :3] @ OPTICAL, c.front_height_m, shift)
     directions = np.einsum("ni,ji->nj", np.c_[uv, np.ones(len(uv))], pose[:3, :3] @ OPTICAL)

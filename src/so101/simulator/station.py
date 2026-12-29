@@ -9,7 +9,7 @@ import sapien
 
 from so101.actuator.ta import jaw_range, joint_offsets_deg, root_offset_m
 
-from . import fingers, follower_hardware
+from . import aligned, fingers, follower_hardware
 from .cameras import add_front_camera, add_wrist_camera
 from .objects import build_tape
 from .sensor import top_response, wrist_response
@@ -278,9 +278,15 @@ class TabletopScene:
     """Mounted followers and synchronized RGB cameras on the course tabletop."""
 
     def __init__(self, station, arm_settle_steps, *, split_fixed_jaw=False):
+        self.aligned = station.cameras.visual_profile is not None
+        if self.aligned:
+            aligned.validate(station)
         self.scene = _make_scene(station.scene)
         self.high_fidelity = station.cameras.high_fidelity
-        configure_scene(self.scene, station.scene, diffuse=self.high_fidelity and "fill_rgb" not in station.scene)
+        if self.aligned:
+            aligned.lighting(self.scene, station.scene)
+        else:
+            configure_scene(self.scene, station.scene, diffuse=self.high_fidelity and "fill_rgb" not in station.scene)
 
         self.table = build_table(self.scene, station.layout)
         self.tape = build_tape(self.scene, station.layout, measured=self.high_fidelity)
@@ -293,6 +299,8 @@ class TabletopScene:
             if "rgb" in settings
         }
         wrists = self.wrist_calibration or {}
+        if self.aligned:
+            wrists = {side: aligned.wrist_optics(cfg, side) for side, cfg in wrists.items()}
         self.wrist_maps = {
             side: wrist_lens(station.cameras.width_px, station.cameras.height_px, cal)[1]
             for side, cal in wrists.items() if cal.get("wrist_k1") or cal.get("wrist_center_shift_px")
@@ -320,6 +328,10 @@ class TabletopScene:
             camera.take_picture()
             color = camera.get_picture("Color")[:, :, :3]
             image = (color.clip(0, 1) * 255).astype(np.uint8)
+            if self.aligned:
+                warp = self.front_map if role == "front" else self.wrist_maps.get(stream)
+                result[role] = aligned.capture(image, camera, warp, stream)
+                continue
             if stream in self.rgb_transform:
                 image = cv2.transform(image, self.rgb_transform[stream])
             if role == "front":

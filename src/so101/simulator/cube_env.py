@@ -127,6 +127,9 @@ class CubeEnv(TabletopEnv):
         visual = np.random.default_rng(visual_seed)
         catalogue = block_catalog(self.station.objects)
         specimens = self.config.setup.get("walkthrough_specimens", {})
+        if self.station.cameras.visual_profile is not None:
+            # The demonstration set uses B/1 and C/2, unlike the walkthrough props.
+            specimens = {"red": "red_cube", "green": "green_cube"}
         blocks = {}
         for role in self.roles:
             choices = [specimens[role]] if role in specimens else self.config[f"{role}_specimens"]
