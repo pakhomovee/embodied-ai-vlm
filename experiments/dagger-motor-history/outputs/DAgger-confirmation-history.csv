@@ -1,0 +1,15 @@
+protocol,round,task,arm,case,success,decisions,outside,command_out,tracking_out,command_change_out,measured_change_out,later,later_out,full,nearby,train_p95,observed_p95
+confirmation,9,lift,right,9,1,15,0,0,0,0,0,10,0,12,12,0.44385,0.240351
+confirmation,9,lift,right,20,1,13,0,0,0,0,0,8,0,10,10,0.44385,0.232654
+confirmation,9,lift,right,26,1,13,0,0,0,0,0,8,0,10,10,0.44385,0.2246
+confirmation,9,lift,right,39,1,14,0,0,0,0,0,9,0,11,11,0.44385,0.218414
+confirmation,9,lift,right,42,1,18,0,0,0,0,0,13,0,15,15,0.44385,0.246155
+confirmation,9,stack,right,8,1,23,0,0,0,0,0,18,0,20,20,0.511255,0.304555
+confirmation,9,stack,right,48,0,77,0,0,0,0,0,72,0,74,74,0.511255,0.331523
+confirmation,9,stack,right,73,1,21,0,0,0,0,0,16,0,18,18,0.511255,0.330801
+confirmation,9,sort,left,8,1,39,0,0,0,0,0,34,0,36,36,0.424675,0.296674
+confirmation,9,sort,left,48,1,51,3,3,0,0,0,46,0,48,48,0.424675,0.30353
+confirmation,9,sort,left,88,0,269,0,0,0,0,0,264,0,266,266,0.424675,0.187369
+confirmation,9,sort,right,8,1,39,0,0,0,0,0,34,0,36,36,0.405228,0.29489
+confirmation,9,sort,right,48,1,51,0,0,0,0,0,46,0,48,48,0.405228,0.3153
+confirmation,9,sort,right,88,0,269,0,0,0,0,0,264,0,266,266,0.405228,0.305576

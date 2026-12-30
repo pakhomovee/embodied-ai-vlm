@@ -1,0 +1,21 @@
+first_round,last_round,task,arm,joint,n,train_min,train_max,latest_min,latest_max,latest_inside,train_p5,train_p50,train_p95,latest_p5,latest_p50,latest_p95,central,median,d0_train_median,d1_train_median,d2_train_median,d3_train_median,d4_train_median
+2,13,lift,right,elbow,480,1,9,4,8,480,2.0,5.0,8.0,4.0,4.0,5.0,True,True,3.0,4.0,5.0,6.0,7.0
+2,13,lift,right,shoulder lift,480,1,10,3,5,480,2.0,5.0,8.0,4.0,4.0,5.0,True,True,3.0,4.0,5.0,6.0,7.0
+2,13,lift,right,shoulder pan,368,1,11,3,8,368,2.0,5.0,8.0,4.0,5.0,7.0,True,True,3.0,4.0,5.0,6.0,7.0
+2,13,lift,right,wrist flex,475,1,11,4,5,475,2.0,5.0,8.0,4.0,4.0,4.0,True,True,3.0,4.0,5.0,6.0,7.0
+2,13,lift,right,wrist roll,475,1,12,3,4,475,1.0,4.0,8.0,3.0,4.0,4.0,True,True,2.0,3.0,4.0,5.0,6.0
+2,13,sort,left,elbow,423,1,10,4,7,423,1.0,4.0,7.0,4.0,4.0,5.0,True,True,2.0,3.0,4.0,5.0,6.0
+2,13,sort,left,shoulder lift,454,1,10,2,6,454,2.0,5.0,7.0,3.0,4.0,5.0,True,True,2.0,4.0,4.0,5.0,6.0
+2,13,sort,left,shoulder pan,335,2,8,4,6,335,3.0,5.0,8.0,4.0,5.0,5.0,True,True,3.0,4.0,5.0,6.0,7.0
+2,13,sort,left,wrist flex,219,1,8,3,6,219,1.0,4.0,7.0,4.0,4.0,5.0,True,True,2.0,3.0,4.0,5.0,6.0
+2,13,sort,left,wrist roll,480,1,8,3,4,480,1.0,4.0,6.0,3.0,4.0,4.0,True,True,2.0,3.0,4.0,5.0,6.0
+2,13,sort,right,elbow,480,1,9,4,6,480,2.0,5.0,7.0,4.0,4.0,5.0,True,True,3.0,3.0,5.0,5.0,6.0
+2,13,sort,right,shoulder lift,479,1,9,4,7,479,2.0,5.0,7.0,4.0,4.0,6.0,True,True,3.0,4.0,5.0,6.0,7.0
+2,13,sort,right,shoulder pan,438,2,9,4,8,438,3.0,5.0,7.0,4.0,4.0,5.0,True,True,3.0,4.0,5.0,6.0,7.0
+2,13,sort,right,wrist flex,292,1,9,4,6,292,1.0,4.0,7.0,4.0,4.0,4.0,True,True,2.0,3.0,5.0,5.5,6.0
+2,13,sort,right,wrist roll,479,1,8,3,5,479,1.0,4.0,7.0,4.0,4.0,4.0,True,True,2.0,3.0,4.0,5.0,6.0
+2,13,stack,right,elbow,480,1,7,3,7,480,1.0,3.0,6.0,4.0,4.0,5.0,True,True,1.0,2.0,3.0,4.0,5.0
+2,13,stack,right,shoulder lift,480,1,7,1,6,480,1.0,3.0,6.0,4.0,4.0,5.0,True,True,1.0,2.0,3.0,4.0,5.0
+2,13,stack,right,shoulder pan,402,1,7,4,8,401,1.0,4.0,6.0,4.0,5.0,6.0,True,True,2.0,2.0,3.0,4.0,5.0
+2,13,stack,right,wrist flex,420,1,7,3,5,420,1.0,3.0,6.0,4.0,4.0,4.0,True,True,2.0,3.0,3.0,5.0,5.0
+2,13,stack,right,wrist roll,480,1,7,3,4,480,1.0,2.0,5.0,3.0,4.0,4.0,True,True,1.0,2.0,3.0,4.0,5.0

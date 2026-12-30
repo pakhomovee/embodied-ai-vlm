@@ -1,0 +1,26 @@
+# @package _global_
+# Visuals only. The archive uses B/1 and C/2. Augmented resets still draw
+# alternate face textures independently of the nominal specimen.
+red_specimens: [red_cube]
+setup:
+  scene:
+    light_direction: [-0.06, -0.015, -1]
+    light_rgb: [0.92, 0.92, 0.92]
+    ambient_rgb: [0.535, 0.535, 0.535]
+    shadow_scale: 1.7
+  cameras:
+    # Shared fit to tape centerlines and initial cube centers at 640 x 480. Keep the session poses.
+    fx_px: 559.98
+    fy_px: 564.27
+    cx_px: 328.50
+    cy_px: 261.70
+    distortion: [-0.58034, 0.27435, -0.00190, -0.00827, 0.04714]
+    rig:
+      # Clear the back of the carrier, which reaches 18.65 mm behind the lens.
+      board_x_m: -0.0195
+    response:
+      front:
+        rgb:
+          - [0.744, -0.321, 0.535, 3.88]
+          - [-0.005, 0.554, 0.397, 3.66]
+          - [0.048, -0.075, 0.976, 4.11]

@@ -1,0 +1,11 @@
+# CPython 3.12 on Linux. Install the CUDA 12.8 wheels first, as described in README.md.
+torch==2.9.0
+torchvision==0.24.0
+numpy==2.5.5
+opencv-python==5.1.0.95
+pillow==11.3.0
+hydra-core==1.3.8
+sapien==3.0.3
+duckdb==1.5.3
+torchrl==0.14.1
+scipy==1.18.1

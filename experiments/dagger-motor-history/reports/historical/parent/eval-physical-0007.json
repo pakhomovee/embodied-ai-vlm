@@ -1,0 +1,39 @@
+{
+ "round": 7,
+ "sha256": "de46217529b977691799768ca2d7948df6606beffe65268fd6f5a29cbb3a58c3",
+ "simulation": "physical",
+ "sim_commit": "256cc90f64cde6bc86ef34b2b0f1ac2162949dc4",
+ "visual": "ta-rgb-v1",
+ "correction": false,
+ "actor_index": 0,
+ "total": 6,
+ "episodes": 11,
+ "parity_values": 0,
+ "by_task": {
+  "lift": {
+   "episodes": 5,
+   "success": 5,
+   "grasp_red": 5,
+   "grasp_green": 0
+  },
+  "stack": {
+   "episodes": 3,
+   "success": 1,
+   "grasp_red": 3,
+   "grasp_green": 0
+  },
+  "sort": {
+   "episodes": 3,
+   "success": 0,
+   "grasp_red": 3,
+   "grasp_green": 0
+  }
+ },
+ "history_sensitivity": {
+  "plans": 226,
+  "mean_deg": 3.066626683141278,
+  "max_deg": 31.606958389282227,
+  "gripper_flips": 15,
+  "gripper_total": 1940
+ }
+}

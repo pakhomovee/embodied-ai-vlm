@@ -1,0 +1,88 @@
+{
+  "blocks": 5,
+  "clipping": 0.014320780875732153,
+  "delays": {
+    "0": 256,
+    "1": 95,
+    "2": 75,
+    "3": 87,
+    "4": 90
+  },
+  "max_delay": 1.5267875245459357,
+  "min_delay": 0.9733254947850605,
+  "protocol": "follower-calibrated-v1",
+  "references": {
+    "parent": {
+      "actor": 9,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder lift change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.1465967563911317,
+          "twice": 40
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 44,
+          "limiting": "lift shoulder lift change",
+          "missed": [
+            "lift shoulder lift change"
+          ],
+          "n": 45,
+          "smallest": 0.8123696012496722,
+          "twice": 30
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder lift change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.1465967563911317,
+          "twice": 40
+        }
+      },
+      "csv": "physical-coverage-0010-parent.csv"
+    },
+    "trained": {
+      "actor": 10,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder lift tracking",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.1892934053992512,
+          "twice": 41
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 43,
+          "limiting": "lift shoulder lift tracking",
+          "missed": [
+            "lift shoulder lift tracking",
+            "lift shoulder lift change"
+          ],
+          "n": 45,
+          "smallest": 0.8846048309191247,
+          "twice": 31
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder lift tracking",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.1892934053992512,
+          "twice": 40
+        }
+      },
+      "csv": "physical-coverage-0010-trained.csv"
+    }
+  },
+  "round": 10,
+  "run": "SO101-single82-capped-expert-r9",
+  "sim_commit": "256cc90f64cde6bc86ef34b2b0f1ac2162949dc4"
+}

@@ -1,0 +1,165 @@
+--- a/scripts/common.py
++++ b/scripts/common.py
+@@ -5,14 +5,12 @@
+ 
+ CODE=Path(__file__).resolve().parents[1]
+ ROOT=Path(os.environ['RUN_DATA'])
+-RUN='SO101-single82-capped-expert-r9'
++RUN='SO101-single82-uncapped-r9'
+ PARENT_RUN='SO101-single82-20261227'
+ PARENT_ROOT=ROOT.parent/'so101-dagger1-20261227'
+-ROLLOUT_ROOT=ROOT.parent/'so101-dagger2-uncapped-r9'
+-ROLLOUT_RUN='SO101-single82-uncapped-r9'
+ FORK=9
+-FORK_SHA=os.environ.get('SO101_FORK_SHA') or 'a2c90bffc57636b9a7c8c7f8c7f5cc9bdb9efde073f3fd0d08aa655b3bc73994'
+-assert ROOT.name=='so101-dagger3-capped-expert-r9' and ROOT.resolve()!=PARENT_ROOT.resolve()
++FORK_SHA='a2c90bffc57636b9a7c8c7f8c7f5cc9bdb9efde073f3fd0d08aa655b3bc73994'
++assert ROOT.name=='so101-dagger2-uncapped-r9' and ROOT.resolve()!=PARENT_ROOT.resolve()
+ def run_id(r):return PARENT_RUN if r<=FORK else RUN
+ def replay_root(r):
+     assert r>=1
+--- a/scripts/domains.py
++++ b/scripts/domains.py
+@@ -3,30 +3,10 @@
+ import sys
+ import numpy as np
+ from scripts.common import CODE, ROOT, RUN, TASKS, block, read, write, guard
+-from so101.trainer.motor import CONDITIONS, reconstruct
+-from so101.trainer.parallel import _targets
+-import json
+-
+-def validate_teacher(path,z,delay):
+-    """Check both expert step limits after accounting for pending student commands."""
+-    cap = _targets().slew[:5]
+-    lo,hi = _targets().lower[:5],_targets().upper[:5]
+-    a,b = z['a'],z['b']
+-    x = np.load(path,allow_pickle=False)
+-    q = x['target'][...,:5]*a+b
+-    anchor = np.concatenate((x['previous'][:,None],q[:,:-1]),axis=1)
+-    if delay:
+-        d,queue = reconstruct(json.loads(str(z['row']))['motor'],z['issued'],z['commands'])
+-        assert d==delay
+-        pending = queue[z['steps'][:,None]+np.arange(d)]
+-        anchor[:,1:d+1] = np.clip(pending,np.maximum(lo,a*lo+b),np.minimum(hi,a*hi+b))
+-    assert (np.abs(q-anchor)[x['mask']]<=np.minimum(cap,cap*a)+.001).all(),path
+-    return len(x)
+-
++from so101.trainer.motor import CONDITIONS
+ 
+ def stats(r):
+     by_slice={}
+-    checked=0
+     for mode in CONDITIONS:
+         for t in TASKS:
+             by_slice[mode,t]=dict(tracking=[],bias=[],change=[],aligned=[],clips=0,targets=0,episodes=0,wins=0,base_wins=0,bases=0,windows=0)
+@@ -43,7 +23,6 @@
+                 a['base_wins']+=int(row['outcome']=='success')
+             a['clips']+=row['clipped'];a['targets']+=row['targets'];a['windows']+=row['n']
+             with np.load((folder/row['file']).with_suffix('.npz'),allow_pickle=False) as z:
+-                checked+=validate_teacher(folder/row['file'],z,row['delay'])
+                 # obs[i] is q[i+1]. Convert to physical degrees, including sensor error.
+                 q=z['observations']*z['a']+z['b']
+                 sent=z['issued'][:,:,:5]
+@@ -65,9 +44,7 @@
+                 dest[k]=np.round(np.percentile(abs(np.concatenate(a[k])),95,axis=0),4).tolist() if a[k] else None
+     for mode,group in out.items():
+         print(mode,{k:(d['base_wins'],d['bases'],d['episodes'],d['saturation']) for k,d in group.items()})
+-    assert checked==12000
+-    print('Verified original teacher limits at',checked,'decisions')
+-    write(ROOT/'reports'/f'domains-{r:04d}.json',dict(round=r,run=RUN,teacher_windows_checked=checked,metrics=out))
++    write(ROOT/'reports'/f'domains-{r:04d}.json',dict(round=r,run=RUN,metrics=out))
+ if __name__=='__main__':
+     guard()
+     stats(int(sys.argv[1]))
+--- a/src/so101/actuator/targets.py
++++ b/src/so101/actuator/targets.py
+@@ -32,13 +32,14 @@
+     def command(self, proposal, previous):
+         target = self.lower + self.span * (np.clip(vector(proposal), -1, 1) + 1) / 2
+         previous = vector(previous)
+-        limited = np.clip(target, previous - self.slew, previous + self.slew)
+-        return np.clip(limited, self.lower, self.upper)
++        # Keep the gripper controller. Arm targets have absolute limits only.
++        target[5] = np.clip(target[5], previous[5] - self.slew[5], previous[5] + self.slew[5])
++        return np.clip(target, self.lower, self.upper)
+ 
+     def demonstration(self, requested, previous):
+         """Issue a target whose float32 BC label decodes to exactly that command."""
+         target = np.clip(vector(requested), self.lower, self.upper)
+-        # Clipping to the slew boundary and rounding through normalized space
++        # Clipping to the gripper boundary and rounding through normalized space
+         # can each move the result by a few ULPs. Resolve this BEFORE simulation.
+         for _ in range(8):
+             issued = self.command(self.label(target), previous)
+--- a/src/so101/data/expert_bc.py
++++ b/src/so101/data/expert_bc.py
+@@ -99,7 +99,7 @@
+ 
+ def initial_command(measured, targets, a, b):
+     """The settled arm can be pushed beyond a reported limit by contact.
+-    Anchor slew to the nearest legal target without altering the observation.
++    Anchor the planner to the nearest legal target without altering the observation.
+     """
+     lo, hi = targets.lower[:5], targets.upper[:5]
+     previous = measured.copy()
+@@ -108,19 +108,6 @@
+ 
+ 
+ def feasible_command(proposed, previous, targets, a, b):
+-    """Intersect physical limits with the bounds and slew in reported coordinates."""
+-    low, high = targets.lower[:5], targets.upper[:5]
+-    rate = targets.slew[:5] * a
+-    lo = np.maximum(np.maximum(low, a * low + b), previous[:, :5] - rate)
+-    hi = np.minimum(np.minimum(high, a * high + b), previous[:, :5] + rate)
+-    if np.any(lo > hi):
+-        raise ValueError("No feasible command at the measured reset")
+-    q = proposed.copy()
+-    q[:, :5] = np.clip(q[:, :5], lo, hi)
+-    return q
+-
+-
+-def student_command(proposed, previous, targets, a, b):
+     """Intersect physical limits with the absolute bounds in reported coordinates."""
+     low, high = targets.lower[:5], targets.upper[:5]
+     lo = np.maximum(low, a * low + b)
+--- a/src/so101/expert/lift.py
++++ b/src/so101/expert/lift.py
+@@ -307,7 +307,7 @@
+             # drift, lift above the pan axis where yaw jitter barely translates
+             # the load. Use only live feedback and the original episode clock.
+             phase, goal = self._upright(env, drive, q, domain)
+-            speed = None  # Each joint follows its own demonstration slew limit.
++            speed = None  # Request the waypoint directly.
+         else:
+             # Fold the load close to the pan axis. Once holding, regulate
+             # each joint independently so one saturated joint cannot slow
+--- a/src/so101/expert/path.py
++++ b/src/so101/expert/path.py
+@@ -27,7 +27,7 @@
+         self._limit = min(1., max_step / max(.001, np.max(abs(self._direction))))
+ 
+     def demonstration(self, requested, previous):
+-        """Project the requested arm target before the standard slew and joint limits."""
++        """Project the requested arm target before the absolute joint limits."""
+         if self._origin is None or not np.array_equal(self._origin, previous[:5]):
+             raise ValueError("Plan a Lift path for this previous command before filtering")
+         request = vector(requested)
+--- a/src/so101/trainer/parallel.py
++++ b/src/so101/trainer/parallel.py
+@@ -22,7 +22,6 @@
+     SIZE,
+     CameraLabels,
+     feasible_command,
+-    student_command,
+     initial_command,
+     mount,
+     report,
+@@ -150,7 +149,7 @@
+             if calibrated:
+                 # Match the teacher's intersection of follower and reported
+                 # absolute limits.
+-                physical = student_command(physical, previous, targets, a, b)
++                physical = feasible_command(physical, previous, targets, a, b)
+             for j in range(len(bits)):
+                 if calibrated:
+                     physical[j, 5] = calibrated.follower_target(

@@ -1,0 +1,76 @@
+{
+ "protocol": "follower-calibrated-v1",
+ "actor_index": 0,
+ "simulation": "physical",
+ "visual": "ta-rgb-v1",
+ "sim_commit": "256cc90f64cde6bc86ef34b2b0f1ac2162949dc4",
+ "station": "station_8490",
+ "wrist_fit": true,
+ "control_hz": 30,
+ "stride": 5,
+ "episode_seed": 9000000,
+ "joint_frame": "follower",
+ "extra_offsets": false,
+ "jaw": "CalibratedGripper",
+ "correction": false,
+ "arm_rate_limit": null,
+ "absolute_limits": true,
+ "round": 8,
+ "sha256": "a1f228a0ca4a21cb19262161e95c2a7825a2757b153ff3bbea6554e2628f684f",
+ "source_run": "SO101-single82-20261227",
+ "source_round": 8,
+ "cases": {
+  "lift": [
+   0,
+   13,
+   16,
+   28,
+   35
+  ],
+  "stack": [
+   22,
+   37,
+   75
+  ],
+  "sort": [
+   4,
+   36,
+   93
+  ]
+ },
+ "limits": {
+  "lift": 300,
+  "stack": 390,
+  "sort": 1350
+ },
+ "total": 7,
+ "episodes": 11,
+ "parity_values": 0,
+ "by_task": {
+  "lift": {
+   "episodes": 5,
+   "success": 5,
+   "grasp_red": 5,
+   "grasp_green": 0
+  },
+  "stack": {
+   "episodes": 3,
+   "success": 2,
+   "grasp_red": 2,
+   "grasp_green": 0
+  },
+  "sort": {
+   "episodes": 3,
+   "success": 0,
+   "grasp_red": 3,
+   "grasp_green": 0
+  }
+ },
+ "history_sensitivity": {
+  "plans": 210,
+  "mean_deg": 2.319978599037443,
+  "max_deg": 14.0294828414917,
+  "gripper_flips": 1,
+  "gripper_total": 1860
+ }
+}

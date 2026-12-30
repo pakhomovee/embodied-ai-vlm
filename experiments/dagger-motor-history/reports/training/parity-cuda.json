@@ -1,0 +1,44 @@
+{
+  "device": "cuda",
+  "rows": [
+    {
+      "task": 0,
+      "amp": false,
+      "scalar_outputs": 720,
+      "max_error": 0.0
+    },
+    {
+      "task": 1,
+      "amp": false,
+      "scalar_outputs": 720,
+      "max_error": 0.0
+    },
+    {
+      "task": 2,
+      "amp": false,
+      "scalar_outputs": 1440,
+      "max_error": 0.0
+    },
+    {
+      "task": 0,
+      "amp": true,
+      "scalar_outputs": 720,
+      "max_error": 0.0
+    },
+    {
+      "task": 1,
+      "amp": true,
+      "scalar_outputs": 720,
+      "max_error": 0.0
+    },
+    {
+      "task": 2,
+      "amp": true,
+      "scalar_outputs": 1440,
+      "max_error": 0.0
+    }
+  ],
+  "gate": 0.0,
+  "inherited_keys": 196,
+  "new": 29771
+}

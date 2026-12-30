@@ -1,0 +1,14 @@
+{
+  "source_version": "352cb3e33811257559e5d1f9a625785f59a2272ea71bb139c7b9a60bcc892ae6",
+  "sha256_after_patch": {
+    "scripts/collect.py": "7372aed8327c1852e09ef2372583359284dc2d50e29b38c52ed31463f2dc8855",
+    "scripts/common.py": "bdb640fd2104b2b149aa108b2126cf1d62f79d9558abbe602b33f21f167466b9",
+    "scripts/domains.py": "60e73d9f7829e2b8e8118f00db967f26b96549385c1835288bf5ae6fbe15185e",
+    "scripts/train.py": "e3d67164ced49a8653d88979609143e14b526b9554bf1037084c371e94949ce3",
+    "src/so101/data/expert_bc.py": "286f212683447f3d835d8df71b7f18dd3f5871cfbeace80cc9ce6535dc01c4f2",
+    "src/so101/policy/multitask.py": "9d233e674a3017880e3db4f674c2a6c3a2a369ca339367c756d248a86a1e3925",
+    "src/so101/trainer/fast_env.py": "1f219edce739f1ab7001e55012755e9567ba6b27aae70382b36a150d2cd3436b",
+    "src/so101/trainer/motor.py": "501ebf3573c5c2ecae382f61973cac56ced2f863cc0eab6551ec08168893b087",
+    "src/so101/trainer/parallel.py": "965868995a607533d398cc9f072f45b4dd8e3446322e27bb4ce9015fc85dd5ac"
+  }
+}

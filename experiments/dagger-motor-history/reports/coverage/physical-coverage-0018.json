@@ -1,0 +1,85 @@
+{
+  "blocks": 5,
+  "clipping": 0.013085546555662077,
+  "delays": {
+    "0": 263,
+    "1": 81,
+    "2": 82,
+    "3": 93,
+    "4": 94
+  },
+  "max_delay": 1.5267875245459357,
+  "min_delay": 0.9733254947850605,
+  "protocol": "follower-calibrated-v1",
+  "references": {
+    "parent": {
+      "actor": 17,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "lift wrist flex change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.60694320038014,
+          "twice": 37
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 44,
+          "limiting": "lift wrist flex change",
+          "missed": [
+            "lift wrist flex change"
+          ],
+          "n": 45,
+          "smallest": 0.9981948550640333,
+          "twice": 29
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "lift wrist flex change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.60694320038014,
+          "twice": 37
+        }
+      },
+      "csv": "physical-coverage-0018-parent.csv"
+    },
+    "trained": {
+      "actor": 18,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "stack shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.8134365725528052,
+          "twice": 42
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.4101314654787456,
+          "twice": 33
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "stack shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.8134365725528052,
+          "twice": 42
+        }
+      },
+      "csv": "physical-coverage-0018-trained.csv"
+    }
+  },
+  "round": 18,
+  "run": "SO101-single82-capped-expert-r9",
+  "sim_commit": "256cc90f64cde6bc86ef34b2b0f1ac2162949dc4"
+}

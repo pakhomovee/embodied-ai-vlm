@@ -1,0 +1,85 @@
+{
+  "blocks": 5,
+  "clipping": 0.020604052101921653,
+  "delays": {
+    "0": 273,
+    "1": 85,
+    "2": 78,
+    "3": 89,
+    "4": 87
+  },
+  "max_delay": 1.5267875245459357,
+  "min_delay": 0.9733254947850605,
+  "protocol": "follower-calibrated-v1",
+  "references": {
+    "parent": {
+      "actor": 52,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "lift wrist roll change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.287157291415925,
+          "twice": 40
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 44,
+          "limiting": "lift wrist roll change",
+          "missed": [
+            "lift wrist roll change"
+          ],
+          "n": 45,
+          "smallest": 0.8441779486725006,
+          "twice": 31
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "lift wrist roll change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.287157291415925,
+          "twice": 40
+        }
+      },
+      "csv": "physical-coverage-0053-parent.csv"
+    },
+    "trained": {
+      "actor": 53,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "lift elbow tracking",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.6136861646850524,
+          "twice": 39
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 45,
+          "limiting": "lift elbow tracking",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.1509203394494607,
+          "twice": 30
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "lift elbow tracking",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.6136861646850524,
+          "twice": 39
+        }
+      },
+      "csv": "physical-coverage-0053-trained.csv"
+    }
+  },
+  "round": 53,
+  "run": "SO101-single82-capped-expert-r9",
+  "sim_commit": "256cc90f64cde6bc86ef34b2b0f1ac2162949dc4"
+}

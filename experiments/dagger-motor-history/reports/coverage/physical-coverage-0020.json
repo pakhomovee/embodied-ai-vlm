@@ -1,0 +1,85 @@
+{
+  "blocks": 5,
+  "clipping": 0.01565138627159054,
+  "delays": {
+    "0": 271,
+    "1": 92,
+    "2": 74,
+    "3": 85,
+    "4": 85
+  },
+  "max_delay": 1.5267875245459357,
+  "min_delay": 0.9733254947850605,
+  "protocol": "follower-calibrated-v1",
+  "references": {
+    "parent": {
+      "actor": 19,
+      "counts": {
+        "full_range": 44,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "sort elbow change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.656377072208033,
+          "twice": 39
+        },
+        "min_fraction": 0.9997128087306146,
+        "pooled_ratio": {
+          "covered": 45,
+          "limiting": "sort elbow change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.096195070145063,
+          "twice": 34
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "sort elbow change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.656377072208033,
+          "twice": 39
+        }
+      },
+      "csv": "physical-coverage-0020-parent.csv"
+    },
+    "trained": {
+      "actor": 20,
+      "counts": {
+        "full_range": 44,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "lift wrist roll change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.2960428884986837,
+          "twice": 39
+        },
+        "min_fraction": 0.9997179921037789,
+        "pooled_ratio": {
+          "covered": 44,
+          "limiting": "lift wrist roll change",
+          "missed": [
+            "lift wrist roll change"
+          ],
+          "n": 45,
+          "smallest": 0.782101623919642,
+          "twice": 29
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "lift wrist roll change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.2960428884986837,
+          "twice": 39
+        }
+      },
+      "csv": "physical-coverage-0020-trained.csv"
+    }
+  },
+  "round": 20,
+  "run": "SO101-single82-capped-expert-r9",
+  "sim_commit": "256cc90f64cde6bc86ef34b2b0f1ac2162949dc4"
+}

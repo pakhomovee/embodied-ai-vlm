@@ -1,0 +1,85 @@
+{
+  "blocks": 5,
+  "clipping": 0.01726925750240833,
+  "delays": {
+    "0": 267,
+    "1": 96,
+    "2": 83,
+    "3": 94,
+    "4": 71
+  },
+  "max_delay": 1.5267875245459357,
+  "min_delay": 0.9733254947850605,
+  "protocol": "follower-calibrated-v1",
+  "references": {
+    "parent": {
+      "actor": 24,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.4451887111114796,
+          "twice": 41
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.0917880838420382,
+          "twice": 33
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.4451887111114796,
+          "twice": 41
+        }
+      },
+      "csv": "physical-coverage-0025-parent.csv"
+    },
+    "trained": {
+      "actor": 25,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "stack shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.1913136068761427,
+          "twice": 40
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 44,
+          "limiting": "stack shoulder pan change",
+          "missed": [
+            "stack shoulder pan change"
+          ],
+          "n": 45,
+          "smallest": 0.9974569268114014,
+          "twice": 35
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "stack shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.1913136068761427,
+          "twice": 40
+        }
+      },
+      "csv": "physical-coverage-0025-trained.csv"
+    }
+  },
+  "round": 25,
+  "run": "SO101-single82-capped-expert-r9",
+  "sim_commit": "256cc90f64cde6bc86ef34b2b0f1ac2162949dc4"
+}

@@ -1,0 +1,58 @@
+round,protocol,case,success,steps,between_arms,longest,first,details,max_replay_error,source_sha
+0,additional,3,0,1350,0,0,,{},0.0,0a33c14a07e9b58b511f8e77056ee494cd1f5f877873a16c9a1f7f67b97d3c15
+0,additional,38,0,1350,0,0,,{},0.0,02bb212753ace30d63fc9b13e91620618fa4a1de2a143fd43713bdf9997c0d44
+0,additional,68,0,1350,0,0,,{},0.0,30ef28647ec2feaf1b3a148a72ebaa82cc1eef0babe708bd5fa6114e2383102a
+9,additional,3,1,232,0,0,,{},0.0,b6c20a27aa929f5b0ef0839729ea22d6fd0045e5ae61e803b7510cc2657cba4a
+9,additional,38,1,311,10,10,57,"{""left/moving_jaw_so101_v1_link + right/gripper_link"": 10}",0.0,4989b001d1d78603b15a7bdffd1d888420d8ff3eaa6115edfb0b86668463ae0a
+9,additional,68,0,1350,0,0,,{},0.0,394837f8819e73bbc90b6e03855d30caf5234cd15571ccc25812c9766eb27d9d
+13,additional,3,1,257,0,0,,{},0.0,8616a34d5a0d2a23bdd1cf7ea0f378ffbca44afa2358ca31e18b43b1c097769e
+13,additional,38,0,1350,44,44,49,"{""left/moving_jaw_so101_v1_link + right/gripper_link"": 44}",0.0,306efabc1300aa94338e5eb14dfa3dd9a55b16f3c90657becc286a65afbeb260
+13,additional,68,0,1350,0,0,,{},0.0,7d3d00fc644a0969d0ba1dc25e3e9a699ffdd437705a4b6e32bf2db08029072a
+0,confirmation,48,0,1350,17,17,54,"{""left/gripper_link + right/gripper_link"": 11, ""left/moving_jaw_so101_v1_link + right/moving_jaw_so101_v1_link"": 7}",0.0,c79e47332b07050fd691550d920f26f1764e2e9a65452fdbe6449ad3b9ce9dfe
+0,confirmation,8,0,1350,0,0,,{},0.0,bec0557539d48465fd3eebe578f453b2cbb028679cc36b7ec4c064463da76523
+0,confirmation,88,0,1350,1285,1266,49,"{""left/gripper_link + right/gripper_link"": 19, ""left/moving_jaw_so101_v1_link + right/gripper_link"": 1266}",0.0,bc3d6ba759c29cde4187d7ef9d003bda77b01ce0aefe9fd8e8092c4234f71d12
+9,confirmation,48,1,260,86,57,44,"{""left/gripper_link + right/gripper_link"": 14, ""left/moving_jaw_so101_v1_link + right/gripper_link"": 86}",0.0,ae7643deefcd2da66577de85525c23ff9663b609d3f4bc672b69c03ff80573e2
+9,confirmation,8,1,200,0,0,,{},0.0,694c2183b3b79b577d5955e47db847ddfe9fc1df5be6c792c4e0b16b0c7bb1f7
+9,confirmation,88,0,1350,945,545,46,"{""left/gripper_link + right/gripper_link"": 646, ""left/moving_jaw_so101_v1_link + right/gripper_link"": 344}",0.0,226981375485c1cceacc43cddc4c7880640664c33f6065c87ac33004b99211e3
+0,physical,36,0,1350,0,0,,{},0.0,d5b22fcc63f97d608ef38cb3c60ace80cd1f2707471148309e00a18fec257c24
+0,physical,4,0,1350,0,0,,{},0.0,995ac2ac58a90cb4e9363e4effa644b2e965d53236c1c6abf3b61fcfc8df510f
+0,physical,93,0,1350,0,0,,{},0.0,548561c7c5f6979531571c237937448b6bf3d94a8e016266eb0af497f2dad912
+1,physical,36,0,1350,0,0,,{},0.0,8280cc0efd2602df9cbb7d6fe677ceff029f6121d0ef17316fe1476771f04ca7
+1,physical,4,0,1350,0,0,,{},0.0,03b66b7ada3f6bbde8b69a6b250ca17618dc4a439a54721bc9bfd5ce87cdd960
+1,physical,93,0,1350,0,0,,{},0.0,bbbca041ff9dce64503e72617de09eeb233deb318373ce3227d6609e35876062
+2,physical,36,0,1350,0,0,,{},0.0,432044edfab14063995c12650773139ee22fbae7d6a6b9a52f3d90cbfa54c3ab
+2,physical,4,0,1350,0,0,,{},0.0,37cc3e1a7809f61de6f4c87498872963bd6e1ed6f9fc7d9d681fa06c7951116d
+2,physical,93,0,1350,0,0,,{},0.0,a435040d7e803f37eef2f8a6ed2240c5d789219f5a61a98b91187db246c1d315
+3,physical,36,0,1350,8,8,62,"{""left/moving_jaw_so101_v1_link + right/gripper_link"": 8}",0.0,06cb2f902f3f0d4c161c59414b8eda1771511246fea6ceae3b0a324d9228cf61
+3,physical,4,0,1350,0,0,,{},0.0,23ae42c2a84cb2f717294fafb0d79d28366b8c8dfabafb338c6c8b22b15c7da6
+3,physical,93,0,1350,0,0,,{},0.0,7c80ef6408d67b118bb577df271bccbe0d59e0feb310912ccb6b5686a21a9de9
+4,physical,36,0,1350,1,1,63,"{""left/moving_jaw_so101_v1_link + right/gripper_link"": 1}",0.0,905cda0c675d6b492ac2f2403345b737c1755df95d96e61a6c8b2bc8ad7d2b99
+4,physical,4,0,1350,0,0,,{},0.0,c712cdbfb85309dd560ef4e2a40b4fb2ee08df6d29bb3b54f1e1c1b978f83e3e
+4,physical,93,0,1350,0,0,,{},0.0,820d7a840996f1428bdb5887a2a422091e57fc418907bb7bd8ed2d5333883116
+5,physical,36,0,1350,0,0,,{},0.0,e20ff46ae668da7ec8680259e8debaead390dd504b0af3714290ffd13c1cd6fc
+5,physical,4,0,1350,0,0,,{},0.0,2ea70b5720d8ac1ab58e3a39d5b1af23dfa46f04e7dcc420bcd5663a524d56d5
+5,physical,93,0,1350,0,0,,{},0.0,f38931535669d89debd50859c0540a9f72f13fcb02a8ae8aad21e38b141fe702
+6,physical,36,0,1350,0,0,,{},0.0,f3653ec063687e208f98ab64181bf7fbe3a3850ff2536364bf3ec32613ae9428
+6,physical,4,0,1350,0,0,,{},0.0,1f8a64356219e3e4ffb26ba665f143ccfd087767356b123f758f9e8625b3bdb5
+6,physical,93,0,1350,0,0,,{},0.0,bcccd7bbe83656f97ad4ddfc76c89b348feef2d131e8de90a6c04a078d0125d1
+7,physical,36,0,1350,0,0,,{},0.0,a5b3b550e9e94a68da841c7b950570cf6b9591b8e1f3e0773030bab9ba47454e
+7,physical,4,0,1350,0,0,,{},0.0,cc8368fe6f421de6fe7217c805a523b59c9a1e4f7dbab00dbcd89235067d691b
+7,physical,93,0,1350,0,0,,{},0.0,e7897ebe66154ffbd074c549ddfcea118eca2e35c92d31d2f2ea2a65d60bc6b3
+8,physical,36,0,1350,0,0,,{},0.0,226cdb84368f65ef0e15e017773e5722401a1f08c1a4c5825c85e6d76125ce8f
+8,physical,4,0,1350,0,0,,{},0.0,506d01ed7455ba90f9a9df6068447bbaa987260a3ea7c2cd25494194377fac27
+8,physical,93,0,1350,0,0,,{},0.0,8c7fdb00daa1926b2d9b2868ba7361d6f91dafc39ddde8b5858515f049d1e25b
+9,physical,36,0,1350,0,0,,{},0.0,2f069bd8d1db2904aa0984d234044de13a00bf60a37c4ebcbbd813112afc9821
+9,physical,4,0,1350,0,0,,{},0.0,3f0133b53e0b64dc07d8242ab16f06661fd52a4612bd60d8cb4b4c28d293cebc
+9,physical,93,0,1350,0,0,,{},0.0,48b28d194c17e7771ee877ada50208b58bd8c52c7efe26deb64250197c80de18
+10,physical,36,0,1350,0,0,,{},0.0,d6b19233aa90866f6b3cb41ef7adf28539b8b4f362301b63944b885581d535d5
+10,physical,4,0,1350,0,0,,{},0.0,820e4820e3a33cf5436939240c6feaf3e4f85690bcef6d4227963bf0c3e38709
+10,physical,93,0,1350,0,0,,{},0.0,54899f43b859f63af2ea7f09ef05bcc2cef677a9c87c1faa8c063ff149104e99
+11,physical,36,0,1350,5,5,56,"{""left/moving_jaw_so101_v1_link + right/gripper_link"": 5}",0.0,ded2124ba4b4b05dbddb30d7c3bbdf54d4dbe6a7052e6b0a0de75567b8d6a64b
+11,physical,4,0,1350,0,0,,{},0.0,b8d78a2bd64ebfa2bd581aa2869785a56a17227fc12574d3f884f5c99b3dc327
+11,physical,93,1,1179,0,0,,{},0.0,b7095a484f094aa35c37bde3cffb94afd9d0bf29372d2b64ac48851d3eec7cea
+12,physical,36,0,1350,1293,1271,53,"{""left/gripper_link + right/gripper_link"": 1044, ""left/moving_jaw_so101_v1_link + right/gripper_link"": 1293}",0.0,7eac4431d94ad04c1b270524caffb314b832011dcf42375e7cd17d258b4f6d29
+12,physical,4,0,1350,0,0,,{},0.0,74508c62f7a842f13ce17562b7be10642918878ac29be82ab9ee9555bf0b6f3b
+12,physical,93,1,200,0,0,,{},0.0,f4c4222ca6450b02dad1753bfc6ad1182ac2cc0e769f9ecc90d260b745dee9a9
+13,physical,36,0,1350,15,15,55,"{""left/moving_jaw_so101_v1_link + right/gripper_link"": 15}",0.0,e079e5c59ffddf43583a10f8bdf7570241e7a7a0cd5a52c6cc45f58debcb4dec
+13,physical,4,0,1350,0,0,,{},0.0,4cf9221d14dd9cf4c3da615d2feb41b6b5fe1e5a24f81d8da96eeff96a64fcaf
+13,physical,93,1,855,0,0,,{},0.0,6cf486e1f5e4d89508c37435f9d87db024af2de9d9264d7e6f8c15cb8bb98111

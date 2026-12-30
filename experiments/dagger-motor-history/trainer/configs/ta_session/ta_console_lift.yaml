@@ -1,0 +1,13 @@
+# Lift and Lift Hold use depth-dependent focus without changing their RGB gain.
+arm:
+  ta:
+    right:
+      wrist_delta_gripper_mm: [3.54366, 25.85908, 61.0711]
+      wrist_delta_optical_rotvec_deg: [1.60719, -2.51407, 0.256]
+      wrist_focal_px: 1204.1632
+cameras:
+  response:
+    right:
+      near_m: 0.115
+      far_m: 0.260
+      far_sigma_px: 2.0

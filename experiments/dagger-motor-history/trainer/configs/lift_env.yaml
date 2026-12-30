@@ -1,0 +1,7 @@
+defaults:
+  - single_arm_env
+  - _self_
+  - optional ta_render: ${setup}_lift
+
+max_steps: 1350  # 45 seconds at 30 Hz
+height_m: 0.05

@@ -1,0 +1,5 @@
+# @package _global_
+defaults:
+  - /ta_session@setup: ta_console_lift
+  - _self_
+red_specimens: [red_cube]

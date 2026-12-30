@@ -1,0 +1,12 @@
+# @package _global_
+defaults:
+  - common
+  - _self_
+
+green_specimens: [green_cube]
+setup:
+  cameras:
+    response:
+      right:
+        exposure_target: 160
+        exposure_strength: 0.45

@@ -1,0 +1,63 @@
+{
+ "by_task": {
+  "lift": {
+   "arm_over_1deg": 2722,
+   "episodes": 200,
+   "jaw_changed": 459,
+   "masks_changed": 216,
+   "no_arm": 5,
+   "over_90deg": 0,
+   "phases_changed": 1161,
+   "recovery_changed": 297,
+   "ticks": 145706,
+   "windows": 4000
+  },
+  "sort": {
+   "arm_over_1deg": 0,
+   "episodes": 200,
+   "jaw_changed": 0,
+   "masks_changed": 0,
+   "no_arm": 8,
+   "over_90deg": 0,
+   "phases_changed": 0,
+   "recovery_changed": 0,
+   "ticks": 168142,
+   "windows": 4000
+  },
+  "stack": {
+   "arm_over_1deg": 2,
+   "episodes": 203,
+   "jaw_changed": 0,
+   "masks_changed": 0,
+   "no_arm": 18,
+   "over_90deg": 0,
+   "phases_changed": 1,
+   "recovery_changed": 0,
+   "ticks": 124611,
+   "windows": 4000
+  }
+ },
+ "manifests": [
+  "7e3b8ae4d33bd9ff190bb4d79f8aca85e791d3012d9d7289bc7aa288964178c4",
+  "c5d3fec2c280af2fed5fd3e62e1dcd643a69e64072b4564ed1c00b5e25b6e1ef",
+  "a31a0df22b38cfe8a7d9db4432323a571caf4dd304bab37fb1e7f4789536ae12",
+  "f2ab80c537661702ee2cccf926c9129dd45a24eacc2cea17e563ba6ff5317ade",
+  "bc16b56f37d6daa7089aee916f6085a8622821495f05633864167bd37c9ea685"
+ ],
+ "parent": "a2c90bffc57636b9a7c8c7f8c7f5cc9bdb9efde073f3fd0d08aa655b3bc73994",
+ "round": 10,
+ "run": "SO101-single82-capped-expert-r9",
+ "script": "94bd694adc03d848ced216cc7fe529d52ca5784e5b169c17b144d5f4d00d35e1",
+ "source": "SO101-single82-uncapped-r9",
+ "totals": {
+  "arm_over_1deg": 2724,
+  "episodes": 603,
+  "jaw_changed": 459,
+  "masks_changed": 216,
+  "no_arm": 31,
+  "phases_changed": 1162,
+  "recovery_changed": 297,
+  "ticks": 438459,
+  "windows": 12000
+ }
+}

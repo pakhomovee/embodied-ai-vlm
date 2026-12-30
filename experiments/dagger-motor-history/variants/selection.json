@@ -1,0 +1,12 @@
+{
+  "source_version": "9c0979dee716997684f984995d4b07f9f7430bbed75cdd4609a9bb1fe882339b",
+  "sha256_after_patch": {
+    "scripts/common.py": "04401637bfaf8b4d20d947eae431b3e3cae33bb33466d5ffbc8de2844835bd94",
+    "scripts/domains.py": "60e73d9f7829e2b8e8118f00db967f26b96549385c1835288bf5ae6fbe15185e",
+    "src/so101/actuator/targets.py": "21d0734176a23eccfc4cca61e12a582e7fad7008c789e93d026e16ba4fbd1ab9",
+    "src/so101/data/expert_bc.py": "26fc69e8efc3ad9653b19d116df1c01501a9099ad83c6c87fb6576f98470ee27",
+    "src/so101/expert/lift.py": "e07fd996ff6d1cab251719fe1fa9d2923ccc01ba0d37f5d321b4f8038eff86c1",
+    "src/so101/expert/path.py": "5010aa4d5e3c6befe56b3f0154a1bec542d3ca26d6c95aa9055a878bce98a83a",
+    "src/so101/trainer/parallel.py": "0ad6e3ed370fe4aaf8ce45128acd7b9f49e28a86119d98ad09f3ac26051e0536"
+  }
+}

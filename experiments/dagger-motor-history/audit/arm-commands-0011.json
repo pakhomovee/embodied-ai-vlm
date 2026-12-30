@@ -1,0 +1,50 @@
+{
+ "arm_decisions": 16000,
+ "blocks": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "episodes": 615,
+ "impossible_capped": [
+  1690,
+  2814,
+  2471,
+  2502,
+  2950
+ ],
+ "impossible_uncapped": [
+  0,
+  671,
+  428,
+  839,
+  0
+ ],
+ "largest_step_deg": [
+  13.155,
+  19.595,
+  19.552,
+  34.516,
+  14.685
+ ],
+ "parent": "86e88f63ab9693358b3ee2e54b81cc9acc098bc44a671295fd687a11feee16c2",
+ "round": 11,
+ "student_above_old_limit": [
+  893,
+  2246,
+  1730,
+  2083,
+  2463
+ ],
+ "teacher_above_old_limit": [
+  882,
+  986,
+  528,
+  473,
+  978
+ ],
+ "valid": 15962,
+ "windows": 12000
+}

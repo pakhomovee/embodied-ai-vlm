@@ -1,0 +1,338 @@
+--- a/scripts/collect.py
++++ b/scripts/collect.py
+@@ -1,10 +1,10 @@
+-"""One round of fresh student rollouts. The parent replay is read-only through round 9."""
++"""One round of fresh student rollouts. Only the seed weights cross run boundaries."""
+ import argparse,json,os,time
+ from collections import Counter
+ from concurrent.futures import ThreadPoolExecutor
+ from pathlib import Path
+ import numpy as np
+-from scripts.common import FORK, run_id, ROOT, TASKS, RUN, block, digest, guard, ckpt, log, read, write, now
++from scripts.common import ROOT, TASKS, RUN, block, digest, guard, ckpt, log, read, write, now
+ from so101.data import domain
+ from so101.trainer.motor import reconstruct
+ from so101.expert import refined_sampling
+@@ -36,7 +36,6 @@
+ def check_meta(row,item):
+     task,seed,mode,base,_=item
+     assert row['seed']==seed and row['task']==task and row['motor']['condition']==mode
+-    assert row['motor'].get('range_version',1)==(2 if seed>=100_400_000 else 1)
+     assert row['version']==9 and row['sampler']==refined_sampling.VERSION
+     assert row['domain']['profile']==PROFILE and row['domain']['ranges_version']==6
+     assert row['domain']['front_model']=='console-70b41d3'
+@@ -85,7 +84,7 @@
+                 targets=row['motor']['targets'],categories=kinds,sha256=digest(path),rgb_size=raw.stat().st_size)
+ 
+ def check_block(m,r,b,parent):
+-    assert (m['run'],m['round'],m['block'],m['parent'],m['actor_index'])==(run_id(r),r,b,parent,0)
++    assert (m['run'],m['round'],m['block'],m['parent'],m['actor_index'])==(RUN,r,b,parent,0)
+     items=m['episodes']
+     assert len(set(z['seed'] for z in items))==len(items)
+     for t in TASKS:
+@@ -99,7 +98,6 @@
+ 
+ def collect(collector,predict,r,b,parent):
+     guard()
+-    assert r>FORK
+     base=block(r,b)
+     manifest=base/'manifest.json'
+     if manifest.is_file():
+@@ -149,7 +147,6 @@
+     log('COLLECTED',r,b,len(episodes),'episodes, 2400 fresh windows,',m['seconds'],'s',dict(Counter(z['outcome'] for z in episodes)))
+ 
+ def main(r):
+-    assert r>FORK
+     guard()
+     from scripts.common import model_for_round
+     from so101.trainer.parallel import ParallelCollector
+--- a/scripts/common.py
++++ b/scripts/common.py
+@@ -5,19 +5,7 @@
+ 
+ CODE=Path(__file__).resolve().parents[1]
+ ROOT=Path(os.environ['RUN_DATA'])
+-RUN='SO101-single82-capped-expert-r9'
+-PARENT_RUN='SO101-single82-20261227'
+-PARENT_ROOT=ROOT.parent/'so101-dagger1-20261227'
+-ROLLOUT_ROOT=ROOT.parent/'so101-dagger2-uncapped-r9'
+-ROLLOUT_RUN='SO101-single82-uncapped-r9'
+-FORK=9
+-FORK_SHA=os.environ.get('SO101_FORK_SHA') or 'a2c90bffc57636b9a7c8c7f8c7f5cc9bdb9efde073f3fd0d08aa655b3bc73994'
+-assert ROOT.name=='so101-dagger3-capped-expert-r9' and ROOT.resolve()!=PARENT_ROOT.resolve()
+-def run_id(r):return PARENT_RUN if r<=FORK else RUN
+-def replay_root(r):
+-    assert r>=1
+-    return (PARENT_ROOT if r<=FORK else ROOT)/'buffer'
+-
++RUN='SO101-single82-20261227'
+ INIT=ROOT/'init/initialized.pt'
+ TASKS=('lift','stack','sort')
+ 
+@@ -34,10 +22,8 @@
+ def digest(p):
+     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+ def ckpt(r):
+-    assert r>=0
+-    root=PARENT_ROOT if r<FORK else ROOT
+-    return INIT if r==0 else root/f'checkpoints/round-{r:04d}.pt'
+-def block(r,b):return replay_root(r)/f'round-{r:04d}/block-{b}'
++    return INIT if r==0 else ROOT/f'checkpoints/round-{r:04d}.pt'
++def block(r,b):return ROOT/f'buffer/round-{r:04d}/block-{b}'
+ def guard():
+     if (ROOT/'STOP').exists() or not os.getenv('CUDA_VISIBLE_DEVICES'):raise SystemExit(75)
+     if not ROOT.is_dir() or not (ROOT.parent/'.so101-recipe').is_file():raise OSError('Missing run directory or storage marker')
+@@ -52,7 +38,7 @@
+     path=ckpt(r)
+     data=torch.load(path,map_location='cpu',mmap=True,weights_only=True)
+     if r:
+-        assert data['run']==run_id(r) and data['round']==r and data['actor_index']==0
++        assert data['run']==RUN and data['round']==r and data['actor_index']==0
+     model=MultitaskPolicy()
+     model.load_state_dict(data if r==0 else data['model'])
+     return model.to(device=device,memory_format=torch.channels_last), data if r else None
+--- a/scripts/domains.py
++++ b/scripts/domains.py
+@@ -3,30 +3,10 @@
+ import sys
+ import numpy as np
+ from scripts.common import CODE, ROOT, RUN, TASKS, block, read, write, guard
+-from so101.trainer.motor import CONDITIONS, reconstruct
+-from so101.trainer.parallel import _targets
+-import json
+-
+-def validate_teacher(path,z,delay):
+-    """Check both expert step limits after accounting for pending student commands."""
+-    cap = _targets().slew[:5]
+-    lo,hi = _targets().lower[:5],_targets().upper[:5]
+-    a,b = z['a'],z['b']
+-    x = np.load(path,allow_pickle=False)
+-    q = x['target'][...,:5]*a+b
+-    anchor = np.concatenate((x['previous'][:,None],q[:,:-1]),axis=1)
+-    if delay:
+-        d,queue = reconstruct(json.loads(str(z['row']))['motor'],z['issued'],z['commands'])
+-        assert d==delay
+-        pending = queue[z['steps'][:,None]+np.arange(d)]
+-        anchor[:,1:d+1] = np.clip(pending,np.maximum(lo,a*lo+b),np.minimum(hi,a*hi+b))
+-    assert (np.abs(q-anchor)[x['mask']]<=np.minimum(cap,cap*a)+.001).all(),path
+-    return len(x)
+-
++from so101.trainer.motor import CONDITIONS
+ 
+ def stats(r):
+     by_slice={}
+-    checked=0
+     for mode in CONDITIONS:
+         for t in TASKS:
+             by_slice[mode,t]=dict(tracking=[],bias=[],change=[],aligned=[],clips=0,targets=0,episodes=0,wins=0,base_wins=0,bases=0,windows=0)
+@@ -43,7 +23,6 @@
+                 a['base_wins']+=int(row['outcome']=='success')
+             a['clips']+=row['clipped'];a['targets']+=row['targets'];a['windows']+=row['n']
+             with np.load((folder/row['file']).with_suffix('.npz'),allow_pickle=False) as z:
+-                checked+=validate_teacher(folder/row['file'],z,row['delay'])
+                 # obs[i] is q[i+1]. Convert to physical degrees, including sensor error.
+                 q=z['observations']*z['a']+z['b']
+                 sent=z['issued'][:,:,:5]
+@@ -65,9 +44,7 @@
+                 dest[k]=np.round(np.percentile(abs(np.concatenate(a[k])),95,axis=0),4).tolist() if a[k] else None
+     for mode,group in out.items():
+         print(mode,{k:(d['base_wins'],d['bases'],d['episodes'],d['saturation']) for k,d in group.items()})
+-    assert checked==12000
+-    print('Verified original teacher limits at',checked,'decisions')
+-    write(ROOT/'reports'/f'domains-{r:04d}.json',dict(round=r,run=RUN,teacher_windows_checked=checked,metrics=out))
++    write(ROOT/'reports'/f'domains-{r:04d}.json',dict(round=r,run=RUN,metrics=out))
+ if __name__=='__main__':
+     guard()
+     stats(int(sys.argv[1]))
+--- a/scripts/train.py
++++ b/scripts/train.py
+@@ -3,7 +3,7 @@
+ import os,json,time
+ import numpy as np
+ import torch
+-from scripts.common import FORK, replay_root, ROOT, TASKS, RUN, block, ckpt, log, guard, digest, read, write, now, model_for_round
++from scripts.common import ROOT, TASKS, RUN, block, ckpt, log, guard, digest, read, write, now, model_for_round
+ from scripts.collect import check_block
+ from scripts.learner import learn_block
+ from so101.trainer.multitask import WindowPool, optimizer
+@@ -19,7 +19,7 @@
+         for z in m['episodes']:
+             t=z['task']
+             p=folder/z['file']
+-            assert p==folder/t/(str(z['seed'])+'.npy') and p.resolve().is_relative_to(replay_root(r).resolve())
++            assert p==folder/t/(str(z['seed'])+'.npy') and p.resolve().is_relative_to((ROOT/'buffer').resolve())
+             assert digest(p)==z['sha256'] and p.with_suffix('.rgb').stat().st_size==z['rgb_size']
+             paths[t].append(p)
+             ids[t].extend((r,b,z['seed'],step) for step in z['decisions'])
+@@ -52,7 +52,6 @@
+     return digest(path)
+ 
+ def run(r):
+-    assert r>FORK
+     guard()
+     torch.set_num_threads(2)
+     assert torch.cuda.is_available() and '4090' in torch.cuda.get_device_name()
+@@ -67,8 +66,6 @@
+     if prev is not None:
+         opt.load_state_dict(prev['opt'])
+         updates=prev['updates']
+-        assert all(int(s['step'])==updates for s in opt.state.values())
+-        log('RESTORED',r-1,parent,'optimizer updates',updates)
+         torch.set_rng_state(prev['cpu_rng']);torch.cuda.set_rng_state(prev['cuda_rng'])
+     partial=ROOT/'checkpoints'/f'partial-{r:04d}.pt'
+     if partial.exists():
+--- a/src/so101/data/expert_bc.py
++++ b/src/so101/data/expert_bc.py
+@@ -113,18 +113,6 @@
+     rate = targets.slew[:5] * a
+     lo = np.maximum(np.maximum(low, a * low + b), previous[:, :5] - rate)
+     hi = np.minimum(np.minimum(high, a * high + b), previous[:, :5] + rate)
+-    if np.any(lo > hi):
+-        raise ValueError("No feasible command at the measured reset")
+-    q = proposed.copy()
+-    q[:, :5] = np.clip(q[:, :5], lo, hi)
+-    return q
+-
+-
+-def student_command(proposed, previous, targets, a, b):
+-    """Intersect physical limits with the absolute bounds in reported coordinates."""
+-    low, high = targets.lower[:5], targets.upper[:5]
+-    lo = np.maximum(low, a * low + b)
+-    hi = np.minimum(high, a * high + b)
+     if np.any(lo > hi):
+         raise ValueError("No feasible command at the measured reset")
+     q = proposed.copy()
+--- a/src/so101/policy/multitask.py
++++ b/src/so101/policy/multitask.py
+@@ -93,6 +93,7 @@
+         self.register_buffer("grid", torch.stack((x.flatten(), y.flatten()), 1))
+ 
+         self.motor = MotorHistory()
++        self.register_buffer('arm_slew', torch.tensor(list(targets.slew)[:5],dtype=torch.float32),persistent=False)
+ 
+     def initialize_actor(self, source):
+         result = self.load_state_dict(source, strict=False)
+@@ -160,10 +161,10 @@
+         return self.decode(self.images(rgb), states, task, motor=motor)
+ 
+     def execution_loss(self, pred, batch):
+-        """Match the teacher at command arrival, accounting for motor bias.
+-        Project the required command onto absolute limits so an impossible
+-        target cannot push the raw prediction farther beyond the joint stop.
+-        No dependency on previous commands or penalty for command changes.
++        """Distinguish calibration (a,o) from the additional physical motor bias b.
++        The environment alone receives the random rollout disturbance. Shift arm
++        labels to actual arrival time. Clamps use a straight-through derivative
++        so a predicted command outside the feasible interval can learn to recover.
+         """
+         target = batch['target'][..., :5]
+         a, offset = batch['gain'][:,None], batch['cal_offset'][:,None]
+@@ -174,14 +175,23 @@
+             high = (self.mid+self.scale)[:5]
+             lower = torch.maximum(torch.maximum(low,low*batch['gain']+batch['cal_offset']),lo)
+             upper = torch.minimum(torch.minimum(high,high*batch['gain']+batch['cal_offset']),hi)
++            prev = batch['previous']
++            rate = self.arm_slew*batch['gain']
++            targets = []
++            for p in phys.unbind(1):
++                prev = torch.maximum(torch.minimum(p,torch.minimum(prev+rate,upper)),
++                                     torch.maximum(prev-rate,lower))
++                targets.append(prev)
++            realized = torch.stack(targets,1)+batch['bias'][:,None]
++            realized = torch.maximum(torch.minimum(realized,hi[:,None]),lo[:,None])
+             index = torch.arange(30,device=phys.device)[None]+batch['delay'][:,None]
+             valid = (index<30) & batch['mask'].gather(1,index.clamp_max(29))
+             desired = (target*a+offset).gather(1,index.clamp_max(29)[:,:,None,None].expand_as(target))
+             weight = valid * self.weights
+             weight = weight / weight.sum(1,keepdim=True).clamp_min(1)
+-            required = desired - batch['bias'][:,None]
+-            feasible = torch.clamp(required, min=lower[:,None], max=upper[:,None])
+-        diff=((phys-feasible)/self.scale[:5]).abs().mean((-1,-2))
++        # Full physical target for the forward pass, gradient back to the issued command.
++        effective = realized + (phys-phys.detach())
++        diff=((effective-desired)/self.scale[:5]).abs().mean((-1,-2))
+         return (weight * diff).sum(1)
+ 
+     def losses(self, batch):
+--- a/src/so101/trainer/fast_env.py
++++ b/src/so101/trainer/fast_env.py
+@@ -100,7 +100,7 @@
+ 
+ 
+ def setup(task, seed, *, physics=False, small=True, limit=None, training=True, profile="sim2real",
+-          station_setup="track1", placement=True):
++          station_setup="track1"):
+     env, base, station = _environment(task, training, station_setup)
+     group, index = divmod(seed, 200)
+     joints, visuals = _nominal(group)[index]
+@@ -162,9 +162,4 @@
+         c.cy_px *= sy
+     env.capture_images = False
+     env.physics_only = physics
+-    if placement and requested == "sim2real_only":
+-        from so101.trainer.placement import extend
+-        extend(env, offsets, seed)
+-        from so101.trainer.folded import vary_home
+-        vary_home(env, seed, a, b)
+     return env, a, b, offsets
+--- a/src/so101/trainer/motor.py
++++ b/src/so101/trainer/motor.py
+@@ -3,10 +3,6 @@
+ 
+ CONDITIONS=("clean","moderate","stress")
+ BMAX = np.asarray([3.,5.,8.,3.,6.])
+-# The round ranges are disjoint (see scripts.collect.seeds). Preserve exact
+-# reconstruction of R1 logs even after widening the stress shoulder range.
+-STRESS_V2_FIRST_SEED = 100_000_000 + 2 * 200_000
+-BMAX_V2 = np.asarray([3.,10.,8.,3.,6.])
+ SD = np.asarray([1.5,5.,5.,3.,5.])
+ 
+ def draw(seed, arms, condition, n):
+@@ -15,8 +11,7 @@
+     prng=np.random.default_rng([seed, 314, 42])
+     rng=np.random.default_rng([seed, 271, 42])
+     d=0 if condition=="clean" else int(prng.integers(0,5))
+-    stress_bounds=BMAX_V2 if seed>=STRESS_V2_FIRST_SEED else BMAX
+-    scale=0 if condition=="clean" else 5 if condition=="moderate" else stress_bounds
++    scale=0 if condition=="clean" else 5 if condition=="moderate" else BMAX
+     b=(prng.uniform(-1.,1.,(arms,5))*scale).astype(np.float32)
+     err=np.zeros((n,arms,5),np.float32)
+     if condition=="moderate":
+@@ -61,7 +56,6 @@
+ 
+     def summary(self):
+         return dict(condition=self.mode,seed=int(self.seed),delay=self.delay,
+-                    range_version=2 if self.seed>=STRESS_V2_FIRST_SEED else 1,
+                     bias=self.bias.tolist(),clipped=self.hits,targets=self.total,
+                     initial=self.initial.tolist(),limits=np.stack((self.low,self.high),-1).tolist())
+ 
+--- a/src/so101/trainer/parallel.py
++++ b/src/so101/trainer/parallel.py
+@@ -22,7 +22,6 @@
+     SIZE,
+     CameraLabels,
+     feasible_command,
+-    student_command,
+     initial_command,
+     mount,
+     report,
+@@ -144,13 +143,16 @@
+                     refs.append(feasible_command(ref, anchor, targets, a, b))
+                     wanted.append([expert.close_intents[s] for s in env.arms])
+             bits = pred[:, 5] > 0
+-            u[:, :5] = np.clip(pred[:, :5], targets.lower[:5], targets.upper[:5])
++            goal = np.clip(
++                pred[:, :5], u[:, :5] - targets.slew[:5], u[:, :5] + targets.slew[:5]
++            )
++            u[:, :5] = np.clip(goal, targets.lower[:5], targets.upper[:5])
+             physical = u.copy()
+             physical[:, :5] = a * u[:, :5] + b
+             if calibrated:
+                 # Match the teacher's intersection of follower and reported
+-                # absolute limits.
+-                physical = student_command(physical, previous, targets, a, b)
++                # limits. Start the next slew from the acknowledged action.
++                physical = feasible_command(physical, previous, targets, a, b)
+             for j in range(len(bits)):
+                 if calibrated:
+                     physical[j, 5] = calibrated.follower_target(

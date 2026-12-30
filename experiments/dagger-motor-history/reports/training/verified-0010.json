@@ -1,0 +1,11 @@
+{
+ "audit_sha256": "439c69003db2b79c6c3d6a379e8c495be4562c4f38dc5c9f333170d35abdeecb",
+ "episodes": 603,
+ "max_normalized_error": 5.0191886202810565e-08,
+ "parent": "a2c90bffc57636b9a7c8c7f8c7f5cc9bdb9efde073f3fd0d08aa655b3bc73994",
+ "recovery_cases_matched": 590,
+ "report_sha256": "3da382139058ee86b477beaab04dd849851648ea000d17329803d5c34e92bc71",
+ "required_first_commands_past_reported_cap": 9076,
+ "student_joint_steps_past_reported_cap": 9153,
+ "windows": 12000
+}

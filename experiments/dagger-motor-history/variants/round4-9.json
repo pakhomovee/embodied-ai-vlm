@@ -1,0 +1,12 @@
+{
+  "source_version": "9e67b77b15df67644e23bc8de7270197b05abf4196e573172f3667450ef40174",
+  "sha256_after_patch": {
+    "scripts/collect.py": "c4ee6521eff9a22528225f49c4f1a26e780228c046b1e1a2e7ccd076e2842558",
+    "scripts/common.py": "bdb640fd2104b2b149aa108b2126cf1d62f79d9558abbe602b33f21f167466b9",
+    "scripts/domains.py": "60e73d9f7829e2b8e8118f00db967f26b96549385c1835288bf5ae6fbe15185e",
+    "scripts/train.py": "e3d67164ced49a8653d88979609143e14b526b9554bf1037084c371e94949ce3",
+    "src/so101/data/expert_bc.py": "286f212683447f3d835d8df71b7f18dd3f5871cfbeace80cc9ce6535dc01c4f2",
+    "src/so101/policy/multitask.py": "9d233e674a3017880e3db4f674c2a6c3a2a369ca339367c756d248a86a1e3925",
+    "src/so101/trainer/parallel.py": "965868995a607533d398cc9f072f45b4dd8e3446322e27bb4ce9015fc85dd5ac"
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "blocks": 5,
+  "clipping": 0.018299134118989594,
+  "delays": {
+    "0": 269,
+    "1": 86,
+    "2": 72,
+    "3": 94,
+    "4": 84
+  },
+  "max_delay": 1.5267875245459357,
+  "min_delay": 0.9733254947850605,
+  "protocol": "follower-calibrated-v1",
+  "references": {
+    "parent": {
+      "actor": 50,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 44,
+          "limiting": "lift elbow tracking",
+          "missed": [
+            "lift elbow tracking"
+          ],
+          "n": 45,
+          "smallest": 0.8655002975514864,
+          "twice": 39
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 44,
+          "limiting": "lift elbow tracking",
+          "missed": [
+            "lift elbow tracking"
+          ],
+          "n": 45,
+          "smallest": 0.6606492803923274,
+          "twice": 30
+        },
+        "stress_ratio": {
+          "covered": 44,
+          "limiting": "lift elbow tracking",
+          "missed": [
+            "lift elbow tracking"
+          ],
+          "n": 45,
+          "smallest": 0.8655002975514864,
+          "twice": 39
+        }
+      },
+      "csv": "physical-coverage-0051-parent.csv"
+    },
+    "trained": {
+      "actor": 51,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "stack shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.5973020588425098,
+          "twice": 42
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 45,
+          "limiting": "sort shoulder lift change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.2396891669793322,
+          "twice": 33
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "stack shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.5973020588425098,
+          "twice": 42
+        }
+      },
+      "csv": "physical-coverage-0051-trained.csv"
+    }
+  },
+  "round": 51,
+  "run": "SO101-single82-capped-expert-r9",
+  "sim_commit": "256cc90f64cde6bc86ef34b2b0f1ac2162949dc4"
+}

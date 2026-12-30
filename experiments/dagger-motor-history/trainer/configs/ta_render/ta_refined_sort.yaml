@@ -1,0 +1,22 @@
+# @package _global_
+defaults:
+  - common
+  - _self_
+
+green_specimens: [green_cube]
+setup:
+  scene:
+    light_direction: [-0.19, 0.02, -1]
+  cameras:
+    response:
+      front:
+        rgb:
+          - [0.726, -0.313, 0.522, 3.78]
+          - [-0.005, 0.539, 0.386, 3.56]
+          - [0.046, -0.072, 0.943, 3.98]
+      left:
+        exposure_target: 155
+        exposure_strength: 0.30
+      right:
+        exposure_target: 155
+        exposure_strength: 0.70

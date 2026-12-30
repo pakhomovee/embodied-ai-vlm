@@ -1,0 +1,85 @@
+{
+  "blocks": 5,
+  "clipping": 0.017311541858514152,
+  "delays": {
+    "0": 270,
+    "1": 75,
+    "2": 96,
+    "3": 99,
+    "4": 69
+  },
+  "max_delay": 1.5267875245459357,
+  "min_delay": 0.9733254947850605,
+  "protocol": "follower-calibrated-v1",
+  "references": {
+    "parent": {
+      "actor": 36,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "lift wrist roll change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.2348288247922188,
+          "twice": 39
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 44,
+          "limiting": "lift wrist roll change",
+          "missed": [
+            "lift wrist roll change"
+          ],
+          "n": 45,
+          "smallest": 0.8329067146966496,
+          "twice": 33
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "lift wrist roll change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.2348288247922188,
+          "twice": 39
+        }
+      },
+      "csv": "physical-coverage-0037-parent.csv"
+    },
+    "trained": {
+      "actor": 37,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "sort shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.5664253185005421,
+          "twice": 42
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.2162126555995345,
+          "twice": 35
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "sort shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.5664253185005421,
+          "twice": 42
+        }
+      },
+      "csv": "physical-coverage-0037-trained.csv"
+    }
+  },
+  "round": 37,
+  "run": "SO101-single82-capped-expert-r9",
+  "sim_commit": "256cc90f64cde6bc86ef34b2b0f1ac2162949dc4"
+}

@@ -1,5 +1,7 @@
 # SO-101 experiment register
 
+The [motor-history DAgger experiment](dagger-motor-history/README.md) includes the [training design and round scores](dagger-motor-history/spec.md), a reproducible recipe and the [round 16 checkpoint](https://huggingface.co/StanleyYang/so101-multitask-dagger-motor-history/tree/round-16).
+
 **Through 15 December 2026** · [Run registry](records/runs.csv) · [Learning curves](records/learning-curves.csv) · [Individual rollouts](records/episodes.csv) · [Demonstration parents](records/parents.csv)
 
 Ten full GPU training runs have saved results, all with training seed 42. Eight used behaviour cloning (BC) on simulated demonstrations. Two fine-tuned the first BC actors with PPO. [Two reduced CPU checks](mixed-bc-plan.md#local-implementation-checks-on-14-december) have since used mixed real and simulated batches. The [MT-01 v2 bench check](mt01-console-v2.md) passed a supervised physical reset. The elbow fell after torque release in the next motion test. Physical Lift is paused.

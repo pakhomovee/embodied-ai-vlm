@@ -1,0 +1,12 @@
+task,start,unwrapped,unwrapped_steps,unwrapped_steps_above_old_arm_limits,unwrapped_max_arm_step_deg,unwrapped_red_grasped,unwrapped_red_placed,unwrapped_green_grasped,unwrapped_green_placed,fixed_offsets,fixed_offsets_steps,fixed_offsets_steps_above_old_arm_limits,fixed_offsets_max_arm_step_deg,fixed_offsets_red_grasped,fixed_offsets_red_placed,fixed_offsets_green_grasped,fixed_offsets_green_placed
+lift,0,success,110,7,6.33,1,,,,timeout,300,16,7.187,0,,,
+lift,13,success,68,5,6.815,1,,,,success,58,3,4.746,1,,,
+lift,16,timeout,300,12,8.946,0,,,,timeout,300,16,7.93,0,,,
+lift,28,timeout,300,19,5.852,1,,,,timeout,300,24,7.897,0,,,
+lift,35,timeout,300,26,8.466,0,,,,timeout,300,31,7.592,1,,,
+stack,22,timeout,390,10,8.211,1,,,,timeout,390,12,7.372,1,,,
+stack,37,timeout,390,17,7.688,0,,,,timeout,390,18,8.419,0,,,
+stack,75,timeout,390,8,8.161,1,,,,timeout,390,6,8.922,0,,,
+sort,4,timeout,1350,63,8.116,0,0,0,0,timeout,1350,104,10.244,1,0,0,0
+sort,36,timeout,1350,112,9.511,1,0,0,0,timeout,1350,67,7.681,0,0,0,0
+sort,93,timeout,1350,109,10.906,1,0,0,0,timeout,1350,61,11.81,1,0,0,0

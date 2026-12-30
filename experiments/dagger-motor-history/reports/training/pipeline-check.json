@@ -1,0 +1,8 @@
+{
+ "collection": false,
+ "draw_schedule_blocks": 35,
+ "optimizer_updates": 0,
+ "peak_mb": 3008,
+ "seconds": 1.939,
+ "synthetic_samples": 192
+}

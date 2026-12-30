@@ -1,0 +1,83 @@
+{
+  "blocks": 5,
+  "clipping": 0.016290600071664003,
+  "delays": {
+    "0": 266,
+    "1": 96,
+    "2": 69,
+    "3": 83,
+    "4": 92
+  },
+  "max_delay": 1.5267875245459357,
+  "min_delay": 0.9733254947850605,
+  "protocol": "follower-calibrated-v1",
+  "references": {
+    "parent": {
+      "actor": 37,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "sort shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.6171861438867008,
+          "twice": 42
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.3042441200706558,
+          "twice": 35
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "sort shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.6171861438867008,
+          "twice": 42
+        }
+      },
+      "csv": "physical-coverage-0038-parent.csv"
+    },
+    "trained": {
+      "actor": 38,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.483085471364642,
+          "twice": 40
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.1081749334533049,
+          "twice": 31
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.483085471364642,
+          "twice": 40
+        }
+      },
+      "csv": "physical-coverage-0038-trained.csv"
+    }
+  },
+  "round": 38,
+  "run": "SO101-single82-capped-expert-r9",
+  "sim_commit": "256cc90f64cde6bc86ef34b2b0f1ac2162949dc4"
+}

@@ -1,0 +1,16 @@
+# @package _global_
+defaults:
+  - /ta_session@setup: optics
+  - common
+  - _self_
+
+setup:
+  arm:
+    ta:
+      right:
+        wrist_delta_optical_rotvec_deg: [-0.09765, -2.16730, -0.54768]
+  cameras:
+    response:
+      right:
+        exposure_target: 175
+        exposure_strength: 0.35

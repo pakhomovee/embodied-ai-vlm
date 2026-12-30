@@ -1,0 +1,9 @@
+defaults:
+  - lift_env
+  - _self_
+
+hold_s: 3.0
+hold_drift_m: 0.003
+hold_rotation_deg: 3.0
+# Diagnostic speeds and legacy teacher inputs only.
+hold_motion_filter_s: 0.1

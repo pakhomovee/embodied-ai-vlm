@@ -1,0 +1,5 @@
+variants/*.patch whitespace=-blank-at-eol
+*.csv -text whitespace=cr-at-eol
+
+# Preserve the learner file byte for byte against the training snapshot.
+trainer/scripts/learner.py whitespace=-blank-at-eof

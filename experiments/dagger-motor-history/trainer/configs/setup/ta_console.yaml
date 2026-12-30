@@ -1,0 +1,12 @@
+# Recording-session fits are selected in the task defaults.
+defaults:
+  - ta_fixed
+  - _self_
+
+cameras:
+  # Native 640 x 480 sensor pixels. Set to null for the course remap.
+  front_edge_radius_px: 300.0
+  rig:
+    board_x_m: -0.013
+# Use the refined expert and the same domain ranges with the console optics.
+profile: ta_refined

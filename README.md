@@ -1,5 +1,7 @@
 # SO-101 manipulation
 
+The [motor-history DAgger experiment](experiments/dagger-motor-history/README.md) includes the [training design and round scores](experiments/dagger-motor-history/spec.md), a reproducible recipe and the [round 16 checkpoint](https://huggingface.co/StanleyYang/so101-multitask-dagger-motor-history/tree/round-16).
+
 Start with the [project wiki](wiki/README.md) for the simulation specification, policy architecture, and course references.
 
 The [experiment register](experiments/README.md) covers the BC and PPO runs, measured results, demonstration provenance and real-data compatibility. See the [behaviour cloning study](wiki/training/bc-study.md) for the design and the [LeRobot v3 download and BC runbook](wiki/training/runbook.md) for GPU commands.

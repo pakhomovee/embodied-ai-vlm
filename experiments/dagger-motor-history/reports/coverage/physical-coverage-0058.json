@@ -1,0 +1,85 @@
+{
+  "blocks": 5,
+  "clipping": 0.01994789563988696,
+  "delays": {
+    "0": 275,
+    "1": 82,
+    "2": 70,
+    "3": 89,
+    "4": 94
+  },
+  "max_delay": 1.5267875245459357,
+  "min_delay": 0.9733254947850605,
+  "protocol": "follower-calibrated-v1",
+  "references": {
+    "parent": {
+      "actor": 57,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "sort shoulder lift tracking",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.3407464161522942,
+          "twice": 40
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 45,
+          "limiting": "sort shoulder lift bias",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.0565237431638401,
+          "twice": 31
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "sort shoulder lift tracking",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.3407464161522942,
+          "twice": 40
+        }
+      },
+      "csv": "physical-coverage-0058-parent.csv"
+    },
+    "trained": {
+      "actor": 58,
+      "counts": {
+        "full_range": 45,
+        "max_condition_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.2277978880096774,
+          "twice": 39
+        },
+        "min_fraction": 1.0,
+        "pooled_ratio": {
+          "covered": 44,
+          "limiting": "lift shoulder pan change",
+          "missed": [
+            "lift shoulder pan change"
+          ],
+          "n": 45,
+          "smallest": 0.8959804614146676,
+          "twice": 30
+        },
+        "stress_ratio": {
+          "covered": 45,
+          "limiting": "lift shoulder pan change",
+          "missed": [],
+          "n": 45,
+          "smallest": 1.2277978880096774,
+          "twice": 39
+        }
+      },
+      "csv": "physical-coverage-0058-trained.csv"
+    }
+  },
+  "round": 58,
+  "run": "SO101-single82-capped-expert-r9",
+  "sim_commit": "256cc90f64cde6bc86ef34b2b0f1ac2162949dc4"
+}
