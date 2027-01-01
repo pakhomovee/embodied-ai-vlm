@@ -1,0 +1,727 @@
+{
+  "checkpoint_sha256": "50cb14da5b64d4006224509eda432cc250bbd33f68c3960b7a981b1caa068c70",
+  "plan_sha256": "2c8fa9b69030c20cbe4ed0b263cbc3be21da2c3e9632db266bf8e3eaa297bb66",
+  "evidence_sha256": "0d7b3f49b64dcab5d5dc6674cb529d970d144a2e447e2715adc9fe92644df414",
+  "episodes": [
+    {
+      "ok": true,
+      "ticks": 1628,
+      "dwell": 720,
+      "grasp": 582,
+      "lift": 661,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2133,
+      "dwell": 720,
+      "grasp": 523,
+      "lift": 613,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2034,
+      "dwell": 720,
+      "grasp": 593,
+      "lift": 982,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2047,
+      "dwell": 720,
+      "grasp": 762,
+      "lift": 854,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 3248,
+      "dwell": 720,
+      "grasp": 567,
+      "lift": 646,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 4138,
+      "dwell": 720,
+      "grasp": 542,
+      "lift": 632,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 3948,
+      "dwell": 720,
+      "grasp": 526,
+      "lift": 610,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 3305,
+      "dwell": 720,
+      "grasp": 620,
+      "lift": 716,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 1719,
+      "dwell": 720,
+      "grasp": 611,
+      "lift": 669,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 10371,
+      "dwell": 720,
+      "grasp": 881,
+      "lift": 960,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 1931,
+      "dwell": 720,
+      "grasp": 686,
+      "lift": 774,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2003,
+      "dwell": 720,
+      "grasp": 481,
+      "lift": 560,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 3074,
+      "dwell": 720,
+      "grasp": 514,
+      "lift": 591,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2203,
+      "dwell": 720,
+      "grasp": 784,
+      "lift": 856,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 5240,
+      "dwell": 720,
+      "grasp": 2183,
+      "lift": 3960,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 4098,
+      "dwell": 720,
+      "grasp": 554,
+      "lift": 1296,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2933,
+      "dwell": 720,
+      "grasp": 527,
+      "lift": 596,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 3932,
+      "dwell": 720,
+      "grasp": 1095,
+      "lift": 1139,
+      "placement": null
+    },
+    {
+      "ok": false,
+      "ticks": 10800,
+      "dwell": 596,
+      "grasp": 1045,
+      "lift": 2211,
+      "placement": null
+    },
+    {
+      "ok": false,
+      "ticks": 10800,
+      "dwell": 435,
+      "grasp": 607,
+      "lift": 700,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2468,
+      "dwell": 720,
+      "grasp": 460,
+      "lift": 569,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2124,
+      "dwell": 720,
+      "grasp": 727,
+      "lift": 825,
+      "placement": null
+    },
+    {
+      "ok": false,
+      "ticks": 10800,
+      "dwell": 271,
+      "grasp": 646,
+      "lift": 774,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 6061,
+      "dwell": 720,
+      "grasp": 543,
+      "lift": 630,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 3256,
+      "dwell": 720,
+      "grasp": 446,
+      "lift": 659,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2289,
+      "dwell": 720,
+      "grasp": 688,
+      "lift": 767,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2798,
+      "dwell": 720,
+      "grasp": 471,
+      "lift": 555,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2410,
+      "dwell": 720,
+      "grasp": 469,
+      "lift": 544,
+      "placement": null
+    },
+    {
+      "ok": false,
+      "ticks": 10800,
+      "dwell": 184,
+      "grasp": 599,
+      "lift": 681,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 1648,
+      "dwell": 720,
+      "grasp": 327,
+      "lift": 409,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2449,
+      "dwell": 720,
+      "grasp": 471,
+      "lift": 542,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 7987,
+      "dwell": 720,
+      "grasp": 512,
+      "lift": 596,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 4918,
+      "dwell": 720,
+      "grasp": 472,
+      "lift": 556,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2259,
+      "dwell": 720,
+      "grasp": 489,
+      "lift": 568,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2276,
+      "dwell": 720,
+      "grasp": 534,
+      "lift": 594,
+      "placement": null
+    },
+    {
+      "ok": false,
+      "ticks": 10800,
+      "dwell": 398,
+      "grasp": 568,
+      "lift": 658,
+      "placement": null
+    },
+    {
+      "ok": false,
+      "ticks": 10800,
+      "dwell": 695,
+      "grasp": 1007,
+      "lift": 1676,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 3409,
+      "dwell": 720,
+      "grasp": 519,
+      "lift": 1682,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 5767,
+      "dwell": 720,
+      "grasp": 517,
+      "lift": 593,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 2543,
+      "dwell": 720,
+      "grasp": 634,
+      "lift": 696,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 3047,
+      "dwell": 720,
+      "grasp": 570,
+      "lift": 655,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 1932,
+      "dwell": 720,
+      "grasp": 488,
+      "lift": 575,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 1785,
+      "dwell": 720,
+      "grasp": 583,
+      "lift": 696,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 1975,
+      "dwell": 720,
+      "grasp": 607,
+      "lift": 819,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 1830,
+      "dwell": 720,
+      "grasp": 391,
+      "lift": 482,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 5791,
+      "dwell": 120,
+      "grasp": 472,
+      "lift": null,
+      "placement": 662
+    },
+    {
+      "ok": true,
+      "ticks": 2177,
+      "dwell": 120,
+      "grasp": 543,
+      "lift": null,
+      "placement": 702
+    },
+    {
+      "ok": true,
+      "ticks": 2549,
+      "dwell": 120,
+      "grasp": 701,
+      "lift": null,
+      "placement": 894
+    },
+    {
+      "ok": true,
+      "ticks": 983,
+      "dwell": 120,
+      "grasp": 622,
+      "lift": 730,
+      "placement": 849
+    },
+    {
+      "ok": true,
+      "ticks": 1177,
+      "dwell": 120,
+      "grasp": 519,
+      "lift": null,
+      "placement": 693
+    },
+    {
+      "ok": true,
+      "ticks": 872,
+      "dwell": 120,
+      "grasp": 511,
+      "lift": 673,
+      "placement": 735
+    },
+    {
+      "ok": true,
+      "ticks": 4071,
+      "dwell": 120,
+      "grasp": 1319,
+      "lift": null,
+      "placement": 1961
+    },
+    {
+      "ok": false,
+      "ticks": 10800,
+      "dwell": 0,
+      "grasp": 577,
+      "lift": null,
+      "placement": 743
+    },
+    {
+      "ok": true,
+      "ticks": 1048,
+      "dwell": 120,
+      "grasp": 493,
+      "lift": null,
+      "placement": 899
+    },
+    {
+      "ok": true,
+      "ticks": 3471,
+      "dwell": 120,
+      "grasp": 1077,
+      "lift": 1216,
+      "placement": 3343
+    },
+    {
+      "ok": true,
+      "ticks": 4699,
+      "dwell": 120,
+      "grasp": 631,
+      "lift": 724,
+      "placement": 863
+    },
+    {
+      "ok": true,
+      "ticks": 875,
+      "dwell": 120,
+      "grasp": 602,
+      "lift": null,
+      "placement": 739
+    },
+    {
+      "ok": true,
+      "ticks": 990,
+      "dwell": 120,
+      "grasp": 537,
+      "lift": null,
+      "placement": 725
+    },
+    {
+      "ok": true,
+      "ticks": 1059,
+      "dwell": 120,
+      "grasp": 717,
+      "lift": null,
+      "placement": 925
+    },
+    {
+      "ok": true,
+      "ticks": 2864,
+      "dwell": 120,
+      "grasp": 691,
+      "lift": 1013,
+      "placement": 1052
+    },
+    {
+      "ok": true,
+      "ticks": 1845,
+      "dwell": 120,
+      "grasp": 649,
+      "lift": null,
+      "placement": 1083
+    },
+    {
+      "ok": true,
+      "ticks": 5545,
+      "dwell": 120,
+      "grasp": 549,
+      "lift": 4806,
+      "placement": 696
+    },
+    {
+      "ok": true,
+      "ticks": 1493,
+      "dwell": 120,
+      "grasp": 740,
+      "lift": null,
+      "placement": 983
+    },
+    {
+      "ok": true,
+      "ticks": 969,
+      "dwell": 120,
+      "grasp": 662,
+      "lift": null,
+      "placement": 842
+    },
+    {
+      "ok": true,
+      "ticks": 1698,
+      "dwell": 120,
+      "grasp": 567,
+      "lift": null,
+      "placement": 724
+    },
+    {
+      "ok": true,
+      "ticks": 1416,
+      "dwell": 120,
+      "grasp": 1126,
+      "lift": null,
+      "placement": 1289
+    },
+    {
+      "ok": false,
+      "ticks": 10800,
+      "dwell": 0,
+      "grasp": 414,
+      "lift": null,
+      "placement": 1820
+    },
+    {
+      "ok": true,
+      "ticks": 2432,
+      "dwell": 120,
+      "grasp": 813,
+      "lift": null,
+      "placement": 968
+    },
+    {
+      "ok": true,
+      "ticks": 1212,
+      "dwell": 120,
+      "grasp": 818,
+      "lift": 957,
+      "placement": 1088
+    },
+    {
+      "ok": true,
+      "ticks": 818,
+      "dwell": 120,
+      "grasp": 560,
+      "lift": null,
+      "placement": 694
+    },
+    {
+      "ok": true,
+      "ticks": 10003,
+      "dwell": 120,
+      "grasp": 518,
+      "lift": null,
+      "placement": 733
+    },
+    {
+      "ok": true,
+      "ticks": 1420,
+      "dwell": 120,
+      "grasp": 625,
+      "lift": null,
+      "placement": 807
+    },
+    {
+      "ok": false,
+      "ticks": 10800,
+      "dwell": 0,
+      "grasp": 505,
+      "lift": 627,
+      "placement": 691
+    },
+    {
+      "ok": true,
+      "ticks": 8382,
+      "dwell": 120,
+      "grasp": 509,
+      "lift": null,
+      "placement": 652
+    },
+    {
+      "ok": true,
+      "ticks": 9131,
+      "dwell": 120,
+      "grasp": 443,
+      "lift": 8985,
+      "placement": 647
+    },
+    {
+      "ok": true,
+      "ticks": 9372,
+      "dwell": 120,
+      "grasp": 571,
+      "lift": 2340,
+      "placement": 2431
+    },
+    {
+      "ok": true,
+      "ticks": 3236,
+      "dwell": 120,
+      "grasp": 692,
+      "lift": 1629,
+      "placement": 897
+    },
+    {
+      "ok": false,
+      "ticks": 10800,
+      "dwell": 0,
+      "grasp": 510,
+      "lift": null,
+      "placement": 4764
+    },
+    {
+      "ok": true,
+      "ticks": 2239,
+      "dwell": 120,
+      "grasp": 632,
+      "lift": null,
+      "placement": 2113
+    },
+    {
+      "ok": true,
+      "ticks": 1397,
+      "dwell": 120,
+      "grasp": 483,
+      "lift": null,
+      "placement": 608
+    },
+    {
+      "ok": true,
+      "ticks": 4062,
+      "dwell": 120,
+      "grasp": 592,
+      "lift": null,
+      "placement": 753
+    },
+    {
+      "ok": false,
+      "ticks": 10800,
+      "dwell": 0,
+      "grasp": 487,
+      "lift": 668,
+      "placement": 698
+    },
+    {
+      "ok": true,
+      "ticks": 8829,
+      "dwell": 120,
+      "grasp": 657,
+      "lift": 7947,
+      "placement": 1304
+    },
+    {
+      "ok": true,
+      "ticks": 1650,
+      "dwell": 120,
+      "grasp": 478,
+      "lift": 589,
+      "placement": 673
+    },
+    {
+      "ok": true,
+      "ticks": 875,
+      "dwell": 120,
+      "grasp": 610,
+      "lift": null,
+      "placement": 735
+    },
+    {
+      "ok": false,
+      "ticks": 10800,
+      "dwell": 0,
+      "grasp": 867,
+      "lift": 923,
+      "placement": null
+    },
+    {
+      "ok": true,
+      "ticks": 7668,
+      "dwell": 120,
+      "grasp": 1371,
+      "lift": 2075,
+      "placement": 2145
+    },
+    {
+      "ok": true,
+      "ticks": 1194,
+      "dwell": 120,
+      "grasp": 764,
+      "lift": null,
+      "placement": 1021
+    },
+    {
+      "ok": true,
+      "ticks": 1830,
+      "dwell": 120,
+      "grasp": 771,
+      "lift": 870,
+      "placement": 941
+    },
+    {
+      "ok": true,
+      "ticks": 7348,
+      "dwell": 120,
+      "grasp": 467,
+      "lift": null,
+      "placement": 1019
+    }
+  ]
+}
