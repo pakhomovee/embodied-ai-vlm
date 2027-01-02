@@ -10,7 +10,7 @@ Start with the [GPU training runbook](training/runbook.md) to sync `lerobot-v3-b
 |---|---|
 | Architecture | [Repository layout](architecture/README.md) and [Hydra composition](architecture/configuration.md) |
 | Physical SO-101 | [Home arm parameters, camera checks and tape verification](home_arm_params.md) · [Full-precision measurements](hardware/home-right.json) |
-| Home Copy | [Run the single-arm simulator, change builds and connect a controller](home-copy-simulator.md) · [Run the camera-driven controller](home-copy-controller.md) · [Copy and repair a wall](home-wall.md) · [Physical layout](home-copy.md) · [Six recorded demos](../dataset/home-pilot/README.md) |
+| Home Copy | [Run the single-arm simulator, change builds and connect a controller](home-copy-simulator.md) · [Run the camera-driven controller](home-copy-controller.md) · [Copy and repair a wall](home-wall.md) · [Wall on the physical TA console](home-wall-ta.md) · [Physical layout](home-copy.md) · [Six recorded demos](../dataset/home-pilot/README.md) |
 | MT-01 home simulator | [Run Lift and Stack with the relocated iPhone and left-mounted wrist camera](home_simulator.md) |
 | Simulation | [Station, cameras, physics and three task environments](simulation/README.md) · [Raster and path-traced galleries](simulation/gallery.md#render-modes-and-files) · [Interactive quality review](simulation/interactive-review.md) |
 | Transfer experiment | [Shampoo-cap Lift, simulated grasp video and hardware comparison protocol](simulation/tasks/cap-lift.md) |

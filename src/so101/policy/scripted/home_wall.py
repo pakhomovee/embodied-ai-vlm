@@ -143,6 +143,11 @@ class QuickArm(ArmKinematics):
 
 
 class HomeWallPolicy(HomeCopyPolicy):
+    repair_offset_m = OFF_M
+    repair_turn_rad = TURN
+    repair_gap_m = None  # Default spacing depends on the wall pitch.
+    repair_attempts = 4
+
     def __init__(self, kin, trace=None, wrist_mount=None):
         kin = QuickArm(kin)
         super().__init__(kin, trace, wrist_mount)
@@ -894,7 +899,8 @@ class HomeWallPolicy(HomeCopyPolicy):
 
     def off(self, column, level):
         cube = self.piles[column][level]
-        return np.linalg.norm(cube.xy - self.slot(column)) / OFF_M, abs(cube.yaw) / TURN
+        return (np.linalg.norm(cube.xy - self.slot(column)) / self.repair_offset_m,
+                abs(cube.yaw) / self.repair_turn_rad)
 
     def observe(self, image, pending=None):
         """Update the piles and the loose cubes. ``pending``: column and colour of a cube just set down."""
@@ -946,17 +952,18 @@ class HomeWallPolicy(HomeCopyPolicy):
         """Put the worst standing cube right, or add the next one. Returns the added (column, colour), True when done."""
         # 1. Straighten, lowest cubes first. Only tops are in full view, so only tops are judged.
         wrong = []
+        gap_limit = self.repair_gap_m if self.repair_gap_m is not None else WIDEST_M + self.pitch - PITCH
         for i, pile in enumerate(self.piles):
             if pile:
                 z = len(pile) - 1
                 far, turned = self.off(i, z)
                 for other in self.piles[max(i - 1, 0):i] + self.piles[i + 1:i + 2]:
                     if len(other) > z:
-                        far = max(far, (abs(other[z].xy[1] - pile[z].xy[1]) - CUBE) / (WIDEST_M + self.pitch - PITCH))
+                        far = max(far, (abs(other[z].xy[1] - pile[z].xy[1]) - CUBE) / gap_limit)
                 aim = self.aim(i, z)
                 if np.linalg.norm(pile[z].xy - aim) < .0012 and turned < 1:
                     continue   # neighbours leave no better place
-                if max(far, turned) > 1 and attempts.get((i, z), 0) < 4:
+                if max(far, turned) > 1 + 1e-12 and attempts.get((i, z), 0) < self.repair_attempts:
                     wrong.append((z, -max(far, turned), i))
         for z, _, i in sorted(wrong):
             cube = self.piles[i][z]

@@ -1,10 +1,12 @@
 # Home Wall • copy a wall and repair it
 
-This extends [Home Copy](home-copy-controller.md) from one tower to a **wall of one to four adjacent piles, each one to four cubes high**. Sixteen cubes are used: up to eight form the reference wall and eight, two per colour, lie loose. The heights may differ from pile to pile.
+This extends [Home Copy](home-copy-controller.md) from one tower to a **wall of one to four adjacent piles, each one to four cubes high**. The full setup uses up to 16 cubes. Up to eight form the reference wall and eight, two per colour, lie loose. The heights may differ from pile to pile.
 
 The controller also repairs its work. It straightens crooked cubes, closes wide gaps, and picks up fallen cubes to rebuild what is missing. The control logic is hand-written, with no trained model. It uses the masked phone view, the wrist view, the joint readings and the station calibration, never simulator cube poses.
 
-## Run it
+For the physical SO-101, see [Wall in the home TA console](home-wall-ta.md).
+
+## Run in simulation
 
 Run from the repository root with `uv`, Python 3.12 and a working Vulkan driver. On macOS install MoltenVK once with `brew install molten-vk`. No robot, camera or checkpoint is needed.
 
@@ -67,7 +69,7 @@ An earlier version scored 102/120 on other fresh walls (seeds 93000–93239). It
 1. **Read.** The wrist camera looks at the reference from a pose where the fingers hide nothing. Every possible wall is drawn into the picture and the best match is kept. Two views must agree.
 2. **Build row by row.** Cubes for levels 1 to 3 are held front and back, so neighbours are not in the way. The vertical hand cannot reach level 4: those cubes are held at their sides by a tilted hand, which turns them square before letting go.
 3. **Look after every move.** The phone view is explained by drawing all known cubes. This gives the place and angle of the top cube of every pile, notices missing cubes, and finds loose cubes even right beside the wall.
-4. **Repair before going on.** A top cube that is more than 3.5 mm or 6° off, or leaves a gap of more than 4 mm, is gripped again, lifted a few millimetres and set down in its place. Only places relative to the other piles matter: the wall as a whole may stand up to 5 mm off its mark.
+4. **Repair before going on.** A top cube that is more than 3.5 mm or 6° off, or leaves a gap of more than 3.5 mm at the standard pitch, is gripped again, lifted a few millimetres and set down in its place. Only places relative to the other piles matter: the wall as a whole may stand up to 5 mm off its mark.
 5. **Fallen cubes** are ordinary loose cubes and are used again. If one blocks a place it is set aside first. If the hand is too wide for a low place beside a tall pile, the neighbour's top cube is taken off and rebuilt later.
 6. **Two neighbouring piles of four.** The last cube is set down about 11 mm outwards, so a finger fits in between, and is then pushed in.
 
@@ -78,7 +80,7 @@ Hand paths are checked against all known cubes with the true shape of the grippe
 - Only the top cube of a pile is judged and repaired. Cubes below it were checked when they were on top.
 - A cube that lies cornerwise and tight against a pile of three or more may be out of reach.
 - With calibration errors, some walls run out of time on repeated repairs, or the last of two piles of four fails.
-- It has run in the simulator only, not on the real arm.
+- The benchmark scores above are for simulation. The [physical console](home-wall-ta.md) uses separate calibration and repair thresholds.
 
 - [Controller](../src/so101/policy/scripted/home_wall.py) and [perception](../src/so101/policy/scripted/home_wall_vision.py)
 - [Random walls, disturbances and success check](../src/so101/simulator/home_wall_task.py)

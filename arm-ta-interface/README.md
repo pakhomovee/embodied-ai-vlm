@@ -2,6 +2,10 @@
 
 From the repository root, open **Home Arm TA.command** or run `./"Home Arm TA.command"`. This copy runs the physical right follower through the TA console's LeRobot backend. It imports the original console, kinematics and shared policy helpers from the sibling simulator-ta-interface directory. Keep both directories together.
 
+## Physical Wall
+
+Open [Home Luca Wall.command](../Home%20Luca%20Wall.command) for the dedicated Wall task. It uses the 0.5× phone setup, native camera resolutions, degree commands and a separate [station calibration](configs/wall.json). Wall runs without an elapsed-time limit. Read the [setup, repair thresholds and supervised run procedure](../wiki/home-wall-ta.md) before moving the arm.
+
 ## Running
 
 - **Lift** expects one red 29 mm cube. **Stack** expects one red and one green cube and places red on green. Keep the 1× phone in the fitted pose. The policy uses the home supply area, with the copy position at (235, 0) mm. There is no dual-arm Sort task.

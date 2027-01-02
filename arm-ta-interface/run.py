@@ -31,6 +31,7 @@ from recording import Take
 SIDE = "right_arm"
 POLICY = HERE / "scripted_policy/scripted_policy_eval.py"
 LUCA_POLICY = HERE / "home_luca/luca_policy_eval.py"
+WALL = HERE / "home_wall.py"
 PORT = "/dev/cu.usbmodem5B901009721"
 
 
@@ -54,6 +55,10 @@ class CopyFinished(Exception):
     """End the console loop while retaining its normal disconnect cleanup."""
 
 
+class WallFinished(Exception):
+    """Stop when Luca reports completion or an unreadable reference."""
+
+
 class HomeController(console.Controller):
     def __init__(self, args):
         super().__init__(
@@ -65,10 +70,15 @@ class HomeController(console.Controller):
         )
         self.camera_ports = {"front": args.phone, "right_wrist": args.wrist}
         self.initial_task = "tower" if getattr(args, "home_copy", False) else "lift"
+        if self.submission == WALL:
+            self.initial_task = "wall"
         self.record = getattr(args, "record", False)
         self.take = None
 
     def images(self, task_name):
+        if task_name == "wall":
+            return {key: console.cv2.cvtColor(frame, console.cv2.COLOR_BGR2RGB)
+                    for key, (_, frame) in self.camera_samples(console.TASKS["wall"]).items()}
         if task_name != "tower":
             return super().images(task_name)
         images = {}
@@ -79,6 +89,11 @@ class HomeController(console.Controller):
         return images
 
     def action(self, observation, count):
+        if observation["task"]["name"] == "wall":
+            targets = super().action(observation, count)
+            if self.policy.policy.done:
+                raise WallFinished(self.policy.policy.message)
+            return targets
         if observation["task"]["name"] != "tower":
             return super().action(observation, count)
         try:
@@ -97,6 +112,8 @@ class HomeController(console.Controller):
         return targets
 
     def execute_operation(self, operation, name):
+        if name == "wall" and operation != "release" and (self.submission != WALL or self.normalized):
+            raise RuntimeError("Use Home Luca Wall.command with the Wall policy in degree mode")
         if name == "tower" and operation != "release" and self.submission != LUCA_POLICY:
             raise RuntimeError("Select the home Luca policy for Tower")
         take = None
@@ -109,6 +126,8 @@ class HomeController(console.Controller):
             if name == "tower" and operation == "run":
                 return "Tower timed out without camera confirmation. Follower holding its last target."
             return result
+        except WallFinished as finished:
+            return f"Wall controller: {finished}. Follower holding its last target."
         except CopyFinished:
             return "Copy confirmed by camera. Follower holding its last target."
         finally:
@@ -140,6 +159,8 @@ class HomeConsole(console.Console):
         for message in ("Home  /  Right follower", port, f"Calibration   {ident}"):
             console.ttk.Label(card, text=message, style="Meta.TLabel").pack(anchor="w")
 
+        if self.controller.submission == WALL:
+            console.ttk.Label(card, text="Wall · no time limit · Esc to stop", style="Meta.TLabel").pack(anchor="w")
         if self.controller.record:
             self.video_status = console.ttk.Label(card, style="Meta.TLabel")
             self.video_status.pack(anchor="w", pady=(6, 0))
@@ -170,8 +191,15 @@ def probe(controller):
                 robot.bus.disconnect(disable_torque=False)
 
 
-def configure(luca=False):
-    console.TASKS = {name: console.TASKS[name] for name in ("lift", "stack")}
+STANDARD_TASKS = {name: console.TASKS[name] for name in ("lift", "stack")}
+
+
+def configure(luca=False, wall=False):
+    console.TASKS = STANDARD_TASKS.copy()
+    if wall:
+        from src.so101.simulator.home_copy import START
+        console.TASKS = {"wall": console.Task("copy the reference wall", {SIDE: tuple(START)},
+                                             run_seconds=float("inf"))}
     if luca:
         from home_luca.tower import PROMPT, START
         console.TASKS["tower"] = console.Task(PROMPT, {SIDE: tuple(START)}, run_seconds=195)
@@ -204,12 +232,14 @@ def parse_args(argv=None):
         if args.policy.resolve() not in (POLICY, LUCA_POLICY):
             parser.error("--home-copy requires the home Luca policy")
         args.policy = LUCA_POLICY
+    if args.policy.resolve() == WALL:
+        args.degrees = True
     return args
 
 
 def main():
     args = parse_args()
-    configure(luca=args.policy.resolve() == LUCA_POLICY)
+    configure(luca=args.policy.resolve() == LUCA_POLICY, wall=args.policy.resolve() == WALL)
     controller = HomeController(args)
     if args.probe:
         probe(controller)
