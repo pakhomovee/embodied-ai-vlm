@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Run from anywhere. FROZEN can point at the checkout for an archived run.
+set -euo pipefail
+here=$(cd -- "$(dirname -- "$0")" && pwd -P)
+export FROZEN=$(cd -- "${FROZEN:-$here/../..}" && pwd -P)
+test -f "$FROZEN/src/so101/simulator/home_copy.py" || {
+    echo "Set FROZEN to the root of the embodied-ai-vlm checkout." >&2
+    exit 2
+}
+python="${WALL_PYTHON:-$FROZEN/.venv/bin/python}"
+if ! test -x "$python"; then
+    echo "Run uv sync --frozen --no-install-project at the repository root or set WALL_PYTHON." >&2
+    exit 2
+fi
+if [[ "$python" != /* ]]; then python="$PWD/$python"; fi
+data="${WALL_RUN:-$FROZEN/runs/wall}"
+mkdir -p "$data/tmp"
+WALL_RUN=$(cd -- "$data" && pwd -P)
+export WALL_RUN TMPDIR="$WALL_RUN/tmp"
+cd -- "$here"
+export PYTHONPATH="$here:$FROZEN/src:$FROZEN"
+export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+if [[ "${WALL_SOFTWARE:-0}" == 1 ]]; then
+    icd="${WALL_ICD:-}"
+    if [[ -z "$icd" ]]; then
+        for candidate in /usr/share/vulkan/icd.d/lvp_icd*.json; do
+            if [[ -f "$candidate" ]]; then icd="$candidate"; break; fi
+        done
+    fi
+    if ! test -f "$icd"; then
+        echo "Install Mesa Vulkan (lavapipe), set WALL_ICD, or unset WALL_SOFTWARE to use the system GPU." >&2
+        exit 2
+    fi
+    export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" LP_NUM_THREADS=1 CUDA_VISIBLE_DEVICES=""
+fi
+unset SO101_ALIGNMENT SO101_SCAN PYTHONOPTIMIZE
+exec "$python" -B -u "$@"
